@@ -7,6 +7,7 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Badge, EmptyState, EmptyAction, Skeleton, Modal, Field, inputStyle, Table, ListToolbar, ui, sp, type Column } from "@/components/ui";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 import { tStudents as t } from "@/i18n/ar/students";
+import { AddStudentInline } from "@/app/admin/unified/_AddStudentInline";
 
 // رابطٌ بمظهر زرٍّ خفيف (للتنقّل — Button زرٌّ لا رابط).
 const linkBtn: React.CSSProperties = { fontSize: ui.text.xs, fontWeight: 600, color: ui.color.primary, textDecoration: "none", border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2.5)}` };
@@ -243,6 +244,7 @@ export default function AdminStudentsPage() {
   const [editEmergencyPhone, setEditEmergencyPhone] = useState("");
   const [editErr, setEditErr] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
+  const [showAddStudent, setShowAddStudent] = useState(false);
 
   const load = useCallback(async () => {
     const tok = await token();
@@ -431,6 +433,13 @@ export default function AdminStudentsPage() {
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("crumbStudents") }]}>
 
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
+      {canRecord && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: sp(3) }}>
+          <Button data-testid="open-add-student" size="sm" onClick={() => setShowAddStudent(true)}>
+            {t("addStudentOpenBtn")}
+          </Button>
+        </div>
+      )}
       {!err && !rows && (
         <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
           {[0, 1, 2].map((i) => <Skeleton key={i} height={44} />)}
@@ -482,6 +491,17 @@ export default function AdminStudentsPage() {
           onDone={() => void load()}
         />
       )}
+
+      {/* نافذة إضافة طالب */}
+      <Modal open={showAddStudent} onClose={() => setShowAddStudent(false)} title="إضافة طالب جديد">
+        {showAddStudent && (
+          <AddStudentInline
+            circles={circles}
+            onDone={() => { setShowAddStudent(false); void load(); }}
+            onCancel={() => setShowAddStudent(false)}
+          />
+        )}
+      </Modal>
 
       {/* نافذة تعديل بيانات الطالب */}
       <Modal open={editStudent !== null} onClose={() => setEditStudent(null)}

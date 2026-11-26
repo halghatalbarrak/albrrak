@@ -216,6 +216,7 @@ describe("قاموس شاشات الطلاب (العربيّة)", () => {
       fieldEmergencyPhone: "جوال جهة اتصال الطوارئ",
       btnSave: "حفظ",
       btnCancel: "إلغاء",
+      addStudentOpenBtn: "+ إضافة طالب",
     };
     for (const key of Object.keys(expected) as (keyof typeof studentsAr)[]) {
       expect(tStudents(key)).toBe(expected[key]);

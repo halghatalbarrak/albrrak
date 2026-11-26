@@ -112,6 +112,8 @@ export const unifiedAr = {
   addStudentMuddakirTrack2: "وجهان/يوم",
   addStudentMuddakirTrack3: "ثلاثة أوجه/يوم",
   addStudentMuddakirNote: "يبدأ من الفاتحة",
+  addStudentCircleLabel: "الحلقة",
+  addStudentCirclePlaceholder: "اختر الحلقة…",
   // تصحيح موضع الطالب (للمشرف/مدير الحلقة)
   correctPositionBtn: "تصحيح موضع الطالب",
   correctPositionTitle: "تصحيح الموضع",

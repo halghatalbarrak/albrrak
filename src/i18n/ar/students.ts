@@ -225,6 +225,7 @@ export const studentsAr = {
   fieldEmergencyPhone: "جوال جهة اتصال الطوارئ",
   btnSave: "حفظ",
   btnCancel: "إلغاء",
+  addStudentOpenBtn: "+ إضافة طالب",
 } as const;
 
 /** مفاتيح قاموس شاشات الطلاب (للتحقّق الثابت عند الاستدعاء). */
