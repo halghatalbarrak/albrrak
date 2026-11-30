@@ -39,6 +39,7 @@ export async function POST(
       guardianPhone?: string;
       guardianName?: string;
       programId?: string;
+      readingTestResult?: "PASSED" | "FAILED" | "DEFER";
       maraqi?: { reachedSurah: number; reachedAyah: number };
       qaidah?: { currentLessonId: string };
       muddakir?: { track?: number };
@@ -64,6 +65,7 @@ export async function POST(
       guardianPhone: body.guardianPhone,
       guardianName: body.guardianName,
       programId: body.programId,
+      readingTestResult: body.readingTestResult,
       maraqi: body.maraqi,
       qaidah: body.qaidah,
       muddakir: body.muddakir,

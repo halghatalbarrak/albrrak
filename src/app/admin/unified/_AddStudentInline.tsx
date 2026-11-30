@@ -15,7 +15,7 @@ interface Props {
   circleId?: string;
   circles?: CircleOption[];
   defaultProgramId?: string;
-  onDone: (studentId: string, duplicate: boolean) => void;
+  onDone: (studentId: string, duplicate: boolean, setupComplete: boolean) => void;
   onCancel: () => void;
 }
 
@@ -71,6 +71,7 @@ export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgr
   const [currentLessonId, setCurrentLessonId] = useState("");
 
   const [muddakirTrack, setMuddakirTrack] = useState("2");
+  const [readingTestResult, setReadingTestResult] = useState<"PASSED" | "FAILED" | "DEFER" | "">("");
 
   const selectedProgram = programs.find((p) => p.id === programId);
   const progKey = selectedProgram?.key ?? "";
@@ -147,8 +148,10 @@ export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgr
 
     if (progKey === "MARAQI") {
       body.maraqi = { reachedSurah: maraqi_surah, reachedAyah: maraqi_ayah };
+      if (readingTestResult) body.readingTestResult = readingTestResult;
     } else if (progKey === "QAIDAH_MADANIYYAH") {
       body.qaidah = { currentLessonId };
+      if (readingTestResult) body.readingTestResult = readingTestResult;
     } else if (progKey === "MUDDAKIR") {
       body.muddakir = { track: Number(muddakirTrack) };
     }
@@ -165,8 +168,8 @@ export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgr
       setErr(j.error ?? "تعذّر الإضافة.");
       return;
     }
-    const r = (await res.json()) as { studentId: string; duplicate: boolean };
-    onDone(r.studentId, r.duplicate);
+    const r = (await res.json()) as { studentId: string; duplicate: boolean; setupComplete: boolean };
+    onDone(r.studentId, r.duplicate, r.setupComplete ?? true);
   }
 
   const is = iStyle();
@@ -292,6 +295,22 @@ export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgr
               <AyahSelect surah={maraqi_surah} value={maraqi_ayah} onChange={setMaraqiAyah} />
             </div>
             <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: `${sp(1)} 0 0` }}>{tu("addStudentMaraqiTrackNote")}</p>
+            <div style={{ marginTop: sp(2) }}>
+              <FieldRow full>
+                <FieldLabel>نتيجة اختبار القراءة (اختياريّ)</FieldLabel>
+                <select
+                  data-testid="add-student-reading-test"
+                  style={is}
+                  value={readingTestResult}
+                  onChange={(e) => setReadingTestResult(e.target.value as typeof readingTestResult)}
+                >
+                  <option value="">— لم يُجرَ الاختبار —</option>
+                  <option value="PASSED">اجتاز</option>
+                  <option value="FAILED">لم يجتز</option>
+                  <option value="DEFER">مؤجَّل</option>
+                </select>
+              </FieldRow>
+            </div>
           </div>
         )}
 
@@ -318,6 +337,20 @@ export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgr
                   ))}
                 </select>
               )}
+            </FieldRow>
+            <FieldRow full>
+              <FieldLabel>نتيجة اختبار القراءة (اختياريّ)</FieldLabel>
+              <select
+                data-testid="add-student-reading-test"
+                style={is}
+                value={readingTestResult}
+                onChange={(e) => setReadingTestResult(e.target.value as typeof readingTestResult)}
+              >
+                <option value="">— لم يُجرَ الاختبار —</option>
+                <option value="PASSED">اجتاز</option>
+                <option value="FAILED">لم يجتز</option>
+                <option value="DEFER">مؤجَّل</option>
+              </select>
             </FieldRow>
           </div>
         )}
