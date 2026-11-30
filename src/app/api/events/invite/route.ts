@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 
-import { generateInvite, resolveInvite } from "@/server/event-consent";
+import { getOrCreateInvite, resolveInvite, markInviteSent } from "@/server/event-consent";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 
@@ -11,8 +11,20 @@ export async function POST(req: Request) {
   try {
     const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER]);
     const { guardianUserId, eventMetaId } = (await req.json()) as { guardianUserId: string; eventMetaId: string };
-    const result = await generateInvite(actor.id, guardianUserId, eventMetaId);
+    const result = await getOrCreateInvite(actor.id, guardianUserId, eventMetaId);
     return Response.json(result, { status: 201 });
+  } catch (e) {
+    return errorResponse(e);
+  }
+}
+
+// PATCH /api/events/invite   → يُسجّل إرسال الدعوة (sentAt)
+export async function PATCH(req: Request) {
+  try {
+    const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER]);
+    const { token } = (await req.json()) as { token: string };
+    await markInviteSent(actor.id, token);
+    return Response.json({ ok: true });
   } catch (e) {
     return errorResponse(e);
   }

@@ -464,6 +464,133 @@ export async function listConsentsForEvent(
   }));
 }
 
+// ═══════════════ لوحة الدعوات ═══════════════
+
+export interface InviteGuardianRow {
+  guardianUserId: string;
+  guardianName: string;
+  guardianPhone: string | null;
+  children: Array<{ studentId: string; name: string; consentDecision: "APPROVED" | "REJECTED" | null }>;
+  invite: { token: string; sentAt: Date | null; visitedAt: Date | null } | null;
+}
+
+/** جميع أولياء أمور طلاب الحلقات المستهدفة مع حالة دعوتهم. */
+export async function listGuardiansForEvent(
+  actorId: string,
+  eventMetaId: string,
+  db: PrismaClient = prisma,
+): Promise<InviteGuardianRow[]> {
+  await assertAdmin(actorId, db);
+  const meta = await db.eventMeta.findUnique({
+    where: { id: eventMetaId },
+    select: { targetCircleIds: true },
+  });
+  if (!meta) throw verr("tripEventNotFound");
+  if (!meta.targetCircleIds.length) return [];
+
+  const enrollments = await db.enrollment.findMany({
+    where: { endedAt: null, circleId: { in: meta.targetCircleIds } },
+    select: { studentId: true },
+  });
+  const studentIds = [...new Set(enrollments.map((e) => e.studentId))];
+  if (!studentIds.length) return [];
+
+  const links = await db.guardianLink.findMany({
+    where: { studentId: { in: studentIds }, status: GuardianLinkStatus.ACTIVE },
+    select: { guardianId: true, studentId: true },
+  });
+  const guardianIds = [...new Set(links.map((l) => l.guardianId))];
+  if (!guardianIds.length) return [];
+
+  const [guardianUsers, students, invites, consents] = await Promise.all([
+    db.user.findMany({
+      where: { id: { in: guardianIds } },
+      select: { id: true, nameAsInId: true, phone: true },
+    }),
+    db.student.findMany({
+      where: { id: { in: studentIds } },
+      select: { id: true, user: { select: { nameAsInId: true } } },
+    }),
+    db.guardianInvite.findMany({
+      where: { eventMetaId, guardianUserId: { in: guardianIds } },
+      orderBy: { createdAt: "desc" },
+      select: { guardianUserId: true, token: true, sentAt: true, visitedAt: true },
+    }),
+    db.eventConsent.findMany({
+      where: { eventMetaId, studentId: { in: studentIds } },
+      select: { studentId: true, decision: true },
+    }),
+  ]);
+
+  const guardianMap = new Map(guardianUsers.map((u) => [u.id, u]));
+  const studentMap = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
+  // آخر دعوة لكل وليّ
+  const inviteMap = new Map<string, { token: string; sentAt: Date | null; visitedAt: Date | null }>();
+  for (const inv of invites) {
+    if (!inviteMap.has(inv.guardianUserId)) inviteMap.set(inv.guardianUserId, inv);
+  }
+  const consentMap = new Map(consents.map((c) => [c.studentId, c.decision as "APPROVED" | "REJECTED"]));
+
+  const guardianToStudents = new Map<string, string[]>();
+  for (const link of links) {
+    const list = guardianToStudents.get(link.guardianId) ?? [];
+    if (!list.includes(link.studentId)) list.push(link.studentId);
+    guardianToStudents.set(link.guardianId, list);
+  }
+
+  return guardianIds.map((gId) => {
+    const gUser = guardianMap.get(gId);
+    const childIds = guardianToStudents.get(gId) ?? [];
+    return {
+      guardianUserId: gId,
+      guardianName: gUser?.nameAsInId ?? "—",
+      guardianPhone: gUser?.phone ?? null,
+      children: childIds.map((sId) => ({
+        studentId: sId,
+        name: studentMap.get(sId) ?? "—",
+        consentDecision: consentMap.get(sId) ?? null,
+      })),
+      invite: inviteMap.get(gId) ?? null,
+    };
+  });
+}
+
+/** يُرجع الدعوة القائمة (غير المنتهية) أو ينشئ واحدة جديدة. */
+export async function getOrCreateInvite(
+  actorId: string,
+  guardianUserId: string,
+  eventMetaId: string,
+  db: PrismaClient = prisma,
+): Promise<{ token: string; validUntil: Date }> {
+  await assertAdmin(actorId, db);
+  const existing = await db.guardianInvite.findFirst({
+    where: { guardianUserId, eventMetaId, validUntil: { gt: new Date() } },
+    orderBy: { createdAt: "desc" },
+    select: { token: true, validUntil: true },
+  });
+  if (existing) return existing;
+
+  const meta = await db.eventMeta.findUnique({
+    where: { id: eventMetaId },
+    select: { departureAt: true },
+  });
+  if (!meta) throw verr("tripEventNotFound");
+  const token = randomBytes(32).toString("hex");
+  const validUntil = meta.departureAt;
+  await db.guardianInvite.create({ data: { token, guardianUserId, eventMetaId, validUntil } });
+  return { token, validUntil };
+}
+
+/** يُسجّل وقت إرسال الدعوة. */
+export async function markInviteSent(
+  actorId: string,
+  token: string,
+  db: PrismaClient = prisma,
+): Promise<void> {
+  await assertAdmin(actorId, db);
+  await db.guardianInvite.update({ where: { token }, data: { sentAt: new Date() } });
+}
+
 /** «قائمة الحافلة»: الموافقون فقط مع أرقام الطوارئ — للطباعة. */
 export async function busList(
   actorId: string,
