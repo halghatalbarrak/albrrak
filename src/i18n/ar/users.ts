@@ -26,6 +26,7 @@ export const usersAr = {
 
   // أزرار الصفّ (page.tsx)
   btnImpersonate: "انتحال",
+  btnPreview: "عرض كما يراه",
   btnRoles: "الأدوار",
   btnReset: "إعادة تعيين",
   btnDisable: "تعطيل",

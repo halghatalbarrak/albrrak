@@ -72,6 +72,8 @@ export const errorsAr = {
   noImpersonateSelf: "لا تنتحل نفسك.",
   userMissingOrDisabled: "المستخدم غير موجودٍ أو معطَّل.",
   noImpersonateTechAdmin: "لا يُنتحَل مديرٌ تقنيّ.",
+  previewModeReadOnly: "جلسة معاينة للقراءة فقط — التعديل غير مسموح.",
+  previewNotAuthorized: "المعاينة للمشرف العامّ ومدير الحلقات فقط.",
   phoneInvalidForAccount: "رقم جوال غير صالح لإنشاء الحساب.",
   noLoginUnderThirteen: "م٤: لا يُنشأ حساب دخول لمن دون الثالثة عشرة.",
   accountNeedsPhone: "إنشاء الحساب يحتاج رقم جوال.",
