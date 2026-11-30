@@ -12,6 +12,7 @@ import {
 } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
@@ -632,4 +633,323 @@ export async function eventStats(
   ]);
   const total = meta.capacity ?? approved + rejected;
   return { total, approved, rejected, noResponse: Math.max(0, total - approved - rejected) };
+}
+
+// ═══════════════ نظام الدعوة بالجوال (أولياء الأمور بلا حساب) ═══════════════
+
+export interface PhoneInviteRow {
+  kind: "phone";
+  phone: string;
+  students: Array<{ studentId: string; name: string; consentDecision: "APPROVED" | "REJECTED" | null }>;
+  invite: { token: string; sentAt: Date | null; visitCount: number; resolvedUserId: string | null } | null;
+}
+export interface AccountInviteRow {
+  kind: "account";
+  guardianUserId: string;
+  guardianName: string;
+  guardianPhone: string | null;
+  children: Array<{ studentId: string; name: string; consentDecision: "APPROVED" | "REJECTED" | null }>;
+  invite: { token: string; sentAt: Date | null; visitedAt: Date | null } | null;
+}
+export interface NoPhoneRow {
+  kind: "nophone";
+  students: Array<{ studentId: string; name: string }>;
+}
+export type InviteRowV2 = PhoneInviteRow | AccountInviteRow | NoPhoneRow;
+
+/** لوحة الدعوات الموحّدة: حسابات موجودة + جوال بلا حساب + بلا جوال. */
+export async function listGuardiansForEventV2(
+  actorId: string,
+  eventMetaId: string,
+  db: PrismaClient = prisma,
+): Promise<InviteRowV2[]> {
+  await assertAdmin(actorId, db);
+  const meta = await db.eventMeta.findUnique({
+    where: { id: eventMetaId },
+    select: { targetCircleIds: true, departureAt: true },
+  });
+  if (!meta) throw verr("tripEventNotFound");
+  if (!meta.targetCircleIds.length) return [];
+
+  const enrollments = await db.enrollment.findMany({
+    where: { endedAt: null, circleId: { in: meta.targetCircleIds } },
+    select: { studentId: true },
+  });
+  const studentIds = [...new Set(enrollments.map((e) => e.studentId))];
+  if (!studentIds.length) return [];
+
+  const [students, links, consents] = await Promise.all([
+    db.student.findMany({
+      where: { id: { in: studentIds } },
+      select: { id: true, user: { select: { nameAsInId: true } } },
+    }),
+    db.guardianLink.findMany({
+      where: { studentId: { in: studentIds }, status: GuardianLinkStatus.ACTIVE },
+      select: { guardianId: true, studentId: true },
+    }),
+    db.eventConsent.findMany({
+      where: { eventMetaId, studentId: { in: studentIds } },
+      select: { studentId: true, decision: true },
+    }),
+  ]);
+
+  const studentMap = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
+  const consentMap = new Map(consents.map((c) => [c.studentId, c.decision as "APPROVED" | "REJECTED"]));
+  const linkedStudentIds = new Set(links.map((l) => l.studentId));
+
+  // ── المجموعة أ: حسابات موجودة (GuardianLink) ──
+  const guardianIds = [...new Set(links.map((l) => l.guardianId))];
+  const result: InviteRowV2[] = [];
+
+  if (guardianIds.length) {
+    const [guardianUsers, oldInvites] = await Promise.all([
+      db.user.findMany({
+        where: { id: { in: guardianIds } },
+        select: { id: true, nameAsInId: true, phone: true },
+      }),
+      db.guardianInvite.findMany({
+        where: { eventMetaId, guardianUserId: { in: guardianIds } },
+        orderBy: { createdAt: "desc" },
+        select: { guardianUserId: true, token: true, sentAt: true, visitedAt: true },
+      }),
+    ]);
+    const guardianMap = new Map(guardianUsers.map((u) => [u.id, u]));
+    const inviteMap = new Map<string, { token: string; sentAt: Date | null; visitedAt: Date | null }>();
+    for (const inv of oldInvites) {
+      if (!inviteMap.has(inv.guardianUserId)) inviteMap.set(inv.guardianUserId, inv);
+    }
+    const guardianToStudents = new Map<string, string[]>();
+    for (const link of links) {
+      const list = guardianToStudents.get(link.guardianId) ?? [];
+      if (!list.includes(link.studentId)) list.push(link.studentId);
+      guardianToStudents.set(link.guardianId, list);
+    }
+    for (const gId of guardianIds) {
+      const gUser = guardianMap.get(gId);
+      const childIds = guardianToStudents.get(gId) ?? [];
+      result.push({
+        kind: "account",
+        guardianUserId: gId,
+        guardianName: gUser?.nameAsInId ?? "—",
+        guardianPhone: gUser?.phone ?? null,
+        children: childIds.map((sId) => ({
+          studentId: sId,
+          name: studentMap.get(sId) ?? "—",
+          consentDecision: consentMap.get(sId) ?? null,
+        })),
+        invite: inviteMap.get(gId) ?? null,
+      });
+    }
+  }
+
+  // ── المجموعة ب: جوال بلا حساب ──
+  const unlinkedIds = studentIds.filter((id) => !linkedStudentIds.has(id));
+  if (unlinkedIds.length) {
+    const apps = await db.application.findMany({
+      where: { studentId: { in: unlinkedIds } },
+      select: { studentId: true, guardianPhone: true },
+    });
+    const phoneToStudents = new Map<string, string[]>();
+    for (const app of apps) {
+      if (!app.studentId) continue;
+      const phone = app.guardianPhone?.trim();
+      if (!phone) continue;
+      const list = phoneToStudents.get(phone) ?? [];
+      if (!list.includes(app.studentId)) list.push(app.studentId);
+      phoneToStudents.set(phone, list);
+    }
+    const studentsWithPhone = new Set(apps.map((a) => a.studentId).filter(Boolean));
+    const studentsNoPhone = unlinkedIds.filter((id) => !studentsWithPhone.has(id));
+
+    if (phoneToStudents.size) {
+      const phoneInvites = await db.phoneInvite.findMany({
+        where: { eventMetaId },
+        orderBy: { createdAt: "desc" },
+        select: { token: true, studentIds: true, sentAt: true, visitCount: true, resolvedUserId: true },
+      });
+      for (const [phone, sIds] of phoneToStudents.entries()) {
+        const matchingInvite = phoneInvites.find((pi) =>
+          pi.studentIds.some((sid) => sIds.includes(sid)),
+        ) ?? null;
+        result.push({
+          kind: "phone",
+          phone,
+          students: sIds.map((sId) => ({
+            studentId: sId,
+            name: studentMap.get(sId) ?? "—",
+            consentDecision: consentMap.get(sId) ?? null,
+          })),
+          invite: matchingInvite
+            ? { token: matchingInvite.token, sentAt: matchingInvite.sentAt, visitCount: matchingInvite.visitCount, resolvedUserId: matchingInvite.resolvedUserId }
+            : null,
+        });
+      }
+    }
+
+    if (studentsNoPhone.length) {
+      result.push({
+        kind: "nophone",
+        students: studentsNoPhone.map((sId) => ({ studentId: sId, name: studentMap.get(sId) ?? "—" })),
+      });
+    }
+  }
+
+  return result;
+}
+
+/** ينشئ (أو يُرجع القائم) رابط دعوة بالجوال لمجموعة طلاب في حدثٍ. */
+export async function getOrCreatePhoneInvite(
+  actorId: string,
+  phone: string,
+  eventMetaId: string,
+  db: PrismaClient = prisma,
+): Promise<{ token: string; validUntil: Date }> {
+  await assertAdmin(actorId, db);
+  const meta = await db.eventMeta.findUnique({
+    where: { id: eventMetaId },
+    select: { id: true, departureAt: true, targetCircleIds: true },
+  });
+  if (!meta) throw verr("tripEventNotFound");
+
+  const phone_ = phone.trim();
+  if (!phone_) throw verr("tripEventPlaceRequired");
+
+  // جمع معرّفات الطلاب الملتحقين بالحلقات المستهدفة والذين جوال وليّهم = phone_
+  const apps = await db.application.findMany({
+    where: { guardianPhone: phone_, studentId: { not: null } },
+    select: { studentId: true },
+  });
+  const candidateIds = apps.map((a) => a.studentId as string);
+  if (!candidateIds.length) throw verr("tripEventNotFound");
+
+  const enrolled = await db.enrollment.findMany({
+    where: { studentId: { in: candidateIds }, endedAt: null, circleId: { in: meta.targetCircleIds } },
+    select: { studentId: true },
+  });
+  const studentIds = [...new Set(enrolled.map((e) => e.studentId))];
+  if (!studentIds.length) throw verr("tripEventNotFound");
+
+  // هل هناك رابط قائم لنفس مجموعة الطلاب وهذا الحدث؟
+  const existing = await db.phoneInvite.findFirst({
+    where: { eventMetaId, validUntil: { gt: new Date() }, studentIds: { hasEvery: studentIds } },
+    orderBy: { createdAt: "desc" },
+    select: { token: true, validUntil: true },
+  });
+  if (existing) return existing;
+
+  const token = randomBytes(32).toString("hex");
+  const validUntil = meta.departureAt;
+  await db.phoneInvite.create({ data: { token, studentIds, eventMetaId, validUntil } });
+  return { token, validUntil };
+}
+
+/** يُسجّل وقت إرسال الدعوة بالجوال. */
+export async function markPhoneInviteSent(
+  actorId: string,
+  token: string,
+  db: PrismaClient = prisma,
+): Promise<void> {
+  await assertAdmin(actorId, db);
+  await db.phoneInvite.update({ where: { token }, data: { sentAt: new Date() } });
+}
+
+const PHONE_INVITE_MAX_VISITS = 10;
+
+/** يُنشئ حساب وليّ الأمر (إن لم يكن موجودًا)، يُضيف دور GUARDIAN، يُنشئ GuardianLinks، ويولّد رابط دخولٍ سحريًّا. */
+export async function resolvePhoneInvite(
+  token: string,
+  appOrigin: string,
+  db: PrismaClient = prisma,
+  auth: AuthProvider = defaultAuthProvider,
+): Promise<{ actionLink: string }> {
+  const invite = await db.phoneInvite.findUnique({
+    where: { token },
+    select: { id: true, studentIds: true, eventMetaId: true, validUntil: true, visitCount: true },
+  });
+  if (!invite) throw verr("tripEventInviteInvalid");
+  if (new Date() > invite.validUntil) throw verr("tripEventInviteExpired");
+  if (invite.visitCount >= PHONE_INVITE_MAX_VISITS) throw verr("tripEventInviteExpired");
+
+  // استرداد الجوال من الطلبات (أوّل طالب كافٍ — جميعهم نفس الجوال)
+  const app = await db.application.findFirst({
+    where: { studentId: { in: invite.studentIds } },
+    select: { guardianPhone: true },
+  });
+  if (!app?.guardianPhone) throw verr("tripEventInviteInvalid");
+  const phone = app.guardianPhone.trim();
+
+  // البريد المشتقّ من الجوال (للمصادقة فقط — لا يُستخدم للتواصل)
+  const sanitized = phone.replace(/\D/g, "");
+  const derivedEmail = `p${sanitized}@phoneauth.albrrak.local`;
+
+  // ١) ابحث عن مستخدم DB بالجوال أو البريد المشتقّ
+  let dbUser = await db.user.findFirst({
+    where: { OR: [{ phone }, { email: derivedEmail }] },
+    select: { id: true, roles: true, authId: true },
+  });
+
+  if (!dbUser) {
+    // ٢) أنشئ مستخدمًا في Supabase
+    const { authId } = await auth.createAuthUser({ email: derivedEmail, phone });
+    // ٣) أنشئ مستخدمًا في DB
+    dbUser = await db.user.create({
+      data: {
+        authId,
+        email: derivedEmail,
+        phone,
+        nameAsInId: "وليّ أمر",
+        gender: "MALE",
+        roles: [Role.GUARDIAN],
+      },
+      select: { id: true, roles: true, authId: true },
+    });
+    await db.auditLog.create({
+      data: {
+        action: "PHONE_INVITE_ACCOUNT_CREATED",
+        entity: "PhoneInvite",
+        entityId: invite.id,
+        actorId: dbUser.id,
+        label: "حساب وليّ أمر مُنشَأ عبر رابط الجوال",
+      },
+    });
+  } else if (!(dbUser.roles as string[]).includes("GUARDIAN")) {
+    // أضف GUARDIAN إن لم يكن موجودًا
+    await db.user.update({
+      where: { id: dbUser.id },
+      data: { roles: { push: Role.GUARDIAN } },
+    });
+    await db.auditLog.create({
+      data: {
+        action: "PHONE_INVITE_ROLE_ADDED",
+        entity: "PhoneInvite",
+        entityId: invite.id,
+        actorId: dbUser.id,
+        label: "دور GUARDIAN أُضيف عبر رابط الجوال",
+      },
+    });
+  }
+
+  // ٤) أنشئ GuardianLinks (upsert — آمنٌ عند التكرار)
+  for (const studentId of invite.studentIds) {
+    const existing = await db.guardianLink.findFirst({
+      where: { guardianId: dbUser.id, studentId, status: GuardianLinkStatus.ACTIVE },
+      select: { id: true },
+    });
+    if (!existing) {
+      await db.guardianLink.create({
+        data: { guardianId: dbUser.id, studentId, status: GuardianLinkStatus.ACTIVE },
+      });
+    }
+  }
+
+  // ٥) زيادة visitCount وتسجيل resolvedUserId
+  await db.phoneInvite.update({
+    where: { id: invite.id },
+    data: { visitCount: { increment: 1 }, resolvedUserId: dbUser.id },
+  });
+
+  // ٦) توليد رابط الدخول السحريّ
+  const redirectTo = `${appOrigin}/guardian/events?eventMetaId=${invite.eventMetaId}`;
+  const { actionLink } = await auth.generateMagicLink({ email: derivedEmail, redirectTo });
+  return { actionLink };
 }

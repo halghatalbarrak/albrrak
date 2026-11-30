@@ -419,6 +419,7 @@ function trackingProvider(base: AuthProvider): { provider: AuthProvider; rollbac
       },
       setPassword: (a) => base.setPassword(a),
       deleteAuthUser: (a) => base.deleteAuthUser(a),
+      generateMagicLink: (a) => base.generateMagicLink(a),
     },
     async rollback() {
       for (const authId of created.splice(0)) {

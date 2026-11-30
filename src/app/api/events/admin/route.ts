@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 
-import { listConsentsForEvent, busList, eventStats, listGuardiansForEvent } from "@/server/event-consent";
+import { listConsentsForEvent, busList, eventStats, listGuardiansForEventV2 } from "@/server/event-consent";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     if (!eventMetaId) return Response.json({ error: "eventMetaId مطلوب" }, { status: 400 });
 
     if (url.searchParams.get("invites") === "1") {
-      const rows = await listGuardiansForEvent(actor.id, eventMetaId);
+      const rows = await listGuardiansForEventV2(actor.id, eventMetaId);
       return Response.json({ rows });
     }
     if (url.searchParams.get("bus") === "1") {

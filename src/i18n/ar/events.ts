@@ -113,4 +113,10 @@ export const eventsAr = {
   inviteCopied: "✓ نُسخ",
   inviteErrGenerate: "تعذّر إنشاء الرابط",
   inviteStudentFile: "← ملف الطالب",
+  inviteSectionPhone: "جوال ولي الأمر متاح (بلا حساب)",
+  inviteSectionAccount: "حسابات موجودة",
+  inviteSectionNoPhone: "بلا جوال في طلب القيد",
+  invitePhoneResolved: "دخل ✓",
+  invitePhonePending: "لم يُفتَح",
+  inviteMsgPhoneDefault: "السلام عليكم، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
 };
