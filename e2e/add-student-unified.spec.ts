@@ -173,7 +173,7 @@ test.describe("إضافة طالب من الشاشة الموحّدة", () => {
 
     // بعد إعادة التحميل: الطالب الجديد يظهر، ولا «إعداد ناقص»
     await expect(page.getByText("أحمد الجديد").first()).toBeVisible({ timeout: 8000 });
-    await expect(page.getByText("إعداد ناقص")).not.toBeVisible();
+    await expect(page.getByText("يحتاج إعداداً")).not.toBeVisible();
   });
 
   test("النموذج يظهر على شاشة 390px", async ({ page }) => {
@@ -199,7 +199,7 @@ test.describe("إضافة طالب من الشاشة الموحّدة", () => {
 
     await page.locator("[data-testid='add-student-submit']").click();
     await expect(page.locator("[data-testid='add-student-form']")).not.toBeVisible({ timeout: 6000 });
-    await expect(page.getByText("إعداد ناقص")).not.toBeVisible();
+    await expect(page.getByText("يحتاج إعداداً")).not.toBeVisible();
   });
 
   test("القاعدة المدنيّة: يظهر حقل الدرس عند اختيار البرنامج ثمّ يُحفظ", async ({ page }) => {
@@ -218,7 +218,7 @@ test.describe("إضافة طالب من الشاشة الموحّدة", () => {
 
     await page.locator("[data-testid='add-student-submit']").click();
     await expect(page.locator("[data-testid='add-student-form']")).not.toBeVisible({ timeout: 6000 });
-    await expect(page.getByText("إعداد ناقص")).not.toBeVisible();
+    await expect(page.getByText("يحتاج إعداداً")).not.toBeVisible();
   });
 
   test("مُدّكِر: تظهر حقول المسار عند اختيار البرنامج ثمّ تُحفظ", async ({ page }) => {
@@ -237,6 +237,6 @@ test.describe("إضافة طالب من الشاشة الموحّدة", () => {
 
     await page.locator("[data-testid='add-student-submit']").click();
     await expect(page.locator("[data-testid='add-student-form']")).not.toBeVisible({ timeout: 6000 });
-    await expect(page.getByText("إعداد ناقص")).not.toBeVisible();
+    await expect(page.getByText("يحتاج إعداداً")).not.toBeVisible();
   });
 });
