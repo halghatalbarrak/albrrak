@@ -58,16 +58,13 @@ export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  // مراقي
   const [maraqi_surah, setMaraqiSurah] = useState(1);
   const [maraqi_ayah, setMaraqiAyah] = useState(1);
 
-  // القاعدة
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [lessonsLoading, setLessonsLoading] = useState(false);
   const [currentLessonId, setCurrentLessonId] = useState("");
 
-  // مدّكر
   const [muddakirTrack, setMuddakirTrack] = useState("2");
 
   const selectedProgram = programs.find((p) => p.id === programId);
