@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Button, Field, Input, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
+import { eventsAr as tEv } from "@/i18n/ar/events";
 
 interface EventDetail {
   eventMetaId: string;
@@ -53,22 +54,22 @@ function ConsentPageInner() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const t = await tok();
-    if (!t) { window.location.href = "/login"; return; }
+    const accessToken = await tok();
+    if (!accessToken) { window.location.href = "/login"; return; }
 
     // إن وُجد رمز دعوة، تحقّق منه
     let resolvedEventId = eventMetaId;
     if (inviteToken) {
       const r = await fetch(`/api/events/invite?t=${encodeURIComponent(inviteToken)}`);
-      if (!r.ok) { setErr("رابط الدعوة غير صالح أو منتهي الصلاحيّة."); return; }
+      if (!r.ok) { setErr(tEv.errInviteInvalid); return; }
       const d = (await r.json()) as { eventMetaId: string };
       resolvedEventId = d.eventMetaId;
     }
 
-    if (!resolvedEventId) { setErr("معرّف الحدث مطلوب."); return; }
+    if (!resolvedEventId) { setErr(tEv.errEventIdRequired); return; }
 
     // جلب قائمة الأحداث للحصول على التفاصيل
-    const evRes = await fetch("/api/events", { headers: { authorization: `Bearer ${t}` } });
+    const evRes = await fetch("/api/events", { headers: { authorization: `Bearer ${accessToken}` } });
     if (evRes.ok) {
       const evData = (await evRes.json()) as { events: EventDetail[] };
       const ev = evData.events.find((e) => e.eventMetaId === resolvedEventId);
@@ -76,7 +77,7 @@ function ConsentPageInner() {
     }
 
     // جلب الأبناء
-    const cRes = await fetch("/api/guardian/children", { headers: { authorization: `Bearer ${t}` } });
+    const cRes = await fetch("/api/guardian/children", { headers: { authorization: `Bearer ${accessToken}` } });
     if (cRes.ok) {
       const cData = (await cRes.json()) as ChildData[];
       setChildren(cData);
@@ -87,18 +88,18 @@ function ConsentPageInner() {
   useEffect(() => { void load(); }, [load]);
 
   async function submit() {
-    if (!selectedStudent) { setErr("اختر الطالب."); return; }
-    if (decision === "APPROVED" && !emergencyPhone.trim()) { setErr("رقم الطوارئ مطلوب."); return; }
-    if (decision === "APPROVED" && !acceptedTerms) { setErr("يجب قبول الشروط والأحكام."); return; }
+    if (!selectedStudent) { setErr(tEv.errSelectStudent); return; }
+    if (decision === "APPROVED" && !emergencyPhone.trim()) { setErr(tEv.errEmergencyPhone); return; }
+    if (decision === "APPROVED" && !acceptedTerms) { setErr(tEv.errTerms); return; }
 
-    const t = await tok();
-    if (!t) return;
+    const accessToken = await tok();
+    if (!accessToken) return;
     setBusy(true);
     setErr(null);
     try {
       const res = await fetch("/api/events/consent", {
         method: "POST",
-        headers: { authorization: `Bearer ${t}`, "content-type": "application/json" },
+        headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
         body: JSON.stringify({
           eventMetaId: event?.eventMetaId,
           studentId: selectedStudent,
@@ -110,7 +111,7 @@ function ConsentPageInner() {
       });
       if (!res.ok) {
         const j = (await res.json()) as { error?: string };
-        setErr(j.error ?? "خطأ في التسجيل");
+        setErr(j.error ?? tEv.errConsent);
         return;
       }
       setSuccess(true);
@@ -122,13 +123,13 @@ function ConsentPageInner() {
   if (success) {
     return (
       <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-        activeHref="/guardian/events" title="تمّ تسجيل الموافقة">
+        activeHref="/guardian/events" title={tEv.successPageTitle}>
         <Card style={{ textAlign: "center", padding: sp(8), borderColor: ui.color.success }}>
           <div style={{ fontSize: 48, marginBottom: sp(3) }}>✓</div>
           <h2 style={{ color: ui.color.success }}>
-            {decision === "APPROVED" ? "تمّت الموافقة بنجاح" : "تمّ تسجيل الرفض"}
+            {decision === "APPROVED" ? tEv.successApproved : tEv.successRejected}
           </h2>
-          <p style={{ color: ui.color.muted }}>شكرًا لتجاوبك.</p>
+          <p style={{ color: ui.color.muted }}>{tEv.successThanks}</p>
         </Card>
       </AppShell>
     );
@@ -136,21 +137,21 @@ function ConsentPageInner() {
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-      activeHref="/guardian/events" title="الموافقة على الحدث">
+      activeHref="/guardian/events" title={tEv.consentPageTitle}>
       {err && <p style={{ color: ui.color.danger, fontSize: ui.text.xs }}>{err}</p>}
 
       {event && (
         <Card style={{ marginBottom: sp(4), borderColor: ui.color.primary }}>
           <h2 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700 }}>{event.nameAr}</h2>
           <div style={{ marginTop: sp(3), display: "grid", gridTemplateColumns: "auto 1fr", gap: `${sp(1)} ${sp(4)}`, fontSize: ui.text.xs, color: ui.color.muted }}>
-            <span style={{ fontWeight: 600 }}>المكان</span><span>{event.place}</span>
-            <span style={{ fontWeight: 600 }}>وقت الانطلاق</span><span>{fmt(event.departureAt)}</span>
-            {event.returnAt && <><span style={{ fontWeight: 600 }}>وقت العودة</span><span>{fmt(event.returnAt)}</span></>}
-            {event.meetingPoint && <><span style={{ fontWeight: 600 }}>نقطة التجمّع</span><span>{event.meetingPoint}</span></>}
-            {event.whatToBring && <><span style={{ fontWeight: 600 }}>ما تحضره</span><span>{event.whatToBring}</span></>}
-            {event.supervisorNames.length > 0 && <><span style={{ fontWeight: 600 }}>المشرفون</span><span>{event.supervisorNames.join("، ")}</span></>}
-            <span style={{ fontWeight: 600 }}>السعر</span><span>{event.pricePoints === 0 ? "مجانيّ" : `${event.pricePoints} نقطة`}</span>
-            <span style={{ fontWeight: 600 }}>آخر موعد</span><span>{fmt(event.consentDeadline)}</span>
+            <span style={{ fontWeight: 600 }}>{tEv.lblEventPlace}</span><span>{event.place}</span>
+            <span style={{ fontWeight: 600 }}>{tEv.lblDeparture}</span><span>{fmt(event.departureAt)}</span>
+            {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv.lblReturn}</span><span>{fmt(event.returnAt)}</span></>}
+            {event.meetingPoint && <><span style={{ fontWeight: 600 }}>{tEv.lblMeetingPoint}</span><span>{event.meetingPoint}</span></>}
+            {event.whatToBring && <><span style={{ fontWeight: 600 }}>{tEv.lblWhatToBring}</span><span>{event.whatToBring}</span></>}
+            {event.supervisorNames.length > 0 && <><span style={{ fontWeight: 600 }}>{tEv.lblSupervisors}</span><span>{event.supervisorNames.join("، ")}</span></>}
+            <span style={{ fontWeight: 600 }}>{tEv.lblPrice}</span><span>{event.pricePoints === 0 ? tEv.free : `${event.pricePoints} نقطة`}</span>
+            <span style={{ fontWeight: 600 }}>{tEv.lblDeadline}</span><span>{fmt(event.consentDeadline)}</span>
           </div>
           {event.consentText && (
             <div style={{ marginTop: sp(3), padding: sp(3), background: ui.color.surface, borderRadius: ui.radius.md, fontSize: ui.text.xs, whiteSpace: "pre-wrap", color: ui.color.text }}>
@@ -161,13 +162,13 @@ function ConsentPageInner() {
       )}
 
       <Card>
-        <h3 style={{ marginTop: 0 }}>تسجيل الموافقة</h3>
+        <h3 style={{ marginTop: 0 }}>{tEv.consentFormHeading}</h3>
 
         {children.length > 1 && (
-          <Field label="الطالب">
+          <Field label={tEv.lblStudent}>
             <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)}
               style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", background: ui.color.surface }}>
-              <option value="">اختر الطالب</option>
+              <option value="">{tEv.studentPlaceholder}</option>
               {children.map((c) => <option key={c.studentId} value={c.studentId}>{c.name}</option>)}
             </select>
           </Field>
@@ -182,7 +183,7 @@ function ConsentPageInner() {
               background: decision === "APPROVED" ? `${ui.color.success}22` : ui.color.surface,
               fontFamily: ui.font, fontSize: ui.text.base, fontWeight: 700, color: decision === "APPROVED" ? ui.color.success : ui.color.muted,
             }}>
-            موافقة ✓
+            {tEv.btnApprove}
           </button>
           <button
             onClick={() => setDecision("REJECTED")}
@@ -192,32 +193,32 @@ function ConsentPageInner() {
               background: decision === "REJECTED" ? `${ui.color.danger}22` : ui.color.surface,
               fontFamily: ui.font, fontSize: ui.text.base, fontWeight: 700, color: decision === "REJECTED" ? ui.color.danger : ui.color.muted,
             }}>
-            رفض ✗
+            {tEv.btnReject}
           </button>
         </div>
 
         {decision === "APPROVED" && (
           <>
-            <Field label="رقم الطوارئ (مختلف عن جوالك)">
+            <Field label={tEv.fieldEmergencyPhone}>
               <Input type="tel" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} placeholder="05xxxxxxxx" dir="ltr" />
             </Field>
             {event?.consentText && (
               <label style={{ display: "flex", gap: sp(2), alignItems: "flex-start", cursor: "pointer", fontSize: ui.text.xs, marginTop: sp(2) }}>
                 <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: 2 }} />
-                <span>أوافق على الشروط والأحكام الواردة أعلاه.</span>
+                <span>{tEv.termsLabel}</span>
               </label>
             )}
           </>
         )}
 
-        <Field label="ملاحظات (اختياريّ)">
+        <Field label={tEv.fieldNotes}>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)}
-            rows={2} placeholder="أيّ ملاحظات للمنظّمين…"
+            rows={2} placeholder={tEv.notesPlaceholder}
             style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", resize: "vertical" }} />
         </Field>
 
         <Button onClick={() => void submit()} disabled={busy || !event} style={{ marginTop: sp(2), width: "100%" }}>
-          {busy ? "جارٍ…" : "تأكيد"}
+          {busy ? tEv.btnConfirming : tEv.btnConfirm}
         </Button>
       </Card>
     </AppShell>

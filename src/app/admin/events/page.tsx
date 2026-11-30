@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMe } from "@/lib/useMe";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Button, Card, Badge, Field, Input, ui, sp } from "@/components/ui";
+import { eventsAr as t } from "@/i18n/ar/events";
 
 interface EventSummary {
   eventMetaId: string;
@@ -103,57 +104,57 @@ export default function AdminEventsPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-      activeHref="/admin/events" title="الأحداث والرحلات">
+      activeHref="/admin/events" title={t.pageTitle}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sp(4) }}>
-        <h2 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>الأحداث والرحلات</h2>
-        <Button onClick={() => setCreating(!creating)}>+ حدثٌ جديد</Button>
+        <h2 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{t.listHeading}</h2>
+        <Button onClick={() => setCreating(!creating)}>{t.btnNewEvent}</Button>
       </div>
 
       {err && <p style={{ color: ui.color.danger, fontSize: ui.text.xs }}>{err}</p>}
 
       {creating && (
         <Card style={{ marginBottom: sp(5), borderColor: ui.color.primary }}>
-          <h3 style={{ marginTop: 0 }}>إنشاء حدث جديد</h3>
+          <h3 style={{ marginTop: 0 }}>{t.createHeading}</h3>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: sp(3) }}>
-            <Field label="اسم الحدث">
-              <Input value={form.nameAr} onChange={(e) => setForm((p) => ({ ...p, nameAr: e.target.value }))} placeholder="رحلة إلى الخيف" />
+            <Field label={t.fieldName}>
+              <Input value={form.nameAr} onChange={(e) => setForm((p) => ({ ...p, nameAr: e.target.value }))} placeholder={t.fieldNamePlaceholder} />
             </Field>
-            <Field label="المكان">
-              <Input value={form.place} onChange={(e) => setForm((p) => ({ ...p, place: e.target.value }))} placeholder="مسجد الخيف" />
+            <Field label={t.fieldPlace}>
+              <Input value={form.place} onChange={(e) => setForm((p) => ({ ...p, place: e.target.value }))} placeholder={t.fieldPlacePlaceholder} />
             </Field>
-            <Field label="وقت الانطلاق">
+            <Field label={t.fieldDeparture}>
               <Input type="datetime-local" value={form.departureAt} onChange={(e) => setForm((p) => ({ ...p, departureAt: e.target.value }))} />
             </Field>
-            <Field label="آخر موعد للموافقة">
+            <Field label={t.fieldDeadline}>
               <Input type="datetime-local" value={form.consentDeadline} onChange={(e) => setForm((p) => ({ ...p, consentDeadline: e.target.value }))} />
             </Field>
-            <Field label="السعر (نقاط) — ٠ = مجانيّ">
+            <Field label={t.fieldPrice}>
               <Input type="number" min={0} value={form.pricePoints} onChange={(e) => setForm((p) => ({ ...p, pricePoints: e.target.value }))} />
             </Field>
-            <Field label="الطاقة الاستيعابيّة (اختياريّ)">
-              <Input type="number" min={1} value={form.capacity} onChange={(e) => setForm((p) => ({ ...p, capacity: e.target.value }))} placeholder="بلا حدّ" />
+            <Field label={t.fieldCapacity}>
+              <Input type="number" min={1} value={form.capacity} onChange={(e) => setForm((p) => ({ ...p, capacity: e.target.value }))} placeholder={t.fieldCapacityPlaceholder} />
             </Field>
-            <Field label="النطاق">
+            <Field label={t.fieldScope}>
               <select value={form.scope} onChange={(e) => setForm((p) => ({ ...p, scope: e.target.value }))}
                 style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", background: ui.color.surface }}>
-                <option value="CIRCLES">الحلقات</option>
-                <option value="MUDDAKIR">المدّكر</option>
+                <option value="CIRCLES">{t.scopeCircles}</option>
+                <option value="MUDDAKIR">{t.scopeMuddakir}</option>
               </select>
             </Field>
           </div>
-          <Field label="نصّ الشروط والأحكام (اختياريّ)">
+          <Field label={t.fieldTerms}>
             <textarea value={form.consentText} onChange={(e) => setForm((p) => ({ ...p, consentText: e.target.value }))}
               rows={3} style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", resize: "vertical" }} />
           </Field>
           <div style={{ display: "flex", gap: sp(2), marginTop: sp(3) }}>
-            <Button onClick={() => void createEvent()} disabled={busy}>{busy ? "جارٍ…" : "إنشاء"}</Button>
-            <Button variant="ghost" onClick={() => setCreating(false)}>إلغاء</Button>
+            <Button onClick={() => void createEvent()} disabled={busy}>{busy ? t.btnCreating : t.btnCreate}</Button>
+            <Button variant="ghost" onClick={() => setCreating(false)}>{t.btnCancel}</Button>
           </div>
         </Card>
       )}
 
-      {events === null && <p style={{ color: ui.color.muted }}>جارٍ التحميل…</p>}
-      {events?.length === 0 && <p style={{ color: ui.color.muted }}>لا أحداث بعد.</p>}
+      {events === null && <p style={{ color: ui.color.muted }}>{t.loading}</p>}
+      {events?.length === 0 && <p style={{ color: ui.color.muted }}>{t.empty}</p>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
         {events?.map((ev) => (
@@ -163,27 +164,27 @@ export default function AdminEventsPage() {
                 <h3 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{ev.nameAr}</h3>
                 <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>{ev.place} · {fmt(ev.departureAt)}</p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                  آخر موعد: {fmt(ev.consentDeadline)} · السعر: {ev.pricePoints === 0 ? "مجانيّ" : `${ev.pricePoints} نقطة`}
+                  {t.lblDeadlineShort} {fmt(ev.consentDeadline)} · {t.lblPriceShort} {ev.pricePoints === 0 ? t.free : `${ev.pricePoints} نقطة`}
                 </p>
               </div>
               <div style={{ display: "flex", gap: sp(2), alignItems: "center" }}>
-                <Badge tone={ev.publishedAt ? "success" : "neutral"}>{ev.publishedAt ? "منشور" : "مسوّدة"}</Badge>
+                <Badge tone={ev.publishedAt ? "success" : "neutral"}>{ev.publishedAt ? t.badgePublished : t.badgeDraft}</Badge>
                 <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>
-                  {ev.approvedCount} موافقة / {ev.consentCount} ردود
+                  {ev.approvedCount} {t.statsLabel} {ev.consentCount}
                 </span>
               </div>
             </div>
             <div style={{ display: "flex", gap: sp(2), marginTop: sp(3), flexWrap: "wrap" }}>
               {!ev.publishedAt && (
-                <Button variant="primary" onClick={() => void publishEvent(ev.eventMetaId)}>نشر</Button>
+                <Button variant="primary" onClick={() => void publishEvent(ev.eventMetaId)}>{t.btnPublish}</Button>
               )}
               <Button variant="ghost" onClick={() => setSelected(selected === ev.eventMetaId ? null : ev.eventMetaId)}>
-                {selected === ev.eventMetaId ? "إخفاء التفاصيل" : "عرض الموافقات"}
+                {selected === ev.eventMetaId ? t.btnHideConsents : t.btnShowConsents}
               </Button>
               <Link href={`/api/events/admin?eventMetaId=${ev.eventMetaId}&bus=1`}
                 target="_blank"
                 style={{ fontSize: ui.text.xs, color: ui.color.primary, alignSelf: "center", textDecoration: "none", border: `1px solid ${ui.color.border}`, padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.md }}>
-                قائمة الحافلة
+                {t.btnBusList}
               </Link>
             </div>
             {selected === ev.eventMetaId && <ConsentPanel eventMetaId={ev.eventMetaId} />}
@@ -212,15 +213,15 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
   }, [eventMetaId]);
 
   if (err) return <p style={{ color: ui.color.danger, fontSize: ui.text.xs }}>{err}</p>;
-  if (!rows) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>جارٍ…</p>;
-  if (!rows.length) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>لا ردود بعد.</p>;
+  if (!rows) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t.consentLoading}</p>;
+  if (!rows.length) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t.consentEmpty}</p>;
 
   return (
     <div style={{ marginTop: sp(3), overflowX: "auto" }}>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ui.text.xs }}>
         <thead>
           <tr style={{ background: ui.color.surface }}>
-            {["الطالب", "القرار", "رقم الطوارئ", "التاريخ"].map((h) => (
+            {[t.colStudent, t.colDecision, t.colPhone, t.colDate].map((h) => (
               <th key={h} style={{ padding: sp(2), textAlign: "right", fontWeight: 700, borderBottom: `1px solid ${ui.color.border}` }}>{h}</th>
             ))}
           </tr>
@@ -230,7 +231,7 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
             <tr key={r.consentId}>
               <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}` }}>{r.studentId.slice(0, 8)}</td>
               <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}`, color: r.decision === "APPROVED" ? ui.color.success : ui.color.danger }}>
-                {r.decision === "APPROVED" ? "موافق" : "رافض"}
+                {r.decision === "APPROVED" ? t.decisionApproved : t.decisionRejected}
               </td>
               <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}`, direction: "ltr" }}>{r.emergencyPhone}</td>
               <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}` }}>{new Date(r.createdAt).toLocaleDateString("ar-SA")}</td>

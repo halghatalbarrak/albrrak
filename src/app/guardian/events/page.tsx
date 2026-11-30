@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Badge, Button, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
+import { eventsAr as t } from "@/i18n/ar/events";
 
 interface EventSummary {
   eventMetaId: string;
@@ -49,15 +50,15 @@ export default function GuardianEventsPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-      activeHref="/guardian/events" title="الأحداث والرحلات">
+      activeHref="/guardian/events" title={t.pageTitle}>
       <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: 0 }}>
-        تجد هنا الأحداث والرحلات التي تحتاج موافقتك. انقر على «سجّل موافقتك» لكلّ حدثٍ.
+        {t.guardianIntro}
       </p>
 
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
-      {events === null && <p style={{ color: ui.color.muted }}>جارٍ التحميل…</p>}
+      {events === null && <p style={{ color: ui.color.muted }}>{t.guardianLoading}</p>}
       {events?.length === 0 && (
-        <Card><p style={{ color: ui.color.muted, textAlign: "center", margin: 0 }}>لا أحداث منشورة حاليًّا.</p></Card>
+        <Card><p style={{ color: ui.color.muted, textAlign: "center", margin: 0 }}>{t.guardianEmpty}</p></Card>
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
@@ -72,20 +73,20 @@ export default function GuardianEventsPage() {
                     {ev.place} · {fmt(ev.departureAt)} {fmtTime(ev.departureAt)}
                   </p>
                   <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                    آخر موعد للموافقة: {fmt(ev.consentDeadline)} · {ev.pricePoints === 0 ? "مجانيّ" : `${ev.pricePoints} نقطة`}
+                    {t.lblLastDeadline} {fmt(ev.consentDeadline)} · {ev.pricePoints === 0 ? t.free : `${ev.pricePoints} نقطة`}
                   </p>
                 </div>
                 <div>
                   {passed
-                    ? <Badge tone="neutral">انتهى الموعد</Badge>
-                    : <Badge tone="primary">مفتوح</Badge>
+                    ? <Badge tone="neutral">{t.badgeDeadlinePassed}</Badge>
+                    : <Badge tone="primary">{t.badgeOpen}</Badge>
                   }
                 </div>
               </div>
               {!passed && (
                 <div style={{ marginTop: sp(3) }}>
                   <Link href={`/guardian/consent?event=${ev.eventMetaId}`}>
-                    <Button variant="primary">سجّل موافقتك</Button>
+                    <Button variant="primary">{t.btnConsent}</Button>
                   </Link>
                 </div>
               )}

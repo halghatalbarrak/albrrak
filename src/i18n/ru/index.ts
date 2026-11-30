@@ -41,3 +41,4 @@ export { appshellAr as appshell } from "@/i18n/ar/appshell";
 export { mushafAr as mushaf } from "@/i18n/ar/mushaf";
 export { messagesAr as messages } from "@/i18n/ar/messages";
 export { setupAr as setup } from "@/i18n/ar/setup";
+export { eventsAr as events } from "@/i18n/ar/events";
