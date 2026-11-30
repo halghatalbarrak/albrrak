@@ -29,12 +29,13 @@ console.log(`\n── معاملات اليوم (UTC): ${txCount} ──\n`);
 
 // ── ٣. البنود المطلوبة (TEACHER) ─────────────────────────────────
 const TEACHER_DEFAULTS = [
-  { nameAr: "سلوك حسن",    value:  3, requiresPresent: true },
-  { nameAr: "الزي",        value:  2, requiresPresent: true },
-  { nameAr: "النظافة",     value:  2, requiresPresent: true },
-  { nameAr: "المشاركة",    value:  2, requiresPresent: true },
-  { nameAr: "مساعدة زميل", value:  2, requiresPresent: true },
-  { nameAr: "مخالفة سلوك", value: -3, requiresPresent: true },
+  { nameAr: "سلوك حسن",     value:  3, requiresPresent: true },
+  { nameAr: "الزي",         value:  2, requiresPresent: true },
+  { nameAr: "النظافة",      value:  2, requiresPresent: true },
+  { nameAr: "المشاركة",     value:  2, requiresPresent: true },
+  { nameAr: "مساعدة زميل",  value:  2, requiresPresent: true },
+  { nameAr: "مخالفة سلوك",  value: -3, requiresPresent: true },
+  { nameAr: "إحضار المصحف", value:  2, requiresPresent: true },
 ];
 
 console.log("── بنود TEACHER ──");
