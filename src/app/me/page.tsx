@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { tMe as tm } from "@/i18n/ar/me";
+import { tMarket } from "@/i18n/ar/market";
 import { AppShell, Button, Card, Stat, Badge, Skeleton, TodayTargetView, type TTData, ui, sp } from "@/components/ui";
 import { arNum, hijri } from "@/lib/format";
 import { CodeSection } from "./CodeSection";
@@ -19,6 +20,8 @@ interface MySession {
 interface Forecast { hasPace: boolean; pacePerDay: number | null; hizbDoneDate: string | null; graduationDate: string | null; note: string }
 interface LedgerRow { id: string; itemName: string; amount: number; grantedByName: string | null; note: string | null; createdAt: string }
 interface Ledger { balance: number; transactions: LedgerRow[] }
+interface BidderItem { id: string; nameAr: string; imageUrl: string | null; pricePoints: number; stock: number | null }
+interface GuardedChild { studentId: string; name: string; items: BidderItem[]; balance: number }
 
 const STATE_AR: Record<string, string> = {
   APPLIED: "قيد مُقدَّم", PENDING_ACCEPTANCE: "بانتظار القبول", WAITLISTED: "قائمة الانتظار",
@@ -36,6 +39,8 @@ export default function MePage() {
   const [sess, setSess] = useState<MySession | null>(null);
   const [forecast, setForecast] = useState<Forecast | null>(null);
   const [balance, setBalance] = useState<Ledger | null>(null);
+  const [bidder, setBidder] = useState<BidderItem[] | null>(null);
+  const [guardedChildren, setGuardedChildren] = useState<GuardedChild[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,13 +51,31 @@ export default function MePage() {
         const auth = { authorization: `Bearer ${session.access_token}` };
         const res = await fetch("/api/me", { headers: auth });
         if (!res.ok) { setErr("تعذّر جلب صفحتك."); return; }
-        setMe((await res.json()) as MyPage);
+        const meData = (await res.json()) as MyPage;
+        setMe(meData);
         const sres = await fetch("/api/me/session", { headers: auth });
         if (sres.ok) setSess((await sres.json()) as MySession);
         const fres = await fetch("/api/me/forecast", { headers: auth });
         if (fres.ok) setForecast((await fres.json()) as Forecast);
         const bres = await fetch("/api/me/balance", { headers: auth });
         if (bres.ok) setBalance((await bres.json()) as Ledger | null);
+        const dres = await fetch("/api/market/bidder", { headers: auth });
+        if (dres.ok) setBidder(((await dres.json()) as { items: BidderItem[] }).items);
+        if (meData.roles.includes("GUARDIAN")) {
+          const gres = await fetch("/api/me/guarded", { headers: auth });
+          if (gres.ok) {
+            const { students } = (await gres.json()) as { students: Array<{ studentId: string; name: string }> };
+            const childrenData = await Promise.all(
+              students.map(async (s) => {
+                const r = await fetch(`/api/market/bidder?studentId=${s.studentId}`, { headers: auth });
+                if (!r.ok) return { ...s, items: [] as BidderItem[], balance: 0 };
+                const d = (await r.json()) as { items: BidderItem[]; balance?: number };
+                return { ...s, items: d.items, balance: d.balance ?? 0 };
+              })
+            );
+            setGuardedChildren(childrenData);
+          }
+        }
       } catch {
         setErr("تعذّر الاتصال بالخادم.");
       }
@@ -84,7 +107,61 @@ export default function MePage() {
         </a>
       )}
 
-      {me.roles.includes("GUARDIAN") && (
+      {me.roles.includes("GUARDIAN") && guardedChildren !== null && (
+        <section style={{ marginBottom: sp(6) }}>
+          {guardedChildren.map((child) => {
+            return (
+              <div key={child.studentId} style={{ marginBottom: sp(5) }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: sp(2) }}>
+                  <div style={{ fontWeight: 700, fontSize: ui.text.base }}>
+                    {tMarket("guardianBidderFor")} {child.name} 🌾
+                  </div>
+                  <Badge tone="bronze">{arNum(child.balance)} {tMarket("guardianBidderBalance")}</Badge>
+                </div>
+                {child.items.length === 0 ? (
+                  <p style={{ color: ui.color.muted, margin: 0 }}>{tMarket("bidderNoItems")}</p>
+                ) : (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: sp(3) }}>
+                    {child.items.map((item) => {
+                      const canAfford = child.balance >= item.pricePoints;
+                      return (
+                        <div key={item.id} style={{
+                          background: ui.color.surface,
+                          border: `1px solid ${ui.color.border}`,
+                          borderRadius: ui.radius.lg,
+                          padding: sp(3),
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: sp(2),
+                          opacity: canAfford ? 1 : 0.7,
+                        }}>
+                          {item.imageUrl
+                            // eslint-disable-next-line @next/next/no-img-element
+                            ? <img src={item.imageUrl} alt="" style={{ width: "100%", height: 80, objectFit: "cover", borderRadius: ui.radius.sm }} />
+                            : <div style={{ width: "100%", height: 80, background: ui.color.bg, borderRadius: ui.radius.sm, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🌾</div>
+                          }
+                          <div style={{ fontWeight: 600, fontSize: ui.text.xs }}>{item.nameAr}</div>
+                          <Badge tone="bronze">{arNum(item.pricePoints)} نقطة</Badge>
+                          <div style={{ fontSize: ui.text.xs, color: canAfford ? ui.color.success : ui.color.muted }}>
+                            {canAfford ? `✓ ${tMarket("studentBidderAfford")}` : tMarket("studentBidderShort")}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          <a href="/bidder" style={{ textDecoration: "none" }}>
+            <Card style={{ borderInlineStart: `4px solid ${ui.color.bronze}`, cursor: "pointer" }}>
+              <div style={{ fontWeight: 700, color: ui.color.text }}>{tm("childrenBaydar")}</div>
+              <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted }}>{tm("childrenBaydarDesc")}</p>
+            </Card>
+          </a>
+        </section>
+      )}
+      {me.roles.includes("GUARDIAN") && guardedChildren === null && (
         <a href="/bidder" style={{ textDecoration: "none" }}>
           <Card style={{ marginBottom: sp(6), borderInlineStart: `4px solid ${ui.color.bronze}`, cursor: "pointer" }}>
             <div style={{ fontWeight: 700, color: ui.color.text }}>{tm("childrenBaydar")}</div>
@@ -110,6 +187,52 @@ export default function MePage() {
                 ))}
               </div>
             </Card>
+          )}
+        </section>
+      )}
+
+      {/* قسم بيدر الطالب — الثمرات المتاحة (للطالب فقط، لا للأولياء) */}
+      {me.student && bidder !== null && (
+        <section style={{ marginBottom: sp(6) }}>
+          <div style={{ display: "flex", alignItems: "center", gap: sp(2), marginBottom: sp(2) }}>
+            <div style={{ fontSize: ui.text.base, fontWeight: 700 }}>{tMarket("studentBidderTitle")}</div>
+          </div>
+          {bidder.length === 0 ? (
+            <p style={{ color: ui.color.muted, margin: 0 }}>{tMarket("studentBidderEmpty")}</p>
+          ) : (
+            <>
+              <p style={{ color: ui.color.muted, margin: `0 0 ${sp(3)}` }}>{tMarket("studentBidderHint")}</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: sp(3) }}>
+                {bidder.map((item) => {
+                  const canAfford = balance != null && balance.balance >= item.pricePoints;
+                  return (
+                    <div key={item.id} style={{
+                      background: ui.color.surface,
+                      border: `1px solid ${ui.color.border}`,
+                      borderRadius: ui.radius.lg,
+                      padding: sp(3),
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: sp(2),
+                      opacity: canAfford ? 1 : 0.7,
+                    }}>
+                      {item.imageUrl
+                        // eslint-disable-next-line @next/next/no-img-element
+                        ? <img src={item.imageUrl} alt="" style={{ width: "100%", height: 88, objectFit: "cover", borderRadius: ui.radius.sm }} />
+                        : <div style={{ width: "100%", height: 88, background: ui.color.bg, borderRadius: ui.radius.sm, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🌾</div>
+                      }
+                      <div style={{ fontWeight: 600, fontSize: ui.text.xs }}>{item.nameAr}</div>
+                      <Badge tone="bronze">{arNum(item.pricePoints)} نقطة</Badge>
+                      {balance != null && (
+                        <div style={{ fontSize: ui.text.xs, color: canAfford ? ui.color.success : ui.color.muted }}>
+                          {canAfford ? `✓ ${tMarket("studentBidderAfford")}` : tMarket("studentBidderShort")}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </section>
       )}

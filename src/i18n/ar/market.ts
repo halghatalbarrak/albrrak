@@ -35,6 +35,17 @@ export const marketAr = {
   actActivate: "تفعيل",
   actDelete: "حذف",
 
+  // قسم بيدر الطالب في «صفحتي» (me/page.tsx)
+  studentBidderTitle: "بيدري 🌾",
+  studentBidderHint: "أظهِر رمزك لأمين البيدر لجَنْي أيٍّ منها.",
+  studentBidderEmpty: "لا ثمار متاحة في بيدرك الآن.",
+  studentBidderAfford: "يكفي رصيدك",
+  studentBidderShort: "الرصيد غير كافٍ",
+
+  // قسم بيدر أبناء الوليّ المضمَّن في «صفحتي» (me/page.tsx)
+  guardianBidderFor: "بيدر",
+  guardianBidderBalance: "رصيده",
+
   // صفحة بيدر أبناء الوليّ (bidder/page.tsx)
   guardianMotivateTitle: "كن شريكًا في تحفيز ابنك 🌱",
   guardianMotivateDesc: "أضِف ثمرةً (جائزة) إلى البيدر يجنيها ابنك بنقاطه التي يكسبها بجدّه. تقترح قيمتها، وتتكفّل بها وتُحضِرها للحلقة، وتعتمدها الإدارة. ثمرتك تُشجّعه على المثابرة.",
