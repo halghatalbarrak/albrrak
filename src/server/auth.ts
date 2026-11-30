@@ -25,6 +25,13 @@ export interface Actor {
   realActorId: string;
   /** أهذا الطلب أثناء انتحال؟ */
   impersonating: boolean;
+  /** جلسة معاينة للقراءة فقط (ro=1) — كل كتابةٍ تُعيد 403. */
+  previewMode: boolean;
+}
+
+/** يرمي 403 إن كانت الجلسة وضع معاينة (للقراءة فقط). يُستعمَل في مسارات الكتابة التي تعتمد requireAuth مباشرةً. */
+export function assertNotPreview(actor: Actor): void {
+  if (actor.previewMode) throw aerr("previewModeReadOnly");
 }
 
 /** السرّ المشترك (HS256) — مسارٌ بديل تحتاجه الاختبارات (بلا شبكة). */
@@ -127,24 +134,39 @@ export async function requireAuth(
     throw aerr("accountMissingOrDisabled");
   }
 
-  // انتحالٌ نشط؟ يُقبل فقط إن: الكوكي موقّعةٌ صحيحة + مربوطةٌ بهذا الفاعل الحقيقيّ +
-  // الفاعل الحقيقيّ TECH_ADMIN + الهدف فعّالٌ وليس TECH_ADMIN. وإلا ⟵ الفاعل الحقيقيّ
-  // (فشلٌ آمن نحو الهويّة الحقيقيّة، لا نحو صلاحيّةٍ أعلى). لا تلاعبٌ من المتصفّح.
+  // انتحالٌ نشط؟ حالتان:
+  //   ro=1  (معاينة): SUPER_ADMIN أو CIRCLE_MANAGER — قراءةٌ فقط، يُرفض أيّ تعديل.
+  //   ro=∅  (كامل):  TECH_ADMIN — الأفعال تُنفَّذ باسم المنتحَل.
+  // فشلٌ آمن نحو الهويّة الحقيقيّة (لا نحو صلاحيّةٍ أعلى). لا تلاعبٌ من المتصفّح.
   const cookie = parseImpCookie(req.headers.get("cookie"));
   const payload = cookie ? verifyImpersonation(cookie) : null;
-  if (payload && payload.act === realUser.id && realUser.roles.includes(Role.TECH_ADMIN)) {
-    const target = await db.user.findUnique({
-      where: { id: payload.imp },
-      select: { id: true, roles: true, isActive: true },
-    });
-    if (target && target.isActive && !target.roles.includes(Role.TECH_ADMIN)) {
-      setImpersonator(realUser.id); // كلّ حدثٍ لاحقٍ يحمل الفاعل الحقيقيّ
-      return { id: target.id, roles: target.roles, realActorId: realUser.id, impersonating: true };
+  if (payload && payload.act === realUser.id) {
+    const isPreview = payload.ro === 1;
+    const canFull = realUser.roles.includes(Role.TECH_ADMIN);
+    const canPreview = realUser.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER);
+    if ((isPreview && canPreview) || (!isPreview && canFull)) {
+      const target = await db.user.findUnique({
+        where: { id: payload.imp },
+        select: { id: true, roles: true, isActive: true },
+      });
+      if (target && target.isActive && !target.roles.includes(Role.TECH_ADMIN)) {
+        setImpersonator(realUser.id);
+        const actor: Actor = {
+          id: target.id, roles: target.roles, realActorId: realUser.id,
+          impersonating: true, previewMode: isPreview,
+        };
+        // حصار الكتابة في وضع المعاينة: كلّ POST/PUT/PATCH/DELETE ⟵ 403.
+        const method = req.method?.toUpperCase() ?? "GET";
+        if (isPreview && method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
+          throw aerr("previewModeReadOnly");
+        }
+        return actor;
+      }
     }
   }
 
   setImpersonator(null);
-  return { id: realUser.id, roles: realUser.roles, realActorId: realUser.id, impersonating: false };
+  return { id: realUser.id, roles: realUser.roles, realActorId: realUser.id, impersonating: false, previewMode: false };
 }
 
 /** يتطلّب مصادقة + أحد الأدوار. غير المخوّل ⟵ 403. */

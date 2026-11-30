@@ -78,12 +78,27 @@ export default function AdminUsersPage() {
   useEffect(() => { void load(); }, [load]);
 
   const canImpersonate = (u: UserRow) => (me?.roles?.includes("TECH_ADMIN") ?? false) && !u.roles.includes("TECH_ADMIN");
+  const canPreview = (u: UserRow) =>
+    (me?.roles?.some((r) => r === "CIRCLE_MANAGER" || r === "SUPER_ADMIN") ?? false) &&
+    u.roles.includes("GUARDIAN" as (typeof u.roles)[number]);
 
   async function startImpersonate(u: UserRow) {
     setOpenMenuId(null);
     const tok = await token();
     if (!tok) return;
     const res = await fetch("/api/impersonate/start", {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+      body: JSON.stringify({ targetUserId: u.id }),
+    });
+    if (res.ok) { window.location.href = "/"; }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? t("errImpersonate")); }
+  }
+
+  async function startPreviewMode(u: UserRow) {
+    setOpenMenuId(null);
+    const tok = await token();
+    if (!tok) return;
+    const res = await fetch("/api/impersonate/preview", {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
       body: JSON.stringify({ targetUserId: u.id }),
     });
@@ -217,6 +232,9 @@ export default function AdminUsersPage() {
               borderRadius: 6, padding: `${sp(1)} 0`, minWidth: 140,
               boxShadow: ui.shadowPanel,
             }}>
+              {canPreview(u) && (
+                <button style={menuItemStyle} onClick={() => void startPreviewMode(u)}>{t("btnPreview")}</button>
+              )}
               {canImpersonate(u) && (
                 <button style={menuItemStyle} onClick={() => void startImpersonate(u)}>{t("btnImpersonate")}</button>
               )}

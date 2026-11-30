@@ -191,7 +191,7 @@ export async function setMuddakirStaffRoles(
     const targetRoles = (await db.user.findUnique({ where: { id: args.targetUserId }, select: { roles: true } }))?.roles ?? [];
     assertMuddakirExclusivity(targetRoles, desired);
   }
-  const actor: MuddakirActor = { id: args.actorUserId, realActorId: args.actorUserId, roles: actorUser.roles, impersonating: false, caps };
+  const actor: MuddakirActor = { id: args.actorUserId, realActorId: args.actorUserId, roles: actorUser.roles, impersonating: false, previewMode: false, caps };
   const applied: MuddakirStaffRole[] = [];
   const requested: MuddakirStaffRole[] = [];
   const change = async (role: MuddakirStaffRole, action: "assign" | "end", direct: () => Promise<unknown>) => {
