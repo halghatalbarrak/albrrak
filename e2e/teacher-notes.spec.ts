@@ -73,7 +73,7 @@ async function setupTeacherPage(page: Page) {
   }, FAKE_SESSION);
 
   await page.route("**/api/me", (r) =>
-    r.fulfill({ json: { name: "معلّم الحلقة", roles: ["TEACHER"], id: "user-t1" } }),
+    r.fulfill({ json: { name: "معلّم الحلقة", roles: ["TEACHER"], userId: "user-t1" } }),
   );
   await page.route("**/api/attendance/circles", (r) =>
     r.fulfill({ json: { circles: [{ id: "c1", nameAr: "الحلقة الأولى" }] } }),
