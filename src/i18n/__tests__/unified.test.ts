@@ -118,6 +118,8 @@ describe("قاموس الشاشة الموحّدة (العربيّة)", () => {
       addStudentMuddakirTrack2: "وجهان/يوم",
       addStudentMuddakirTrack3: "ثلاثة أوجه/يوم",
       addStudentMuddakirNote: "يبدأ من الفاتحة",
+      addStudentCircleLabel: "الحلقة",
+      addStudentCirclePlaceholder: "اختر الحلقة…",
       correctPositionBtn: "تصحيح موضع الطالب",
       correctPositionTitle: "تصحيح الموضع",
       correctPositionLastMastered: "آخر ما أتقنه:",

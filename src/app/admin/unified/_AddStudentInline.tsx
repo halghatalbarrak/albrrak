@@ -9,8 +9,11 @@ import { SurahSelect, AyahSelect } from "./_SurahAyahSelect";
 interface Program { id: string; key: string; nameAr: string }
 interface Lesson { id: string; nameAr: string; chapterName: string | null }
 
+interface CircleOption { id: string; nameAr: string }
+
 interface Props {
-  circleId: string;
+  circleId?: string;
+  circles?: CircleOption[];
   defaultProgramId?: string;
   onDone: (studentId: string, duplicate: boolean) => void;
   onCancel: () => void;
@@ -45,8 +48,10 @@ function FieldRow({ children, full }: { children: React.ReactNode; full?: boolea
   );
 }
 
-export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel }: Props) {
+export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgramId, onDone, onCancel }: Props) {
   const [programs, setPrograms] = useState<Program[]>([]);
+  const [selectedCircleId, setSelectedCircleId] = useState(circleIdProp ?? "");
+  const effectiveCircleId = selectedCircleId;
   const [name, setName] = useState("");
   const [dobDay, setDobDay] = useState("");
   const [dobMonth, setDobMonth] = useState("");
@@ -86,15 +91,21 @@ export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // تحميل دروس القاعدة حين يختار المعلّم القاعدة المدنيّة
+  // إعادة ضبط الدروس عند تغيير الحلقة
+  useEffect(() => {
+    setLessons([]);
+    setCurrentLessonId("");
+  }, [effectiveCircleId]);
+
+  // تحميل دروس القاعدة حين يختار المعلّم القاعدة المدنيّة وتُعرف الحلقة
   useEffect(() => {
     if (progKey !== "QAIDAH_MADANIYYAH") return;
-    if (lessons.length) return;
+    if (!effectiveCircleId) return;
     setLessonsLoading(true);
     void (async () => {
       const t = await token();
       if (!t) { setLessonsLoading(false); return; }
-      const r = await fetch(`/api/circles/${circleId}/add-student`, { headers: { authorization: `Bearer ${t}` } });
+      const r = await fetch(`/api/circles/${effectiveCircleId}/add-student`, { headers: { authorization: `Bearer ${t}` } });
       if (r.ok) {
         const j = (await r.json()) as { lessons: Lesson[] };
         setLessons(j.lessons);
@@ -103,7 +114,7 @@ export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel 
       setLessonsLoading(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [progKey]);
+  }, [progKey, effectiveCircleId]);
 
   // إعادة ضبط آية مراقي حين تتغيّر السورة
   useEffect(() => {
@@ -113,6 +124,7 @@ export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
+    if (!effectiveCircleId) { setErr("اختر الحلقة"); return; }
     if (!name.trim()) { setErr("الاسم مطلوب"); return; }
     if (!dobDay || !dobMonth || !dobYear) { setErr("تاريخ الميلاد مطلوب"); return; }
     const birthDate = `${dobYear}-${dobMonth.padStart(2, "0")}-${dobDay.padStart(2, "0")}`;
@@ -141,7 +153,7 @@ export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel 
       body.muddakir = { track: Number(muddakirTrack) };
     }
 
-    const res = await fetch(`/api/circles/${circleId}/add-student`, {
+    const res = await fetch(`/api/circles/${effectiveCircleId}/add-student`, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
       body: JSON.stringify(body),
@@ -168,6 +180,23 @@ export function AddStudentInline({ circleId, defaultProgramId, onDone, onCancel 
         {tu("addStudentBtn")}
       </div>
       <form onSubmit={(e) => void handleSubmit(e)}>
+        {/* قائمة اختيار الحلقة — تظهر فقط حين لا تكون الحلقة محدّدة من الخارج */}
+        {!circleIdProp && (
+          <div style={{ marginBottom: sp(2) }}>
+            <FieldRow full>
+              <FieldLabel>{tu("addStudentCircleLabel")}</FieldLabel>
+              <select
+                data-testid="add-student-circle"
+                style={is}
+                value={selectedCircleId}
+                onChange={(e) => setSelectedCircleId(e.target.value)}
+              >
+                <option value="">{tu("addStudentCirclePlaceholder")}</option>
+                {(circles ?? []).map((c) => <option key={c.id} value={c.id}>{c.nameAr}</option>)}
+              </select>
+            </FieldRow>
+          </div>
+        )}
         {/* الصف الأوّل: الاسم + تاريخ الميلاد */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: sp(2), marginBottom: sp(2) }}>
           <FieldRow>
