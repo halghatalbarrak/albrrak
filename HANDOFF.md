@@ -87,9 +87,10 @@
 | #298 | الصفحة الرئيسية بحسب الدور: homeFor() يوجّه كل دور لصفحته + E2E لكل ٨ أدوار | مدموج ✅ |
 | #304 | متجر البيدر ج١: بيدر الطالب في /me + بيدر الأبناء لوليّ الأمر (ثمرات + رصيد لكلّ ابن) | مدموج ✅ |
 | #305 | أمان: سدّ IDOR في GET /api/market/bidder — SUPER_ADMIN/CIRCLE_MANAGER + 3 اختبارات خادم | قيد الدمج auto-merge |
+| #306 | نقل ٥ قدرات من #272: منع<١٣ مدّكِر، AWAITING_READING_TEST، setupComplete، recordProgramEntry، emitEvent(STUDENT_ENROLLED) | قيد الدمج auto-merge |
 
-### #272 — مفتوح لأنّه لم يُستبدَل
-`enroll-new-student.ts` و`enroll-data.ts` وطرفَا API (`/api/students/enroll` + `/enroll-data`) و`_EnrollStudentForm.tsx` غير موجودة في main. #281 و#293 لا يغطّيان هذه الملفّات — #272 يبقى مفتوحاً ويحتاج rebase واستئناف.
+### #272 — مُغلَق ✅ (القدرات نُقلت في PR #306)
+قُورنت وظيفته بـ#293 (`add-student.ts`). ٥ قدراتٍ نُقلت؛ ما تبقّى (تاريخ هجري / schoolStage / supervisorId) مؤجَّلٌ لـPR مستقل. طريقٌ واحد للتسجيل: `quickAddStudent`.
 
 ### مدموج ٢٠٢٦-١١-٣٠ (نظام الأحداث والرحلات)
 | # | المحتوى | ملاحظة |
