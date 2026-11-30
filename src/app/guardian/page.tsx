@@ -40,6 +40,13 @@ interface ChildData {
   nextStationLabel: string | null;
 }
 
+interface GuardianNote {
+  id: string;
+  category: "BEHAVIOR" | "HIFZ" | "ABSENCE" | "EXCELLENCE" | "OTHER";
+  guardianBody: string | null;
+  createdAt: string;
+}
+
 // ── مساعدات حضور ────────────────────────────────────────────────
 
 function attendanceLabel(status: ChildAttendance["status"]): string {
@@ -88,6 +95,63 @@ function SessionLine({ session }: { session: ChildSession | null }) {
   return <span>{parts.join(" · ")}</span>;
 }
 
+const NOTE_CAT_LABEL: Record<GuardianNote["category"], string> = {
+  BEHAVIOR: tG("notesCategoryBehavior"),
+  HIFZ: tG("notesCategoryHifz"),
+  ABSENCE: tG("notesCategoryAbsence"),
+  EXCELLENCE: tG("notesCategoryExcellence"),
+  OTHER: tG("notesCategoryOther"),
+};
+
+function GuardianNotesSection({ studentId }: { studentId: string }) {
+  const [notes, setNotes] = useState<GuardianNote[]>([]);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const { data: { session } } = await supabaseBrowser().auth.getSession();
+      if (!session) return;
+      const r = await fetch(`/api/students/${studentId}/notes`, {
+        headers: { authorization: `Bearer ${session.access_token}` },
+      });
+      if (r.ok) {
+        const j = (await r.json()) as { notes: GuardianNote[] };
+        setNotes(j.notes);
+      }
+      setLoaded(true);
+    })();
+  }, [studentId]);
+
+  if (!loaded || notes.length === 0) return null;
+
+  const isNewNote = (createdAt: string) => Date.now() - new Date(createdAt).getTime() < 86_400_000;
+
+  return (
+    <div style={{ marginTop: sp(3) }}>
+      <div style={{ fontWeight: 600, fontSize: ui.text.xs, marginBottom: sp(2) }}>
+        {tG("notesSectionTitle")}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
+        {notes.map((n) => (
+          <div
+            key={n.id}
+            data-testid={`guardian-note-${n.id}`}
+            style={{ padding: `${sp(2)} ${sp(3)}`, background: ui.color.surface, borderRadius: 8, border: `1px solid ${ui.color.border}`, fontSize: ui.text.xs }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: sp(1) }}>
+              <span style={{ color: ui.color.muted }}>{NOTE_CAT_LABEL[n.category]}</span>
+              {isNewNote(n.createdAt) && (
+                <Badge tone="success">{tG("notesNew")}</Badge>
+              )}
+            </div>
+            <span>{n.guardianBody ?? ""}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ChildCard({ child }: { child: ChildData }) {
   return (
     <Card style={{ marginBottom: sp(4) }}>
@@ -128,6 +192,7 @@ function ChildCard({ child }: { child: ChildData }) {
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("nextStation")}</span>
         <span>{child.nextStationLabel ?? tG("noNextStation")}</span>
       </div>
+      <GuardianNotesSection studentId={child.studentId} />
     </Card>
   );
 }

@@ -65,6 +65,8 @@ model User {
   teaching             CircleTeacher[]
   guardianOf           GuardianLink[]        @relation("Guardian")
   nationalIdAccessLogs NationalIdAccessLog[]
+  authoredNotes        StudentNote[]         @relation("NoteAuthor")
+  reviewedNotes        StudentNote[]         @relation("NoteReviewer")
 
   @@index([deletedAt])
 }
@@ -137,6 +139,7 @@ model Circle {
   program     Program?        @relation(fields: [programId], references: [id])
   teachers    CircleTeacher[] // متعدد لمتعدد
   enrollments Enrollment[]
+  notes       StudentNote[]
 
   // الحذف الناعم
   deletedAt   DateTime? @db.Timestamp(3)
@@ -204,6 +207,7 @@ model Student {
   trackAssignments    TrackAssignment[]
   certificates        Certificate[]
   emergencyAccessLogs EmergencyAccessLog[]
+  notes               StudentNote[]
 
   // الحذف الناعم
   deletedAt   DateTime? @db.Timestamp(3)
@@ -1643,4 +1647,44 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([actorId])
   @@index([at])
+}
+
+// ═══════════════ ملاحظات المعلّم ═══════════════
+
+enum NoteCategory {
+  BEHAVIOR
+  HIFZ
+  ABSENCE
+  EXCELLENCE
+  OTHER
+}
+
+enum NoteStatus {
+  NEW
+  INTERNAL
+  SENT_TO_GUARDIAN
+}
+
+model StudentNote {
+  id           String       @id @default(cuid())
+  studentId    String
+  student      Student      @relation(fields: [studentId], references: [id])
+  circleId     String
+  circle       Circle       @relation(fields: [circleId], references: [id])
+  authorId     String
+  author       User         @relation("NoteAuthor", fields: [authorId], references: [id])
+  category     NoteCategory
+  body         String
+  status       NoteStatus   @default(NEW)
+  guardianBody String?
+  reviewedById String?
+  reviewedBy   User?        @relation("NoteReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?    @db.Timestamp(3)
+  createdAt    DateTime     @default(now()) @db.Timestamp(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamp(3)
+
+  @@index([studentId])
+  @@index([circleId])
+  @@index([authorId])
+  @@index([status])
 }

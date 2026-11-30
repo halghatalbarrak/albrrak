@@ -1,4 +1,4 @@
-import { type PrismaClient, AttendanceStatus, MuddakirDayStatus } from "@prisma/client";
+import { type PrismaClient, AttendanceStatus, MuddakirDayStatus, type NoteCategory, type NoteStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 
@@ -39,6 +39,15 @@ function isExcused(s: AttendanceStatus): boolean {
 
 // ─── تقرير المعلّم ───────────────────────────────────────────────────────────
 
+export interface NoteRow {
+  id: string;
+  studentName: string;
+  category: NoteCategory;
+  body: string;
+  status: NoteStatus;
+  authorId: string;
+}
+
 export interface TeacherDailyReport {
   kind: "teacher";
   date: string;
@@ -48,6 +57,7 @@ export interface TeacherDailyReport {
   students: StudentRow[];
   notRecited: StudentRow[];
   repeated: StudentRow[];
+  notes: NoteRow[];
 }
 
 export async function getTeacherReport(
@@ -73,7 +83,7 @@ export async function getTeacherReport(
     const studentIds = enrollments.map((e) => e.studentId);
     const nameMap = new Map(enrollments.map((e) => [e.studentId, e.student.user.nameAsInId]));
 
-    const [attendances, sessions] = await Promise.all([
+    const [attendances, sessions, noteRows] = await Promise.all([
       db.attendance.findMany({
         where: { circleId, date: dayStart },
         select: { studentId: true, status: true },
@@ -81,6 +91,11 @@ export async function getTeacherReport(
       db.dailySession.findMany({
         where: { circleId, date: dayStart },
         select: { studentId: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzAttempts: true, tarseekhDone: true, murajaahDone: true },
+      }),
+      db.studentNote.findMany({
+        where: { circleId, createdAt: { gte: dayStart } },
+        select: { id: true, studentId: true, category: true, body: true, status: true, authorId: true },
+        orderBy: { createdAt: "desc" },
       }),
     ]);
 
@@ -118,6 +133,15 @@ export async function getTeacherReport(
 
     const presentRows = rows.filter((r) => r.attendanceStatus !== null && isPresent(r.attendanceStatus));
 
+    const notes: NoteRow[] = noteRows.map((n) => ({
+      id: n.id,
+      studentName: nameMap.get(n.studentId) ?? n.studentId,
+      category: n.category,
+      body: n.body,
+      status: n.status,
+      authorId: n.authorId,
+    }));
+
     reports.push({
       kind: "teacher",
       date,
@@ -127,6 +151,7 @@ export async function getTeacherReport(
       students: rows,
       notRecited: presentRows.filter((r) => !r.hasSession),
       repeated: rows.filter((r) => (r.hifzAttempts ?? 0) > 1),
+      notes,
     });
   }
 

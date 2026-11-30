@@ -102,6 +102,26 @@ function TeacherReportView({ reports }: { reports: TeacherDailyReport[] }) {
               </tbody>
             </table>
           </div>
+
+          {/* ملاحظات المعلّمين */}
+          <div style={{ marginTop: sp(3) }}>
+            <div style={{ fontWeight: 600, fontSize: ui.text.xs, marginBottom: sp(1) }}>{tR("notesSectionTitle")}</div>
+            {r.notes.length === 0 ? (
+              <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tR("notesEmpty")}</span>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
+                {r.notes.map((n) => (
+                  <div key={n.id} style={{ fontSize: ui.text.xs, padding: `${sp(1)} ${sp(2)}`, background: ui.color.surface, borderRadius: 6, border: `1px solid ${ui.color.border}` }}>
+                    <span style={{ fontWeight: 600 }}>{n.studentName}</span>
+                    {" · "}
+                    <span style={{ color: ui.color.muted }}>{n.category}</span>
+                    {" — "}
+                    <span>{n.body}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </Card>
       ))}
     </>

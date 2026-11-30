@@ -43,6 +43,14 @@ export const guardianAr = {
   statsAbsent: "أيام غياب",
   statsTotal: "أيام مسجّلة",
   errLoadSummary: "تعذّر تحميل ملخّص الابن.",
+  notesSectionTitle: "ملاحظات من المعلّم",
+  notesNew: "جديد",
+  notesEmpty: "لا ملاحظات مرسلة.",
+  notesCategoryBehavior: "سلوك",
+  notesCategoryHifz: "حفظ",
+  notesCategoryAbsence: "غياب",
+  notesCategoryExcellence: "تميّز",
+  notesCategoryOther: "أخرى",
 } as const;
 
 export type GuardianKey = keyof typeof guardianAr;
