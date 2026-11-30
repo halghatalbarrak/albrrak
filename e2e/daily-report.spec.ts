@@ -39,6 +39,7 @@ const TEACHER_REPORT = [
       { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null },
     ],
     repeated: [],
+    notes: [],
   },
 ];
 
