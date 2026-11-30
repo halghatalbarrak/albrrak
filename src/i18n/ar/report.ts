@@ -53,6 +53,8 @@ export const reportAr = {
   pointsUnit: "نقطة",
 
   noCirclesAssigned: "لا حلقات مسنَدة.",
+  notesSectionTitle: "ملاحظات المعلّمين",
+  notesEmpty: "لا ملاحظات اليوم.",
 
   // تقرير مُدّكِر
   muddakirTitle: "حفّاظي اليوم",

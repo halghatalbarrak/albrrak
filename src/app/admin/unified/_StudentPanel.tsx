@@ -9,6 +9,7 @@ import { tUnified as tu } from "@/i18n/ar/unified";
 import { QaidahPanel } from "./_QaidahPanel";
 import { ConsolidationRow } from "./_ConsolidationRow";
 import { TrackAssignInline } from "./_TrackAssignInline";
+import { NotesSection } from "./_NotesSection";
 import type { GrantItem, MarkAttFn, PanelDetail, PostFn, Student } from "./_types";
 import { token } from "./_types";
 import { AyahSelect, maxAyah, SurahSelect } from "./_SurahAyahSelect";
@@ -25,7 +26,7 @@ const ATT_BUTTONS: { status: string; label: string }[] = [
   { status: "LEFT_NO_PERMISSION", label: "خرج بلا إذن" },
 ];
 
-export function StudentPanel({ s, date, items, post, detail, detailLoading, onNextStudent, grantManual, markAtt: markAttProp, isPending, canCorrectPosition }: {
+export function StudentPanel({ s, date, items, post, detail, detailLoading, onNextStudent, grantManual, markAtt: markAttProp, isPending, canCorrectPosition, currentUserId }: {
   s: Student; date: string; items: GrantItem[];
   post: PostFn;
   detail: PanelDetail | null;
@@ -35,6 +36,7 @@ export function StudentPanel({ s, date, items, post, detail, detailLoading, onNe
   onNextStudent?: () => void;
   grantManual?: (studentId: string, pointItemId: string) => Promise<{ granted: boolean } | null>;
   canCorrectPosition?: boolean;
+  currentUserId?: string;
 }) {
   const sid = s.studentId;
   const [localGranted, setLocalGranted] = useState<Set<string>>(new Set(detail?.manualGranted ?? []));
@@ -350,6 +352,9 @@ export function StudentPanel({ s, date, items, post, detail, detailLoading, onNe
           )}
         </div>
       )}
+
+      {/* ملاحظات المعلّم */}
+      <NotesSection studentId={sid} currentUserId={currentUserId ?? ""} />
 
       {/* نقاط اليوم — toggle بثلاث حالات (default/loading/saved) */}
       {(posItems.length > 0 || negItems.length > 0) && (
