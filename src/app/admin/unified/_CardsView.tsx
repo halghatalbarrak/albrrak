@@ -40,6 +40,7 @@ export function CardsView({ students, absentDefault, date, items, post, panelCac
           <Card key={s.studentId} style={{ padding: 0, overflow: "hidden" }}>
             <button
               data-testid="student-row"
+              data-student-id={s.studentId}
               onClick={() => {
                 const next = isExpanded ? null : s.studentId;
                 setExpanded(next);

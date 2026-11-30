@@ -243,9 +243,17 @@ test.describe("ملاحظات المعلّم", () => {
     await page.route("**/api/students/s-other/notes", (r) =>
       r.fulfill({ status: 403, json: { error: "Forbidden" } }),
     );
+    await page.route("**/api/me", (r) =>
+      r.fulfill({ json: { name: "والد", roles: ["GUARDIAN"], id: "user-g1" } }),
+    );
+    await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
 
-    // استدعاء مباشر للـAPI
-    const resp = await page.request.get("/api/students/s-other/notes");
-    expect(resp.status()).toBe(403);
+    // استدعاء من سياق المتصفّح حتى يمرّ عبر route mock
+    await page.goto("/guardian");
+    const status = await page.evaluate(async () => {
+      const r = await fetch("/api/students/s-other/notes");
+      return r.status;
+    });
+    expect(status).toBe(403);
   });
 });

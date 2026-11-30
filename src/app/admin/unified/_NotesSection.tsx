@@ -168,7 +168,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
           {loading ? (
             <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>...</p>
           ) : notes.length === 0 ? (
-            <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>{tu("notesEmpty")}</p>
+            <p data-testid="notesEmpty" style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>{tu("notesEmpty")}</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
               {notes.map((n) => (
