@@ -545,6 +545,7 @@ export default function UnifiedPage() {
                           grantManual={grantManual}
                           markAtt={markAtt} isPending={pendingStudents.has(s.studentId)}
                           canCorrectPosition={me?.roles.includes("CIRCLE_MANAGER") || me?.roles.includes("SUPER_ADMIN")}
+                          currentUserId={me?.userId}
                         />
                       </div>
                     )}
@@ -621,6 +622,7 @@ export default function UnifiedPage() {
                           grantManual={grantManual}
                           markAtt={markAtt} isPending={pendingStudents.has(cur.studentId)}
                           canCorrectPosition={me?.roles.includes("CIRCLE_MANAGER") || me?.roles.includes("SUPER_ADMIN")}
+                          currentUserId={me?.userId}
                         />
                       </div>
                     )}
