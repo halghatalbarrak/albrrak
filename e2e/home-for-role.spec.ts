@@ -73,6 +73,18 @@ test("STUDENT يذهب إلى /me", async ({ page }) => {
   expect(page.url()).toContain("/me");
 });
 
+test("MUDDAKIR_HAFIZ يذهب إلى /muddakir", async ({ page }) => {
+  await setupAndVisitRoot(page, ["MUDDAKIR_HAFIZ"]);
+  await page.waitForURL("**/muddakir**", { timeout: 8000 });
+  expect(page.url()).toContain("/muddakir");
+});
+
+test("DONOR يذهب إلى /admin/donor", async ({ page }) => {
+  await setupAndVisitRoot(page, ["DONOR"]);
+  await page.waitForURL("**/admin/donor**", { timeout: 8000 });
+  expect(page.url()).toContain("/admin/donor");
+});
+
 test("مشرف مدّكر (بلا دورٍ عامّ) يذهب إلى /muddakir/supervisor", async ({ page }) => {
   await setupAndVisitRoot(page, [], ["SUPERVISOR"]);
   await page.waitForURL("**/muddakir/supervisor**", { timeout: 8000 });
