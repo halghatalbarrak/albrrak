@@ -195,7 +195,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              ← ملف الطالب
+                              {t.inviteStudentFile}
                             </a>
                           )}
                         </div>

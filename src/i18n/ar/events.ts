@@ -112,4 +112,5 @@ export const eventsAr = {
   inviteNoPhone: "بلا جوال",
   inviteCopied: "✓ نُسخ",
   inviteErrGenerate: "تعذّر إنشاء الرابط",
+  inviteStudentFile: "← ملف الطالب",
 };
