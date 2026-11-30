@@ -210,6 +210,24 @@ export const errorsAr = {
   marketApproveOnlyPending: "لا تُعتمَد إلّا ثمرةٌ بانتظار الموافقة.",
   marketRejectOnlyPending: "لا تُرفَض إلّا ثمرةٌ بانتظار الموافقة.",
 
+  // نظام الأحداث (الرحلات) — event-consent.ts
+  tripEventNotFound: "الحدث غير موجود.",
+  tripEventNotPublished: "الحدث لم يُنشَر بعد — لا موافقة قبل النشر.",
+  tripEventDeadlinePassed: "انتهى موعد تقديم الموافقة.",
+  tripEventCapacityFull: "الطاقة الاستيعابيّة ممتلئة.",
+  tripEventConsentNotFound: "لا موافقة مسجَّلة لهذا الطالب في هذا الحدث.",
+  tripEventNotGuardianOfStudent: "لا ولاية نشطة على هذا الطالب.",
+  tripEventGuardianOnly: "الموافقة على الأحداث لوليّ الأمر فقط.",
+  tripEventAdminOnly: "إدارة الأحداث للإدارة وحدها.",
+  tripEventPlaceRequired: "مكان الحدث مطلوب.",
+  tripEventDepartureRequired: "وقت انطلاق الحدث مطلوب.",
+  tripEventDeadlineRequired: "موعد انتهاء الموافقة مطلوب.",
+  tripEventDeadlineAfterDeparture: "موعد الموافقة يجب أن يسبق وقت الانطلاق.",
+  tripEventEmergencyPhoneRequired: "رقم الطوارئ مطلوب لتأكيد الموافقة.",
+  tripEventTermsRequired: "يجب قبول الشروط والأحكام.",
+  tripEventInviteInvalid: "رابط الدعوة غير صالح أو منتهي الصلاحيّة.",
+  tripEventInviteExpired: "انتهت صلاحيّة رابط الدعوة.",
+
   // النقاط (economy.ts — م٦أ)
   economyManageAdminsOnly: "إدارة بنود النقاط للإدارة وحدها (ECONOMY_RULES الركن ١).",
   economyItemNameRequired: "اسم البند مطلوب.",

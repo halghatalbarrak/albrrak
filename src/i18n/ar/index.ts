@@ -40,3 +40,4 @@ export { appshellAr as appshell } from "./appshell";
 export { mushafAr as mushaf } from "./mushaf";
 export { messagesAr as messages } from "./messages";
 export { setupAr as setup } from "./setup";
+export { eventsAr as events } from "./events";

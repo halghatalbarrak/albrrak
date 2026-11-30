@@ -1023,6 +1023,24 @@ enum MarketItemApproval {
   REJECTED
 }
 
+// نوع البند في السوق: منتجٌ عاديّ أو حدثٌ (رحلة/نشاط).
+enum MarketItemType {
+  PRODUCT
+  EVENT
+}
+
+// نطاق الحدث: حلقاتٌ (يديره مشرف الحلقة) أو مدّكر (يديره مدير المدّكر).
+enum EventScope {
+  CIRCLES
+  MUDDAKIR
+}
+
+// قرار الموافقة (وليّ الأمر أو الحافظ).
+enum ConsentDecision {
+  APPROVED
+  REJECTED
+}
+
 // سلعةٌ حقيقيّة تديرها الإدارة (إضافة/تعديل/تعطيل — لا حذف). السعر بالنقاط موجبٌ.
 // stock=null ⟵ بلا حدّ مخزون؛ عددٌ ⟵ يُنقَص عند كلّ بيع، والصفر يمنع البيع.
 // م٦ب-٢ (هدايا وليّ الأمر): حقولٌ تُضاف بقيمٍ افتراضيّة لا تكسر الثمرات القائمة —
@@ -1045,9 +1063,13 @@ model MarketItem {
   approvalStatus      MarketItemApproval @default(APPROVED) // ثمرة الوليّ تبدأ PENDING
   proposedPricePoints Int? // قيمة الوليّ المقترحة (الإدارة تعتمدها/تعدّلها)
 
+  // ── الأحداث (الرحلات) ──
+  itemType MarketItemType @default(PRODUCT)
+
   @@index([approvalStatus])
   @@index([targetStudentId])
   @@index([deletedAt])
+  @@index([itemType])
 }
 
 // كود الطالب المتغيّر اللحظيّ (ECONOMY_RULES §الركن ٢): يطلبه الطالب أو وليّه، فيُولَّد
@@ -1687,4 +1709,82 @@ model StudentNote {
   @@index([circleId])
   @@index([authorId])
   @@index([status])
+}
+
+// ═══════════════ نظام الأحداث (الرحلات والأنشطة) ═══════════════
+// الحدث = MarketItem بـitemType=EVENT. يُضاف سياقٌ تفصيليٌّ في EventMeta (مكان، وقت، شروط).
+// الموافقة (EventConsent) تُنشئ Purchase بسعر الحدث (٠=مجانيّ).
+// بلا FKs (نمط الترحيلات المتأخّرة الآمن — المعرّفات نصّيّة).
+
+model EventMeta {
+  id              String     @id @default(cuid())
+  marketItemId    String     @unique
+  scope           EventScope @default(CIRCLES)
+  place           String
+  departureAt     DateTime   @db.Timestamptz(3)
+  returnAt        DateTime?  @db.Timestamptz(3)
+  meetingPoint    String?
+  whatToBring     String?
+  supervisorNames String[]
+  capacity        Int?
+  consentDeadline DateTime   @db.Timestamptz(3)
+  requiresConsent Boolean    @default(true)
+  consentText     String     @default("")
+  targetCircleIds String[]
+  targetPrograms  String[]
+  publishedAt     DateTime?  @db.Timestamptz(3)
+  createdByUserId String
+  createdAt       DateTime   @default(now())
+
+  @@index([scope])
+  @@index([departureAt])
+  @@index([publishedAt])
+}
+
+// موافقة وليّ الأمر (أو الحافظ في نطاق المدّكر).
+// الزوج (eventMetaId, studentId) فريدٌ — يُعدَّل القرار، ويُسجَّل في ConsentHistory.
+model EventConsent {
+  id             String          @id @default(cuid())
+  eventMetaId    String
+  studentId      String
+  guardianUserId String
+  decision       ConsentDecision
+  emergencyPhone String
+  notes          String?
+  acceptedTerms  Boolean         @default(false)
+  purchaseId     String?
+  ip             String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@unique([eventMetaId, studentId])
+  @@index([eventMetaId])
+  @@index([studentId])
+  @@index([guardianUserId])
+}
+
+// سجلّ تاريخيّ append-only لكلّ تغيير قرار.
+model ConsentHistory {
+  id        String          @id @default(cuid())
+  consentId String
+  decision  ConsentDecision
+  ip        String?
+  createdAt DateTime        @default(now())
+
+  @@index([consentId])
+}
+
+// رابط دعوة شخصيّ لوليّ الأمر — رمزٌ فريد، صالحٌ حتى يوم الحدث، محدودُ الاستعمال.
+model GuardianInvite {
+  id             String    @id @default(cuid())
+  token          String    @unique
+  guardianUserId String
+  eventMetaId    String
+  sentAt         DateTime? @db.Timestamptz(3)
+  visitedAt      DateTime? @db.Timestamptz(3)
+  validUntil     DateTime  @db.Timestamptz(3)
+  createdAt      DateTime  @default(now())
+
+  @@index([guardianUserId])
+  @@index([eventMetaId])
 }
