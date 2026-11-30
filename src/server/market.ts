@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+﻿import { randomInt } from "node:crypto";
 
 import {
   GuardianLinkStatus,
@@ -574,6 +574,14 @@ export async function listBidderForStudent(
   studentId: string | undefined,
   db: PrismaClient = prisma,
 ): Promise<SellableItem[]> {
+  if (studentId) {
+    const caller = await db.user.findUnique({ where: { id: viewerUserId }, select: { roles: true } });
+    if (caller && isAdmin(caller.roles)) {
+      const s = await db.student.findUnique({ where: { id: studentId }, select: { id: true } });
+      if (!s) throw verr("studentNotFound");
+      return bidderItems(s.id, db);
+    }
+  }
   const target = await resolveCodeTarget(viewerUserId, studentId, db); // الطالب نفسه أو وليٌّ نشط
   return bidderItems(target, db);
 }
@@ -686,3 +694,4 @@ export async function rejectGuardianGift(
   });
   return item;
 }
+

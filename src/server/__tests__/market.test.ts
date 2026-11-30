@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   createMarketItem,
+  listBidderForStudent,
   listMarketItems,
   listSellableItems,
   listGuardedStudents,
@@ -266,5 +267,27 @@ describe("عمليّة البيع الناجحة — الخصم في دفتر م
     const after = await prisma.marketItem.findUniqueOrThrow({ where: { id: item.id } });
     expect(after.stock).toBeNull();
     expect(await getBalance(student.id)).toBe(26);
+  });
+});
+
+describe("listBidderForStudent — IDOR والتفويض", () => {
+  it("وليٌّ يطلب بيدر طالبٍ ليس ابنه ← يُرفض 403", async () => {
+    const { student } = await scaffold();
+    const stranger = await createUser(prisma, { roles: [Role.GUARDIAN] }); // بلا رابط ولاية
+    await expect(
+      listBidderForStudent(stranger.id, student.id),
+    ).rejects.toBeInstanceOf(AuthorizationError);
+  });
+
+  it("وليٌّ نشط يرى بيدر ابنه", async () => {
+    const { student } = await scaffold();
+    const guardian = await createUser(prisma, { roles: [Role.GUARDIAN] });
+    await prisma.guardianLink.create({ data: { guardianId: guardian.id, studentId: student.id, status: GuardianLinkStatus.ACTIVE } });
+    await expect(listBidderForStudent(guardian.id, student.id)).resolves.toBeInstanceOf(Array);
+  });
+
+  it("مدير الحلقة يرى بيدر أيّ طالب", async () => {
+    const { manager, student } = await scaffold();
+    await expect(listBidderForStudent(manager.id, student.id)).resolves.toBeInstanceOf(Array);
   });
 });
