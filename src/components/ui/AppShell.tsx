@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { tAppshell } from "@/i18n/ar/appshell";
+import { getContexts, type UserContext } from "@/lib/home-for";
 import { ui, sp } from "./tokens";
 import { navSections } from "./nav";
 import { Skeleton } from "./Skeleton";
@@ -52,11 +53,42 @@ export interface AppShellProps {
 export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, title, crumbs, children }: AppShellProps) {
   const sections = navSections(roles, muddakirStaff ?? [], { isHafiz });
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
-  const [drawer, setDrawer] = useState(false); // درج الجوّال
-  // القسم الذي فيه الصفحة الحاليّة يبدأ مفتوحاً؛ إن لم يُعرف فالأوّل.
-  const activeKey = sections.find((s) => s.items.some((it) => it.href === activeHref))?.key ?? sections[0]?.key;
+  const [drawer, setDrawer] = useState(false);
+
+  const contexts = getContexts(roles, muddakirStaff ?? []);
+  const [activeCtx, setActiveCtx] = useState<UserContext>("circles");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("albrrak.active-ctx") as UserContext | null;
+      if (saved && contexts.includes(saved)) setActiveCtx(saved);
+      else if (contexts.length) setActiveCtx(contexts[0]);
+    } catch { /* لا بأس */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // القسم الذي فيه الصفحة الحاليّة يبدأ مفتوحاً؛ إن لم يُعرف فأوّل قسمٍ للسياق النشط.
+  const ctxFirstKey = activeCtx === "muddakir"
+    ? (sections.find((s) => s.key === "muddakirAdmin")?.key ?? sections[0]?.key)
+    : sections[0]?.key;
+  const activeKey = sections.find((s) => s.items.some((it) => it.href === activeHref))?.key ?? ctxFirstKey;
+
+  const switchCtx = (ctx: UserContext) => {
+    setActiveCtx(ctx);
+    try { localStorage.setItem("albrrak.active-ctx", ctx); } catch { /* لا بأس */ }
+    // افتح القسم المقابل فورًا
+    const targetKey = ctx === "muddakir"
+      ? sections.find((s) => s.key === "muddakirAdmin")?.key
+      : sections.find((s) => ["home", "operate", "circles"].includes(s.key))?.key;
+    if (targetKey) {
+      setOverrides((p) => {
+        const next = { ...p, [targetKey]: true };
+        try { localStorage.setItem("albrrak.nav.open", JSON.stringify(next)); } catch { /* لا بأس */ }
+        return next;
+      });
+    }
+  };
+
   // Active section defaults open; user override persists in localStorage between visits.
-  // Reacts to delayed role arrival (useMe).
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try { const raw = localStorage.getItem("albrrak.nav.open"); if (raw) setOverrides(JSON.parse(raw) as Record<string, boolean>); } catch { /* لا بأس */ }
@@ -169,6 +201,27 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
             )}
             <h1 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700, color: ui.color.text }}>{title}</h1>
           </div>
+          {contexts.length > 1 && (
+            <div style={{ display: "flex", gap: sp(1) }} data-testid="role-switcher">
+              {contexts.map((ctx) => (
+                <button
+                  key={ctx}
+                  onClick={() => switchCtx(ctx)}
+                  aria-pressed={ctx === activeCtx}
+                  style={{
+                    padding: `${sp(1)} ${sp(2.5)}`, borderRadius: ui.radius.md, cursor: "pointer",
+                    border: `1px solid ${ctx === activeCtx ? ui.color.primary : ui.color.border}`,
+                    background: ctx === activeCtx ? `${ui.color.primary}1a` : ui.color.surface,
+                    color: ctx === activeCtx ? ui.color.primary : ui.color.muted,
+                    fontFamily: ui.font, fontSize: ui.text.xs, fontWeight: ctx === activeCtx ? 700 : 400,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {ctx === "circles" ? tAppshell("ctxCircles") : tAppshell("ctxMuddakir")}
+                </button>
+              ))}
+            </div>
+          )}
           {isStaff && (
             <button
               className="appshell-searchbtn"

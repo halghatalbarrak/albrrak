@@ -38,6 +38,8 @@ export interface Summary {
   greeting: string;
   nextStep: NextStep;
   cards: SummaryCard[];
+  /** بيانات إضافية تخصّ السياق — تُستخدَم في homeFor بدون استعلامٍ إضافيّ. */
+  meta?: { teacherCircleCount?: number };
 }
 
 // أرقامٌ هنديّةٌ عربيّة — لتوافق بقيّة الواجهة.
@@ -143,7 +145,7 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date):
     nextStep = { title: "حضور اليوم مكتمل — تابِع الجلسة", cta: "افتح الجلسة اليومية", href: "/admin/session", tone: "bronze" };
   }
 
-  return { scope: "teacher", greeting: "لوحة المعلّم", nextStep, cards };
+  return { scope: "teacher", greeting: "لوحة المعلّم", nextStep, cards, meta: { teacherCircleCount: circleIds.length } };
 }
 
 async function reciterSummary(db: PrismaClient, reciterId: string): Promise<Summary> {

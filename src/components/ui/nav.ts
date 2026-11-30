@@ -117,7 +117,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   // ── أقسام الأدوار المُحصَّرة (طاقم المُدَّكِر بلا دورٍ عامّ، §٢) ──
   if ((hasStaff("MANAGER") || hasStaff("ADMIN")) && !supervises) {
     const items: NavItem[] = [
-      { label: L.muddakirHifazi, href: "/admin/muddakir" },
+      { label: L.muddakirCenter, href: "/admin/muddakir" },
       { label: hasStaff("MANAGER") ? L.muddakirRequests : L.muddakirMyRequests, href: "/admin/muddakir/requests" },
     ];
     if (hasStaff("MANAGER")) items.push({ label: L.muddakirStaff, href: "/admin/muddakir/staff" });
@@ -125,6 +125,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     if (hasStaff("MANAGER")) {
       items.push({ label: L.muddakirMeeting, href: "/muddakir/supervisor" });
       items.push({ label: L.muddakirRecitation, href: "/muddakir/recitation" });
+      items.push({ label: L.events, href: "/admin/events" });
     }
     push("muddakirAdmin", L.grpMuddakirAdmin, items);
   }
