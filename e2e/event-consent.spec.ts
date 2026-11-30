@@ -114,8 +114,8 @@ test("٢ — وليّ الأمر يرى الأحداث المنشورة", async 
   await page.goto("/guardian/events");
 
   await expect(page.getByText("رحلة مسجد الخيف")).toBeVisible({ timeout: 5000 });
-  // الحدث المفتوح يعرض زرّ الموافقة
-  await expect(page.getByText("سجّل موافقتك")).toBeVisible();
+  // الحدث المفتوح يعرض زرّ الموافقة (بحث بالدور تجنّباً للتعارض مع النصّ التمهيديّ)
+  await expect(page.getByRole("button", { name: "سجّل موافقتك" })).toBeVisible();
   // الحدث المنتهي يعرض «انتهى الموعد»
   await expect(page.getByText("انتهى الموعد")).toBeVisible();
 });
