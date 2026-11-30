@@ -1,0 +1,37 @@
+name: تدقيق أولياء أمور الحدث
+
+# قراءة فقط — لا تعديل في قاعدة البيانات.
+# يطبع أعداد الطلاب وحالة أولياء أمورهم في الحلقات المستهدفة.
+on:
+  workflow_dispatch:
+    inputs:
+      event_meta_id:
+        description: "معرّف EventMeta (اختياريّ — أوّل حدثٍ قادم إن تُرك فارغًا)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: event-guardian-audit
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      EVENT_META_ID: ${{ inputs.event_meta_id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Run audit (read-only)
+        run: node scripts/event-guardian-audit.mjs
