@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { canonicalEmail, legacyEmail } from "@/lib/phone";
+import { homeFor } from "@/lib/home-for";
 import { Button, Card, Field, inputStyle, NabawiBackdrop, PasswordInput, ui, sp } from "@/components/ui";
 import { tLogin as t } from "@/i18n/ar/login";
 
@@ -31,6 +32,17 @@ export default function LoginPage() {
         if (!error) { ok = true; break; }
       }
       if (ok) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) {
+          try {
+            const meRes = await fetch("/api/me", { headers: { authorization: `Bearer ${session.access_token}` } });
+            if (meRes.ok) {
+              const meJson = (await meRes.json()) as { roles: string[]; muddakirStaff?: string[] };
+              window.location.href = homeFor({ roles: meJson.roles, muddakirStaff: meJson.muddakirStaff ?? [] });
+              return;
+            }
+          } catch { /* تعذّر الجلب — الوجهة الافتراضيّة */ }
+        }
         window.location.href = "/me";
       } else {
         setErr(t("errSignIn"));

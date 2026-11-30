@@ -4,7 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { usePathname } from "next/navigation";
 import { tAppshell } from "@/i18n/ar/appshell";
+import { switchableRoles } from "@/lib/home-for";
 import { ui, sp } from "./tokens";
 import { navSections } from "./nav";
 import { Skeleton } from "./Skeleton";
@@ -49,6 +51,34 @@ export interface AppShellProps {
  * للطيّ محكومةٌ بالدور، القسم الحاليّ مفتوح، العنوان النشط برونزيّ)، والمحتوى
  * على اليسار بعنوانه ومساره. على الجوّال يُطوى الشريط ويُفتح بزرّ. عرضٌ فقط.
  */
+function RoleSwitcher({ roles, muddakirStaff }: { roles: string[]; muddakirStaff?: string[] }) {
+  const pathname = usePathname();
+  const options = switchableRoles({ roles, muddakirStaff: muddakirStaff ?? [] });
+  if (options.length <= 1) return null;
+  return (
+    <div style={{ display: "flex", gap: sp(1), flexWrap: "nowrap" }}>
+      {options.map((o) => {
+        const active = pathname?.startsWith(o.path);
+        return (
+          <Link
+            key={o.path}
+            href={o.path}
+            style={{
+              fontSize: 11, fontFamily: ui.font, padding: `2px ${sp(2)}`,
+              borderRadius: ui.radius.sm, border: `1px solid ${active ? ui.color.primary : ui.color.border}`,
+              background: active ? ui.color.primary : "transparent",
+              color: active ? "#fff" : ui.color.muted,
+              textDecoration: "none", whiteSpace: "nowrap",
+            }}
+          >
+            {o.label}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, title, crumbs, children }: AppShellProps) {
   const sections = navSections(roles, muddakirStaff ?? [], { isHafiz });
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
@@ -181,6 +211,7 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
               <kbd className="appshell-searchbtn-text" style={{ border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.sm, padding: "0 4px", fontSize: 12 }}>Ctrl K</kbd>
             </button>
           )}
+          <RoleSwitcher roles={roles} muddakirStaff={muddakirStaff} />
           <ThemeToggle />
           <LanguageSwitcher />
           {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.muted, whiteSpace: "nowrap" }}>{userName}</span>}
