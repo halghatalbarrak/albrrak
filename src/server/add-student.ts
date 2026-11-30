@@ -19,7 +19,6 @@ export interface QuickAddStudentInput {
   guardianPhone: string;
   guardianName?: string;
   programId: string;
-  readingTestResult?: "PASSED" | "FAILED" | "DEFER";
   maraqi?: { reachedSurah: number; reachedAyah: number };
   qaidah?: { currentLessonId: string };
   muddakir?: { track?: number };
@@ -97,17 +96,10 @@ export async function quickAddStudent(
     if (age < 13) throw verr("notYetThirteen");
   }
 
-  // الحالة الابتدائية: AWAITING_READING_TEST إن لم تُجتَز، وإلا IN_MARAQI/IN_QAIDAH
-  const readingPassed = input.readingTestResult === "PASSED";
-  let initState: StudentState;
-  if (program.key === ProgramKey.QAIDAH_MADANIYYAH) {
-    initState = readingPassed || !input.readingTestResult ? StudentState.IN_QAIDAH : StudentState.AWAITING_READING_TEST;
-  } else if (program.key === ProgramKey.MUDDAKIR) {
-    initState = StudentState.IN_MARAQI;
-  } else {
-    initState = readingPassed || !input.readingTestResult ? StudentState.IN_MARAQI : StudentState.AWAITING_READING_TEST;
-  }
-  const setupComplete = initState !== StudentState.AWAITING_READING_TEST;
+  // الحالة الابتدائية مباشرة بحسب البرنامج — لا اختبار تحديد مستوى (#280)
+  const initState: StudentState =
+    program.key === ProgramKey.QAIDAH_MADANIYYAH ? StudentState.IN_QAIDAH : StudentState.IN_MARAQI;
+  const setupComplete = true;
 
   // إنشاء الولي (أو البحث عنه)
   const guardian = await findOrCreateGuardian(db, {

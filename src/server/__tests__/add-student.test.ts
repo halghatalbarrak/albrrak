@@ -50,8 +50,8 @@ describe("quickAddStudent — منع دون ١٣ في المدّكِر", () => {
   });
 });
 
-describe("quickAddStudent — نتيجة اختبار القراءة", () => {
-  it("لا نتيجة ← IN_MARAQI وsetupComplete=true", async () => {
+describe("quickAddStudent — الحالة الابتدائية مباشرة بلا اختبار تحديد مستوى (#280)", () => {
+  it("مراقي ← IN_MARAQI مباشرة وsetupComplete=true", async () => {
     const { circle, actor } = await scaffoldCircle(ProgramKey.MARAQI);
     const birthDate = new Date();
     birthDate.setFullYear(birthDate.getFullYear() - 10);
@@ -65,35 +65,38 @@ describe("quickAddStudent — نتيجة اختبار القراءة", () => {
     expect(student?.state).toBe(StudentState.IN_MARAQI);
   });
 
-  it("readingTestResult=FAILED ← AWAITING_READING_TEST وsetupComplete=false", async () => {
-    const { circle, actor } = await scaffoldCircle(ProgramKey.MARAQI);
+  it("قاعدة مدنيّة ← IN_QAIDAH مباشرة وsetupComplete=true", async () => {
+    const { circle, actor } = await scaffoldCircle(ProgramKey.QAIDAH_MADANIYYAH);
     const birthDate = new Date();
     birthDate.setFullYear(birthDate.getFullYear() - 10);
     const result = await quickAddStudent(actor.id, circle.id, {
       ...baseInput,
       birthDate,
       programId: circle.programId!,
-      readingTestResult: "FAILED",
-    });
-    expect(result.setupComplete).toBe(false);
-    const student = await prisma.student.findUnique({ where: { id: result.studentId }, select: { state: true } });
-    expect(student?.state).toBe(StudentState.AWAITING_READING_TEST);
-  });
-
-  it("readingTestResult=PASSED ← IN_MARAQI وsetupComplete=true", async () => {
-    const { circle, actor } = await scaffoldCircle(ProgramKey.MARAQI);
-    const birthDate = new Date();
-    birthDate.setFullYear(birthDate.getFullYear() - 10);
-    const result = await quickAddStudent(actor.id, circle.id, {
-      ...baseInput,
-      birthDate,
-      programId: circle.programId!,
-      readingTestResult: "PASSED",
     });
     expect(result.setupComplete).toBe(true);
     const student = await prisma.student.findUnique({ where: { id: result.studentId }, select: { state: true } });
-    expect(student?.state).toBe(StudentState.IN_MARAQI);
+    expect(student?.state).toBe(StudentState.IN_QAIDAH);
   });
+});
+
+describe("قاعدة #280 — لا مسار تسجيل ينتج AWAITING_READING_TEST أو AWAITING_PACE_TEST", () => {
+  const FORBIDDEN = [StudentState.AWAITING_READING_TEST, StudentState.AWAITING_PACE_TEST] as const;
+
+  for (const programKey of [ProgramKey.MARAQI, ProgramKey.QAIDAH_MADANIYYAH]) {
+    it(`${programKey} لا ينتج حالةً محظورة`, async () => {
+      const { circle, actor } = await scaffoldCircle(programKey);
+      const birthDate = new Date();
+      birthDate.setFullYear(birthDate.getFullYear() - 10);
+      const result = await quickAddStudent(actor.id, circle.id, {
+        ...baseInput,
+        birthDate,
+        programId: circle.programId!,
+      });
+      const student = await prisma.student.findUnique({ where: { id: result.studentId }, select: { state: true } });
+      expect(FORBIDDEN).not.toContain(student?.state);
+    });
+  }
 });
 
 describe("quickAddStudent — سجلّ البرنامج والحدث", () => {
@@ -107,7 +110,7 @@ describe("quickAddStudent — سجلّ البرنامج والحدث", () => {
       programId: circle.programId!,
     });
     const history = await prisma.programEnrollmentHistory.findFirst({ where: { studentId: result.studentId } });
-    expect(history?.reason).toBe("ENROLLED");
+    expect(history?.reason).toBe("ASSIGNMENT");
     const event = await prisma.event.findFirst({ where: { subjectId: result.studentId, type: "STUDENT_ENROLLED" } });
     expect(event).not.toBeNull();
   });
