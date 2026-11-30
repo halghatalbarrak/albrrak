@@ -6,6 +6,7 @@ import { useMe } from "@/lib/useMe";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Button, Card, Badge, Field, Input, ui, sp } from "@/components/ui";
 import { eventsAr as t } from "@/i18n/ar/events";
+import { InvitePanel } from "./_InvitePanel";
 
 interface EventSummary {
   eventMetaId: string;
@@ -27,8 +28,14 @@ async function tok(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
+const TZ = "Asia/Riyadh";
+
 function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtHijri(iso: string) {
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 export default function AdminEventsPage() {
@@ -42,6 +49,7 @@ export default function AdminEventsPage() {
   });
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  const [selectedInvites, setSelectedInvites] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const t = await tok();
@@ -162,7 +170,12 @@ export default function AdminEventsPage() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: sp(2) }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{ev.nameAr}</h3>
-                <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>{ev.place} · {fmt(ev.departureAt)}</p>
+                <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
+                  {ev.place} · {fmt(ev.departureAt)}
+                </p>
+                <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs, opacity: 0.75 }}>
+                  {fmtHijri(ev.departureAt)}
+                </p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
                   {t.lblDeadlineShort} {fmt(ev.consentDeadline)} · {t.lblPriceShort} {ev.pricePoints === 0 ? t.free : `${ev.pricePoints} نقطة`}
                 </p>
@@ -181,6 +194,14 @@ export default function AdminEventsPage() {
               <Button variant="ghost" onClick={() => setSelected(selected === ev.eventMetaId ? null : ev.eventMetaId)}>
                 {selected === ev.eventMetaId ? t.btnHideConsents : t.btnShowConsents}
               </Button>
+              {ev.publishedAt && (
+                <Button
+                  variant="ghost"
+                  onClick={() => setSelectedInvites(selectedInvites === ev.eventMetaId ? null : ev.eventMetaId)}
+                >
+                  {selectedInvites === ev.eventMetaId ? t.btnHideInvites : t.btnInvites}
+                </Button>
+              )}
               <Link href={`/api/events/admin?eventMetaId=${ev.eventMetaId}&bus=1`}
                 target="_blank"
                 style={{ fontSize: ui.text.xs, color: ui.color.primary, alignSelf: "center", textDecoration: "none", border: `1px solid ${ui.color.border}`, padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.md }}>
@@ -188,6 +209,9 @@ export default function AdminEventsPage() {
               </Link>
             </div>
             {selected === ev.eventMetaId && <ConsentPanel eventMetaId={ev.eventMetaId} />}
+            {selectedInvites === ev.eventMetaId && (
+              <InvitePanel eventMetaId={ev.eventMetaId} eventNameAr={ev.nameAr} />
+            )}
           </Card>
         ))}
       </div>

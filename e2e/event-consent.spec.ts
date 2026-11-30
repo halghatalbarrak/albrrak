@@ -134,6 +134,43 @@ test("٣ — صفحة الموافقة تعرض تفاصيل الحدث والن
   await expect(page.getByText("رفض ✗")).toBeVisible();
 });
 
+// ٥) رابط الدعوة الشخصيّ يُدخل وليّ الأمر لصفحة الموافقة ويوافق
+test("٥ — رابط الدعوة يُدخل وليّ الأمر لصفحة الموافقة ويُحدّث الحالة", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupGuardianPage(page);
+
+  // mock: حلّ رمز الدعوة → meta-1
+  await page.route("**/api/events/invite**", (r) => {
+    if (r.request().method() === "GET") {
+      return r.fulfill({ json: { guardianUserId: "guardian-1", eventMetaId: "meta-1" } });
+    }
+    return r.fallback();
+  });
+
+  let consentPosted = false;
+  await page.route("**/api/events/consent", (r) => {
+    consentPosted = true;
+    return r.fulfill({ json: { consentId: "c2", purchaseId: null }, status: 201 });
+  });
+
+  // الدخول عبر رمز الدعوة
+  await page.goto("/guardian/consent?t=mock-invite-token");
+
+  // يجب أن تظهر تفاصيل الحدث المُحلَّل
+  await expect(page.getByText("رحلة مسجد الخيف")).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText("موافقة ✓")).toBeVisible();
+
+  // وليّ الأمر يوافق
+  await page.getByText("موافقة ✓").click();
+  await page.locator("input[type='tel']").fill("0500000002");
+  await page.locator("input[type='checkbox']").check();
+  await page.getByText("تأكيد").click();
+
+  // تأكيد النجاح
+  await expect(page.getByText("تمّت الموافقة بنجاح")).toBeVisible({ timeout: 5000 });
+  expect(consentPosted).toBe(true);
+});
+
 // ٤) زرّ التأكيد يُرسل الطلب
 test("٤ — وليّ الأمر يوافق ويُرسل الطلب", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

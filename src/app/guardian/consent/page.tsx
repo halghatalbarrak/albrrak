@@ -27,8 +27,14 @@ interface ChildData {
   name: string;
 }
 
+const TZ = "Asia/Riyadh";
+
 function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA", { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtHijri(iso: string) {
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 async function tok(): Promise<string | null> {
@@ -145,7 +151,8 @@ function ConsentPageInner() {
           <h2 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700 }}>{event.nameAr}</h2>
           <div style={{ marginTop: sp(3), display: "grid", gridTemplateColumns: "auto 1fr", gap: `${sp(1)} ${sp(4)}`, fontSize: ui.text.xs, color: ui.color.muted }}>
             <span style={{ fontWeight: 600 }}>{tEv.lblEventPlace}</span><span>{event.place}</span>
-            <span style={{ fontWeight: 600 }}>{tEv.lblDeparture}</span><span>{fmt(event.departureAt)}</span>
+            <span style={{ fontWeight: 600 }}>{tEv.lblDeparture}</span>
+            <span>{fmt(event.departureAt)}<br /><span style={{ opacity: 0.7, fontSize: "0.9em" }}>{fmtHijri(event.departureAt)}</span></span>
             {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv.lblReturn}</span><span>{fmt(event.returnAt)}</span></>}
             {event.meetingPoint && <><span style={{ fontWeight: 600 }}>{tEv.lblMeetingPoint}</span><span>{event.meetingPoint}</span></>}
             {event.whatToBring && <><span style={{ fontWeight: 600 }}>{tEv.lblWhatToBring}</span><span>{event.whatToBring}</span></>}
