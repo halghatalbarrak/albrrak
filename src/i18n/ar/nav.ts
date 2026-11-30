@@ -38,6 +38,7 @@ export const navAr = {
   stageExam: "اختبار المرحلة",
   economy: "النقاط",
   market: "البيدر",
+  events: "الأحداث والرحلات",
   gamification: "التلعيب",
   display: "الشاشة التحفيزيّة",
   civilBase: "القاعدة المدنية",
@@ -64,6 +65,7 @@ export const navAr = {
   analyticsOverview: "التحليلات الموحّدة",
   donorDashboard: "لوحة المانح",
   guardianChildren: "الأبناء",
+  guardianEvents: "الأحداث والرحلات",
 
   // ── عناوين التبويبات (شريط فوق المسارات المتقاربة) ──
   tabApplications: "الطلبات",

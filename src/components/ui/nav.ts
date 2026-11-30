@@ -77,6 +77,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     push("motivate", L.grpMotivate, [
       { label: L.economy, href: "/admin/economy" },
       { label: L.market, href: "/admin/market" },
+      { label: L.events, href: "/admin/events" },
       { label: L.gamification, href: "/admin/gamification" },
       { label: L.display, href: "/admin/display" },
     ]);
@@ -154,7 +155,10 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     ]);
   }
   if (has("GUARDIAN"))
-    push("guardian", L.grpGuardian, [{ label: L.guardianChildren, href: "/guardian" }]);
+    push("guardian", L.grpGuardian, [
+      { label: L.guardianChildren, href: "/guardian" },
+      { label: L.guardianEvents, href: "/guardian/events" },
+    ]);
   if (has("STUDENT") || has("GUARDIAN")) push("messages", L.grpMessages, [{ label: L.messages, href: "/messages" }]);
 
   return sections;
