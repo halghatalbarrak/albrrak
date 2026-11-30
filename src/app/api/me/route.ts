@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const page = await getMyPage(actor.id);
     t.endDb();
     t.log("/api/me");
-    return new Response(JSON.stringify({ ...page, impersonating: actor.impersonating }), {
+    return new Response(JSON.stringify({ ...page, impersonating: actor.impersonating, previewMode: actor.previewMode }), {
       headers: { "Content-Type": "application/json", "Server-Timing": t.header() },
     });
   } catch (e) {

@@ -16,8 +16,8 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 const nowSec = () => Math.floor(Date.now() / 1000);
-const actorOf = (id: string, roles: Role[], impersonating = false): Actor =>
-  ({ id, roles, realActorId: id, impersonating });
+const actorOf = (id: string, roles: Role[], impersonating = false, previewMode = false): Actor =>
+  ({ id, roles, realActorId: id, impersonating, previewMode });
 
 // طلبٌ حقيقيٌّ: JWT في الترويسة (كالمتصفّح) + كوكي الانتحال (تُرسَل تلقائيًّا).
 async function reqFor(authId: string, cookie?: string): Promise<Request> {
@@ -69,7 +69,7 @@ describe("حُرّاس بدء الانتحال", () => {
     const teacher = await createUser(prisma, { roles: [Role.TEACHER] });
     const target = await createUser(prisma, { roles: [Role.STUDENT] });
     // فاعلٌ يبدو معلّمًا (أدواره الفعليّة) لكنّه أثناء انتحال ⟵ يُرفض بدء انتحالٍ جديد.
-    const midImp: Actor = { id: teacher.id, roles: [Role.TEACHER], realActorId: tech.id, impersonating: true };
+    const midImp: Actor = { id: teacher.id, roles: [Role.TEACHER], realActorId: tech.id, impersonating: true, previewMode: false };
     await expect(assertCanImpersonate(midImp, target.id, prisma))
       .rejects.toBeInstanceOf(AuthorizationError);
   });
@@ -171,7 +171,7 @@ describe("توثيقٌ مزدوجٌ لكلّ فعلٍ أثناء الانتحا�
   it("stopImpersonation يوثّق الإنهاء بالفاعل الحقيقيّ", async () => {
     const tech = await createUser(prisma, { roles: [Role.TECH_ADMIN] });
     const teacher = await createUser(prisma, { roles: [Role.TEACHER] });
-    const impActor: Actor = { id: teacher.id, roles: [Role.TEACHER], realActorId: tech.id, impersonating: true };
+    const impActor: Actor = { id: teacher.id, roles: [Role.TEACHER], realActorId: tech.id, impersonating: true, previewMode: false };
     await stopImpersonation(impActor, prisma);
     const ev = await prisma.event.findFirstOrThrow({ where: { type: "IMPERSONATION_STOPPED" } });
     expect(ev.actorId).toBe(tech.id);

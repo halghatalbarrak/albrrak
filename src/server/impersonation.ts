@@ -21,6 +21,7 @@ export interface ImpersonationPayload {
   act: string; // الفاعل الحقيقيّ (المدير التقنيّ)
   imp: string; // المنتحَل
   iat: number; // لحظة الإصدار (ثوانٍ)
+  ro?: 1;      // read-only: جلسة معاينة للقراءة فقط (لا كتابة)
 }
 
 /** سرّ توقيع الكوكي — خادميٌّ بحت. غيابه ⟵ فشلٌ آمن (لا توقيع، لا قبول). */
@@ -86,6 +87,38 @@ export function buildClearCookie(): string {
 }
 
 // ═══════════════ الحُرّاس الصارمة — تُنفَّذ في الخادم ═══════════════
+
+/**
+ * يتحقّق أنّ الفاعل يحقّ له بدء جلسة معاينة للقراءة فقط.
+ * يقبل SUPER_ADMIN أو CIRCLE_MANAGER. لا يتحقّق من دور الهدف (المعاينة عامّة).
+ */
+export async function assertCanStartPreview(
+  realActor: Actor,
+  targetUserId: string,
+  db: PrismaClient = prisma,
+): Promise<{ nameAsInId: string }> {
+  if (realActor.impersonating) throw aerr("noImpersonateWhileImpersonating");
+  if (!realActor.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER)) {
+    throw aerr("previewNotAuthorized");
+  }
+  if (targetUserId === realActor.realActorId) throw verr("noImpersonateSelf");
+  const target = await db.user.findUnique({
+    where: { id: targetUserId },
+    select: { isActive: true, nameAsInId: true },
+  });
+  if (!target || !target.isActive) throw verr("userMissingOrDisabled");
+  return { nameAsInId: target.nameAsInId };
+}
+
+/** يبدأ جلسة معاينة (ro=1) — بلا AuditLog لأنّها قراءةٌ لا كتابة. */
+export async function startPreview(
+  realActor: Actor,
+  targetUserId: string,
+  db: PrismaClient = prisma,
+): Promise<ImpersonationPayload> {
+  await assertCanStartPreview(realActor, targetUserId, db);
+  return { act: realActor.realActorId, imp: targetUserId, iat: Math.floor(Date.now() / 1000), ro: 1 };
+}
 
 /**
  * يتحقّق أنّ الفاعل الحقيقيّ يحقّ له انتحال الهدف. يرمي عند أيّ مخالفة:
