@@ -386,11 +386,13 @@ export default function UnifiedPage() {
         showAddForm ? (
           <AddStudentInline
             circleId={circleId}
-            onDone={(studentId, duplicate) => {
+            onDone={(studentId, duplicate, setupComplete) => {
               setShowAddForm(false);
               void load(circleId);
               if (duplicate) {
                 setMsg("الطالب موجود بالفعل في هذه الحلقة."); setMsgKind("ok");
+              } else if (!setupComplete) {
+                setMsg("أُضيف الطالب — في انتظار اختبار القراءة."); setMsgKind("ok");
               } else {
                 setMsg("أُضيف الطالب بنجاح — أكمِل إعداده."); setMsgKind("ok");
               }

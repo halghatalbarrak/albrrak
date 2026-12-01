@@ -15,7 +15,7 @@ interface Props {
   circleId?: string;
   circles?: CircleOption[];
   defaultProgramId?: string;
-  onDone: (studentId: string, duplicate: boolean) => void;
+  onDone: (studentId: string, duplicate: boolean, setupComplete: boolean) => void;
   onCancel: () => void;
 }
 
@@ -165,8 +165,8 @@ export function AddStudentInline({ circleId: circleIdProp, circles, defaultProgr
       setErr(j.error ?? "تعذّر الإضافة.");
       return;
     }
-    const r = (await res.json()) as { studentId: string; duplicate: boolean };
-    onDone(r.studentId, r.duplicate);
+    const r = (await res.json()) as { studentId: string; duplicate: boolean; setupComplete: boolean };
+    onDone(r.studentId, r.duplicate, r.setupComplete ?? true);
   }
 
   const is = iStyle();

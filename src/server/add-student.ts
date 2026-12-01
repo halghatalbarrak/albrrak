@@ -2,11 +2,14 @@
  * إضافة طالب سريعة من الشاشة الموحّدة.
  * الخادم يتحقّق من الصلاحية (معلّم الحلقة أو مدير)، والتكرار، ثم يسجّل في AuditLog.
  */
-import { Gender, ProgramKey, Role, StudentState, type PrismaClient } from "@prisma/client";
+import { Gender, ProgramHistoryReason, ProgramKey, Role, StudentState, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { findOrCreateGuardian } from "./account";
+import { computeAge } from "./age-policy";
 import { aerr, verr } from "./errors";
+import { emitEvent } from "./events";
 import { placeMaraqiInternal, placeQaidahInternal } from "./placement-actions";
+import { recordProgramEntry } from "./program-placement";
 import { enrollInMuddakir } from "./muddakir-enrollment";
 
 export interface QuickAddStudentInput {
@@ -25,6 +28,7 @@ export interface QuickAddResult {
   studentId: string;
   userId: string;
   duplicate: boolean;
+  setupComplete: boolean;
 }
 
 /** يتحقّق أنّ المعلّم يدرّس الحلقة، أو أنّ الفاعل مدير. */
@@ -78,6 +82,7 @@ export async function quickAddStudent(
       studentId: existing!.student.id,
       userId: existing!.student.userId,
       duplicate: true,
+      setupComplete: true,
     };
   }
 
@@ -85,8 +90,16 @@ export async function quickAddStudent(
   const program = await db.program.findUnique({ where: { id: input.programId }, select: { key: true } });
   if (!program) throw verr("quickAddProgramRequired");
 
+  // م٤: المدّكِر مشروطٌ بـ١٣ عامًا فأكثر
+  if (program.key === ProgramKey.MUDDAKIR) {
+    const age = computeAge(input.birthDate, new Date());
+    if (age < 13) throw verr("notYetThirteen");
+  }
+
+  // الحالة الابتدائية مباشرة بحسب البرنامج — لا اختبار تحديد مستوى (#280)
   const initState: StudentState =
     program.key === ProgramKey.QAIDAH_MADANIYYAH ? StudentState.IN_QAIDAH : StudentState.IN_MARAQI;
+  const setupComplete = true;
 
   // إنشاء الولي (أو البحث عنه)
   const guardian = await findOrCreateGuardian(db, {
@@ -139,6 +152,22 @@ export async function quickAddStudent(
       }
     }
 
+    // سجلّ البرنامج (ق٦)
+    await recordProgramEntry(tx, {
+      studentId: student.id,
+      programId: input.programId,
+      reason: ProgramHistoryReason.ASSIGNMENT,
+      actorId,
+    });
+
+    // حدث التسجيل
+    await emitEvent(tx, {
+      type: "STUDENT_ENROLLED",
+      subjectType: "Student",
+      subjectId: student.id,
+      actorId,
+    });
+
     // AuditLog
     await tx.auditLog.create({
       data: {
@@ -162,5 +191,5 @@ export async function quickAddStudent(
     await enrollInMuddakir({ studentId: result.studentId, actorId, track: input.muddakir?.track, circleId }, db);
   }
 
-  return result;
+  return { ...result, setupComplete };
 }
