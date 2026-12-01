@@ -97,11 +97,10 @@
 |---|---|---|
 | #308 | مبدّل الأدوار + homeFor + إصلاح «•» + E2E (Storage.prototype.getItem mock) | مدموج ✅ |
 
-### مفتوح — #306 (قدرات التسجيل)
-- **#306** (`feat/enroll-capabilities-transfer`): نقل ٥ قدرات من #272 إلى `add-student.ts`؛ CI قيد التشغيل
-
-### #272 — مُغلَق ✅ (القدرات نُقلت في #306)
-`enroll-new-student.ts` و`enroll-data.ts` وطرفَا API (`/api/students/enroll` + `/enroll-data`) و`_EnrollStudentForm.tsx` غير موجودة في main. #281 و#293 لا يغطّيان هذه الملفّات — #272 يبقى مفتوحاً ويحتاج rebase واستئناف.
+### مدموج ٢٠٢٦-١٢-٠١ (قدرات التسجيل + #272)
+| # | المحتوى | ملاحظة |
+|---|---|---|
+| #306 | نقل ٥ قدرات من #272 إلى `add-student.ts`: منع<١٣ مدّكِر، إزالة readingTestResult، setupComplete، recordProgramEntry، emitEvent(STUDENT_ENROLLED) | مدموج ✅ |
 
 ### مدموج ٢٠٢٦-١١-٣٠ (نظام الأحداث والرحلات)
 | # | المحتوى | ملاحظة |
