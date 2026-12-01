@@ -79,6 +79,7 @@ describe("إضافة كادر", () => {
       async createAuthUser() { const e = new Error("User already registered"); (e as { status?: number }).status = 422; throw e; },
       async setPassword() {},
       async deleteAuthUser() {},
+      async generateMagicLink() { return { actionLink: "" }; },
     };
     const err = await createStaff(t.id, { name: "مكرّر", phone: "0533000111", roles: [Role.TEACHER] }, prisma, dupProvider)
       .catch((e) => e);
@@ -95,6 +96,7 @@ describe("إضافة كادر", () => {
       async createAuthUser() { return { authId: "auth-orphan-clash" }; },
       async setPassword() {},
       async deleteAuthUser({ authId }: { authId: string }) { deleted.push(authId); },
+      async generateMagicLink() { return { actionLink: "" }; },
     };
     await expect(
       createStaff(t.id, { name: "يتيم", phone: "0577000111", roles: [Role.TEACHER] }, prisma, clashProvider),

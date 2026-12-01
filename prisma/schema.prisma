@@ -1788,3 +1788,19 @@ model GuardianInvite {
   @@index([guardianUserId])
   @@index([eventMetaId])
 }
+
+// دعوة بالجوال — لأولياء الأمور بلا حساب. الرمز عشوائيّ، معرّفات الطلاب محسوبةٌ مسبقًا (لا جوال في الجدول).
+// عند فتح الرابط يُنشأ الحساب + ولاية GuardianLink + رابط تسجيل دخول سحريّ تلقائيًّا.
+model PhoneInvite {
+  id             String    @id @default(cuid())
+  token          String    @unique
+  studentIds     String[]
+  eventMetaId    String
+  validUntil     DateTime  @db.Timestamptz(3)
+  sentAt         DateTime? @db.Timestamptz(3)
+  visitCount     Int       @default(0)
+  resolvedUserId String?
+  createdAt      DateTime  @default(now())
+
+  @@index([eventMetaId])
+}

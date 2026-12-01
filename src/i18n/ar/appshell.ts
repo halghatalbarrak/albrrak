@@ -6,6 +6,8 @@ export const appshellAr = {
   search: "بحث ",
   noResults: "لا نتائج.",
   searchHint: "اكتب حرفين فأكثر. جرّب: اسم طالب، أو «حزب ٦٠»، أو «١١٤:١».",
+  ctxCircles: "الحلقات",
+  ctxMuddakir: "مُدَّكِر",
 } as const;
 
 export type AppshellKey = keyof typeof appshellAr;

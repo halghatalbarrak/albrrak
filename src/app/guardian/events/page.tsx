@@ -17,12 +17,18 @@ interface EventSummary {
   publishedAt: string | null;
 }
 
+const TZ = "Asia/Riyadh";
+
 function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA", { day: "numeric", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("ar-SA", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtHijri(iso: string) {
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 async function tok(): Promise<string | null> {
@@ -71,6 +77,9 @@ export default function GuardianEventsPage() {
                   <h3 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{ev.nameAr}</h3>
                   <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
                     {ev.place} · {fmt(ev.departureAt)} {fmtTime(ev.departureAt)}
+                  </p>
+                  <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs, opacity: 0.75 }}>
+                    {fmtHijri(ev.departureAt)}
                   </p>
                   <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
                     {t.lblLastDeadline} {fmt(ev.consentDeadline)} · {ev.pricePoints === 0 ? t.free : `${ev.pricePoints} نقطة`}

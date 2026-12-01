@@ -81,16 +81,27 @@
 - **#59 اتّحاد أقسام الشريط** — مدموج ✅
 - **#60 توليد الشهادة على الإنتاج** — مدموج ✅
 
-### مدموج ٢٠٢٦-١٢-٠١ (التوجيه بحسب الدور + متجر البيدر ج١)
+### مدموج ٢٠٢٦-١٢-٠١ (إصلاح تعطّل consent + BACKLOG)
 | # | المحتوى | ملاحظة |
 |---|---|---|
-| #298 | الصفحة الرئيسية بحسب الدور: homeFor() يوجّه كل دور لصفحته + E2E لكل ٨ أدوار | مدموج ✅ |
-| #304 | متجر البيدر ج١: بيدر الطالب في /me + بيدر الأبناء لوليّ الأمر (ثمرات + رصيد لكلّ ابن) | مدموج ✅ |
-| #305 | أمان: سدّ IDOR في GET /api/market/bidder — SUPER_ADMIN/CIRCLE_MANAGER + 3 اختبارات خادم | قيد الدمج auto-merge |
-| #306 | نقل ٥ قدرات من #272: منع<١٣ مدّكِر، AWAITING_READING_TEST، setupComplete، recordProgramEntry، emitEvent(STUDENT_ENROLLED) | قيد الدمج auto-merge |
+| #311 | إصلاح `supervisorNames/meetingPoint/whatToBring` غائبة عن `_listEvents` → تعطّل `/consent` + `ConsentErrorBoundary` + `docs/BACKLOG.md` | مدموج ✅ |
 
-### #272 — مُغلَق ✅ (القدرات نُقلت في PR #306)
-قُورنت وظيفته بـ#293 (`add-student.ts`). ٥ قدراتٍ نُقلت؛ ما تبقّى (تاريخ هجري / schoolStage / supervisorId) مؤجَّلٌ لـPR مستقل. طريقٌ واحد للتسجيل: `quickAddStudent`.
+### مدموج ٢٠٢٦-١٢-٠١ (متجر البيدر ج١ + أمان)
+| # | المحتوى | ملاحظة |
+|---|---|---|
+| #304 | متجر البيدر ج١: بيدر الطالب في /me + بيدر الأبناء لوليّ الأمر (ثمرات + رصيد لكلّ ابن) | مدموج ✅ |
+| #305 | أمان: سدّ IDOR في GET /api/market/bidder — SUPER_ADMIN/CIRCLE_MANAGER + 3 اختبارات خادم | مدموج ✅ |
+
+### مدموج ٢٠٢٦-١٢-٠١ (تعدّد الأدوار + homeFor)
+| # | المحتوى | ملاحظة |
+|---|---|---|
+| #308 | مبدّل الأدوار + homeFor + إصلاح «•» + E2E (Storage.prototype.getItem mock) | مدموج ✅ |
+
+### مفتوح — #306 (قدرات التسجيل)
+- **#306** (`feat/enroll-capabilities-transfer`): نقل ٥ قدرات من #272 إلى `add-student.ts`؛ CI قيد التشغيل
+
+### #272 — مُغلَق ✅ (القدرات نُقلت في #306)
+`enroll-new-student.ts` و`enroll-data.ts` وطرفَا API (`/api/students/enroll` + `/enroll-data`) و`_EnrollStudentForm.tsx` غير موجودة في main. #281 و#293 لا يغطّيان هذه الملفّات — #272 يبقى مفتوحاً ويحتاج rebase واستئناف.
 
 ### مدموج ٢٠٢٦-١١-٣٠ (نظام الأحداث والرحلات)
 | # | المحتوى | ملاحظة |

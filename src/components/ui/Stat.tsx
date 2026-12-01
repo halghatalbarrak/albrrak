@@ -3,6 +3,16 @@ import type { ReactNode } from "react";
 import { ui, sp } from "./tokens";
 import { BrandStar } from "./SectionTitle";
 
+/** null/undefined → ٠؛ «٠/٠» → «لا حلقات بعد» (يظهر صفر عربيّ كنقطة في خطوطٍ ناقصة). */
+function safeValue(v: ReactNode): ReactNode {
+  if (v === null || v === undefined) return "٠";
+  if (typeof v === "string") {
+    if (!v.trim()) return "٠";
+    if (v === "٠/٠" || v === "0/0") return "لا حلقات بعد";
+  }
+  return v;
+}
+
 /** بطاقةُ رقمٍ للملخّص (المرحلة ٥): تسمية + قيمةٌ كبيرة + تلميحٌ اختياريّ. */
 export function Stat({ label, value, hint, tone = "primary" }: {
   label: string;
@@ -22,7 +32,7 @@ export function Stat({ label, value, hint, tone = "primary" }: {
       borderTop: `3px solid ${accent}`,
     }}>
       <span style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, display: "flex", alignItems: "center", gap: sp(1) }}><BrandStar size={13} />{label}</span>
-      <span style={{ fontSize: ui.text.xxl, fontWeight: 700, color: ui.color.text, lineHeight: 1.1 }}>{value}</span>
+      <span style={{ fontSize: ui.text.xxl, fontWeight: 700, color: ui.color.text, lineHeight: 1.1 }}>{safeValue(value)}</span>
       {hint && <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{hint}</span>}
     </div>
   );

@@ -8,6 +8,8 @@ export interface AuthProvider {
   setPassword(args: { authId: string; password: string }): Promise<void>;
   /** يحذف مستخدم المصادقة — للتعويض إن فشل حفظ المستخدم بعد إنشاء حساب الدخول. */
   deleteAuthUser(args: { authId: string }): Promise<void>;
+  /** يولّد رابط دخولٍ سحريًّا لمستخدمٍ بعينه (بريده المشتقّ من الجوال). */
+  generateMagicLink(args: { email: string; redirectTo: string }): Promise<{ actionLink: string }>;
 }
 
 // تطبيق الإنتاج: Supabase Admin API — يحتاج URL + SERVICE_ROLE_KEY + شبكة.
@@ -76,6 +78,27 @@ export const supabaseAuthProvider: AuthProvider = {
     if (!res.ok) {
       throw new Error(`فشل حذف مستخدم المصادقة: HTTP ${res.status}`);
     }
+  },
+
+  async generateMagicLink({ email, redirectTo }) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) throw new Error("Supabase Admin not configured (URL / SERVICE_ROLE_KEY).");
+    const res = await fetch(`${url}/auth/v1/admin/generate_link`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: key,
+        authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({ type: "magiclink", email, options: { redirect_to: redirectTo } }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`generateMagicLink failed: HTTP ${res.status}${text ? " — " + text.slice(0, 200) : ""}`);
+    }
+    const body = (await res.json()) as { action_link: string };
+    return { actionLink: body.action_link };
   },
 };
 
