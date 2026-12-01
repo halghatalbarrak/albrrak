@@ -680,14 +680,26 @@ export async function busList(
   actorId: string,
   eventMetaId: string,
   db: PrismaClient = prisma,
-): Promise<{ studentId: string; emergencyPhone: string; notes: string | null }[]> {
+): Promise<{ studentId: string; nameAsInId: string; emergencyPhone: string; notes: string | null }[]> {
   await assertAdmin(actorId, db);
   const rows = await db.eventConsent.findMany({
     where: { eventMetaId, decision: ConsentDecision.APPROVED },
     orderBy: { createdAt: "asc" },
     select: { studentId: true, emergencyPhone: true, notes: true },
   });
-  return rows;
+  if (!rows.length) return [];
+  const studentIds = rows.map((r) => r.studentId);
+  const students = await db.student.findMany({
+    where: { id: { in: studentIds } },
+    select: { id: true, user: { select: { nameAsInId: true } } },
+  });
+  const nameMap = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
+  return rows.map((r) => ({
+    studentId: r.studentId,
+    nameAsInId: nameMap.get(r.studentId) ?? "—",
+    emergencyPhone: r.emergencyPhone,
+    notes: r.notes,
+  }));
 }
 
 /** ملخّص الحالة لحدثٍ: موافق/رافض/لم يردّ — للوحة الإدارة. */

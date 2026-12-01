@@ -303,8 +303,7 @@ export default function AdminEventsPage() {
                   {selectedInvites === ev.eventMetaId ? t.btnHideInvites : t.btnInvites}
                 </Button>
               )}
-              <Link href={`/api/events/admin?eventMetaId=${ev.eventMetaId}&bus=1`}
-                target="_blank"
+              <Link href={`/admin/events/${ev.eventMetaId}/bus-list?name=${encodeURIComponent(ev.nameAr)}`}
                 style={{ fontSize: ui.text.xs, color: ui.color.primary, alignSelf: "center", textDecoration: "none", border: `1px solid ${ui.color.border}`, padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.md }}>
                 {t.btnBusList}
               </Link>

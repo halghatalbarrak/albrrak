@@ -47,6 +47,19 @@ export const eventsAr = {
   decisionRejected: "رافض",
   statsLabel: "موافقة / ردود",
 
+  // ── قائمة الحافلة ──
+  busListPageTitle: "قائمة الحافلة",
+  busListBtnPrint: "طباعة",
+  busListBtnBack: "← رجوع",
+  busListEmpty: "لا موافقات مؤكَّدة بعد.",
+  busListLoading: "جارٍ تحميل القائمة…",
+  busListErrFetch: "تعذّر جلب قائمة الحافلة.",
+  busListColNum: "#",
+  busListColName: "الاسم",
+  busListColPhone: "جوال الطوارئ",
+  busListColNotes: "ملاحظات",
+  busListTotal: "المجموع: ",
+
   // ── صفحة وليّ الأمر (الأحداث) ──
   guardianIntro: "تجد هنا الأحداث والرحلات التي تحتاج موافقتك. انقر على «سجّل موافقتك» لكلّ حدثٍ.",
   guardianErrFetch: "تعذّر جلب الأحداث",
