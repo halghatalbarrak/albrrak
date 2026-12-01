@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { muddakirLanding } from "@/lib/muddakir-landing";
+import { homeFor } from "@/lib/home-for";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
 import { tHome } from "@/i18n/ar/home";
 
@@ -19,7 +20,7 @@ type Tone = "primary" | "bronze" | "success" | "danger";
 interface Me { name: string; roles: string[]; muddakirStaff?: string[] }
 interface Card { key: string; label: string; value: string; hint?: string; tone: Tone; href: string }
 interface NextStep { title: string; cta: string; href: string; tone: "primary" | "bronze" | "success" }
-interface Summary { scope: string; greeting: string; nextStep: NextStep; cards: Card[] }
+interface Summary { scope: string; greeting: string; nextStep: NextStep; cards: Card[]; meta?: { teacherCircleCount?: number } }
 
 export default function Home() {
   const router = useRouter();
@@ -42,7 +43,19 @@ export default function Home() {
             const landing = muddakirLanding(meJson.roles, meJson.muddakirStaff ?? []);
             if (landing) { setRedirecting(true); router.replace(landing); return; }
             const sumRes = await fetch("/api/summary", { headers: auth });
-            if (sumRes.ok) setSummary((await sumRes.json()) as Summary);
+            if (sumRes.ok) {
+              const sumJson = (await sumRes.json()) as Summary;
+              setSummary(sumJson);
+              // homeFor: معلّم بلا حلقة + مدير مُدّكِر → مركز المدّكر (لا شاشة فارغة).
+              const { redirect } = homeFor({
+                roles: meJson.roles,
+                muddakirStaff: meJson.muddakirStaff ?? [],
+                teacherHasCircles: sumJson.meta?.teacherCircleCount !== undefined
+                  ? sumJson.meta.teacherCircleCount > 0
+                  : undefined,
+              });
+              if (redirect) { setRedirecting(true); router.replace(redirect); return; }
+            }
           }
         }
       } catch {
@@ -84,7 +97,7 @@ export default function Home() {
 
   // ── الداخل: اللوحة بالشريط الجانبيّ + الملخّص ──
   return (
-    <AppShell roles={me.roles} userName={me.name} activeHref="/" title={`مرحبًا، ${me.name}`}
+    <AppShell roles={me.roles} muddakirStaff={me.muddakirStaff} userName={me.name} activeHref="/" title={`مرحبًا، ${me.name}`}
       crumbs={[{ label: "الرئيسة" }]}>
       {!summary ? (
         // لا شاشة فارغة: نبضةُ تحميلٍ ريثما يصل الملخّص.
