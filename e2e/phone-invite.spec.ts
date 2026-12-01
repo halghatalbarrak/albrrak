@@ -63,11 +63,12 @@ async function setupAdminWithPhonePanel(page: Parameters<typeof test>[1] extends
   await page.addInitScript((s: string) => {
     const orig = Storage.prototype.getItem;
     Storage.prototype.getItem = function (key: string) {
-      if (key === "sb-localhost-auth-token") return s;
+      if (key.startsWith("sb-") && key.endsWith("-auth-token")) return s;
       return orig.call(this, key);
     };
   }, ADMIN_SESSION);
 
+  await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/me", (route) =>
     route.fulfill({ json: { name: "أحمد المدير", roles: ["SUPER_ADMIN"], muddakirStaff: [] } }),
   );
