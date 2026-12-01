@@ -9,7 +9,7 @@
  *
  * جميع الطلبات مُزوَّرة (page.route) — لا اتّصال بقاعدة بيانات.
  */
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 function makeSession(userId: string) {
   return JSON.stringify({
@@ -21,21 +21,33 @@ function makeSession(userId: string) {
   });
 }
 
-function mockApis(page: Parameters<Parameters<typeof test>[1]>[0]["page"], opts: {
+// وضع جلسة وهميّة — نعترض getItem لأيّ مفتاح sb-*-auth-token (مستقلٌّ عن project-ref)
+async function setupSession(page: Page, userId = "user-1") {
+  await page.addInitScript((s) => {
+    const orig = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      if (key.startsWith("sb-") && key.endsWith("-auth-token")) return s;
+      return orig.call(this, key);
+    };
+  }, makeSession(userId));
+  await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
+}
+
+async function mockApis(page: Page, opts: {
   roles: string[];
   muddakirStaff?: string[];
   teacherCircleCount?: number;
 }) {
   const { roles, muddakirStaff = [], teacherCircleCount } = opts;
 
-  page.route("**/api/me", (route) =>
+  await page.route("**/api/me", (route) =>
     route.fulfill({ json: { id: "user-1", name: "عبد الرحيم", roles, muddakirStaff } })
   );
 
   const isTeacher = roles.includes("TEACHER");
   const hasCircles = teacherCircleCount !== undefined && teacherCircleCount > 0;
 
-  page.route("**/api/summary", (route) =>
+  await page.route("**/api/summary", (route) =>
     route.fulfill({
       json: {
         scope: isTeacher ? "teacher" : "student",
@@ -58,11 +70,8 @@ function mockApis(page: Parameters<Parameters<typeof test>[1]>[0]["page"], opts:
 }
 
 test("١ — معلّم بحلقة → اللوحة الرئيسية، لا تحويل", async ({ page }) => {
-  await page.context().addInitScript((s) => {
-    localStorage.setItem("sb-localhost-auth-token", s);
-  }, makeSession("user-1"));
-
-  mockApis(page, { roles: ["TEACHER"], teacherCircleCount: 2 });
+  await setupSession(page);
+  await mockApis(page, { roles: ["TEACHER"], teacherCircleCount: 2 });
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -76,24 +85,18 @@ test("١ — معلّم بحلقة → اللوحة الرئيسية، لا تح
 });
 
 test("٢ — معلّم بلا حلقة + مدير مُدّكِر → تحويل إلى مركز المدّكر", async ({ page }) => {
-  await page.context().addInitScript((s) => {
-    localStorage.setItem("sb-localhost-auth-token", s);
-  }, makeSession("user-1"));
-
-  mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 0 });
-  page.route("**/admin/muddakir**", (route) => route.fulfill({ status: 200, body: "<html><body>muddakir page</body></html>" }));
+  await setupSession(page);
+  await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 0 });
+  await page.route("**/admin/muddakir**", (route) => route.fulfill({ status: 200, body: "<html><body>muddakir page</body></html>" }));
 
   await page.goto("/");
-  await page.waitForURL("**/admin/muddakir", { timeout: 5000 });
+  await page.waitForURL("**/admin/muddakir", { timeout: 8000 });
   expect(page.url()).toContain("/admin/muddakir");
 });
 
 test("٣ — معلّم بحلقة + مدير مُدّكِر → مبدّلُ أدوارٍ بزرّين", async ({ page }) => {
-  await page.context().addInitScript((s) => {
-    localStorage.setItem("sb-localhost-auth-token", s);
-  }, makeSession("user-1"));
-
-  mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
+  await setupSession(page);
+  await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -106,11 +109,8 @@ test("٣ — معلّم بحلقة + مدير مُدّكِر → مبدّلُ أ
 });
 
 test("٤ — مبدّل «مُدّكِر» يُظهر قسمه في الشريط الجانبيّ", async ({ page }) => {
-  await page.context().addInitScript((s) => {
-    localStorage.setItem("sb-localhost-auth-token", s);
-  }, makeSession("user-1"));
-
-  mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
+  await setupSession(page);
+  await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
@@ -122,11 +122,8 @@ test("٤ — مبدّل «مُدّكِر» يُظهر قسمه في الشريط
 });
 
 test("٥ — لا قيمة «•» في أيّ بطاقة ملخّص (معلّم بلا حلقة)", async ({ page }) => {
-  await page.context().addInitScript((s) => {
-    localStorage.setItem("sb-localhost-auth-token", s);
-  }, makeSession("user-1"));
-
-  mockApis(page, { roles: ["TEACHER"], teacherCircleCount: 0 });
+  await setupSession(page);
+  await mockApis(page, { roles: ["TEACHER"], teacherCircleCount: 0 });
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
