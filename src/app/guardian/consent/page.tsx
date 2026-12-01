@@ -1,12 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Button, Field, Input, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
 import { eventsAr as tEv } from "@/i18n/ar/events";
+
+class ConsentErrorBoundary extends Component<{ children: ReactNode }, { err: boolean }> {
+  state = { err: false };
+  static getDerivedStateFromError() { return { err: true }; }
+  render() {
+    if (this.state.err) {
+      return (
+        <div style={{ padding: "2rem", textAlign: "center", fontFamily: ui.font, direction: "rtl" }}>
+          <p style={{ fontSize: ui.text.xl, marginBottom: "1rem" }}>{tEv.errBoundaryTitle}</p>
+          <p style={{ color: ui.color.muted, marginBottom: "1.5rem" }}>{tEv.errBoundaryMsg}</p>
+          <button onClick={() => this.setState({ err: false })}
+            style={{ cursor: "pointer", padding: "0.5rem 1.5rem", borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, fontFamily: ui.font }}>
+            {tEv.errBoundaryRetry}
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface EventDetail {
   eventMetaId: string;
@@ -156,7 +176,7 @@ function ConsentPageInner() {
             {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv.lblReturn}</span><span>{fmt(event.returnAt)}</span></>}
             {event.meetingPoint && <><span style={{ fontWeight: 600 }}>{tEv.lblMeetingPoint}</span><span>{event.meetingPoint}</span></>}
             {event.whatToBring && <><span style={{ fontWeight: 600 }}>{tEv.lblWhatToBring}</span><span>{event.whatToBring}</span></>}
-            {event.supervisorNames.length > 0 && <><span style={{ fontWeight: 600 }}>{tEv.lblSupervisors}</span><span>{event.supervisorNames.join("، ")}</span></>}
+            {(event.supervisorNames ?? []).length > 0 && <><span style={{ fontWeight: 600 }}>{tEv.lblSupervisors}</span><span>{(event.supervisorNames ?? []).join("، ")}</span></>}
             <span style={{ fontWeight: 600 }}>{tEv.lblPrice}</span><span>{event.pricePoints === 0 ? tEv.free : `${event.pricePoints} نقطة`}</span>
             <span style={{ fontWeight: 600 }}>{tEv.lblDeadline}</span><span>{fmt(event.consentDeadline)}</span>
           </div>
@@ -234,8 +254,10 @@ function ConsentPageInner() {
 
 export default function GuardianConsentPage() {
   return (
-    <Suspense>
-      <ConsentPageInner />
-    </Suspense>
+    <ConsentErrorBoundary>
+      <Suspense>
+        <ConsentPageInner />
+      </Suspense>
+    </ConsentErrorBoundary>
   );
 }

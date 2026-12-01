@@ -135,4 +135,9 @@ export const eventsAr = {
   btnSaveEdit: "حفظ التعديلات",
   btnCancelEdit: "إلغاء",
   errSaveEdit: "تعذّر حفظ التعديلات",
+
+  // ── error boundary ──
+  errBoundaryTitle: "حدث خطأ",
+  errBoundaryMsg: "تعذّر تحميل الصفحة. يُرجى المحاولة مرّةً أخرى.",
+  errBoundaryRetry: "إعادة المحاولة",
 };
