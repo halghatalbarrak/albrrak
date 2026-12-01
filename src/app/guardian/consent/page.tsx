@@ -15,11 +15,11 @@ class ConsentErrorBoundary extends Component<{ children: ReactNode }, { err: boo
     if (this.state.err) {
       return (
         <div style={{ padding: "2rem", textAlign: "center", fontFamily: ui.font, direction: "rtl" }}>
-          <p style={{ fontSize: ui.text.xl, marginBottom: "1rem" }}>حدث خطأ</p>
-          <p style={{ color: ui.color.muted, marginBottom: "1.5rem" }}>تعذّر تحميل الصفحة. يُرجى المحاولة مرّةً أخرى.</p>
+          <p style={{ fontSize: ui.text.xl, marginBottom: "1rem" }}>{tEv.errBoundaryTitle}</p>
+          <p style={{ color: ui.color.muted, marginBottom: "1.5rem" }}>{tEv.errBoundaryMsg}</p>
           <button onClick={() => this.setState({ err: false })}
             style={{ cursor: "pointer", padding: "0.5rem 1.5rem", borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, fontFamily: ui.font }}>
-            إعادة المحاولة
+            {tEv.errBoundaryRetry}
           </button>
         </div>
       );
