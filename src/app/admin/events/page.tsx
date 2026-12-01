@@ -21,6 +21,12 @@ interface EventSummary {
   capacity: number | null;
   consentCount: number;
   approvedCount: number;
+  targetCircleIds: string[];
+}
+
+interface CircleOption {
+  id: string;
+  nameAr: string;
 }
 
 async function tok(): Promise<string | null> {
@@ -45,11 +51,14 @@ export default function AdminEventsPage() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({
     nameAr: "", place: "", departureAt: "", consentDeadline: "", pricePoints: "0",
-    consentText: "", capacity: "", scope: "CIRCLES",
+    consentText: "", capacity: "", scope: "CIRCLES", targetCircleIds: [] as string[],
   });
+  const [circles, setCircles] = useState<CircleOption[]>([]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedInvites, setSelectedInvites] = useState<string | null>(null);
+  const [editingCircles, setEditingCircles] = useState<string | null>(null);
+  const [editCircleIds, setEditCircleIds] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const t = await tok();
@@ -62,15 +71,42 @@ export default function AdminEventsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function loadCircles() {
+    if (circles.length) return;
+    const tk = await tok();
+    if (!tk) return;
+    const res = await fetch("/api/admin/circles", { headers: { authorization: `Bearer ${tk}` } });
+    if (!res.ok) return;
+    const data = (await res.json()) as { circles: CircleOption[] };
+    setCircles(data.circles);
+  }
+
+  function toggleCircle(id: string, selected: string[], setter: (v: string[]) => void) {
+    setter(selected.includes(id) ? selected.filter((c) => c !== id) : [...selected, id]);
+  }
+
+  async function saveEventCircles(eventMetaId: string, ids: string[]) {
+    const tk = await tok();
+    if (!tk) return;
+    const res = await fetch(`/api/events?circles=${encodeURIComponent(eventMetaId)}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" },
+      body: JSON.stringify({ targetCircleIds: ids }),
+    });
+    if (!res.ok) { setErr(t.circlesErrSave); return; }
+    setEditingCircles(null);
+    await load();
+  }
+
   async function createEvent() {
-    const t = await tok();
-    if (!t) return;
+    const tk = await tok();
+    if (!tk) return;
     setBusy(true);
     setErr(null);
     try {
       const res = await fetch("/api/events", {
         method: "POST",
-        headers: { authorization: `Bearer ${t}`, "content-type": "application/json" },
+        headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" },
         body: JSON.stringify({
           nameAr: form.nameAr,
           place: form.place,
@@ -80,15 +116,16 @@ export default function AdminEventsPage() {
           consentText: form.consentText,
           capacity: form.capacity ? Number(form.capacity) : null,
           scope: form.scope,
+          targetCircleIds: form.targetCircleIds,
         }),
       });
       if (!res.ok) {
         const j = (await res.json()) as { error?: string };
-        setErr(j.error ?? "خطأ في الإنشاء");
+        setErr(j.error ?? t.errCreate);
         return;
       }
       setCreating(false);
-      setForm({ nameAr: "", place: "", departureAt: "", consentDeadline: "", pricePoints: "0", consentText: "", capacity: "", scope: "CIRCLES" });
+      setForm({ nameAr: "", place: "", departureAt: "", consentDeadline: "", pricePoints: "0", consentText: "", capacity: "", scope: "CIRCLES", targetCircleIds: [] });
       await load();
     } finally {
       setBusy(false);
@@ -150,6 +187,14 @@ export default function AdminEventsPage() {
               </select>
             </Field>
           </div>
+          <Field label={t.fieldTargetCircles}>
+            <CircleCheckboxList
+              circles={circles}
+              selected={form.targetCircleIds}
+              onToggle={(id) => toggleCircle(id, form.targetCircleIds, (v) => setForm((p) => ({ ...p, targetCircleIds: v })))}
+              onOpen={() => void loadCircles()}
+            />
+          </Field>
           <Field label={t.fieldTerms}>
             <textarea value={form.consentText} onChange={(e) => setForm((p) => ({ ...p, consentText: e.target.value }))}
               rows={3} style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", resize: "vertical" }} />
@@ -202,12 +247,46 @@ export default function AdminEventsPage() {
                   {selectedInvites === ev.eventMetaId ? t.btnHideInvites : t.btnInvites}
                 </Button>
               )}
+              <Button
+                variant="ghost"
+                aria-label={t.btnEditCircles}
+                onClick={() => {
+                  void loadCircles();
+                  if (editingCircles === ev.eventMetaId) {
+                    setEditingCircles(null);
+                  } else {
+                    setEditingCircles(ev.eventMetaId);
+                    setEditCircleIds(ev.targetCircleIds ?? []);
+                  }
+                }}
+              >
+                {editingCircles === ev.eventMetaId ? t.btnCancelCircles : t.btnEditCircles}
+                {editingCircles !== ev.eventMetaId && ev.targetCircleIds?.length
+                  ? ` (${ev.targetCircleIds.length})`
+                  : ""}
+              </Button>
               <Link href={`/api/events/admin?eventMetaId=${ev.eventMetaId}&bus=1`}
                 target="_blank"
                 style={{ fontSize: ui.text.xs, color: ui.color.primary, alignSelf: "center", textDecoration: "none", border: `1px solid ${ui.color.border}`, padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.md }}>
                 {t.btnBusList}
               </Link>
             </div>
+            {editingCircles === ev.eventMetaId && (
+              <div style={{ marginTop: sp(3), padding: sp(3), background: ui.color.surface, borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}` }}
+                   data-testid="edit-circles-panel">
+                <p style={{ margin: `0 0 ${sp(2)}`, fontWeight: 700, fontSize: ui.text.xs }}>{t.fieldTargetCircles}</p>
+                <CircleCheckboxList
+                  circles={circles}
+                  selected={editCircleIds}
+                  onToggle={(id) => toggleCircle(id, editCircleIds, setEditCircleIds)}
+                  onOpen={() => void loadCircles()}
+                />
+                <div style={{ display: "flex", gap: sp(2), marginTop: sp(2) }}>
+                  <Button onClick={() => void saveEventCircles(ev.eventMetaId, editCircleIds)}>{t.btnSaveCircles}</Button>
+                  <Button variant="ghost" onClick={() => setEditingCircles(null)}>{t.btnCancelCircles}</Button>
+                </div>
+              </div>
+            )}
             {selected === ev.eventMetaId && <ConsentPanel eventMetaId={ev.eventMetaId} />}
             {selectedInvites === ev.eventMetaId && (
               <InvitePanel eventMetaId={ev.eventMetaId} eventNameAr={ev.nameAr} />
@@ -263,6 +342,37 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function CircleCheckboxList({
+  circles, selected, onToggle, onOpen,
+}: {
+  circles: CircleOption[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  onOpen: () => void;
+}) {
+  useEffect(() => { onOpen(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!circles.length) {
+    return <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>{t.circlesLoading}</p>;
+  }
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: sp(1), maxHeight: 200, overflowY: "auto", border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, padding: sp(2) }}
+         data-testid="circle-checkbox-list">
+      {circles.map((c) => (
+        <label key={c.id} style={{ display: "flex", alignItems: "center", gap: sp(2), cursor: "pointer", fontSize: ui.text.xs }}>
+          <input
+            type="checkbox"
+            value={c.id}
+            checked={selected.includes(c.id)}
+            onChange={() => onToggle(c.id)}
+            data-testid={`circle-cb-${c.id}`}
+          />
+          {c.nameAr}
+        </label>
+      ))}
     </div>
   );
 }

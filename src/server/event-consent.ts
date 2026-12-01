@@ -148,6 +148,7 @@ export interface EventSummary {
   capacity: number | null;
   consentCount: number;
   approvedCount: number;
+  targetCircleIds: string[];
 }
 
 /** كلّ الأحداث للإدارة (منشورة وغير منشورة). */
@@ -167,7 +168,7 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
     orderBy: { departureAt: "asc" },
     select: {
       id: true, marketItemId: true, scope: true, place: true, departureAt: true,
-      returnAt: true, consentDeadline: true, publishedAt: true, capacity: true,
+      returnAt: true, consentDeadline: true, publishedAt: true, capacity: true, targetCircleIds: true,
     },
   });
   if (!metas.length) return [];
@@ -207,8 +208,23 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
       capacity: m.capacity,
       consentCount: countMap.get(m.id) ?? 0,
       approvedCount: approvedMap.get(m.id) ?? 0,
+      targetCircleIds: m.targetCircleIds,
     };
   });
+}
+
+/** يُحدِّث الحلقات المستهدفة لحدثٍ قائم. */
+export async function updateEventCircles(
+  actorId: string,
+  eventMetaId: string,
+  targetCircleIds: string[],
+  db: PrismaClient = prisma,
+): Promise<void> {
+  await assertAdmin(actorId, db);
+  const meta = await db.eventMeta.findUnique({ where: { id: eventMetaId }, select: { id: true } });
+  if (!meta) throw verr("tripEventNotFound");
+  await db.eventMeta.update({ where: { id: eventMetaId }, data: { targetCircleIds } });
+  await emitEvent(db, { type: "TRIP_EVENT_CIRCLES_UPDATED", subjectType: "EventMeta", subjectId: eventMetaId, actorId, payload: { count: targetCircleIds.length } });
 }
 
 // ═══════════════ موافقة وليّ الأمر ═══════════════

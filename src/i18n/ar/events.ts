@@ -119,4 +119,15 @@ export const eventsAr = {
   invitePhoneResolved: "دخل ✓",
   invitePhonePending: "لم يُفتَح",
   inviteMsgPhoneDefault: "السلام عليكم، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
+
+  // ── الحلقات المستهدفة ──
+  fieldTargetCircles: "الحلقات المستهدفة",
+  targetCirclesNone: "لم تُختَر حلقات",
+  targetCirclesCount: (n: number) => `${n} حلقة مستهدفة`,
+  btnEditCircles: "تعديل الحلقات",
+  btnSaveCircles: "حفظ الحلقات",
+  btnCancelCircles: "إلغاء",
+  circlesSaved: "حُفظت الحلقات",
+  circlesErrSave: "تعذّر حفظ الحلقات",
+  circlesLoading: "جارٍ جلب الحلقات…",
 };
