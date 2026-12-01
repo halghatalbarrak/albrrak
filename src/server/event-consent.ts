@@ -150,6 +150,9 @@ export interface EventSummary {
   place: string;
   departureAt: Date;
   returnAt: Date | null;
+  meetingPoint: string | null;
+  whatToBring: string | null;
+  supervisorNames: string[];
   consentDeadline: Date;
   publishedAt: Date | null;
   capacity: number | null;
@@ -176,7 +179,8 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
     orderBy: { departureAt: "asc" },
     select: {
       id: true, marketItemId: true, scope: true, place: true, departureAt: true,
-      returnAt: true, consentDeadline: true, publishedAt: true, capacity: true, targetCircleIds: true, consentText: true,
+      returnAt: true, meetingPoint: true, whatToBring: true, supervisorNames: true,
+      consentDeadline: true, publishedAt: true, capacity: true, targetCircleIds: true, consentText: true,
     },
   });
   if (!metas.length) return [];
@@ -211,6 +215,9 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
       place: m.place,
       departureAt: m.departureAt,
       returnAt: m.returnAt,
+      meetingPoint: m.meetingPoint ?? null,
+      whatToBring: m.whatToBring ?? null,
+      supervisorNames: m.supervisorNames ?? [],
       consentDeadline: m.consentDeadline,
       publishedAt: m.publishedAt,
       capacity: m.capacity,
