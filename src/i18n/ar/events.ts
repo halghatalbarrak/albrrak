@@ -113,4 +113,26 @@ export const eventsAr = {
   inviteCopied: "✓ نُسخ",
   inviteErrGenerate: "تعذّر إنشاء الرابط",
   inviteStudentFile: "← ملف الطالب",
+  inviteSectionPhone: "جوال ولي الأمر متاح (بلا حساب)",
+  inviteSectionAccount: "حسابات موجودة",
+  inviteSectionNoPhone: "بلا جوال في طلب القيد",
+  invitePhoneResolved: "دخل ✓",
+  invitePhonePending: "لم يُفتَح",
+  inviteMsgPhoneDefault: "السلام عليكم، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
+
+  // ── الحلقات المستهدفة ──
+  fieldTargetCircles: "الحلقات المستهدفة",
+  circlesModeAll: "كل الحلقات (افتراضي)",
+  circlesModeSpecific: "حلقات محدّدة",
+  targetCirclesAll: "لكل الحلقات",
+  targetCirclesSpecific: (names: string) => `لحلقات: ${names}`,
+  circlesLoading: "جارٍ جلب الحلقات…",
+  circlesErrSave: "تعذّر حفظ التعديلات",
+
+  // ── تعديل الحدث ──
+  btnEdit: "تعديل",
+  editHeading: "تعديل الحدث",
+  btnSaveEdit: "حفظ التعديلات",
+  btnCancelEdit: "إلغاء",
+  errSaveEdit: "تعذّر حفظ التعديلات",
 };

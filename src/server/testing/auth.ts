@@ -14,6 +14,9 @@ export const fakeAuthProvider: AuthProvider = {
   async deleteAuthUser() {
     // بلا شبكة — كافٍ ألّا يرمي.
   },
+  async generateMagicLink({ email, redirectTo }) {
+    return { actionLink: `https://fake-supabase.local/magic?email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectTo)}` };
+  },
 };
 
 function secret(): Uint8Array {
