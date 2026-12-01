@@ -139,7 +139,7 @@ test("زرّ «تعديل» يفتح النموذج بقيم الحدث المو
   await expect(page.getByText("تعديل الحدث")).toBeVisible();
 
   // النموذج مملوء بقيم الحدث
-  await expect(page.getByDisplayValue("رحلة اختبار الحلقات")).toBeVisible();
+  await expect(page.getByPlaceholder("رحلة إلى الخيف")).toHaveValue("رحلة اختبار الحلقات");
 
   // «حلقات محدّدة» محدّدة والحلقتان مؤشَّرتان
   await expect(page.getByTestId("circle-checkbox-list")).toBeVisible();

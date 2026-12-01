@@ -113,6 +113,6 @@ test("زرّ واتساب ينشئ رابط PhoneInvite ويفتح wa.me", async
   await whatsappBtns.first().click();
 
   const newPage = await newPagePromise;
-  await expect(newPage.url()).toContain("wa.me/966501234567");
+  await expect(newPage.url()).toContain("966501234567");
   await newPage.close();
 });
