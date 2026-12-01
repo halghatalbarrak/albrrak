@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 
-import { listEventsAdmin, listEventsPublished, createEvent, publishEvent, updateEventCircles } from "@/server/event-consent";
+import { listEventsAdmin, listEventsPublished, createEvent, publishEvent, updateEventCircles, updateEvent } from "@/server/event-consent";
 import { requireRoles, requireAuth } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { AuthenticationError, AuthorizationError } from "@/server/errors";
@@ -56,10 +56,22 @@ export async function PATCH(req: Request) {
   try {
     const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER]);
     const url = new URL(req.url);
-    const eventMetaId = url.searchParams.get("circles");
-    if (!eventMetaId) return Response.json({ error: "missing circles param" }, { status: 400 });
-    const { targetCircleIds } = (await req.json()) as { targetCircleIds: string[] };
-    await updateEventCircles(actor.id, eventMetaId, targetCircleIds ?? []);
+    // ?circles=<id> → تحديث الحلقات فقط (للتوافق مع الكود القديم)
+    const circlesId = url.searchParams.get("circles");
+    if (circlesId) {
+      const { targetCircleIds } = (await req.json()) as { targetCircleIds: string[] };
+      await updateEventCircles(actor.id, circlesId, targetCircleIds ?? []);
+      return Response.json({ ok: true });
+    }
+    // ?event=<id> → تحديث كامل لبيانات الحدث
+    const eventId = url.searchParams.get("event");
+    if (!eventId) return Response.json({ error: "missing event or circles param" }, { status: 400 });
+    const body = (await req.json()) as Parameters<typeof updateEvent>[2];
+    await updateEvent(actor.id, eventId, {
+      ...body,
+      departureAt: body.departureAt ? new Date(body.departureAt) : undefined,
+      consentDeadline: body.consentDeadline ? new Date(body.consentDeadline) : undefined,
+    });
     return Response.json({ ok: true });
   } catch (e) {
     return errorResponse(e);

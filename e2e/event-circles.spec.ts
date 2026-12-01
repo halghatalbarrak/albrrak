@@ -1,9 +1,9 @@
 /**
  * E2E — اختيار الحلقات المستهدفة عند إنشاء حدث أو تعديله
  *
- * ١) اختيار حلقتين في نموذج الإنشاء → حفظ → تظهر في البطاقة
- * ٢) زرّ «تعديل الحلقات» لحدثٍ قائم → اختيار حلقتين → حفظ → يظهر العدد
- * ٣) بعد حفظ الحلقات → ينشر الحدث → ينقر «دعوات» → تظهر لوحة الدعوات
+ * ١) اختيار «حلقات محدّدة» → حلقتان → حفظ → تظهر في البطاقة
+ * ٢) زرّ «تعديل» على حدثٍ قائم → يفتح النموذج بقيمه → حلقات محدّدة محدَّدة
+ * ٣) بعد حفظ → ينشر → ينقر «دعوات» → تظهر لوحة الدعوات
  *
  * جميع الطلبات مُزوَّرة (page.route) — لا اتّصال بقاعدة بيانات.
  */
@@ -24,9 +24,9 @@ const FUTURE_DATE = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
 const DEADLINE_FUTURE = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
 
 const CIRCLES = [
-  { id: "c1", nameAr: "حلقة الفجر", timeSlot: "FAJR", gender: "MALE", location: null, program: { key: "HIFZ", nameAr: "الحفظ" } },
-  { id: "c2", nameAr: "حلقة المغرب", timeSlot: "MAGHRIB", gender: "MALE", location: null, program: { key: "HIFZ", nameAr: "الحفظ" } },
-  { id: "c3", nameAr: "حلقة العشاء", timeSlot: "ISHA", gender: "MALE", location: null, program: { key: "HIFZ", nameAr: "الحفظ" } },
+  { id: "c1", nameAr: "حلقة الفجر" },
+  { id: "c2", nameAr: "حلقة المغرب" },
+  { id: "c3", nameAr: "حلقة العشاء" },
 ];
 
 const BASE_EVENT = {
@@ -44,6 +44,7 @@ const BASE_EVENT = {
   consentCount: 0,
   approvedCount: 0,
   targetCircleIds: [],
+  consentText: "",
 };
 
 async function setupPage(page: Parameters<typeof test>[1] extends (...args: infer P) => unknown ? P[0] : never) {
@@ -64,27 +65,29 @@ async function setupPage(page: Parameters<typeof test>[1] extends (...args: infe
   );
 }
 
-test("اختيار حلقتين في الإنشاء ثم التحقّق من ظهورهما في البطاقة", async ({ page }) => {
+test("إنشاء حدث بحلقتين محدّدتين ثم التحقّق من ظهورهما في البطاقة", async ({ page }) => {
   let savedTargetCircleIds: string[] = [];
+  let eventList = [BASE_EVENT];
 
-  // الحدث الأوّليّ بلا حلقات
   await setupPage(page);
   await page.route("**/api/events", async (route) => {
     if (route.request().method() === "POST") {
-      const body = (await route.request().postDataJSON()) as { targetCircleIds?: string[] };
+      const body = (await route.request().postDataJSON()) as { targetCircleIds?: string[]; nameAr?: string };
       savedTargetCircleIds = body.targetCircleIds ?? [];
+      eventList = [{ ...BASE_EVENT, nameAr: body.nameAr ?? BASE_EVENT.nameAr, targetCircleIds: savedTargetCircleIds }];
       return route.fulfill({ json: { eventMetaId: "meta-c1", marketItemId: "item-c1" }, status: 201 });
     }
-    // GET — يُعيد الحدث بالحلقات المحفوظة
-    return route.fulfill({
-      json: { events: [{ ...BASE_EVENT, targetCircleIds: savedTargetCircleIds }] },
-    });
+    return route.fulfill({ json: { events: eventList } });
   });
 
   await page.goto("/admin/events");
 
   // افتح نموذج الإنشاء
   await page.getByRole("button", { name: "+ حدثٌ جديد" }).click();
+  await expect(page.getByText("إنشاء حدث جديد")).toBeVisible();
+
+  // اختر «حلقات محدّدة»
+  await page.getByText("حلقات محدّدة").click();
 
   // انتظر ظهور قائمة الحلقات
   await expect(page.getByTestId("circle-checkbox-list")).toBeVisible();
@@ -93,48 +96,58 @@ test("اختيار حلقتين في الإنشاء ثم التحقّق من ظ�
   await page.getByTestId("circle-cb-c1").check();
   await page.getByTestId("circle-cb-c2").check();
 
-  // أكمل الحقول المطلوبة
-  await page.getByPlaceholder("رحلة إلى الخيف").fill("رحلة اختبار");
+  // أكمل الحقول
+  await page.getByPlaceholder("رحلة إلى الخيف").fill("رحلة الحلقات");
   await page.getByPlaceholder("مسجد الخيف").fill("مكّة");
-  const inputs = page.locator('input[type="datetime-local"]');
-  const future = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 16);
-  const deadline = new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString().slice(0, 16);
-  await inputs.nth(0).fill(future);
-  await inputs.nth(1).fill(deadline);
+  const dtInputs = page.locator('input[type="datetime-local"]');
+  await dtInputs.nth(0).fill(new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 16));
+  await dtInputs.nth(1).fill(new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString().slice(0, 16));
 
   // احفظ
   await page.getByRole("button", { name: "إنشاء" }).click();
 
-  // يجب أن يكون الـPOST أرسل الحلقتين
+  // يجب أن يكون POST أرسل الحلقتين
   expect(savedTargetCircleIds).toContain("c1");
   expect(savedTargetCircleIds).toContain("c2");
   expect(savedTargetCircleIds).toHaveLength(2);
 
-  // تظهر البطاقة بعدد الحلقات (2)
-  await expect(page.getByRole("button", { name: /تعديل الحلقات.*2/ })).toBeVisible();
+  // البطاقة تُظهر الحلقتين
+  await expect(page.getByText(/لحلقات:/)).toBeVisible();
 });
 
-test("تعديل الحلقات لحدثٍ قائم ثم فتح لوحة الدعوات", async ({ page }) => {
-  let patchedCircleIds: string[] = [];
-  const eventWithCircles = { ...BASE_EVENT, publishedAt: new Date().toISOString(), targetCircleIds: ["c1", "c2"] };
+test("زرّ «تعديل» يفتح النموذج بقيم الحدث الموجود", async ({ page }) => {
+  const eventWithCircles = {
+    ...BASE_EVENT,
+    publishedAt: new Date().toISOString(),
+    targetCircleIds: ["c1", "c2"],
+  };
 
   await setupPage(page);
   await page.route("**/api/events", (r) => r.fulfill({ json: { events: [eventWithCircles] } }));
-  await page.route("**/api/events?circles=meta-c1", async (route) => {
-    const body = (await route.request().postDataJSON()) as { targetCircleIds: string[] };
-    patchedCircleIds = body.targetCircleIds;
-    return route.fulfill({ json: { ok: true } });
-  });
+  await page.route("**/api/events?event=meta-c1", (r) => r.fulfill({ json: { ok: true } }));
   await page.route("**/api/events/admin?eventMetaId=meta-c1&invites=1", (r) =>
     r.fulfill({ json: { rows: [] } }),
   );
 
   await page.goto("/admin/events");
 
-  // البطاقة تُظهر «تعديل الحلقات (2)»
-  await expect(page.getByRole("button", { name: /تعديل الحلقات.*2/ })).toBeVisible();
+  // البطاقة تُظهر الحدث
+  await expect(page.getByText("رحلة اختبار الحلقات")).toBeVisible();
 
-  // افتح لوحة الدعوات — الحدث منشور
+  // زرّ «تعديل»
+  await page.getByRole("button", { name: "تعديل" }).click();
+  await expect(page.getByText("تعديل الحدث")).toBeVisible();
+
+  // النموذج مملوء بقيم الحدث
+  await expect(page.getByDisplayValue("رحلة اختبار الحلقات")).toBeVisible();
+
+  // «حلقات محدّدة» محدّدة والحلقتان مؤشَّرتان
+  await expect(page.getByTestId("circle-checkbox-list")).toBeVisible();
+  await expect(page.getByTestId("circle-cb-c1")).toBeChecked();
+  await expect(page.getByTestId("circle-cb-c2")).toBeChecked();
+
+  // ينقر «دعوات» — الحدث منشور
+  await page.getByRole("button", { name: "إلغاء" }).click();
   await page.getByRole("button", { name: "دعوات أولياء الأمور" }).click();
   await expect(page.getByText("لا أولياء أمور مرتبطون بالحلقات المستهدفة")).toBeVisible();
 });

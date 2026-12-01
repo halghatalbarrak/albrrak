@@ -18,6 +18,13 @@ import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
 
 // ═══════════════ نظام الأحداث (الرحلات) ═══════════════
+
+/** targetCircleIds = [] يعني كل الحلقات النشطة. */
+async function resolveCircleIds(targetCircleIds: string[], db: PrismaClient): Promise<string[]> {
+  if (targetCircleIds.length > 0) return targetCircleIds;
+  const circles = await db.circle.findMany({ where: { deletedAt: null }, select: { id: true } });
+  return circles.map((c) => c.id);
+}
 //
 // الحدث = MarketItem بـitemType=EVENT. تفاصيله في EventMeta.
 // الموافقة (EventConsent) تُنشئ Purchase بسعر الحدث (٠=مجانيّ).
@@ -149,6 +156,7 @@ export interface EventSummary {
   consentCount: number;
   approvedCount: number;
   targetCircleIds: string[];
+  consentText: string;
 }
 
 /** كلّ الأحداث للإدارة (منشورة وغير منشورة). */
@@ -168,7 +176,7 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
     orderBy: { departureAt: "asc" },
     select: {
       id: true, marketItemId: true, scope: true, place: true, departureAt: true,
-      returnAt: true, consentDeadline: true, publishedAt: true, capacity: true, targetCircleIds: true,
+      returnAt: true, consentDeadline: true, publishedAt: true, capacity: true, targetCircleIds: true, consentText: true,
     },
   });
   if (!metas.length) return [];
@@ -209,6 +217,7 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
       consentCount: countMap.get(m.id) ?? 0,
       approvedCount: approvedMap.get(m.id) ?? 0,
       targetCircleIds: m.targetCircleIds,
+      consentText: m.consentText,
     };
   });
 }
@@ -225,6 +234,57 @@ export async function updateEventCircles(
   if (!meta) throw verr("tripEventNotFound");
   await db.eventMeta.update({ where: { id: eventMetaId }, data: { targetCircleIds } });
   await emitEvent(db, { type: "TRIP_EVENT_CIRCLES_UPDATED", subjectType: "EventMeta", subjectId: eventMetaId, actorId, payload: { count: targetCircleIds.length } });
+}
+
+export interface UpdateEventInput {
+  nameAr?: string;
+  place?: string;
+  departureAt?: Date;
+  consentDeadline?: Date;
+  pricePoints?: number;
+  capacity?: number | null;
+  scope?: EventScope;
+  targetCircleIds?: string[];
+  consentText?: string;
+}
+
+/** يُحدِّث حقول حدثٍ قائم (MarketItem.nameAr/pricePoints + EventMeta). */
+export async function updateEvent(
+  actorId: string,
+  eventMetaId: string,
+  input: UpdateEventInput,
+  db: PrismaClient = prisma,
+): Promise<void> {
+  await assertAdmin(actorId, db);
+  const meta = await db.eventMeta.findUnique({
+    where: { id: eventMetaId },
+    select: { id: true, marketItemId: true },
+  });
+  if (!meta) throw verr("tripEventNotFound");
+  await db.$transaction(async (tx) => {
+    if (input.nameAr !== undefined || input.pricePoints !== undefined) {
+      await tx.marketItem.update({
+        where: { id: meta.marketItemId },
+        data: {
+          ...(input.nameAr !== undefined ? { nameAr: input.nameAr.trim() } : {}),
+          ...(input.pricePoints !== undefined ? { pricePoints: input.pricePoints } : {}),
+        },
+      });
+    }
+    await tx.eventMeta.update({
+      where: { id: eventMetaId },
+      data: {
+        ...(input.place !== undefined ? { place: input.place.trim() } : {}),
+        ...(input.departureAt !== undefined ? { departureAt: input.departureAt } : {}),
+        ...(input.consentDeadline !== undefined ? { consentDeadline: input.consentDeadline } : {}),
+        ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
+        ...(input.scope !== undefined ? { scope: input.scope } : {}),
+        ...(input.targetCircleIds !== undefined ? { targetCircleIds: input.targetCircleIds } : {}),
+        ...(input.consentText !== undefined ? { consentText: input.consentText } : {}),
+      },
+    });
+  });
+  await emitEvent(db, { type: "TRIP_EVENT_UPDATED", subjectType: "EventMeta", subjectId: eventMetaId, actorId });
 }
 
 // ═══════════════ موافقة وليّ الأمر ═══════════════
@@ -503,10 +563,10 @@ export async function listGuardiansForEvent(
     select: { targetCircleIds: true },
   });
   if (!meta) throw verr("tripEventNotFound");
-  if (!meta.targetCircleIds.length) return [];
+  const circleIds0 = await resolveCircleIds(meta.targetCircleIds, db);
 
   const enrollments = await db.enrollment.findMany({
-    where: { endedAt: null, circleId: { in: meta.targetCircleIds } },
+    where: { endedAt: null, circleId: { in: circleIds0 } },
     select: { studentId: true },
   });
   const studentIds = [...new Set(enrollments.map((e) => e.studentId))];
@@ -685,10 +745,10 @@ export async function listGuardiansForEventV2(
     select: { targetCircleIds: true, departureAt: true },
   });
   if (!meta) throw verr("tripEventNotFound");
-  if (!meta.targetCircleIds.length) return [];
+  const circleIds1 = await resolveCircleIds(meta.targetCircleIds, db);
 
   const enrollments = await db.enrollment.findMany({
-    where: { endedAt: null, circleId: { in: meta.targetCircleIds } },
+    where: { endedAt: null, circleId: { in: circleIds1 } },
     select: { studentId: true },
   });
   const studentIds = [...new Set(enrollments.map((e) => e.studentId))];
@@ -838,8 +898,9 @@ export async function getOrCreatePhoneInvite(
   const candidateIds = apps.map((a) => a.studentId as string);
   if (!candidateIds.length) throw verr("tripEventNotFound");
 
+  const circleIds2 = await resolveCircleIds(meta.targetCircleIds, db);
   const enrolled = await db.enrollment.findMany({
-    where: { studentId: { in: candidateIds }, endedAt: null, circleId: { in: meta.targetCircleIds } },
+    where: { studentId: { in: candidateIds }, endedAt: null, circleId: { in: circleIds2 } },
     select: { studentId: true },
   });
   const studentIds = [...new Set(enrolled.map((e) => e.studentId))];

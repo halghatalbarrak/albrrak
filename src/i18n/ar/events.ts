@@ -122,12 +122,17 @@ export const eventsAr = {
 
   // ── الحلقات المستهدفة ──
   fieldTargetCircles: "الحلقات المستهدفة",
-  targetCirclesNone: "لم تُختَر حلقات",
-  targetCirclesCount: (n: number) => `${n} حلقة مستهدفة`,
-  btnEditCircles: "تعديل الحلقات",
-  btnSaveCircles: "حفظ الحلقات",
-  btnCancelCircles: "إلغاء",
-  circlesSaved: "حُفظت الحلقات",
-  circlesErrSave: "تعذّر حفظ الحلقات",
+  circlesModeAll: "كل الحلقات (افتراضي)",
+  circlesModeSpecific: "حلقات محدّدة",
+  targetCirclesAll: "لكل الحلقات",
+  targetCirclesSpecific: (names: string) => `لحلقات: ${names}`,
   circlesLoading: "جارٍ جلب الحلقات…",
+  circlesErrSave: "تعذّر حفظ التعديلات",
+
+  // ── تعديل الحدث ──
+  btnEdit: "تعديل",
+  editHeading: "تعديل الحدث",
+  btnSaveEdit: "حفظ التعديلات",
+  btnCancelEdit: "إلغاء",
+  errSaveEdit: "تعذّر حفظ التعديلات",
 };
