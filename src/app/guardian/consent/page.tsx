@@ -28,6 +28,12 @@ class ConsentErrorBoundary extends Component<{ children: ReactNode }, { err: boo
   }
 }
 
+interface ProgramItem {
+  time: string;
+  icon: string;
+  titleAr: string;
+}
+
 interface EventDetail {
   eventMetaId: string;
   nameAr: string;
@@ -40,6 +46,7 @@ interface EventDetail {
   consentDeadline: string;
   consentText: string;
   pricePoints: number;
+  program: ProgramItem[];
 }
 
 interface ChildData {
@@ -183,6 +190,20 @@ function ConsentPageInner() {
           {event.consentText && (
             <div style={{ marginTop: sp(3), padding: sp(3), background: ui.color.surface, borderRadius: ui.radius.md, fontSize: ui.text.xs, whiteSpace: "pre-wrap", color: ui.color.text }}>
               {event.consentText}
+            </div>
+          )}
+          {(event.program ?? []).length > 0 && (
+            <div style={{ marginTop: sp(3) }}>
+              <h4 style={{ margin: `0 0 ${sp(2)} 0`, fontSize: ui.text.xs, fontWeight: 700, color: ui.color.text }}>{tEv.programHeading}</h4>
+              <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
+                {(event.program ?? []).map((p, i) => (
+                  <div key={i} style={{ display: "flex", gap: sp(2), fontSize: ui.text.xs }}>
+                    <span style={{ fontWeight: 600, minWidth: 60, color: ui.color.muted }}>{p.time}</span>
+                    <span>{p.icon}</span>
+                    <span>{p.titleAr}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </Card>

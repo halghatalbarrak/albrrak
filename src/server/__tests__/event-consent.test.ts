@@ -219,10 +219,10 @@ describe("لوحة الإدارة", () => {
     await submitConsent(g1.id, { eventMetaId, studentId: s1.id, decision: "APPROVED", emergencyPhone: "0500000001", acceptedTerms: true }, prisma);
     await submitConsent(g2.id, { eventMetaId, studentId: s2.id, decision: "REJECTED", emergencyPhone: "0500000002", acceptedTerms: false }, prisma);
 
-    const list = await busList(admin.id, eventMetaId, prisma);
-    expect(list).toHaveLength(1);
-    expect(list[0].studentId).toBe(s1.id);
-    expect(list[0].emergencyPhone).toBe("0500000001");
+    const result = await busList(admin.id, eventMetaId, prisma);
+    expect(result.students).toHaveLength(1);
+    expect(result.students[0].studentId).toBe(s1.id);
+    expect(result.students[0].emergencyPhone).toBe("0500000001");
   });
 
   it("eventStats يعيد الأعداد الصحيحة", async () => {

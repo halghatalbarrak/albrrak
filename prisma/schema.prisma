@@ -1730,6 +1730,7 @@ model EventMeta {
   consentDeadline DateTime   @db.Timestamptz(3)
   requiresConsent Boolean    @default(true)
   consentText     String     @default("")
+  program         Json?
   targetCircleIds String[]
   targetPrograms  String[]
   publishedAt     DateTime?  @db.Timestamptz(3)

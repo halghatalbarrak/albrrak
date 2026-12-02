@@ -6,6 +6,7 @@ import {
   GuardianLinkStatus,
   MarketItemApproval,
   MarketItemType,
+  Prisma,
   PointGrantSource,
   Role,
   type PrismaClient,
@@ -49,6 +50,12 @@ async function assertAdmin(actorId: string, db: PrismaClient): Promise<Role[]> {
 
 // ═══════════════ إنشاء الحدث (الإدارة) ═══════════════
 
+export interface ProgramItem {
+  time: string;
+  icon: string;
+  titleAr: string;
+}
+
 export interface CreateEventInput {
   nameAr: string;
   pricePoints: number;
@@ -62,6 +69,7 @@ export interface CreateEventInput {
   capacity?: number | null;
   consentDeadline: Date;
   consentText?: string;
+  program?: ProgramItem[] | null;
   targetCircleIds?: string[];
   targetPrograms?: string[];
 }
@@ -106,6 +114,7 @@ export async function createEvent(
         consentDeadline: input.consentDeadline,
         requiresConsent: true,
         consentText: input.consentText ?? "",
+        program: (input.program ?? []) as unknown as Prisma.InputJsonValue,
         targetCircleIds: input.targetCircleIds ?? [],
         targetPrograms: input.targetPrograms ?? [],
         createdByUserId: actorId,
@@ -160,6 +169,7 @@ export interface EventSummary {
   approvedCount: number;
   targetCircleIds: string[];
   consentText: string;
+  program: ProgramItem[];
 }
 
 /** كلّ الأحداث للإدارة (منشورة وغير منشورة). */
@@ -181,6 +191,7 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
       id: true, marketItemId: true, scope: true, place: true, departureAt: true,
       returnAt: true, meetingPoint: true, whatToBring: true, supervisorNames: true,
       consentDeadline: true, publishedAt: true, capacity: true, targetCircleIds: true, consentText: true,
+      program: true,
     },
   });
   if (!metas.length) return [];
@@ -225,6 +236,7 @@ async function _listEvents(db: PrismaClient, opts: { publishedOnly?: boolean }):
       approvedCount: approvedMap.get(m.id) ?? 0,
       targetCircleIds: m.targetCircleIds,
       consentText: m.consentText,
+      program: Array.isArray(m.program) ? (m.program as unknown as ProgramItem[]) : [],
     };
   });
 }
@@ -253,6 +265,7 @@ export interface UpdateEventInput {
   scope?: EventScope;
   targetCircleIds?: string[];
   consentText?: string;
+  program?: ProgramItem[] | null;
 }
 
 /** يُحدِّث حقول حدثٍ قائم (MarketItem.nameAr/pricePoints + EventMeta). */
@@ -288,6 +301,7 @@ export async function updateEvent(
         ...(input.scope !== undefined ? { scope: input.scope } : {}),
         ...(input.targetCircleIds !== undefined ? { targetCircleIds: input.targetCircleIds } : {}),
         ...(input.consentText !== undefined ? { consentText: input.consentText } : {}),
+        ...(input.program !== undefined ? { program: (input.program ?? []) as unknown as Prisma.InputJsonValue } : {}),
       },
     });
   });
@@ -675,19 +689,47 @@ export async function markInviteSent(
   await db.guardianInvite.update({ where: { token }, data: { sentAt: new Date() } });
 }
 
-/** «قائمة الحافلة»: الموافقون فقط مع أرقام الطوارئ — للطباعة. */
+export interface BusListResult {
+  event: {
+    nameAr: string;
+    place: string;
+    departureAt: Date;
+    meetingPoint: string | null;
+    supervisorNames: string[];
+    program: ProgramItem[];
+  };
+  students: { studentId: string; emergencyPhone: string; notes: string | null }[];
+}
+
+/** «قائمة الحافلة»: الموافقون فقط مع أرقام الطوارئ وبرنامج الحدث — للطباعة. */
 export async function busList(
   actorId: string,
   eventMetaId: string,
   db: PrismaClient = prisma,
-): Promise<{ studentId: string; emergencyPhone: string; notes: string | null }[]> {
+): Promise<BusListResult> {
   await assertAdmin(actorId, db);
+  const meta = await db.eventMeta.findUnique({
+    where: { id: eventMetaId },
+    select: { place: true, departureAt: true, meetingPoint: true, supervisorNames: true, program: true, marketItemId: true },
+  });
+  if (!meta) throw verr("tripEventNotFound");
+  const item = await db.marketItem.findUnique({ where: { id: meta.marketItemId }, select: { nameAr: true } });
   const rows = await db.eventConsent.findMany({
     where: { eventMetaId, decision: ConsentDecision.APPROVED },
     orderBy: { createdAt: "asc" },
     select: { studentId: true, emergencyPhone: true, notes: true },
   });
-  return rows;
+  return {
+    event: {
+      nameAr: item?.nameAr ?? "",
+      place: meta.place,
+      departureAt: meta.departureAt,
+      meetingPoint: meta.meetingPoint,
+      supervisorNames: meta.supervisorNames,
+      program: Array.isArray(meta.program) ? (meta.program as unknown as ProgramItem[]) : [],
+    },
+    students: rows,
+  };
 }
 
 /** ملخّص الحالة لحدثٍ: موافق/رافض/لم يردّ — للوحة الإدارة. */
