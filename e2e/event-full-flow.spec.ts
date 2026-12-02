@@ -175,7 +175,7 @@ test("٢ — وليّ الأمر يوافق على طفلٍ ويرفض آخر ع
 
   // برنامج الرحلة يظهر
   await expect(page.getByText("برنامج الرحلة والأنشطة")).toBeVisible();
-  await expect(page.getByText("الانطلاق")).toBeVisible();
+  await expect(page.getByText("الانطلاق", { exact: true })).toBeVisible();
 
   await page.getByRole("combobox").selectOption("s1-flow");
   await page.getByText("موافقة ✓").click();
@@ -235,8 +235,8 @@ test("٣ — لوحة الدعوات تعرض حالة APPROVED و REJECTED بع
   await page.getByText("دعوات أولياء الأمور").first().click();
 
   // يجب أن تظهر علامة الموافقة والرفض
-  await expect(page.getByText("وافق")).toBeVisible({ timeout: 5000 });
-  await expect(page.getByText("رفض")).toBeVisible();
+  await expect(page.getByText("وافق", { exact: true })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByText("رفض", { exact: true })).toBeVisible();
 });
 
 // ════════════════════════════════════════
@@ -263,8 +263,8 @@ test("٤ — قائمة الحافلة تعرض الطالب الموافق وب
 
   // برنامج الرحلة
   await expect(page.getByText("برنامج الرحلة والأنشطة")).toBeVisible();
-  await expect(page.getByText("الانطلاق")).toBeVisible();
-  await expect(page.getByText("الصلاة في المسجد")).toBeVisible();
+  await expect(page.getByText("الانطلاق", { exact: true })).toBeVisible();
+  await expect(page.getByText("الصلاة في المسجد", { exact: true })).toBeVisible();
 
   // الطالب الموافق
   await expect(page.getByText("1 طالب موافق")).toBeVisible();
