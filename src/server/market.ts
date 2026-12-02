@@ -833,3 +833,28 @@ export async function listStudentPurchases(
     deliveredAt: r.deliveredAt,
   }));
 }
+
+export interface MarketItemDetail {
+  id: string;
+  nameAr: string;
+  descriptionAr: string;
+  imageUrl: string | null;
+  pricePoints: number;
+  stock: number | null;
+  active: boolean;
+}
+
+/** تفاصيل ثمرة للطالب — معتمَدة ومفعَّلة فقط. */
+export async function getMarketItemDetail(
+  itemId: string,
+  db: PrismaClient = prisma,
+): Promise<MarketItemDetail> {
+  const item = await db.marketItem.findUnique({
+    where: { id: itemId },
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true, active: true, approvalStatus: true },
+  });
+  if (!item || item.approvalStatus !== MarketItemApproval.APPROVED || !item.active) {
+    throw verr("marketItemNotFound");
+  }
+  return { id: item.id, nameAr: item.nameAr, descriptionAr: item.descriptionAr, imageUrl: item.imageUrl, pricePoints: item.pricePoints, stock: item.stock, active: item.active };
+}
