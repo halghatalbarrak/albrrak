@@ -120,6 +120,27 @@ export const eventsAr = {
   invitePhonePending: "لم يُفتَح",
   inviteMsgPhoneDefault: "السلام عليكم، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
 
+  // ── برنامج الرحلة ──
+  fieldProgram: "برنامج الرحلة والأنشطة (اختياريّ)",
+  programAddItem: "+ إضافة بند",
+  programItemTime: "الوقت",
+  programItemIcon: "أيقونة",
+  programItemTitle: "البيان",
+  programHeading: "برنامج الرحلة والأنشطة",
+
+  // ── قائمة الحافلة ──
+  busListPageTitle: "قائمة الحافلة",
+  busListPrint: "طباعة",
+  busListCount: (n: number) => `${n} طالب موافق`,
+  busListColNum: "#",
+  busListColStudent: "الطالب",
+  busListColPhone: "رقم الطوارئ",
+  busListColNotes: "ملاحظات",
+  busListMeetingPoint: "نقطة التجمّع:",
+  busListSupervisors: "المشرفون:",
+  busListLoading: "جارٍ التحميل…",
+  busListErrFetch: "تعذّر جلب البيانات",
+
   // ── الحلقات المستهدفة ──
   fieldTargetCircles: "الحلقات المستهدفة",
   circlesModeAll: "كل الحلقات (افتراضي)",

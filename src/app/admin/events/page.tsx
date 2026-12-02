@@ -8,6 +8,12 @@ import { AppShell, Button, Card, Badge, Field, Input, ui, sp } from "@/component
 import { eventsAr as t } from "@/i18n/ar/events";
 import { InvitePanel } from "./_InvitePanel";
 
+interface ProgramItem {
+  time: string;
+  icon: string;
+  titleAr: string;
+}
+
 interface EventSummary {
   eventMetaId: string;
   marketItemId: string;
@@ -23,6 +29,7 @@ interface EventSummary {
   approvedCount: number;
   targetCircleIds: string[];
   consentText: string;
+  program: ProgramItem[];
 }
 
 interface CircleOption {
@@ -50,6 +57,7 @@ function fmtHijri(iso: string) {
 const EMPTY_FORM = {
   nameAr: "", place: "", departureAt: "", consentDeadline: "", pricePoints: "0",
   consentText: "", capacity: "", scope: "CIRCLES", targetCircleIds: [] as string[], circleMode: "all" as CircleMode,
+  program: [] as ProgramItem[],
 };
 
 export default function AdminEventsPage() {
@@ -109,6 +117,7 @@ export default function AdminEventsPage() {
       scope: ev.scope,
       targetCircleIds: ev.targetCircleIds ?? [],
       circleMode: (ev.targetCircleIds?.length ? "specific" : "all") as CircleMode,
+      program: ev.program ?? [],
     });
     setEditingEventId(ev.eventMetaId);
     setFormMode("edit");
@@ -138,6 +147,7 @@ export default function AdminEventsPage() {
             capacity: form.capacity ? Number(form.capacity) : null,
             scope: form.scope,
             targetCircleIds,
+            program: form.program,
           }),
         });
         if (!res.ok) { const j = (await res.json()) as { error?: string }; setErr(j.error ?? t.errSaveEdit); return; }
@@ -155,6 +165,7 @@ export default function AdminEventsPage() {
             capacity: form.capacity ? Number(form.capacity) : null,
             scope: form.scope,
             targetCircleIds,
+            program: form.program,
           }),
         });
         if (!res.ok) { const j = (await res.json()) as { error?: string }; setErr(j.error ?? t.errCreate); return; }
@@ -247,6 +258,38 @@ export default function AdminEventsPage() {
             <textarea value={form.consentText} onChange={(e) => setForm((p) => ({ ...p, consentText: e.target.value }))}
               rows={3} style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", resize: "vertical" }} />
           </Field>
+          <Field label={t.fieldProgram}>
+            <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
+              {form.program.map((item, i) => (
+                <div key={i} style={{ display: "flex", gap: sp(1), alignItems: "center" }}>
+                  <Input
+                    style={{ width: 80, flexShrink: 0 }}
+                    value={item.time}
+                    onChange={(e) => setForm((p) => { const prog = [...p.program]; prog[i] = { ...prog[i], time: e.target.value }; return { ...p, program: prog }; })}
+                    placeholder={t.programItemTime}
+                  />
+                  <Input
+                    style={{ width: 56, flexShrink: 0, textAlign: "center" }}
+                    value={item.icon}
+                    onChange={(e) => setForm((p) => { const prog = [...p.program]; prog[i] = { ...prog[i], icon: e.target.value }; return { ...p, program: prog }; })}
+                    placeholder={t.programItemIcon}
+                  />
+                  <Input
+                    style={{ flex: 1 }}
+                    value={item.titleAr}
+                    onChange={(e) => setForm((p) => { const prog = [...p.program]; prog[i] = { ...prog[i], titleAr: e.target.value }; return { ...p, program: prog }; })}
+                    placeholder={t.programItemTitle}
+                  />
+                  <Button variant="ghost" onClick={() => setForm((p) => ({ ...p, program: p.program.filter((_, j) => j !== i) }))}>✕</Button>
+                </div>
+              ))}
+              <div>
+                <Button variant="ghost" onClick={() => setForm((p) => ({ ...p, program: [...p.program, { time: "", icon: "", titleAr: "" }] }))}>
+                  {t.programAddItem}
+                </Button>
+              </div>
+            </div>
+          </Field>
           <div style={{ display: "flex", gap: sp(2), marginTop: sp(3) }}>
             <Button onClick={() => void submitForm()} disabled={busy}>
               {busy ? t.btnCreating : formMode === "edit" ? t.btnSaveEdit : t.btnCreate}
@@ -303,7 +346,7 @@ export default function AdminEventsPage() {
                   {selectedInvites === ev.eventMetaId ? t.btnHideInvites : t.btnInvites}
                 </Button>
               )}
-              <Link href={`/api/events/admin?eventMetaId=${ev.eventMetaId}&bus=1`}
+              <Link href={`/admin/events/${ev.eventMetaId}/bus-list`}
                 target="_blank"
                 style={{ fontSize: ui.text.xs, color: ui.color.primary, alignSelf: "center", textDecoration: "none", border: `1px solid ${ui.color.border}`, padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.md }}>
                 {t.btnBusList}
