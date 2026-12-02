@@ -289,7 +289,7 @@ export default function AdminUsersPage() {
         footer={<><Button onClick={() => void saveRoles()}>{t("btnSave")}</Button><Button variant="ghost" onClick={() => setEditUser(null)}>{t("btnCancel")}</Button></>}>
         <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap" }}>
           {STAFF_ROLES.map((r) => {
-            const blocked = editStaff.length > 0;
+            const blocked = !caps.manage && editStaff.length > 0;
             return (
               <label key={r} title={blocked ? MUDDAKIR_EXCLUSIVE : undefined}
                 style={{ display: "flex", gap: sp(1), alignItems: "center", cursor: blocked ? "not-allowed" : "pointer", opacity: blocked ? 0.5 : 1 }}>
@@ -303,7 +303,7 @@ export default function AdminUsersPage() {
           <div style={{ fontWeight: 700, fontSize: ui.text.xs, marginBottom: sp(2), color: ui.color.bronze }}>{MUDDAKIR_SECTION}</div>
           <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap" }}>
             {(() => {
-              const rolesBlock = editRoles.length > 0;
+              const rolesBlock = !caps.manage && editRoles.length > 0;
               const none = (
                 <label key="none" title={rolesBlock ? MUDDAKIR_EXCLUSIVE : undefined}
                   style={{ display: "flex", gap: sp(1), alignItems: "center", cursor: rolesBlock ? "not-allowed" : "pointer", opacity: rolesBlock ? 0.5 : 1 }}>
