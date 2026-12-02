@@ -207,14 +207,22 @@ export default function UnifiedPage() {
       setMsg(j.error ?? "تعذّر التسجيل."); setMsgKind("err");
     } else {
       setMsg("سُجِّل الحضور."); setMsgKind("ok");
+      void load(circleId);
     }
     setPendingStudents((p) => { const n = new Set(p); n.delete(studentId); return n; });
-  }, [circleId, date, pendingStudents]);
+  }, [circleId, date, load, pendingStudents]);
 
   const post: PostFn = useCallback(async (url, body, okMsg, studentId?) => {
     setMsg(null);
     const t = await token(); if (!t) { setStatus("unauth"); return { ok: false, error: "انتهت الجلسة." }; }
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` }, body: JSON.stringify(body) });
+    let res: Response;
+    try {
+      res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` }, body: JSON.stringify(body) });
+    } catch {
+      const errMsg = "تعذّر الاتصال بالخادم.";
+      setMsg(errMsg); setMsgKind("err");
+      return { ok: false, error: errMsg };
+    }
     if (res.ok) {
       setMsg(okMsg); setMsgKind("ok");
       await load(circleId);

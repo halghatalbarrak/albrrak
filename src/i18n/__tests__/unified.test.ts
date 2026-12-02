@@ -64,6 +64,7 @@ describe("قاموس الشاشة الموحّدة (العربيّة)", () => {
       requiredTarseekhPrefix: "ترسيخ ",
       requiredKhumsPrefix: " · مراجعة أخماس ",
       weeklyCyclePrefix: "دورة الأسبوع: ",
+      weeklyDayPrefix: "يوم ",
       deferredTodayBadge: "مؤجَّل اليوم",
       deferBtn: "مؤجَّل",
       deferDone: "سُجِّل التأجيل.",
