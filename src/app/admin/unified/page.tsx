@@ -207,9 +207,10 @@ export default function UnifiedPage() {
       setMsg(j.error ?? "تعذّر التسجيل."); setMsgKind("err");
     } else {
       setMsg("سُجِّل الحضور."); setMsgKind("ok");
+      void load(circleId);
     }
     setPendingStudents((p) => { const n = new Set(p); n.delete(studentId); return n; });
-  }, [circleId, date, pendingStudents]);
+  }, [circleId, date, load, pendingStudents]);
 
   const post: PostFn = useCallback(async (url, body, okMsg, studentId?) => {
     setMsg(null);

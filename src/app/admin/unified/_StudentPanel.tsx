@@ -124,8 +124,8 @@ export function StudentPanel({ s, date, items, post, detail, detailLoading, onNe
   const row: React.CSSProperties = { display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" };
 
   const isPresent = s.attendanceStatus === "PRESENT" || s.attendanceStatus === "LATE";
-  const posItems = items.filter((i) => i.value > 0 && (!i.requiresPresent || isPresent));
-  const negItems = items.filter((i) => i.value < 0 && (!i.requiresPresent || isPresent));
+  const posItems = items.filter((i) => i.value > 0);
+  const negItems = items.filter((i) => i.value < 0);
   const todayEarned = posItems.filter((i) => localGranted.has(i.id));
   const todayTotal = todayEarned.reduce((sum, i) => sum + i.value, 0);
 
@@ -191,7 +191,9 @@ export function StudentPanel({ s, date, items, post, detail, detailLoading, onNe
                 )}
                 {s.weeklyPercent != null && Number.isFinite(s.weeklyPercent) && (
                   <span>
-                    {tu("weeklyCyclePrefix")}<strong style={{ color: s.weeklyComplete ? ui.color.success : ui.color.text }}>{arNum(s.weeklyPercent)}٪</strong>
+                    {tu("weeklyCyclePrefix")}
+                    {detail?.today.murajaah?.dayNo != null && <span style={{ color: ui.color.muted }}>{tu("weeklyDayPrefix")}{arNum(detail.today.murajaah.dayNo)}{" — "}</span>}
+                    <strong style={{ color: s.weeklyComplete ? ui.color.success : ui.color.text }}>{arNum(s.weeklyPercent)}٪</strong>
                   </span>
                 )}
               </div>
@@ -372,12 +374,14 @@ export function StudentPanel({ s, date, items, post, detail, detailLoading, onNe
               {posItems.map((it) => {
                 const active = localGranted.has(it.id);
                 const isLoading = grantingId === it.id;
+                const needsPresence = !!it.requiresPresent && !isPresent;
                 return (
                   <Button
                     key={it.id}
                     size="sm"
                     variant={active ? "primary" : "ghost"}
-                    disabled={isLoading || !!grantingId}
+                    disabled={isLoading || !!grantingId || needsPresence}
+                    title={needsPresence ? "يجب تسجيل الحضور أوّلاً" : undefined}
                     data-testid={`grant-btn-${it.id}`}
                     data-granted={active ? "true" : undefined}
                     data-loading={isLoading ? "true" : undefined}
@@ -395,12 +399,14 @@ export function StudentPanel({ s, date, items, post, detail, detailLoading, onNe
                 const active = localGranted.has(it.id);
                 const isLoading = grantingId === it.id;
                 const isPending = pendingConfirmId === it.id;
+                const needsPresence = !!it.requiresPresent && !isPresent;
                 return (
                   <Button
                     key={it.id}
                     size="sm"
                     variant={isPending || active ? "danger" : "ghost"}
-                    disabled={isLoading || !!grantingId}
+                    disabled={isLoading || !!grantingId || needsPresence}
+                    title={needsPresence ? "يجب تسجيل الحضور أوّلاً" : undefined}
                     data-testid={`grant-btn-${it.id}`}
                     data-granted={active ? "true" : undefined}
                     data-loading={isLoading ? "true" : undefined}
