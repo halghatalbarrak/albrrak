@@ -50,7 +50,7 @@ test.describe("ج٢: متجر البيدر — الطالب المباشر", () 
       r.fulfill({ json: { balance: 30 } })
     );
     await page.goto("/market/item-1");
-    await expect(page.getByText("قلم رصاص")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator("h2").getByText("قلم رصاص")).toBeVisible({ timeout: 5000 });
     await expect(page.getByText("قلم جيّد للكتابة")).toBeVisible();
     await expect(page.getByTestId("market-buy-btn")).toBeVisible();
     await expect(page.getByTestId("market-buy-btn")).toBeEnabled();
