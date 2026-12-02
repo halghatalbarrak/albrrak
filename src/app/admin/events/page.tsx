@@ -22,6 +22,10 @@ interface EventSummary {
   scope: string;
   place: string;
   departureAt: string;
+  returnAt: string | null;
+  meetingPoint: string | null;
+  whatToBring: string | null;
+  supervisorNames: string[];
   consentDeadline: string;
   publishedAt: string | null;
   capacity: number | null;
@@ -47,15 +51,28 @@ async function tok(): Promise<string | null> {
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtHijri(iso: string) {
   return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
+/** تحويل datetime-local (YYYY-MM-DDTHH:MM) المُدخَل بتوقيت الرياض (UTC+3) إلى ISO UTC */
+function localRiyadhToIso(localDt: string): string {
+  if (!localDt) return "";
+  return new Date(`${localDt}:00+03:00`).toISOString();
+}
+
+/** تحويل ISO UTC إلى قيمة datetime-local بتوقيت الرياض (للحقول التعديلية) */
+function isoToLocalRiyadh(iso: string): string {
+  const local = new Date(iso).toLocaleString("sv-SE", { timeZone: TZ });
+  return local.slice(0, 16).replace(" ", "T");
+}
+
 const EMPTY_FORM = {
-  nameAr: "", place: "", departureAt: "", consentDeadline: "", pricePoints: "0",
+  nameAr: "", place: "", departureAt: "", returnAt: "", meetingPoint: "", whatToBring: "",
+  consentDeadline: "", pricePoints: "0",
   consentText: "", capacity: "", scope: "CIRCLES", targetCircleIds: [] as string[], circleMode: "all" as CircleMode,
   program: [] as ProgramItem[],
 };
@@ -105,12 +122,14 @@ export default function AdminEventsPage() {
   }
 
   function openEdit(ev: EventSummary) {
-    const toLocal = (iso: string) => iso.slice(0, 16);
     setForm({
       nameAr: ev.nameAr,
       place: ev.place,
-      departureAt: toLocal(ev.departureAt),
-      consentDeadline: toLocal(ev.consentDeadline),
+      departureAt: isoToLocalRiyadh(ev.departureAt),
+      returnAt: ev.returnAt ? isoToLocalRiyadh(ev.returnAt) : "",
+      meetingPoint: ev.meetingPoint ?? "",
+      whatToBring: ev.whatToBring ?? "",
+      consentDeadline: isoToLocalRiyadh(ev.consentDeadline),
       pricePoints: String(ev.pricePoints),
       consentText: ev.consentText ?? "",
       capacity: ev.capacity !== null ? String(ev.capacity) : "",
@@ -140,8 +159,11 @@ export default function AdminEventsPage() {
           body: JSON.stringify({
             nameAr: form.nameAr,
             place: form.place,
-            departureAt: new Date(form.departureAt).toISOString(),
-            consentDeadline: new Date(form.consentDeadline).toISOString(),
+            departureAt: localRiyadhToIso(form.departureAt),
+            returnAt: form.returnAt ? localRiyadhToIso(form.returnAt) : null,
+            meetingPoint: form.meetingPoint.trim() || null,
+            whatToBring: form.whatToBring.trim() || null,
+            consentDeadline: localRiyadhToIso(form.consentDeadline),
             pricePoints: Number(form.pricePoints),
             consentText: form.consentText,
             capacity: form.capacity ? Number(form.capacity) : null,
@@ -158,8 +180,11 @@ export default function AdminEventsPage() {
           body: JSON.stringify({
             nameAr: form.nameAr,
             place: form.place,
-            departureAt: new Date(form.departureAt).toISOString(),
-            consentDeadline: new Date(form.consentDeadline).toISOString(),
+            departureAt: localRiyadhToIso(form.departureAt),
+            returnAt: form.returnAt ? localRiyadhToIso(form.returnAt) : null,
+            meetingPoint: form.meetingPoint.trim() || null,
+            whatToBring: form.whatToBring.trim() || null,
+            consentDeadline: localRiyadhToIso(form.consentDeadline),
             pricePoints: Number(form.pricePoints),
             consentText: form.consentText,
             capacity: form.capacity ? Number(form.capacity) : null,
@@ -214,6 +239,15 @@ export default function AdminEventsPage() {
             </Field>
             <Field label={t.fieldDeparture}>
               <Input type="datetime-local" value={form.departureAt} onChange={(e) => setForm((p) => ({ ...p, departureAt: e.target.value }))} />
+            </Field>
+            <Field label={t.fieldReturn}>
+              <Input type="datetime-local" value={form.returnAt} onChange={(e) => setForm((p) => ({ ...p, returnAt: e.target.value }))} />
+            </Field>
+            <Field label={t.fieldMeetingPoint}>
+              <Input value={form.meetingPoint} onChange={(e) => setForm((p) => ({ ...p, meetingPoint: e.target.value }))} placeholder={t.fieldMeetingPointPlaceholder} />
+            </Field>
+            <Field label={t.fieldWhatToBring}>
+              <Input value={form.whatToBring} onChange={(e) => setForm((p) => ({ ...p, whatToBring: e.target.value }))} placeholder={t.fieldWhatToBringPlaceholder} />
             </Field>
             <Field label={t.fieldDeadline}>
               <Input type="datetime-local" value={form.consentDeadline} onChange={(e) => setForm((p) => ({ ...p, consentDeadline: e.target.value }))} />
