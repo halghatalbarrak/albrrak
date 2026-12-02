@@ -111,8 +111,8 @@ test.describe("6-ب: أزرار منح النقاط", () => {
 
     // افتح بطاقة الغائب (s2)
     await page.locator("[data-student-id='s2']").click();
-    // يجب أن يختفي زرّ الزي للغائب
-    await expect(page.locator("[data-testid='grant-btn-item-uniform']")).toHaveCount(0, { timeout: 3_000 });
+    // يجب أن يظهر زرّ الزي معطّلاً للغائب
+    await expect(page.locator("[data-testid='grant-btn-item-uniform']")).toBeDisabled({ timeout: 3_000 });
 
     // زرّ حفظ اليوم يظهر لكليهما
     await expect(page.locator("[data-testid='grant-btn-item-hifz']")).toBeVisible({ timeout: 3_000 });

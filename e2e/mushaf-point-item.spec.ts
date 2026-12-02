@@ -120,7 +120,7 @@ test.describe("بند نقاط «إحضار المصحف»", () => {
     await page.locator("[data-student-id='s2']").click();
     await expect(
       page.locator("[data-testid='grant-btn-item-mushaf']"),
-    ).toHaveCount(0, { timeout: 3_000 });
+    ).toBeDisabled({ timeout: 3_000 });
   });
 
   test("الزرّ يمنح +٢ ويصير أخضر", async ({ page }) => {
