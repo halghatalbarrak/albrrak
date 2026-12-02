@@ -57,7 +57,11 @@ interface ChildData {
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA", { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function fmtTime(iso: string) {
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtHijri(iso: string) {
@@ -120,10 +124,15 @@ function ConsentPageInner() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // تعبئة رقم الطوارئ تلقائياً برقم جوال وليّ الأمر عند التحميل
+  useEffect(() => {
+    if (me?.phone && !emergencyPhone) setEmergencyPhone(me.phone);
+  }, [me?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function submit() {
     if (!selectedStudent) { setErr(tEv.errSelectStudent); return; }
     if (decision === "APPROVED" && !emergencyPhone.trim()) { setErr(tEv.errEmergencyPhone); return; }
-    if (decision === "APPROVED" && !acceptedTerms) { setErr(tEv.errTerms); return; }
+    if (decision === "APPROVED" && event?.consentText && !acceptedTerms) { setErr(tEv.errTerms); return; }
 
     const accessToken = await tok();
     if (!accessToken) return;
@@ -171,7 +180,6 @@ function ConsentPageInner() {
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
       activeHref="/guardian/events" title={tEv.consentPageTitle}>
-      {err && <p style={{ color: ui.color.danger, fontSize: ui.text.xs }}>{err}</p>}
 
       {event && (
         <Card style={{ marginBottom: sp(4), borderColor: ui.color.primary }}>
@@ -179,8 +187,11 @@ function ConsentPageInner() {
           <div style={{ marginTop: sp(3), display: "grid", gridTemplateColumns: "auto 1fr", gap: `${sp(1)} ${sp(4)}`, fontSize: ui.text.xs, color: ui.color.muted }}>
             <span style={{ fontWeight: 600 }}>{tEv.lblEventPlace}</span><span>{event.place}</span>
             <span style={{ fontWeight: 600 }}>{tEv.lblDeparture}</span>
-            <span>{fmt(event.departureAt)}<br /><span style={{ opacity: 0.7, fontSize: "0.9em" }}>{fmtHijri(event.departureAt)}</span></span>
-            {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv.lblReturn}</span><span>{fmt(event.returnAt)}</span></>}
+            <span>
+              {fmtHijri(event.departureAt)}<br />
+              <span style={{ color: ui.color.text }}>{fmt(event.departureAt)}</span>
+            </span>
+            {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv.lblReturn}</span><span>{fmtTime(event.returnAt)}</span></>}
             {event.meetingPoint && <><span style={{ fontWeight: 600 }}>{tEv.lblMeetingPoint}</span><span>{event.meetingPoint}</span></>}
             {event.whatToBring && <><span style={{ fontWeight: 600 }}>{tEv.lblWhatToBring}</span><span>{event.whatToBring}</span></>}
             {(event.supervisorNames ?? []).length > 0 && <><span style={{ fontWeight: 600 }}>{tEv.lblSupervisors}</span><span>{(event.supervisorNames ?? []).join("، ")}</span></>}
@@ -246,17 +257,9 @@ function ConsentPageInner() {
         </div>
 
         {decision === "APPROVED" && (
-          <>
-            <Field label={tEv.fieldEmergencyPhone}>
-              <Input type="tel" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} placeholder="05xxxxxxxx" dir="ltr" />
-            </Field>
-            {event?.consentText && (
-              <label style={{ display: "flex", gap: sp(2), alignItems: "flex-start", cursor: "pointer", fontSize: ui.text.xs, marginTop: sp(2) }}>
-                <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: 2 }} />
-                <span>{tEv.termsLabel}</span>
-              </label>
-            )}
-          </>
+          <Field label={tEv.fieldEmergencyPhone}>
+            <Input type="tel" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} placeholder="05xxxxxxxx" dir="ltr" />
+          </Field>
         )}
 
         <Field label={tEv.fieldNotes}>
@@ -265,9 +268,17 @@ function ConsentPageInner() {
             style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", resize: "vertical" }} />
         </Field>
 
+        {decision === "APPROVED" && event?.consentText && (
+          <label style={{ display: "flex", gap: sp(2), alignItems: "flex-start", cursor: "pointer", fontSize: ui.text.xs, marginTop: sp(2) }}>
+            <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} style={{ marginTop: 2 }} />
+            <span>{tEv.termsLabel}</span>
+          </label>
+        )}
+
         <Button onClick={() => void submit()} disabled={busy || !event} style={{ marginTop: sp(2), width: "100%" }}>
           {busy ? tEv.btnConfirming : tEv.btnConfirm}
         </Button>
+        {err && <p style={{ color: ui.color.danger, fontSize: ui.text.xs, marginTop: sp(1) }}>{err}</p>}
       </Card>
     </AppShell>
   );

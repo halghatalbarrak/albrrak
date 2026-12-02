@@ -259,6 +259,10 @@ export interface UpdateEventInput {
   nameAr?: string;
   place?: string;
   departureAt?: Date;
+  returnAt?: Date | null;
+  meetingPoint?: string | null;
+  whatToBring?: string | null;
+  supervisorNames?: string[];
   consentDeadline?: Date;
   pricePoints?: number;
   capacity?: number | null;
@@ -296,6 +300,10 @@ export async function updateEvent(
       data: {
         ...(input.place !== undefined ? { place: input.place.trim() } : {}),
         ...(input.departureAt !== undefined ? { departureAt: input.departureAt } : {}),
+        ...(input.returnAt !== undefined ? { returnAt: input.returnAt } : {}),
+        ...(input.meetingPoint !== undefined ? { meetingPoint: input.meetingPoint?.trim() ?? null } : {}),
+        ...(input.whatToBring !== undefined ? { whatToBring: input.whatToBring?.trim() ?? null } : {}),
+        ...(input.supervisorNames !== undefined ? { supervisorNames: input.supervisorNames } : {}),
         ...(input.consentDeadline !== undefined ? { consentDeadline: input.consentDeadline } : {}),
         ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
         ...(input.scope !== undefined ? { scope: input.scope } : {}),

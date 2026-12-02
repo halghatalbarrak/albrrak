@@ -15,6 +15,8 @@ export interface MyPage {
   userId: string;
   name: string;
   roles: string[];
+  /** رقم جوال المستخدم (للتعبئة المسبقة كرقم الطوارئ وما شابه). */
+  phone: string | null;
   /** أدوار المدّكر المُحصَّرة النشطة (§٢) — ليراها الشريط الجانبيّ لمن لا دورَ عامّ له. */
   muddakirStaff: MuddakirStaffRole[];
   /** هل المستخدم حافظٌ ملتحقٌ بالمدّكر؟ — لإظهار رابط التطبيق في الشريط الجانبيّ. */
@@ -34,6 +36,7 @@ export async function getMyPage(
       id: true,
       nameAsInId: true,
       roles: true,
+      phone: true,
       locale: true,
       student: { select: { id: true, state: true } },
     },
@@ -53,6 +56,7 @@ export async function getMyPage(
     userId: user.id,
     name: user.nameAsInId,
     roles: user.roles,
+    phone: user.phone ?? null,
     muddakirStaff: await activeStaffRoles(db, user.id),
     isMuddakirHafiz,
     student: user.student

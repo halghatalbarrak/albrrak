@@ -66,10 +66,11 @@ export async function PATCH(req: Request) {
     // ?event=<id> → تحديث كامل لبيانات الحدث
     const eventId = url.searchParams.get("event");
     if (!eventId) return Response.json({ error: "missing event or circles param" }, { status: 400 });
-    const body = (await req.json()) as Parameters<typeof updateEvent>[2];
+    const body = (await req.json()) as Omit<Parameters<typeof updateEvent>[2], "departureAt" | "returnAt" | "consentDeadline"> & { departureAt?: string; returnAt?: string | null; consentDeadline?: string };
     await updateEvent(actor.id, eventId, {
       ...body,
       departureAt: body.departureAt ? new Date(body.departureAt) : undefined,
+      returnAt: "returnAt" in body ? (body.returnAt ? new Date(body.returnAt) : null) : undefined,
       consentDeadline: body.consentDeadline ? new Date(body.consentDeadline) : undefined,
     });
     return Response.json({ ok: true });
