@@ -1064,7 +1064,8 @@ model MarketItem {
   proposedPricePoints Int? // قيمة الوليّ المقترحة (الإدارة تعتمدها/تعدّلها)
 
   // ── الأحداث (الرحلات) ──
-  itemType MarketItemType @default(PRODUCT)
+  itemType      MarketItemType @default(PRODUCT)
+  descriptionAr String         @default("")
 
   @@index([approvalStatus])
   @@index([targetStudentId])
@@ -1095,7 +1096,8 @@ model Purchase {
   pricePaid          Int // لقطة السعر وقت البيع
   sellerUserId       String // البائع (Role.SELLER) الذي أجرى العمليّة
   pointTransactionId String? // حركة الخصم السالبة في دفتر م٦أ
-  createdAt          DateTime @default(now())
+  createdAt          DateTime  @default(now())
+  deliveredAt        DateTime? @db.Timestamptz(3)
 
   @@index([studentId])
   @@index([sellerUserId])

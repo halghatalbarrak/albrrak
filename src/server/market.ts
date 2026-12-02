@@ -180,6 +180,7 @@ export async function listMarketItems(actorId: string, db: PrismaClient = prisma
 export interface SellableItem {
   id: string;
   nameAr: string;
+  descriptionAr: string;
   imageUrl: string | null;
   pricePoints: number;
   stock: number | null;
@@ -197,7 +198,7 @@ export async function listSellableItems(
   const items = await db.marketItem.findMany({
     where: { active: true, deletedAt: null, approvalStatus: MarketItemApproval.APPROVED, targetStudentId: null },
     orderBy: { createdAt: "asc" },
-    select: { id: true, nameAr: true, imageUrl: true, pricePoints: true, stock: true },
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true },
   });
   // نُخفي النافد (stock=0) من الشبكة؛ والخادم يرفضه أيضًا في الجَنْي (حارسٌ مزدوج).
   return items.filter((i) => i.stock == null || i.stock > 0);
@@ -229,7 +230,7 @@ async function bidderItems(studentId: string, db: PrismaClient): Promise<Sellabl
       OR: [{ targetStudentId: null }, { targetStudentId: studentId }],
     },
     orderBy: { createdAt: "asc" },
-    select: { id: true, nameAr: true, imageUrl: true, pricePoints: true, stock: true },
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true },
   });
   return items.filter((i) => i.stock == null || i.stock > 0);
 }
@@ -695,3 +696,165 @@ export async function rejectGuardianGift(
   return item;
 }
 
+// ═══════════════ شراء الطالب المباشر (ج٢) ═══════════════
+
+export interface SelfPurchaseResult {
+  purchaseId: string;
+  itemName: string;
+  pricePaid: number;
+  balanceAfter: number;
+}
+
+/**
+ * الطالب يجني ثمرةً مباشرةً (بلا بائع/كود). القواعد نفسها: معتمَدة · مفعَّلة · في بيدره ·
+ * مخزون متاح · رصيد يكفي — كلّه ذرّيّ. البائع = الطالب نفسه (sellerUserId = userId).
+ */
+export async function selfPurchase(
+  studentUserId: string,
+  marketItemId: string,
+  db: PrismaClient = prisma,
+): Promise<SelfPurchaseResult> {
+  const u = await db.user.findUnique({ where: { id: studentUserId }, select: { student: { select: { id: true } } } });
+  if (!u?.student) throw verr("marketNoStudentRecord");
+  const studentId = u.student.id;
+
+  return db.$transaction(async (tx) => {
+    const item = await tx.marketItem.findUnique({ where: { id: marketItemId } });
+    if (!item) throw verr("marketItemNotFound");
+    if (!item.active) throw verr("marketItemDisabled");
+    if (item.approvalStatus !== MarketItemApproval.APPROVED) throw verr("marketItemNotApproved");
+    if (item.targetStudentId != null && item.targetStudentId !== studentId) {
+      throw verr("marketItemNotInStudentBaydar");
+    }
+    if (item.stock != null && item.stock <= 0) throw verr("marketStockOut");
+
+    const agg = await tx.pointTransaction.aggregate({
+      where: { studentId },
+      _sum: { amount: true },
+    });
+    const balance = agg._sum.amount ?? 0;
+    if (balance < item.pricePoints) throw verr("marketInsufficientBalance");
+
+    if (item.stock != null) {
+      const dec = await tx.marketItem.updateMany({
+        where: { id: item.id, stock: { gt: 0 } },
+        data: { stock: { decrement: 1 } },
+      });
+      if (dec.count === 0) throw verr("marketStockOut");
+    }
+
+    await tx.pointItem.upsert({
+      where: { id: MARKET_ITEM_ID },
+      create: {
+        id: MARKET_ITEM_ID,
+        nameAr: MARKET_ITEM_NAME,
+        value: -1,
+        grantSource: PointGrantSource.AUTO,
+        active: true,
+      },
+      update: {},
+    });
+    const txn = await tx.pointTransaction.create({
+      data: {
+        studentId,
+        pointItemId: MARKET_ITEM_ID,
+        amount: -item.pricePoints,
+        grantSource: PointGrantSource.AUTO,
+        grantedByUserId: studentUserId,
+        note: `جَنْي: ${item.nameAr}`,
+      },
+    });
+
+    const purchase = await tx.purchase.create({
+      data: {
+        studentId,
+        marketItemId: item.id,
+        pricePaid: item.pricePoints,
+        sellerUserId: studentUserId,
+        pointTransactionId: txn.id,
+      },
+    });
+
+    await emitEvent(tx, {
+      type: "MARKET_PURCHASE",
+      subjectType: "Student",
+      subjectId: studentId,
+      actorId: studentUserId,
+      payload: { marketItemId: item.id, pricePaid: item.pricePoints, purchaseId: purchase.id },
+    });
+
+    return {
+      purchaseId: purchase.id,
+      itemName: item.nameAr,
+      pricePaid: item.pricePoints,
+      balanceAfter: balance - item.pricePoints,
+    };
+  });
+}
+
+export interface StudentPurchase {
+  id: string;
+  itemName: string;
+  imageUrl: string | null;
+  pricePaid: number;
+  createdAt: Date;
+  deliveredAt: Date | null;
+}
+
+/** مشتريات الطالب نفسه — للطالب وحده. مرتّبةٌ من الأحدث للأقدم. */
+export async function listStudentPurchases(
+  studentUserId: string,
+  db: PrismaClient = prisma,
+): Promise<StudentPurchase[]> {
+  const u = await db.user.findUnique({ where: { id: studentUserId }, select: { student: { select: { id: true } } } });
+  if (!u?.student) throw verr("marketNoStudentRecord");
+  const studentId = u.student.id;
+
+  const rows = await db.purchase.findMany({
+    where: { studentId },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, pricePaid: true, createdAt: true, deliveredAt: true, marketItemId: true },
+  });
+  if (rows.length === 0) return [];
+
+  const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
+  const items = await db.marketItem.findMany({
+    where: { id: { in: itemIds } },
+    select: { id: true, nameAr: true, imageUrl: true },
+  });
+  const itemMap = new Map(items.map((i) => [i.id, i]));
+
+  return rows.map((r) => ({
+    id: r.id,
+    itemName: itemMap.get(r.marketItemId)?.nameAr ?? r.marketItemId,
+    imageUrl: itemMap.get(r.marketItemId)?.imageUrl ?? null,
+    pricePaid: r.pricePaid,
+    createdAt: r.createdAt,
+    deliveredAt: r.deliveredAt,
+  }));
+}
+
+export interface MarketItemDetail {
+  id: string;
+  nameAr: string;
+  descriptionAr: string;
+  imageUrl: string | null;
+  pricePoints: number;
+  stock: number | null;
+  active: boolean;
+}
+
+/** تفاصيل ثمرة للطالب — معتمَدة ومفعَّلة فقط. */
+export async function getMarketItemDetail(
+  itemId: string,
+  db: PrismaClient = prisma,
+): Promise<MarketItemDetail> {
+  const item = await db.marketItem.findUnique({
+    where: { id: itemId },
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true, active: true, approvalStatus: true },
+  });
+  if (!item || item.approvalStatus !== MarketItemApproval.APPROVED || !item.active) {
+    throw verr("marketItemNotFound");
+  }
+  return { id: item.id, nameAr: item.nameAr, descriptionAr: item.descriptionAr, imageUrl: item.imageUrl, pricePoints: item.pricePoints, stock: item.stock, active: item.active };
+}

@@ -96,6 +96,35 @@ export const marketAr = {
   formSaveEdit: "حفظ التعديل",
   formAdd: "إضافة",
   formCancel: "إلغاء",
+
+  // متجر الطالب المباشر (ج٢ — /market)
+  storeTitle: "متجر البيدر",
+  storeEmpty: "لا ثمار متاحة الآن.",
+  storeBuy: "اجنِ بـ",
+  storeBought: "جُنيَ ✓",
+  storePoints: "نقطة",
+  storeBack: "العودة",
+  storeDescription: "الوصف",
+  storeStock: "المتوفّر",
+  storeStockUnit: "قطعة",
+  storeStockUnlimited: "غير محدود",
+  storeBalance: "رصيدك",
+  storeBalanceShort: "الرصيد غير كافٍ",
+  storeConfirmBuy: "تأكيد الجَنْي",
+  storeBuySuccess: "جُنيَ بنجاح!",
+  storeBuyError: "تعذّر الجَنْي.",
+  storeLoadError: "تعذّر تحميل المتجر.",
+
+  // طلباتي (ج٢ — /market/orders)
+  ordersTitle: "طلباتي",
+  ordersEmpty: "لا طلبات بعد.",
+  ordersLoadError: "تعذّر تحميل الطلبات.",
+  ordersDate: "التاريخ",
+  ordersItem: "الثمرة",
+  ordersPaid: "النقاط المدفوعة",
+  ordersStatus: "الحالة",
+  ordersPending: "بانتظار الاستلام",
+  ordersDelivered: "تمّ الاستلام",
 } as const;
 
 /** مفاتيح قاموس سوق البيدر (للتحقّق الثابت عند الاستدعاء). */
