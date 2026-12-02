@@ -1,0 +1,2 @@
+ALTER TABLE "MarketItem" ADD COLUMN "descriptionAr" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Purchase" ADD COLUMN "deliveredAt" TIMESTAMPTZ(3);
