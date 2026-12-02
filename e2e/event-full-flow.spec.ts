@@ -234,9 +234,9 @@ test("٣ — لوحة الدعوات تعرض حالة APPROVED و REJECTED بع
   await page.goto("/admin/events");
   await page.getByText("دعوات أولياء الأمور").first().click();
 
-  // يجب أن تظهر علامة الموافقة والرفض
+  // يجب أن تظهر "وافق" (badge الصفّ) و"✗" (بجانب الطالب المرفوض)
   await expect(page.getByText("وافق", { exact: true })).toBeVisible({ timeout: 5000 });
-  await expect(page.getByText("رفض", { exact: true })).toBeVisible();
+  await expect(page.getByText("✗")).toBeVisible();
 });
 
 // ════════════════════════════════════════
