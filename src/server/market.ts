@@ -1013,7 +1013,7 @@ export async function uploadMarketImage(buffer: Buffer, contentType: string): Pr
   const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error("التخزين غير مضبوط.");
+  if (!base || !key) throw new Error("storage not configured (SUPABASE_SERVICE_ROLE_KEY/URL missing).");
   const { randomBytes } = await import("node:crypto");
   const name = `${randomBytes(16).toString("hex")}.${ext}`;
   const res = await fetch(`${base}/storage/v1/object/market-items/${name}`, {
@@ -1021,6 +1021,6 @@ export async function uploadMarketImage(buffer: Buffer, contentType: string): Pr
     headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": contentType, "x-upsert": "false" },
     body: new Uint8Array(buffer),
   });
-  if (!res.ok) throw new Error(`فشل رفع الصورة: ${res.status}`);
+  if (!res.ok) throw new Error(`market image upload failed: ${res.status}`);
   return `${base}/storage/v1/object/public/market-items/${name}`;
 }

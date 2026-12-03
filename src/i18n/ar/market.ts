@@ -181,6 +181,12 @@ export const marketAr = {
 
   // فلتر التصنيف في صفحة الطالب
   storeCatAll: "الكلّ",
+
+  // ج-١٢ب: نطاق البند (scope)
+  formScope: "النطاق",
+  scopeAll: "الجميع",
+  scopeCircles: "الحلقات",
+  scopeMuddakir: "المدّكر",
 } as const;
 
 /** مفاتيح قاموس سوق البيدر (للتحقّق الثابت عند الاستدعاء). */

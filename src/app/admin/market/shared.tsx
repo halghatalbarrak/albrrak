@@ -131,11 +131,11 @@ export function MarketForm({ initial }: { initial: Item | null }) {
             {cats.map((c) => <option key={c.id} value={c.id}>{c.nameAr}</option>)}
           </Select>
         </Field>
-        <Field label="النطاق">
+        <Field label={t("formScope")}>
           <Select value={form.scope} onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value as typeof form.scope }))}>
-            <option value="ALL">الجميع</option>
-            <option value="CIRCLES">الحلقات</option>
-            <option value="MUDDAKIR">المدّكر</option>
+            <option value="ALL">{t("scopeAll")}</option>
+            <option value="CIRCLES">{t("scopeCircles")}</option>
+            <option value="MUDDAKIR">{t("scopeMuddakir")}</option>
           </Select>
         </Field>
         <Field label={t("formDescription")} style={{ gridColumn: "1 / -1" }}>
