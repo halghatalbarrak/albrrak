@@ -12,9 +12,13 @@ interface BidderItem {
   nameAr: string;
   descriptionAr: string;
   imageUrl: string | null;
+  imageUrls?: string[];
   pricePoints: number;
   stock: number | null;
+  categoryId: string | null;
 }
+
+interface Category { id: string; nameAr: string }
 
 export default function MarketPage() {
   const router = useRouter();
@@ -22,6 +26,8 @@ export default function MarketPage() {
   const [balance, setBalance] = useState<number | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [cats, setCats] = useState<Category[]>([]);
+  const [catFilter, setCatFilter] = useState<string>("");
 
   useEffect(() => {
     (async () => {
@@ -29,10 +35,11 @@ export default function MarketPage() {
       if (!session) { router.push("/login"); return; }
       const auth = { authorization: `Bearer ${session.access_token}` };
       try {
-        const [ir, br, mr] = await Promise.all([
+        const [ir, br, mr, cr] = await Promise.all([
           fetch("/api/market/bidder", { headers: auth }),
           fetch("/api/me/balance", { headers: auth }),
           fetch("/api/me", { headers: auth }),
+          fetch("/api/market/categories", { headers: auth }),
         ]);
         if (!ir.ok) { setErr(tMarket("storeLoadError")); return; }
         const data = (await ir.json()) as { items: BidderItem[] };
@@ -44,6 +51,10 @@ export default function MarketPage() {
         if (mr.ok) {
           const me = (await mr.json()) as { roles: string[] };
           setRoles(me.roles ?? []);
+        }
+        if (cr.ok) {
+          const cd = (await cr.json()) as { categories: Category[] };
+          setCats(cd.categories ?? []);
         }
       } catch {
         setErr(tMarket("storeLoadError"));
@@ -65,25 +76,40 @@ export default function MarketPage() {
             {tMarket("storeBalance")}: <strong>{arNum(balance)}</strong> {tMarket("storePoints")}
           </p>
         )}
+        {/* فلتر التصنيف */}
+        {cats.length > 0 && (
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+            <button
+              onClick={() => setCatFilter("")}
+              style={{ padding: "0.3rem 0.8rem", borderRadius: 20, border: `1px solid ${ui.color.border}`, cursor: "pointer", fontFamily: ui.font, background: catFilter === "" ? ui.color.primary : ui.color.surface, color: catFilter === "" ? "#fff" : ui.color.text }}
+            >{tMarket("storeCatAll")}</button>
+            {cats.map((c) => (
+              <button key={c.id} onClick={() => setCatFilter(c.id)}
+                style={{ padding: "0.3rem 0.8rem", borderRadius: 20, border: `1px solid ${ui.color.border}`, cursor: "pointer", fontFamily: ui.font, background: catFilter === c.id ? ui.color.primary : ui.color.surface, color: catFilter === c.id ? "#fff" : ui.color.text }}
+              >{c.nameAr}</button>
+            ))}
+          </div>
+        )}
         {items === null ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "1rem" }}>
             {[1, 2, 3].map((k) => <Skeleton key={k} height={220} />)}
           </div>
-        ) : items.length === 0 ? (
+        ) : items.filter((i) => !catFilter || i.categoryId === catFilter).length === 0 ? (
           <p style={{ fontFamily: ui.font, color: ui.color.muted, textAlign: "center", marginTop: "3rem" }}>
             {tMarket("storeEmpty")}
           </p>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "1rem" }}>
-            {items.map((item) => (
+            {items.filter((i) => !catFilter || i.categoryId === catFilter).map((item) => (
               <Card
                 key={item.id}
                 onClick={() => router.push(`/market/${item.id}`)}
                 style={{ cursor: "pointer", display: "flex", flexDirection: "column", gap: "0.5rem" }}
               >
-                {item.imageUrl && (
+                {(item.imageUrls?.[0] ?? item.imageUrl) && (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={item.imageUrl}
+                    src={item.imageUrls?.[0] ?? item.imageUrl ?? ""}
                     alt={item.nameAr}
                     style={{ width: "100%", height: 120, objectFit: "cover", borderRadius: ui.radius.md }}
                   />

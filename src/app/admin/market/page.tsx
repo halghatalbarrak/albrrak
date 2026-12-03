@@ -147,11 +147,15 @@ export default function AdminMarketPage() {
             </section>
           )}
 
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(3), marginBottom: sp(4) }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(3), marginBottom: sp(4), flexWrap: "wrap" }}>
             <p style={{ color: ui.color.muted, margin: 0 }}>
               {t("listHint")}
             </p>
-            <Button onClick={() => router.push("/admin/market/new")}>{t("newBtn")}</Button>
+            <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap" }}>
+              <Button variant="ghost" onClick={() => router.push("/admin/market/categories")}>{t("catsLinkFromAdmin")}</Button>
+              <Button variant="ghost" onClick={() => router.push("/admin/market/orders")}>{t("adminOrdersLinkFromAdmin")}</Button>
+              <Button onClick={() => router.push("/admin/market/new")}>{t("newBtn")}</Button>
+            </div>
           </div>
 
           <Table columns={cols} rows={items} empty={t("tableEmpty")} />

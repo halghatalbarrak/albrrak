@@ -1,4 +1,4 @@
-import { Role } from "@prisma/client";
+import { MarketScope, Role } from "@prisma/client";
 
 import {
   createMarketItem,
@@ -8,7 +8,7 @@ import {
   updateMarketItem,
   type MarketItemInput,
 } from "@/server/market";
-import { requireRoles } from "@/server/auth";
+import { requireRoles, assertNotPreview } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
 
@@ -27,6 +27,13 @@ function readItemBody(body: Record<string, unknown>): MarketItemInput {
         : typeof body.stock === "number"
           ? body.stock
           : NaN,
+    // ج-١٢ب
+    descriptionAr: typeof body.descriptionAr === "string" ? body.descriptionAr : "",
+    sortOrder: typeof body.sortOrder === "number" ? body.sortOrder : 0,
+    imageUrls: Array.isArray(body.imageUrls) ? (body.imageUrls as unknown[]).filter((u): u is string => typeof u === "string") : [],
+    categoryId: typeof body.categoryId === "string" ? body.categoryId : null,
+    scope: (typeof body.scope === "string" && Object.values(MarketScope).includes(body.scope as MarketScope))
+      ? (body.scope as MarketScope) : MarketScope.ALL,
   };
 }
 
@@ -44,6 +51,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const actor = await requireRoles(req, MANAGER);
+    assertNotPreview(actor);
     const body = (await req.json()) as Record<string, unknown>;
     const item = await createMarketItem(actor.id, readItemBody(body));
     return Response.json(item, { status: 201 });
@@ -56,6 +64,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   try {
     const actor = await requireRoles(req, MANAGER);
+    assertNotPreview(actor);
     const id = new URL(req.url).searchParams.get("id");
     if (!id) throw verr("idRequired");
     await softDeleteMarketItem(actor.id, id);
@@ -69,6 +78,7 @@ export async function DELETE(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const actor = await requireRoles(req, MANAGER);
+    assertNotPreview(actor);
     const body = (await req.json()) as Record<string, unknown>;
     if (typeof body.id !== "string") throw verr("idRequired");
     if (typeof body.active === "boolean" && body.nameAr === undefined) {

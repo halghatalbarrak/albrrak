@@ -1029,6 +1029,13 @@ enum MarketItemType {
   EVENT
 }
 
+// نطاق بند البيدر: كلّ الطلاب · الحلقات فقط · المدّكر فقط.
+enum MarketScope {
+  ALL
+  CIRCLES
+  MUDDAKIR
+}
+
 // نطاق الحدث: حلقاتٌ (يديره مشرف الحلقة) أو مدّكر (يديره مدير المدّكر).
 enum EventScope {
   CIRCLES
@@ -1067,10 +1074,30 @@ model MarketItem {
   itemType      MarketItemType @default(PRODUCT)
   descriptionAr String         @default("")
 
+  // ── ج-١٢ب ──
+  sortOrder  Int         @default(0)
+  imageUrls  String[]    @default([])
+  categoryId String?     // بلا FK (نمط الترحيلات المتأخّرة الآمن)
+  scope      MarketScope @default(ALL)
+
   @@index([approvalStatus])
   @@index([targetStudentId])
   @@index([deletedAt])
   @@index([itemType])
+  @@index([categoryId])
+  @@index([sortOrder])
+}
+
+// تصنيفات بنود البيدر — بلا FK (نمط المتأخّرة). الإدارة تُنشئها وتعطّلها.
+model MarketItemCategory {
+  id        String   @id @default(cuid())
+  nameAr    String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([active])
+  @@index([sortOrder])
 }
 
 // كود الطالب المتغيّر اللحظيّ (ECONOMY_RULES §الركن ٢): يطلبه الطالب أو وليّه، فيُولَّد
