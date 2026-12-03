@@ -122,6 +122,6 @@ test.describe("ج٣: إدارة البيدر", () => {
     await expect(page.getByText("أحمد")).toBeVisible();
     await expect(page.getByText("قلم رصاص")).toBeVisible();
     await expect(page.getByText("بانتظار التسليم")).toBeVisible();
-    await page.getByText("تسليم").click();
+    await page.getByRole("button", { name: "تسليم" }).click();
   });
 });
