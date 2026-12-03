@@ -187,6 +187,29 @@ export const marketAr = {
   scopeAll: "الجميع",
   scopeCircles: "الحلقات",
   scopeMuddakir: "المدّكر",
+
+  // ج-١٢ج: موافقة وليّ الأمر
+  storePendingGuardian: "أُرسل لوليّ أمرك للموافقة",
+  storePendingGuardianHint: "لن تُخصَم نقاطك حتى يوافق وليّ أمرك.",
+  storeRequestSent: "الطلب في انتظار موافقة وليّ أمرك ✓",
+  guardianRequestsTitle: "طلبات البيدر",
+  guardianRequestsEmpty: "لا طلبات معلّقة.",
+  guardianRequestsLoadError: "تعذّر تحميل الطلبات.",
+  guardianRequestStudent: "الابن",
+  guardianRequestItem: "الثمرة",
+  guardianRequestPoints: "النقاط",
+  guardianRequestDate: "التاريخ",
+  guardianRequestApprove: "موافقة",
+  guardianRequestReject: "رفض",
+  guardianRequestApproving: "جارٍ…",
+  guardianRequestApproveErr: "تعذّر تنفيذ الإجراء.",
+  studentRequestsTitle: "طلباتي المعلّقة",
+  studentRequestsEmpty: "لا طلبات معلّقة.",
+  studentRequestsCancel: "إلغاء",
+  studentRequestStatusPending: "بانتظار الموافقة",
+  studentRequestStatusApproved: "مقبول",
+  studentRequestStatusRejected: "مرفوض",
+  studentRequestStatusCancelled: "ملغى",
 } as const;
 
 /** مفاتيح قاموس سوق البيدر (للتحقّق الثابت عند الاستدعاء). */

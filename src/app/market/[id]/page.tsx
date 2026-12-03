@@ -25,6 +25,7 @@ export default function MarketItemPage() {
   const [balance, setBalance] = useState<number | null>(null);
   const [buying, setBuying] = useState(false);
   const [bought, setBought] = useState(false);
+  const [pendingGuardian, setPendingGuardian] = useState(false);
   const [roles, setRoles] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -72,9 +73,13 @@ export default function MarketItemPage() {
         setErr(e.message ?? tMarket("storeBuyError"));
         return;
       }
-      const result = (await res.json()) as { balanceAfter: number };
-      setBalance(result.balanceAfter);
-      setBought(true);
+      const result = (await res.json()) as { type?: string; balanceAfter?: number };
+      if (result.type === "pending_guardian") {
+        setPendingGuardian(true);
+      } else {
+        if (result.balanceAfter !== undefined) setBalance(result.balanceAfter);
+        setBought(true);
+      }
     } catch {
       setErr(tMarket("storeBuyError"));
     } finally {
@@ -123,6 +128,10 @@ export default function MarketItemPage() {
             )}
             {bought ? (
               <p style={{ color: ui.color.success, fontWeight: 700 }}>{tMarket("storeBuySuccess")}</p>
+            ) : pendingGuardian ? (
+              <p style={{ color: ui.color.primary, fontWeight: 700 }} data-testid="pending-guardian-msg">
+                {tMarket("storeRequestSent")}
+              </p>
             ) : (
               <Button
                 onClick={handleBuy}
