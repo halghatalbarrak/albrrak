@@ -12,6 +12,7 @@ interface ItemDetail {
   nameAr: string;
   descriptionAr: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePoints: number;
   stock: number | null;
   active: boolean;
@@ -94,9 +95,9 @@ export default function MarketItemPage() {
           <div style={{ background: ui.color.surface, borderRadius: ui.radius.lg, height: 300 }} />
         ) : (
           <div style={{ background: ui.color.surface, borderRadius: ui.radius.lg, padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {item.imageUrl && (
+            {(item.imageUrls?.length > 0 || item.imageUrl) && (
               <img
-                src={item.imageUrl}
+                src={item.imageUrls?.[0] ?? item.imageUrl ?? ""}
                 alt={item.nameAr}
                 style={{ width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: ui.radius.md }}
               />

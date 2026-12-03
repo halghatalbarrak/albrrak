@@ -3,6 +3,7 @@
 import {
   GuardianLinkStatus,
   MarketItemApproval,
+  MarketScope,
   PointGrantSource,
   Role,
   type PrismaClient,
@@ -71,6 +72,12 @@ export interface MarketItemInput {
   pricePoints: number;
   imageUrl?: string | null;
   stock?: number | null;
+  // ج-١٢ب
+  descriptionAr?: string;
+  sortOrder?: number;
+  imageUrls?: string[];
+  categoryId?: string | null;
+  scope?: MarketScope;
 }
 
 /** يتحقّق من صحّة حقول السلعة (السعر عددٌ موجب، والمخزون null أو صفرٌ فأكثر). */
@@ -79,6 +86,11 @@ function validateItemInput(input: MarketItemInput): {
   pricePoints: number;
   imageUrl: string | null;
   stock: number | null;
+  descriptionAr: string;
+  sortOrder: number;
+  imageUrls: string[];
+  categoryId: string | null;
+  scope: MarketScope;
 } {
   const nameAr = input.nameAr?.trim();
   if (!nameAr) throw verr("marketItemNameRequired");
@@ -93,7 +105,14 @@ function validateItemInput(input: MarketItemInput): {
     stock = input.stock;
   }
   const imageUrl = input.imageUrl?.trim() || null;
-  return { nameAr, pricePoints: input.pricePoints, imageUrl, stock };
+  const descriptionAr = typeof input.descriptionAr === "string" ? input.descriptionAr.trim() : "";
+  const sortOrder = typeof input.sortOrder === "number" && Number.isInteger(input.sortOrder) ? input.sortOrder : 0;
+  const imageUrls = Array.isArray(input.imageUrls)
+    ? input.imageUrls.filter((u): u is string => typeof u === "string" && u.trim() !== "").slice(0, 4)
+    : [];
+  const categoryId = typeof input.categoryId === "string" && input.categoryId.trim() !== "" ? input.categoryId.trim() : null;
+  const scope: MarketScope = (input.scope && Object.values(MarketScope).includes(input.scope)) ? input.scope : MarketScope.ALL;
+  return { nameAr, pricePoints: input.pricePoints, imageUrl, stock, descriptionAr, sortOrder, imageUrls, categoryId, scope };
 }
 
 export async function createMarketItem(
@@ -103,7 +122,11 @@ export async function createMarketItem(
 ) {
   await assertMarketAdmin(actorId, db);
   const data = validateItemInput(input);
-  const item = await db.marketItem.create({ data });
+  const item = await db.$transaction(async (tx) => {
+    const created = await tx.marketItem.create({ data });
+    await tx.auditLog.create({ data: { action: "CREATE", entity: "MarketItem", entityId: created.id, actorId, label: created.nameAr } });
+    return created;
+  });
   await emitEvent(db, {
     type: "MARKET_ITEM_CREATED",
     subjectType: "MarketItem",
@@ -124,7 +147,11 @@ export async function updateMarketItem(
   const existing = await db.marketItem.findUnique({ where: { id: itemId }, select: { id: true } });
   if (!existing) throw verr("marketItemNotFound");
   const data = validateItemInput(input);
-  const item = await db.marketItem.update({ where: { id: itemId }, data });
+  const item = await db.$transaction(async (tx) => {
+    const updated = await tx.marketItem.update({ where: { id: itemId }, data });
+    await tx.auditLog.create({ data: { action: "UPDATE", entity: "MarketItem", entityId: itemId, actorId, label: updated.nameAr } });
+    return updated;
+  });
   await emitEvent(db, {
     type: "MARKET_ITEM_UPDATED",
     subjectType: "MarketItem",
@@ -143,9 +170,13 @@ export async function setMarketItemActive(
   db: PrismaClient = prisma,
 ) {
   await assertMarketAdmin(actorId, db);
-  const existing = await db.marketItem.findUnique({ where: { id: itemId }, select: { id: true } });
+  const existing = await db.marketItem.findUnique({ where: { id: itemId }, select: { id: true, nameAr: true } });
   if (!existing) throw verr("marketItemNotFound");
-  const item = await db.marketItem.update({ where: { id: itemId }, data: { active } });
+  const item = await db.$transaction(async (tx) => {
+    const updated = await tx.marketItem.update({ where: { id: itemId }, data: { active } });
+    await tx.auditLog.create({ data: { action: active ? "ENABLE" : "DISABLE", entity: "MarketItem", entityId: itemId, actorId, label: existing.nameAr } });
+    return updated;
+  });
   await emitEvent(db, {
     type: active ? "MARKET_ITEM_ENABLED" : "MARKET_ITEM_DISABLED",
     subjectType: "MarketItem",
@@ -174,7 +205,10 @@ export async function softDeleteMarketItem(
 /** كلّ السلع (المفعّلة أوّلًا) — لشاشة الإدارة. */
 export async function listMarketItems(actorId: string, db: PrismaClient = prisma) {
   await assertMarketAdmin(actorId, db);
-  return db.marketItem.findMany({ where: { deletedAt: null }, orderBy: [{ active: "desc" }, { createdAt: "asc" }] });
+  return db.marketItem.findMany({
+    where: { deletedAt: null },
+    orderBy: [{ active: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+  });
 }
 
 export interface SellableItem {
@@ -182,8 +216,10 @@ export interface SellableItem {
   nameAr: string;
   descriptionAr: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePoints: number;
   stock: number | null;
+  categoryId: string | null;
 }
 
 /**
@@ -197,8 +233,8 @@ export async function listSellableItems(
   await assertSeller(actorId, db);
   const items = await db.marketItem.findMany({
     where: { active: true, deletedAt: null, approvalStatus: MarketItemApproval.APPROVED, targetStudentId: null },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, categoryId: true },
   });
   // نُخفي النافد (stock=0) من الشبكة؛ والخادم يرفضه أيضًا في الجَنْي (حارسٌ مزدوج).
   return items.filter((i) => i.stock == null || i.stock > 0);
@@ -220,17 +256,19 @@ export async function listSellableItemsForStudent(
 /**
  * محرّك عرض البيدر لطالب: مفعّلة · معتمَدة · (عامّة أو موجَّهة له) · المخزون غير نافد.
  * لا يُرجِع addedByUserId إطلاقًا (خصوصيّة المصدر عن الطالب — ECONOMY_RULES الركن ٢-ب).
+ * categoryId: تصفيةٌ اختياريّة بالتصنيف.
  */
-async function bidderItems(studentId: string, db: PrismaClient): Promise<SellableItem[]> {
+async function bidderItems(studentId: string, db: PrismaClient, categoryId?: string | null): Promise<SellableItem[]> {
   const items = await db.marketItem.findMany({
     where: {
       active: true,
       deletedAt: null,
       approvalStatus: MarketItemApproval.APPROVED,
       OR: [{ targetStudentId: null }, { targetStudentId: studentId }],
+      ...(categoryId ? { categoryId } : {}),
     },
-    orderBy: { createdAt: "asc" },
-    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, categoryId: true },
   });
   return items.filter((i) => i.stock == null || i.stock > 0);
 }
@@ -573,6 +611,7 @@ export async function addGuardianGift(
 export async function listBidderForStudent(
   viewerUserId: string,
   studentId: string | undefined,
+  categoryId?: string | null,
   db: PrismaClient = prisma,
 ): Promise<SellableItem[]> {
   if (studentId) {
@@ -580,11 +619,11 @@ export async function listBidderForStudent(
     if (caller && isAdmin(caller.roles)) {
       const s = await db.student.findUnique({ where: { id: studentId }, select: { id: true } });
       if (!s) throw verr("studentNotFound");
-      return bidderItems(s.id, db);
+      return bidderItems(s.id, db, categoryId);
     }
   }
   const target = await resolveCodeTarget(viewerUserId, studentId, db); // الطالب نفسه أو وليٌّ نشط
-  return bidderItems(target, db);
+  return bidderItems(target, db, categoryId);
 }
 
 export interface PendingGift {
@@ -839,6 +878,7 @@ export interface MarketItemDetail {
   nameAr: string;
   descriptionAr: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePoints: number;
   stock: number | null;
   active: boolean;
@@ -851,10 +891,136 @@ export async function getMarketItemDetail(
 ): Promise<MarketItemDetail> {
   const item = await db.marketItem.findUnique({
     where: { id: itemId },
-    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, pricePoints: true, stock: true, active: true, approvalStatus: true },
+    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, active: true, approvalStatus: true },
   });
   if (!item || item.approvalStatus !== MarketItemApproval.APPROVED || !item.active) {
     throw verr("marketItemNotFound");
   }
-  return { id: item.id, nameAr: item.nameAr, descriptionAr: item.descriptionAr, imageUrl: item.imageUrl, pricePoints: item.pricePoints, stock: item.stock, active: item.active };
+  return { id: item.id, nameAr: item.nameAr, descriptionAr: item.descriptionAr, imageUrl: item.imageUrl, imageUrls: item.imageUrls, pricePoints: item.pricePoints, stock: item.stock, active: item.active };
+}
+
+// ═══════════════ تصنيفات البيدر (ج-١٢ب) ═══════════════
+
+export interface CategoryInput { nameAr: string; sortOrder?: number }
+export interface CategoryItem { id: string; nameAr: string; sortOrder: number; active: boolean; createdAt: Date }
+
+export async function listCategories(actorId: string, db: PrismaClient = prisma): Promise<CategoryItem[]> {
+  await assertMarketAdmin(actorId, db);
+  return db.marketItemCategory.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
+}
+
+/** القائمة العلنيّة للتصنيفات النشطة — للفلتر في صفحة الطالب/الولي. */
+export async function listActiveCategories(db: PrismaClient = prisma): Promise<CategoryItem[]> {
+  return db.marketItemCategory.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] });
+}
+
+export async function createCategory(actorId: string, input: CategoryInput, db: PrismaClient = prisma): Promise<CategoryItem> {
+  await assertMarketAdmin(actorId, db);
+  const nameAr = input.nameAr?.trim();
+  if (!nameAr) throw verr("marketCatNameRequired");
+  const sortOrder = typeof input.sortOrder === "number" ? input.sortOrder : 0;
+  const cat = await db.$transaction(async (tx) => {
+    const created = await tx.marketItemCategory.create({ data: { nameAr, sortOrder } });
+    await tx.auditLog.create({ data: { action: "CREATE", entity: "MarketItemCategory", entityId: created.id, actorId, label: nameAr } });
+    return created;
+  });
+  return cat;
+}
+
+export async function updateCategory(actorId: string, catId: string, input: CategoryInput, db: PrismaClient = prisma): Promise<CategoryItem> {
+  await assertMarketAdmin(actorId, db);
+  const nameAr = input.nameAr?.trim();
+  if (!nameAr) throw verr("marketCatNameRequired");
+  const sortOrder = typeof input.sortOrder === "number" ? input.sortOrder : 0;
+  const existing = await db.marketItemCategory.findUnique({ where: { id: catId }, select: { id: true } });
+  if (!existing) throw verr("marketCatNotFound");
+  const cat = await db.$transaction(async (tx) => {
+    const updated = await tx.marketItemCategory.update({ where: { id: catId }, data: { nameAr, sortOrder } });
+    await tx.auditLog.create({ data: { action: "UPDATE", entity: "MarketItemCategory", entityId: catId, actorId, label: nameAr } });
+    return updated;
+  });
+  return cat;
+}
+
+export async function setCategoryActive(actorId: string, catId: string, active: boolean, db: PrismaClient = prisma): Promise<CategoryItem> {
+  await assertMarketAdmin(actorId, db);
+  const existing = await db.marketItemCategory.findUnique({ where: { id: catId }, select: { id: true, nameAr: true } });
+  if (!existing) throw verr("marketCatNotFound");
+  const cat = await db.$transaction(async (tx) => {
+    const updated = await tx.marketItemCategory.update({ where: { id: catId }, data: { active } });
+    await tx.auditLog.create({ data: { action: active ? "ENABLE" : "DISABLE", entity: "MarketItemCategory", entityId: catId, actorId, label: existing.nameAr } });
+    return updated;
+  });
+  return cat;
+}
+
+// ═══════════════ إدارة الطلبات — للإدارة (ج-١٢ب) ═══════════════
+
+export interface AdminPurchase {
+  id: string;
+  studentName: string;
+  itemName: string;
+  imageUrl: string | null;
+  pricePaid: number;
+  createdAt: Date;
+  deliveredAt: Date | null;
+}
+
+/** كلّ المشتريات — لشاشة الإدارة (مرتّبةٌ من الأحدث للأقدم). */
+export async function listAllPurchasesForAdmin(actorId: string, db: PrismaClient = prisma): Promise<AdminPurchase[]> {
+  await assertMarketAdmin(actorId, db);
+  const rows = await db.purchase.findMany({
+    orderBy: { createdAt: "desc" },
+    select: { id: true, pricePaid: true, createdAt: true, deliveredAt: true, marketItemId: true, studentId: true },
+  });
+  if (rows.length === 0) return [];
+
+  const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
+  const studentIds = [...new Set(rows.map((r) => r.studentId))];
+
+  const [items, students] = await Promise.all([
+    db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true } }),
+    db.student.findMany({ where: { id: { in: studentIds } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
+  ]);
+  const itemMap = new Map(items.map((i) => [i.id, i]));
+  const studentMap = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
+
+  return rows.map((r) => ({
+    id: r.id,
+    studentName: studentMap.get(r.studentId) ?? r.studentId,
+    itemName: itemMap.get(r.marketItemId)?.nameAr ?? r.marketItemId,
+    imageUrl: itemMap.get(r.marketItemId)?.imageUrl ?? null,
+    pricePaid: r.pricePaid,
+    createdAt: r.createdAt,
+    deliveredAt: r.deliveredAt,
+  }));
+}
+
+/** يُسجّل تسليم طلب — للإدارة وحدها. */
+export async function deliverPurchase(actorId: string, purchaseId: string, db: PrismaClient = prisma): Promise<void> {
+  await assertMarketAdmin(actorId, db);
+  const purchase = await db.purchase.findUnique({ where: { id: purchaseId }, select: { id: true, deliveredAt: true } });
+  if (!purchase) throw verr("purchaseNotFound");
+  if (purchase.deliveredAt) throw verr("purchaseAlreadyDelivered");
+  await db.$transaction([
+    db.purchase.update({ where: { id: purchaseId }, data: { deliveredAt: new Date() } }),
+    db.auditLog.create({ data: { action: "DELIVER", entity: "Purchase", entityId: purchaseId, actorId, label: purchaseId } }),
+  ]);
+}
+
+/** رفع صورة بيدر — يعيد URL العامّ من Supabase Storage (bucket market-items). */
+export async function uploadMarketImage(buffer: Buffer, contentType: string): Promise<string> {
+  const ext = contentType === "image/png" ? "png" : contentType === "image/webp" ? "webp" : "jpg";
+  const base = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "").replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new Error("storage not configured (SUPABASE_SERVICE_ROLE_KEY/URL missing).");
+  const { randomBytes } = await import("node:crypto");
+  const name = `${randomBytes(16).toString("hex")}.${ext}`;
+  const res = await fetch(`${base}/storage/v1/object/market-items/${name}`, {
+    method: "POST",
+    headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": contentType, "x-upsert": "false" },
+    body: new Uint8Array(buffer),
+  });
+  if (!res.ok) throw new Error(`market image upload failed: ${res.status}`);
+  return `${base}/storage/v1/object/public/market-items/${name}`;
 }

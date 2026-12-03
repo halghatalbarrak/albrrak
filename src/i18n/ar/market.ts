@@ -125,6 +125,68 @@ export const marketAr = {
   ordersStatus: "الحالة",
   ordersPending: "بانتظار الاستلام",
   ordersDelivered: "تمّ الاستلام",
+
+  // ج-١٢ب: نموذج البند المحدَّث
+  formDescription: "الوصف (اختياريّ)",
+  formDescriptionPlaceholder: "وصفٌ قصير للثمرة…",
+  formSortOrder: "الترتيب",
+  formCategory: "التصنيف (اختياريّ)",
+  formCategoryNone: "— بلا تصنيف —",
+  formImages: "الصور (حتى ٤)",
+  formImageUpload: "رفع صورة",
+  formImageUploading: "جارٍ الرفع…",
+  formImageUploadError: "تعذّر رفع الصورة.",
+  formImageRemove: "حذف",
+
+  // ج-١٢ب: إدارة التصنيفات
+  catsPageTitle: "تصنيفات البيدر",
+  catsNewBtn: "+ تصنيفٌ جديد",
+  catsTableEmpty: "لا تصنيفات بعد.",
+  catColName: "الاسم",
+  catColSort: "الترتيب",
+  catColState: "الحالة",
+  catColAction: "إجراء",
+  catFormName: "اسم التصنيف",
+  catFormNamePlaceholder: "مثال: قرطاسية",
+  catFormSort: "الترتيب",
+  catActive: "نشط",
+  catInactive: "معطَّل",
+  catActEdit: "تعديل",
+  catActDeactivate: "تعطيل",
+  catActActivate: "تفعيل",
+  catFormSave: "حفظ",
+  catFormSaving: "جارٍ…",
+  catFormCancel: "إلغاء",
+  catErrFetch: "تعذّر جلب التصنيفات.",
+  catErrSave: "تعذّر الحفظ.",
+  catErrToggle: "تعذّر تغيير الحالة.",
+  catsLinkFromAdmin: "التصنيفات",
+
+  // ج-١٢ب: إدارة الطلبات
+  adminOrdersPageTitle: "طلبات البيدر",
+  adminOrdersEmpty: "لا طلبات بعد.",
+  adminOrdersLoadError: "تعذّر تحميل الطلبات.",
+  adminOrdersColStudent: "الطالب",
+  adminOrdersColItem: "الثمرة",
+  adminOrdersColPaid: "النقاط",
+  adminOrdersColDate: "التاريخ",
+  adminOrdersColStatus: "الحالة",
+  adminOrdersColAction: "إجراء",
+  adminOrdersPending: "بانتظار التسليم",
+  adminOrdersDelivered: "مُسلَّم",
+  adminOrdersDeliver: "تسليم",
+  adminOrdersDelivering: "جارٍ…",
+  adminOrdersDeliverErr: "تعذّر التسليم.",
+  adminOrdersLinkFromAdmin: "الطلبات",
+
+  // فلتر التصنيف في صفحة الطالب
+  storeCatAll: "الكلّ",
+
+  // ج-١٢ب: نطاق البند (scope)
+  formScope: "النطاق",
+  scopeAll: "الجميع",
+  scopeCircles: "الحلقات",
+  scopeMuddakir: "المدّكر",
 } as const;
 
 /** مفاتيح قاموس سوق البيدر (للتحقّق الثابت عند الاستدعاء). */

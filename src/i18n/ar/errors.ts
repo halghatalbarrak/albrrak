@@ -502,6 +502,11 @@ export const errorsAr = {
   marketItemAlreadyDeleted: "الثمرة محذوفةٌ فعلاً.",
   applicationAlreadyDeleted: "الطلب محذوفٌ فعلاً.",
   applicationAcceptedCannotDelete: "الطلب مقبولٌ ومرتبطٌ بطالب — لا يُحذف.",
+  // ج-١٢ب: تصنيفات البيدر + طلبات
+  marketCatNameRequired: "اسم التصنيف مطلوب.",
+  marketCatNotFound: "التصنيف غير موجود.",
+  purchaseNotFound: "الطلب غير موجود.",
+  purchaseAlreadyDelivered: "الطلب مُسلَّم فعلاً.",
   itemNotDeleted: "العنصر غير محذوف — لا يمكن استعادته أو حذفه نهائياً.",
   userHasStudentRecord: "المستخدم مرتبطٌ بسجل طالب — لا يُحذف نهائيّاً.",
   circleHasEnrollments: "الحلقة لها انتساباتٌ — لا تُحذف نهائيّاً.",
