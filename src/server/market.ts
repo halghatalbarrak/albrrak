@@ -1207,17 +1207,15 @@ export async function approvePurchaseRequest(
   requestId: string,
   db: PrismaClient = prisma,
 ): Promise<void> {
-  const req = await db.purchaseRequest.findUnique({ where: { id: requestId } });
-  if (!req) throw verr("purchaseRequestNotFound");
-  if (req.guardianUserId !== guardianUserId) throw aerr("marketNoCodeRequestForStudent");
-  if (req.status !== PurchaseRequestStatus.PENDING_GUARDIAN) throw verr("purchaseRequestNotPending");
+  const { studentId, marketItemId } = await db.$transaction(async (tx) => {
+    const req = await tx.purchaseRequest.findUnique({ where: { id: requestId } });
+    if (!req) throw verr("purchaseRequestNotFound");
+    if (req.guardianUserId !== guardianUserId) throw aerr("marketNoCodeRequestForStudent");
 
-  const item = await db.marketItem.findUnique({ where: { id: req.marketItemId } });
-  if (!item) throw verr("marketItemNotFound");
-  if (!item.active) throw verr("marketItemDisabled");
-  if (item.stock != null && item.stock <= 0) throw verr("marketStockOut");
+    const item = await tx.marketItem.findUnique({ where: { id: req.marketItemId } });
+    if (!item) throw verr("marketItemNotFound");
+    if (!item.active) throw verr("marketItemDisabled");
 
-  await db.$transaction(async (tx) => {
     if (item.stock != null) {
       const dec = await tx.marketItem.updateMany({ where: { id: item.id, stock: { gt: 0 } }, data: { stock: { decrement: 1 } } });
       if (dec.count === 0) throw verr("marketStockOut");
@@ -1225,11 +1223,17 @@ export async function approvePurchaseRequest(
     const purchase = await tx.purchase.create({
       data: { studentId: req.studentId, marketItemId: req.marketItemId, pricePaid: req.pricePaid, sellerUserId: guardianUserId, pointTransactionId: req.holdTxnId },
     });
-    await tx.purchaseRequest.update({ where: { id: requestId }, data: { status: PurchaseRequestStatus.APPROVED, purchaseId: purchase.id, resolvedAt: new Date() } });
+    // الحارس الذرّيّ — يصفر إن عولج سابقاً (ضغط مزدوج / طلبان متزامنان)
+    const claimed = await tx.purchaseRequest.updateMany({
+      where: { id: requestId, status: PurchaseRequestStatus.PENDING_GUARDIAN },
+      data: { status: PurchaseRequestStatus.APPROVED, purchaseId: purchase.id, resolvedAt: new Date() },
+    });
+    if (claimed.count === 0) throw verr("purchaseRequestNotPending");
     await tx.auditLog.create({ data: { action: "APPROVE", entity: "PurchaseRequest", entityId: requestId, actorId: guardianUserId, label: item.nameAr } });
+    return { studentId: req.studentId, marketItemId: req.marketItemId };
   });
 
-  await emitEvent(db, { type: "MARKET_REQUEST_APPROVED", subjectType: "Student", subjectId: req.studentId, actorId: guardianUserId, payload: { requestId, marketItemId: req.marketItemId } });
+  await emitEvent(db, { type: "MARKET_REQUEST_APPROVED", subjectType: "Student", subjectId: studentId, actorId: guardianUserId, payload: { requestId, marketItemId } });
 }
 
 /** وليّ الأمر يرفض طلب الشراء → تُعاد النقاط. */
@@ -1238,22 +1242,26 @@ export async function rejectPurchaseRequest(
   requestId: string,
   db: PrismaClient = prisma,
 ): Promise<void> {
-  const req = await db.purchaseRequest.findUnique({ where: { id: requestId } });
-  if (!req) throw verr("purchaseRequestNotFound");
-  if (req.guardianUserId !== guardianUserId) throw aerr("marketNoCodeRequestForStudent");
-  if (req.status !== PurchaseRequestStatus.PENDING_GUARDIAN) throw verr("purchaseRequestNotPending");
+  const { studentId } = await db.$transaction(async (tx) => {
+    const req = await tx.purchaseRequest.findUnique({ where: { id: requestId } });
+    if (!req) throw verr("purchaseRequestNotFound");
+    if (req.guardianUserId !== guardianUserId) throw aerr("marketNoCodeRequestForStudent");
 
-  await db.$transaction(async (tx) => {
     if (req.holdTxnId) {
       await tx.pointTransaction.create({
         data: { studentId: req.studentId, pointItemId: MARKET_HOLD_ITEM_ID, amount: req.pricePaid, grantSource: PointGrantSource.AUTO, grantedByUserId: guardianUserId, note: `إعادة حجز (رفض): ${req.marketItemId}` },
       });
     }
-    await tx.purchaseRequest.update({ where: { id: requestId }, data: { status: PurchaseRequestStatus.REJECTED, resolvedAt: new Date() } });
+    const claimed = await tx.purchaseRequest.updateMany({
+      where: { id: requestId, status: PurchaseRequestStatus.PENDING_GUARDIAN },
+      data: { status: PurchaseRequestStatus.REJECTED, resolvedAt: new Date() },
+    });
+    if (claimed.count === 0) throw verr("purchaseRequestNotPending");
     await tx.auditLog.create({ data: { action: "REJECT", entity: "PurchaseRequest", entityId: requestId, actorId: guardianUserId, label: req.marketItemId } });
+    return { studentId: req.studentId };
   });
 
-  await emitEvent(db, { type: "MARKET_REQUEST_REJECTED", subjectType: "Student", subjectId: req.studentId, actorId: guardianUserId, payload: { requestId } });
+  await emitEvent(db, { type: "MARKET_REQUEST_REJECTED", subjectType: "Student", subjectId: studentId, actorId: guardianUserId, payload: { requestId } });
 }
 
 /** الطالب نفسه (أو وليّه) يلغي طلب الشراء → تُعاد النقاط. */
@@ -1262,22 +1270,24 @@ export async function cancelPurchaseRequest(
   requestId: string,
   db: PrismaClient = prisma,
 ): Promise<void> {
-  const req = await db.purchaseRequest.findUnique({ where: { id: requestId } });
-  if (!req) throw verr("purchaseRequestNotFound");
-  if (req.status !== PurchaseRequestStatus.PENDING_GUARDIAN) throw verr("purchaseRequestNotPending");
-  // التحقّق: الطالب نفسه أو وليّه
-  const u = await db.user.findUnique({ where: { id: callerUserId }, select: { student: { select: { id: true } } } });
-  const isOwner = u?.student?.id === req.studentId;
-  const isGuardian = req.guardianUserId === callerUserId;
-  if (!isOwner && !isGuardian) throw aerr("marketNoCodeRequestForStudent");
-
   await db.$transaction(async (tx) => {
+    const req = await tx.purchaseRequest.findUnique({ where: { id: requestId } });
+    if (!req) throw verr("purchaseRequestNotFound");
+    const u = await tx.user.findUnique({ where: { id: callerUserId }, select: { student: { select: { id: true } } } });
+    const isOwner = u?.student?.id === req.studentId;
+    const isGuardian = req.guardianUserId === callerUserId;
+    if (!isOwner && !isGuardian) throw aerr("marketNoCodeRequestForStudent");
+
     if (req.holdTxnId) {
       await tx.pointTransaction.create({
         data: { studentId: req.studentId, pointItemId: MARKET_HOLD_ITEM_ID, amount: req.pricePaid, grantSource: PointGrantSource.AUTO, grantedByUserId: callerUserId, note: `إعادة حجز (إلغاء): ${req.marketItemId}` },
       });
     }
-    await tx.purchaseRequest.update({ where: { id: requestId }, data: { status: PurchaseRequestStatus.CANCELLED, resolvedAt: new Date() } });
+    const claimed = await tx.purchaseRequest.updateMany({
+      where: { id: requestId, status: PurchaseRequestStatus.PENDING_GUARDIAN },
+      data: { status: PurchaseRequestStatus.CANCELLED, resolvedAt: new Date() },
+    });
+    if (claimed.count === 0) throw verr("purchaseRequestNotPending");
     await tx.auditLog.create({ data: { action: "CANCEL", entity: "PurchaseRequest", entityId: requestId, actorId: callerUserId, label: req.marketItemId } });
   });
 }
