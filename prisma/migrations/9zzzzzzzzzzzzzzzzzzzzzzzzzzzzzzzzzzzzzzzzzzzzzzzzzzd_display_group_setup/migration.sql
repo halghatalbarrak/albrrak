@@ -1,13 +1,10 @@
--- ج-١٤: مجموعات العرض (DisplayGroup) + شريحة GROUP + حقل groupId على DisplaySlide
+-- ج-١٤: حقل groupId على DisplaySlide + جدول DisplayGroup + RLS.
 -- إضافيٌّ فقط: لا حذف لأعمدة، لا FK، LF endings.
 
--- ١. إضافة قيمة GROUP إلى enum DisplaySlideKind
-ALTER TYPE "DisplaySlideKind" ADD VALUE IF NOT EXISTS 'GROUP';
-
--- ٢. إضافة حقل groupId على DisplaySlide (nullable، بلا FK)
+-- ١. إضافة حقل groupId على DisplaySlide (nullable، بلا FK)
 ALTER TABLE "DisplaySlide" ADD COLUMN IF NOT EXISTS "groupId" TEXT;
 
--- ٣. إنشاء جدول DisplayGroup
+-- ٢. إنشاء جدول DisplayGroup
 CREATE TABLE IF NOT EXISTS "DisplayGroup" (
   "id"          TEXT         NOT NULL,
   "screenId"    TEXT         NOT NULL,
@@ -22,3 +19,7 @@ CREATE TABLE IF NOT EXISTS "DisplayGroup" (
 
 CREATE INDEX IF NOT EXISTS "DisplayGroup_screenId_idx"  ON "DisplayGroup"("screenId");
 CREATE INDEX IF NOT EXISTS "DisplayGroup_deletedAt_idx" ON "DisplayGroup"("deletedAt");
+
+-- ٣. RLS: الوصول عبر service role فقط
+ALTER TABLE "DisplayGroup" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "DisplayGroup" USING (false);
