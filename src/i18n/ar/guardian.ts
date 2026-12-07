@@ -32,6 +32,12 @@ export const guardianAr = {
   khatmDate: "يُقدَّر الختم بتاريخ: ",
   khatmRegularity: "انتظام الحضور: ",
   khatmRemaining: "الوحدات المتبقّية: ",
+  todayPoints: "نقاط اليوم",
+  weekPoints: "نقاط الأسبوع",
+  balance: "الرصيد",
+  pendingEvents: "أحداث تنتظر موافقتك",
+  pendingMarket: "طلبات شراء معلّقة",
+  khatmUnit: "وحدة",
   // تبويبات الأبناء
   tabChild: "ابن",
   attendanceHistory: "سجل الحضور — آخر ٣٠ يومًا",
