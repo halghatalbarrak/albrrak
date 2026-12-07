@@ -10,9 +10,10 @@ import {
   setHafizMode,
 } from "@/server/muddakir-enrollment";
 import { setHafizStartStage } from "@/server/muddakir-stages";
+import { isPositionLocked, recordLegacyStagesCert, setLegacyPosition } from "@/server/muddakir-legacy";
 
 import { requireMuddakir } from "@/server/muddakir-staff";
-import { performOrRequest } from "@/server/muddakir-requests";
+import { createRequest, performOrRequest } from "@/server/muddakir-requests";
 import { errorResponse } from "@/server/http";
 import { verr, aerr } from "@/server/errors";
 
@@ -64,6 +65,31 @@ export async function POST(req: Request) {
       const mode = b.mode === MuddakirMode.REVIEW_ONLY ? MuddakirMode.REVIEW_ONLY : MuddakirMode.ACTIVE;
       const r = await performOrRequest(actor, { type: MuddakirRequestType.SET_MODE, payload: { studentId, mode }, studentId, direct: () => setHafizMode({ studentId, mode }) });
       return Response.json(r, { status: r.executed ? 200 : 202 });
+    }
+    if (b.action === "set-position") {
+      const page = typeof (b as { page?: unknown }).page === "number" ? ((b as { page?: unknown }).page as number) : undefined;
+      if (!page) throw verr("invalidStartPage");
+      const locked = await isPositionLocked(studentId);
+      if (locked) {
+        // بعد القفل: حتى المدير يمرّ بطلب PositionChangeRequest — لا تنفيذ مباشر
+        if (!actor.caps.manage && !actor.caps.admin) throw aerr("actionManagerOrAdmin");
+        const r = await createRequest({ actorUserId: actor.id, type: MuddakirRequestType.SET_START_POSITION, payload: { studentId, page }, studentId });
+        return Response.json({ executed: false, requestId: r.id }, { status: 202 });
+      }
+      // قبل القفل: المدير مباشر، الإداريّ طلب، غيرهما محظور
+      const r = await performOrRequest(actor, {
+        type: MuddakirRequestType.SET_START_POSITION,
+        payload: { studentId, page },
+        studentId,
+        direct: async () => { await setLegacyPosition({ studentId, page, actorId: actor.id }); },
+      });
+      return Response.json(r, { status: r.executed ? 200 : 202 });
+    }
+    if (b.action === "record-legacy-certs") {
+      if (!actor.caps.manage) throw aerr("actionManagerOrAdmin");
+      const stages = Array.isArray((b as { stages?: unknown }).stages) ? ((b as { stages?: unknown }).stages as number[]) : [];
+      await recordLegacyStagesCert({ studentId, stages, actorId: actor.id });
+      return Response.json({ ok: true });
     }
     if (b.action === "set-start-stage") {
       if (!actor.caps.manage) throw aerr("actionManagerOrAdmin");

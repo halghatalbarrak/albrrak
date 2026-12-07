@@ -242,8 +242,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: verify
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: albrrak_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      # متغيّرات مؤقّتة للبناء والتشغيل — الاختبارات تُزيَّف كل طلبات الشبكة (page.route).
+      # Supabase: placeholder للعميل (المصادقة عبر JWT HS256 من SUPABASE_JWT_SECRET).
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/albrrak_test
@@ -275,6 +289,14 @@ jobs:
       - name: Install dependencies
         if: steps.filter.outputs.code == 'true'
         run: npm ci
+
+      - name: Apply migrations to test DB
+        if: steps.filter.outputs.code == 'true'
+        run: npx prisma migrate deploy
+
+      - name: Seed E2E test data
+        if: steps.filter.outputs.code == 'true'
+        run: node e2e/seed-db.mjs
 
       - name: Build
         if: steps.filter.outputs.code == 'true'

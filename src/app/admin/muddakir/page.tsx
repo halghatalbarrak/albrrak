@@ -42,6 +42,7 @@ export default function MuddakirAdminPage() {
   const [enrollTrack, setEnrollTrack] = useState<1 | 2 | 3>(1);
   const [enrollSupervisorId, setEnrollSupervisorId] = useState("");
   const [enrollStartStage, setEnrollStartStage] = useState<number>(1);
+  const [enrollStartPage, setEnrollStartPage] = useState<string>("");
   const [transferingId, setTransferingId] = useState<string | null>(null);
   const [transferSupId, setTransferSupId] = useState("");
 
@@ -150,6 +151,13 @@ export default function MuddakirAdminPage() {
       crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: tMuddakir("adminTitle") }]}>
       {(me?.roles ?? []).some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER") && <Tabs items={muddakirTabs} />}
 
+      {canManage && (
+        <div style={{ display: "flex", justifyContent: "flex-end", margin: `${sp(1)} 0` }}>
+          <a href="/admin/muddakir/import" style={{ color: ui.color.primary, fontSize: ui.text.xs, fontWeight: 600 }}>
+            ← {tMuddakir("importLink")}
+          </a>
+        </div>
+      )}
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
       {status === "loading" && <p style={{ color: ui.color.muted }}>{tMuddakir("loading")}</p>}
       {status === "error" && <p style={{ color: ui.color.danger }}>{tMuddakir("loadFailed")} <Button variant="ghost" size="sm" type="button" onClick={() => void load()}>{tMuddakir("retry")}</Button></p>}
@@ -182,6 +190,15 @@ export default function MuddakirAdminPage() {
                   <option key={s.id} value={s.id}>{s.name} ({supervisorLoadLabel(s.load, s.max)})</option>
                 ))}
               </Select>
+              {enrollStartStage > 1 && (
+                <input
+                  type="number" min={1} max={604} value={enrollStartPage}
+                  onChange={(e) => setEnrollStartPage(e.target.value)}
+                  placeholder={tMuddakir("enrollStartPage")}
+                  aria-label={tMuddakir("enrollStartPage")}
+                  style={{ width: 90, border: `1px solid #ccc`, borderRadius: 4, padding: `${sp(1)} ${sp(1)}`, fontSize: ui.text.xs }}
+                />
+              )}
               <Button type="button" size="sm" disabled={!enrollId}
                 onClick={async () => {
                   if (!enrollId) return;
@@ -189,7 +206,11 @@ export default function MuddakirAdminPage() {
                   if (enrollStartStage > 1) {
                     await post({ action: "set-start-stage", studentId: enrollId, stage: enrollStartStage }, tMuddakir("saved"));
                   }
-                  setEnrollId(""); setEnrollSupervisorId(""); setEnrollStartStage(1);
+                  const page = Number(enrollStartPage);
+                  if (page >= 1 && page <= 604) {
+                    await post({ action: "set-position", studentId: enrollId, page }, tMuddakir("saved"));
+                  }
+                  setEnrollId(""); setEnrollSupervisorId(""); setEnrollStartStage(1); setEnrollStartPage("");
                 }}>
                 {tMuddakir("enroll")}
               </Button>
