@@ -1114,6 +1114,34 @@ model StudentCode {
   @@index([studentId])
 }
 
+// طلب شراء بانتظار موافقة ولي الأمر — للطلاب دون ١٣ (ج-١٢ج).
+// holdTxnId: حركة الحجز السالبة في دفتر م٦أ (تُعكَس إن رُفض/أُلغي).
+// purchaseId: يُملأ عند الموافقة (ينشئ Purchase).
+// بلا FKs (نمط متأخّر).
+enum PurchaseRequestStatus {
+  PENDING_GUARDIAN
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model PurchaseRequest {
+  id             String                @id @default(cuid())
+  studentId      String
+  marketItemId   String
+  pricePaid      Int
+  status         PurchaseRequestStatus @default(PENDING_GUARDIAN)
+  guardianUserId String?
+  holdTxnId      String?
+  purchaseId     String?
+  requestedAt    DateTime              @default(now()) @db.Timestamptz(3)
+  resolvedAt     DateTime?             @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@index([guardianUserId])
+  @@index([status])
+}
+
 // عمليّة شراء: لقطةٌ تاريخيّة للسعر (pricePaid) + البائع + ربطٌ بحركة الخصم في دفتر م٦أ.
 // pointTransactionId يوثّق أنّ الخصم وقع فعلًا في الدفتر الموحّد (لا رصيد منفصل).
 model Purchase {
