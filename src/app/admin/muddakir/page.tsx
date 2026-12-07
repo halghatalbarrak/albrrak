@@ -41,6 +41,7 @@ export default function MuddakirAdminPage() {
   const [enrollDelivery, setEnrollDelivery] = useState<"IN_PERSON" | "REMOTE">("IN_PERSON");
   const [enrollTrack, setEnrollTrack] = useState<1 | 2 | 3>(1);
   const [enrollSupervisorId, setEnrollSupervisorId] = useState("");
+  const [enrollStartStage, setEnrollStartStage] = useState<number>(1);
   const [transferingId, setTransferingId] = useState<string | null>(null);
   const [transferSupId, setTransferSupId] = useState("");
 
@@ -172,6 +173,9 @@ export default function MuddakirAdminPage() {
                 <option value="IN_PERSON">{tMuddakir("deliveryInPerson")}</option>
                 <option value="REMOTE">{tMuddakir("deliveryRemote")}</option>
               </Select>
+              <Select value={String(enrollStartStage)} onChange={(e) => setEnrollStartStage(Number(e.target.value))} style={{ width: "auto" }} aria-label={tMuddakir("enrollStartStage")}>
+                {[1, 2, 3, 4, 5, 6].map((s) => <option key={s} value={String(s)}>{tMuddakir("enrollStartStage")}: {stageLabel(s)}</option>)}
+              </Select>
               <Select value={enrollSupervisorId} onChange={(e) => setEnrollSupervisorId(e.target.value)} style={{ width: "auto", minWidth: 160 }} aria-label={tMuddakir("enrollSupervisor")}>
                 <option value="">— {tMuddakir("enrollSupervisor")} —</option>
                 {(data.supervisors ?? []).filter((s) => !s.full).map((s) => (
@@ -179,7 +183,14 @@ export default function MuddakirAdminPage() {
                 ))}
               </Select>
               <Button type="button" size="sm" disabled={!enrollId}
-                onClick={() => { if (enrollId) { void post({ action: "enroll", studentId: enrollId, deliveryMode: enrollDelivery, track: enrollTrack, supervisorId: enrollSupervisorId || undefined }, tMuddakir("enroll")); setEnrollId(""); setEnrollSupervisorId(""); } }}>
+                onClick={async () => {
+                  if (!enrollId) return;
+                  await post({ action: "enroll", studentId: enrollId, deliveryMode: enrollDelivery, track: enrollTrack, supervisorId: enrollSupervisorId || undefined }, tMuddakir("enroll"));
+                  if (enrollStartStage > 1) {
+                    await post({ action: "set-start-stage", studentId: enrollId, stage: enrollStartStage }, tMuddakir("saved"));
+                  }
+                  setEnrollId(""); setEnrollSupervisorId(""); setEnrollStartStage(1);
+                }}>
                 {tMuddakir("enroll")}
               </Button>
               {data.enrollable.length === 0 && <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir("noEnrollable")}</span>}

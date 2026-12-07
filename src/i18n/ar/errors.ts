@@ -167,6 +167,8 @@ export const errorsAr = {
   hafizNotEnrolledInMuddakir: "الحافظ غير ملتحقٍ بمُدَّكِر.",
   invalidPosition: "موضعٌ غير صالح.",
   positionNotInMushaf: "موضعٌ غير موجودٍ في المصحف.",
+  invalidStartStage: "المرحلة الابتدائيّة يجب أن تكون بين ١ و٦.",
+  hafizAlreadyStarted: "الحافظ بدأ جلساته؛ لا يمكن تعيين مرحلةٍ ابتدائيّة.",
   hafizAlreadyGraduated: "الحافظ متخرّجٌ فعلاً.",
   stageFacesNotAllMemorized: "لم تُحفظ كل أوجه المرحلة بعد — لا يصحّ تسجيل الاجتياز.",
   stageAlreadyPassed: "المرحلة مُجتازةٌ فعلاً.",
