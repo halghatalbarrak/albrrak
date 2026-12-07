@@ -2,7 +2,7 @@ import { DisplayScreenKind, Role } from "@prisma/client";
 
 import { requireRoles } from "@/server/auth";
 import { createScreen, issueToken, listScreens, revokeToken, softDeleteScreen } from "@/server/display/screens";
-import { addProgramSlide, getScreenDetail, listProgramsForSlides, reorderSlides, revealScreenToken, searchStudents, setPrayerAdjust, setSlide } from "@/server/display/admin";
+import { addGroupSlide, addProgramSlide, createGroup, deleteGroup, getScreenDetail, listCirclesForGroup, listProgramsForSlides, reorderSlides, revealScreenToken, searchStudents, setPrayerAdjust, setSlide } from "@/server/display/admin";
 import { type PrayerAdjust } from "@/lib/display-schedule";
 import { addSchedule, reorderSchedules, setSchedule, softDeleteSchedule, type ScheduleInput } from "@/server/display/schedules";
 import { errorResponse } from "@/server/http";
@@ -19,6 +19,7 @@ export async function GET(req: Request) {
     if (students != null) return Response.json({ students: await searchStudents(students) });
     const screenId = sp.get("screenId");
     if (screenId) return Response.json({ detail: await getScreenDetail(screenId) });
+    if (sp.has("circles")) return Response.json({ circles: await listCirclesForGroup() });
     const [screens, programs] = await Promise.all([listScreens(), listProgramsForSlides()]);
     return Response.json({ screens, programs });
   } catch (e) {
@@ -89,6 +90,21 @@ export async function POST(req: Request) {
       case "deleteSchedule": {
         if (typeof b.scheduleId !== "string") throw verr("displayScheduleDataRequired");
         await softDeleteSchedule(actor.id, b.scheduleId);
+        return Response.json({ ok: true });
+      }
+      case "createGroup": {
+        const { screenId: gs, nameAr: gn, circleIds: gci, minStudents: gm } = b;
+        if (typeof gs !== "string" || typeof gn !== "string") throw verr("displayGroupDataRequired");
+        const cids = Array.isArray(gci) ? (gci as unknown[]).filter((x): x is string => typeof x === "string") : [];
+        return Response.json(await createGroup(actor.id, gs, gn, cids, typeof gm === "number" ? gm : 3), { status: 201 });
+      }
+      case "addGroupSlide": {
+        if (typeof b.screenId !== "string" || typeof b.groupId !== "string") throw verr("displayGroupDataRequired");
+        return Response.json(await addGroupSlide(actor.id, b.screenId, b.groupId, typeof b.durationSec === "number" ? b.durationSec : undefined), { status: 201 });
+      }
+      case "deleteGroup": {
+        if (typeof b.groupId !== "string") throw verr("displayGroupDataRequired");
+        await deleteGroup(actor.id, b.groupId);
         return Response.json({ ok: true });
       }
       default:

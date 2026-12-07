@@ -11,13 +11,15 @@ import { tDisplay as t } from "@/i18n/ar/display";
 type CopyStatus = "ready" | "legacy" | "keyMissing" | "none";
 interface ScreenRow { id: string; kind: "MOSQUE" | "HOME"; nameAr: string; studentId: string | null; active: boolean; hasActiveToken: boolean; copy: CopyStatus }
 interface Program { id: string; nameAr: string }
-interface Slide { id: string; ordinal: number; kind: "PROGRAM" | "IMAGE"; durationSec: number; programNameAr: string | null; imageUrl: string | null; active: boolean }
+interface CircleItem { id: string; nameAr: string }
+interface GroupRow { id: string; nameAr: string; circleIds: string[]; minStudents: number }
+interface Slide { id: string; ordinal: number; kind: "PROGRAM" | "IMAGE" | "GROUP"; durationSec: number; programNameAr: string | null; imageUrl: string | null; groupNameAr: string | null; active: boolean }
 type StartMode = "PRAYER" | "FIXED";
 type Prayer = "FAJR" | "DHUHR" | "ASR" | "MAGHRIB" | "ISHA";
 type Rel = "AFTER" | "BEFORE";
 type ContentMode = "PROGRAM" | "SLIDES";
 interface ScheduleRow { id: string; ordinal: number; startMode: StartMode; prayer: Prayer | null; rel: Rel | null; offsetMin: number; fixedTime: string | null; durationMin: number; contentMode: ContentMode; programId: string | null; programNameAr: string | null; slideIds: string[]; daysMask: number; active: boolean }
-interface Detail extends ScreenRow { slides: Slide[]; schedules: ScheduleRow[]; scheduleWarnings: string[]; schedulePreview: string[]; adjust: Record<Prayer, number> }
+interface Detail extends ScreenRow { slides: Slide[]; groups: GroupRow[]; schedules: ScheduleRow[]; scheduleWarnings: string[]; schedulePreview: string[]; adjust: Record<Prayer, number> }
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -39,6 +41,11 @@ export default function DisplayAdminPage() {
   const [sonResults, setSonResults] = useState<{ id: string; name: string }[]>([]);
   const [sonId, setSonId] = useState<string | null>(null);
   const [addProg, setAddProg] = useState("");
+  const [circles, setCircles] = useState<CircleItem[]>([]);
+  const [addGroupId, setAddGroupId] = useState("");
+  const [newGroupName, setNewGroupName] = useState("");
+  const [newGroupCircles, setNewGroupCircles] = useState<string[]>([]);
+  const [newGroupMin, setNewGroupMin] = useState("3");
 
   const api = useCallback(async (path: string, init?: RequestInit) => {
     const tok = await token();
@@ -60,8 +67,9 @@ export default function DisplayAdminPage() {
 
   const openDetail = async (id: string) => {
     setLinkOnce(null);
-    const res = await api(`/api/admin/display?screenId=${id}`);
-    if (res?.ok) setDetail((await res.json() as { detail: Detail }).detail);
+    const [detRes, cirRes] = await Promise.all([api(`/api/admin/display?screenId=${id}`), api(`/api/admin/display?circles=1`)]);
+    if (detRes?.ok) setDetail((await detRes.json() as { detail: Detail }).detail);
+    if (cirRes?.ok) setCircles((await cirRes.json() as { circles: CircleItem[] }).circles);
   };
 
   const act = async (body: Record<string, unknown>, ok = t("saved")) => {
@@ -186,11 +194,21 @@ export default function DisplayAdminPage() {
                   <input type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f, { target: "slide", screenId: s.id }); }} />
                 </label>
               </div>
+              {/* إضافة شريحة مجموعة */}
+              {detail.groups.length > 0 && (
+                <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" }}>
+                  <Select value={addGroupId} onChange={(e) => setAddGroupId(e.target.value)} style={{ width: "auto" }} aria-label={t("selectGroup")}>
+                    <option value="">— {t("selectGroup")} —</option>
+                    {detail.groups.map((g) => <option key={g.id} value={g.id}>{g.nameAr}</option>)}
+                  </Select>
+                  <Button size="sm" disabled={!addGroupId} onClick={() => { void act({ action: "addGroupSlide", screenId: s.id, groupId: addGroupId }); setAddGroupId(""); }}>{t("addGroupSlide")}</Button>
+                </div>
+              )}
               {detail.slides.map((sl, i) => (
                 <div key={sl.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", fontSize: ui.text.xs }}>
                   <span>{arNum(i + 1)}.</span>
-                  <Badge tone="neutral">{sl.kind === "PROGRAM" ? t("programSlide") : t("imageSlide")}</Badge>
-                  <span>{sl.programNameAr ?? (sl.imageUrl ? "🖼" : "")}</span>
+                  <Badge tone="neutral">{sl.kind === "PROGRAM" ? t("programSlide") : sl.kind === "GROUP" ? t("groupSlide") : t("imageSlide")}</Badge>
+                  <span>{sl.programNameAr ?? sl.groupNameAr ?? (sl.imageUrl ? "🖼" : "")}</span>
                   <Input type="number" defaultValue={sl.durationSec} style={{ width: 72 }} onBlur={(e) => { const v = Number(e.target.value); if (v && v !== sl.durationSec) void act({ action: "setSlide", slideId: sl.id, durationSec: v }); }} aria-label={t("durationSec")} />
                   <Badge tone={sl.active ? "success" : "neutral"}>{sl.active ? t("activeLabel") : "—"}</Badge>
                   <Button size="sm" variant="ghost" onClick={() => void act({ action: "setSlide", slideId: sl.id, active: !sl.active })}>{sl.active ? t("disable") : t("enable")}</Button>
@@ -198,12 +216,55 @@ export default function DisplayAdminPage() {
                   <Button size="sm" variant="ghost" disabled={i === detail.slides.length - 1} onClick={() => { const ids = detail.slides.map((x) => x.id); [ids[i + 1], ids[i]] = [ids[i], ids[i + 1]]; void act({ action: "reorder", screenId: s.id, orderedIds: ids }); }}>{t("moveDown")}</Button>
                 </div>
               ))}
+              {/* قسم المجموعات */}
+              <GroupsSection detail={detail} circles={circles} act={act} newGroupName={newGroupName} setNewGroupName={setNewGroupName} newGroupCircles={newGroupCircles} setNewGroupCircles={setNewGroupCircles} newGroupMin={newGroupMin} setNewGroupMin={setNewGroupMin} />
               <Schedules detail={detail} programs={programs} act={act} />
             </div>
           )}
         </Card>
       ))}
     </AppShell>
+  );
+}
+
+// ───────────── قسم المجموعات لكل شاشة (ج-١٤) ─────────────
+function GroupsSection({ detail, circles, act, newGroupName, setNewGroupName, newGroupCircles, setNewGroupCircles, newGroupMin, setNewGroupMin }:
+  { detail: Detail; circles: CircleItem[]; act: (body: Record<string, unknown>) => Promise<Response | null>; newGroupName: string; setNewGroupName: (v: string) => void; newGroupCircles: string[]; setNewGroupCircles: (v: string[]) => void; newGroupMin: string; setNewGroupMin: (v: string) => void }) {
+  const toggleCircle = (id: string) => setNewGroupCircles(newGroupCircles.includes(id) ? newGroupCircles.filter((x) => x !== id) : [...newGroupCircles, id]);
+  const create = () => {
+    if (!newGroupName.trim() || newGroupCircles.length === 0) return;
+    void act({ action: "createGroup", screenId: detail.id, nameAr: newGroupName, circleIds: newGroupCircles, minStudents: Number(newGroupMin) || 3 });
+    setNewGroupName(""); setNewGroupCircles([]); setNewGroupMin("3");
+  };
+  return (
+    <div style={{ borderTop: `1px solid ${ui.color.border}`, paddingTop: sp(2), marginTop: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
+      <SectionTitle>{t("groups")}</SectionTitle>
+      {detail.groups.length === 0 ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t("noGroups")}</p> : detail.groups.map((g) => (
+        <div key={g.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", fontSize: ui.text.xs }}>
+          <strong>{g.nameAr}</strong>
+          <span style={{ color: ui.color.muted }}>({g.circleIds.length} حلقة · الحدّ {arNum(g.minStudents)})</span>
+          <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(`${t("deleteGroup")} «${g.nameAr}»؟`)) void act({ action: "deleteGroup", groupId: g.id }); }}>{t("deleteGroup")}</Button>
+        </div>
+      ))}
+      <Card style={{ padding: sp(2), display: "flex", flexDirection: "column", gap: sp(2), background: ui.color.soft }}>
+        <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" }}>
+          <Input value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} placeholder={t("groupName")} style={{ width: "auto", minWidth: 160 }} aria-label={t("groupName")} />
+          <label style={{ fontSize: ui.text.xs, display: "flex", alignItems: "center", gap: 4 }}>
+            {t("groupMinStudents")}
+            <Input type="number" value={newGroupMin} onChange={(e) => setNewGroupMin(e.target.value)} style={{ width: 56 }} aria-label={t("groupMinStudents")} />
+          </label>
+          <Button size="sm" disabled={!newGroupName.trim() || newGroupCircles.length === 0} onClick={create}>{t("createGroup")}</Button>
+        </div>
+        <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap" }}>
+          {circles.map((c) => (
+            <label key={c.id} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: ui.text.xs, cursor: "pointer" }}>
+              <input type="checkbox" checked={newGroupCircles.includes(c.id)} onChange={() => toggleCircle(c.id)} />
+              {c.nameAr}
+            </label>
+          ))}
+        </div>
+      </Card>
+    </div>
   );
 }
 

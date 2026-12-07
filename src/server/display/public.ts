@@ -12,7 +12,7 @@ import { buildMotivations } from "@/server/gamification/motivation";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { hhmmMakkah, resolveWindow, PRAYERS, type Prayer } from "@/lib/display-schedule";
 import { resolveScreenByToken, type ResolvedScreen } from "./screens";
-import { rankCircle, rankProgram, type RankRow } from "./ranking";
+import { rankByCircles, rankCircle, rankProgram, type RankRow } from "./ranking";
 import { withinRateLimit } from "./rate-limit";
 import { madinahPrayerMs, madinahPrayerTimesAdjusted } from "./prayer-times";
 import { toScheduleDef } from "./schedules";
@@ -56,11 +56,21 @@ async function programRankingSlide(programId: string, db: PrismaClient, duration
   return { type: "program", programNameAr: programName(prog.key), durationSec, ranking: await rankItems(await rankProgram(programId, db), db, TOP_WITH_BADGES) };
 }
 
-/** يحوّل صفّ DisplaySlide إلى شريحة عرض (برنامج⟵ترتيب، صورة⟵صورة). null إن ناقص. */
+/** يحوّل صفّ DisplaySlide إلى شريحة عرض (برنامج⟵ترتيب، صورة⟵صورة، مجموعة⟵ترتيب مخصَّص). null إن ناقص. */
 async function renderDisplaySlide(s: DisplaySlide, db: PrismaClient): Promise<unknown | null> {
   if (s.kind === DisplaySlideKind.IMAGE && s.imageUrl) return { type: "image", imageUrl: s.imageUrl, durationSec: s.durationSec };
   if (s.kind === DisplaySlideKind.PROGRAM && s.programId) return programRankingSlide(s.programId, db, s.durationSec);
+  if (s.kind === DisplaySlideKind.GROUP && s.groupId) return groupRankingSlide(s.groupId, db, s.durationSec);
   return null;
+}
+
+/** شريحة ترتيب مجموعة حلقات (ج-١٤). null إن الطلاب أقلّ من minStudents أو المجموعة محذوفة. */
+async function groupRankingSlide(groupId: string, db: PrismaClient, durationSec = DEFAULT_SLIDE_SEC): Promise<unknown | null> {
+  const g = await db.displayGroup.findFirst({ where: { id: groupId, deletedAt: null }, select: { nameAr: true, circleIds: true, minStudents: true } });
+  if (!g || g.circleIds.length === 0) return null;
+  const rows = await rankByCircles(g.circleIds, db);
+  if (rows.length < g.minStudents) return null;
+  return { type: "program", programNameAr: g.nameAr, durationSec, ranking: await rankItems(rows, db, TOP_WITH_BADGES) };
 }
 
 async function imageSlides(screenId: string, db: PrismaClient) {

@@ -34,7 +34,18 @@ export const displayAr = {
   uploadHomeBg: "رفع خلفيّة البيت",
   programSlide: "برنامج",
   imageSlide: "صورة",
+  groupSlide: "مجموعة حلقات",
   noScreens: "لا شاشات بعد.",
+  // مجموعات العرض (ج-١٤)
+  groups: "المجموعات",
+  createGroup: "إنشاء مجموعة",
+  groupName: "اسم المجموعة",
+  groupCircles: "الحلقات",
+  groupMinStudents: "الحدّ الأدنى للطلاب",
+  addGroupSlide: "إضافة شريحة مجموعة",
+  selectGroup: "اختر مجموعة",
+  noGroups: "لا مجموعات بعد.",
+  deleteGroup: "حذف المجموعة",
   saved: "حُفِظ",
   openTv: "فتح على التلفاز",
 

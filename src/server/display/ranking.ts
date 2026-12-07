@@ -34,3 +34,9 @@ export function rankProgram(programId: string, db: PrismaClient = prisma): Promi
 export function rankCircle(circleId: string, db: PrismaClient = prisma): Promise<RankRow[]> {
   return rankBy({ circleId }, db);
 }
+
+/** ترتيب طلاب مجموعة حلقاتٍ — طالبٌ في أكثر من حلقة يُحسب مرّة (dedup باستعلام واحد). */
+export function rankByCircles(circleIds: string[], db: PrismaClient = prisma): Promise<RankRow[]> {
+  if (!circleIds.length) return Promise.resolve([]);
+  return rankBy({ circleId: { in: circleIds } }, db);
+}
