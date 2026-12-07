@@ -1,2 +1,3 @@
--- ج-١٥ب: موضع البداية (startPage) على MuddakirProfile — ترحيل الحفّاظ القدامى (§١-أ).
+-- ج-١٥ب: موضع البداية (startPage) على MuddakirProfile + تمييز الشهادات القديمة (isLegacy).
 ALTER TABLE "MuddakirProfile" ADD COLUMN IF NOT EXISTS "startPage" INTEGER;
+ALTER TABLE "MuddakirRecitation" ADD COLUMN IF NOT EXISTS "isLegacy" BOOLEAN NOT NULL DEFAULT false;
