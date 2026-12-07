@@ -69,11 +69,12 @@ test.describe("ج-١٢ج: موافقة وليّ الأمر", () => {
     await page.route("**/api/market/items/item-gen-1", (r) =>
       r.fulfill({ json: ITEM_GENERAL })
     );
-    await page.route("**/api/me/balance**", (r) =>
-      r.fulfill({ json: { balance: 50 } })
-    );
+    // سجَّل العام أوّلاً، والخاصّ بعده — Playwright يُجرّب الأحدث أوّلاً
     await page.route("**/api/me**", (r) =>
       r.fulfill({ json: { id: "user-stu-u13", roles: ["STUDENT"] } })
+    );
+    await page.route("**/api/me/balance**", (r) =>
+      r.fulfill({ json: { balance: 50 } })
     );
     await page.route("**/api/market/purchase", (r) =>
       r.fulfill({
@@ -142,11 +143,11 @@ test.describe("ج-١٢ج: موافقة وليّ الأمر", () => {
     await page.route("**/api/market/bidder**", (r) =>
       r.fulfill({ json: { items: [ITEM_GENERAL] } })
     );
-    await page.route("**/api/me/balance**", (r) =>
-      r.fulfill({ json: { balance: 100 } })
-    );
     await page.route("**/api/me**", (r) =>
       r.fulfill({ json: { id: "user-mud-1", roles: ["STUDENT"] } })
+    );
+    await page.route("**/api/me/balance**", (r) =>
+      r.fulfill({ json: { balance: 100 } })
     );
 
     await page.goto("/market");
