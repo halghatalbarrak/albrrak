@@ -77,13 +77,16 @@ export async function addBackground(actorUserId: string, screenKind: DisplayScre
   });
 }
 
+export interface GroupRow { id: string; nameAr: string; circleIds: string[]; minStudents: number }
+
 export interface ScreenDetail {
   id: string; kind: DisplayScreenKind; nameAr: string; studentId: string | null; active: boolean; hasActiveToken: boolean;
-  slides: { id: string; ordinal: number; kind: DisplaySlideKind; durationSec: number; programNameAr: string | null; imageUrl: string | null; active: boolean }[];
+  slides: { id: string; ordinal: number; kind: DisplaySlideKind; durationSec: number; programNameAr: string | null; imageUrl: string | null; groupNameAr: string | null; active: boolean }[];
+  groups: GroupRow[];
   schedules: ScheduleRow[]; scheduleWarnings: string[]; schedulePreview: string[]; adjust: PrayerAdjust;
 }
 
-/** تفصيل شاشةٍ للمدير (الشرائح بأسماء البرامج، ووجود رمزٍ فعّال، والمواعيد مع تحذيرات التداخل ومعاينة اليوم). */
+/** تفصيل شاشةٍ للمدير (الشرائح بأسماء البرامج والمجموعات، ووجود رمزٍ فعّال، والمواعيد). */
 export async function getScreenDetail(screenId: string, db: PrismaClient = prisma): Promise<ScreenDetail | null> {
   const s = await db.displayScreen.findUnique({ where: { id: screenId } });
   if (!s) return null;
@@ -92,10 +95,13 @@ export async function getScreenDetail(screenId: string, db: PrismaClient = prism
   const progIds = [...new Set(slides.filter((x) => x.programId).map((x) => x.programId!))];
   const progs = progIds.length ? await db.program.findMany({ where: { id: { in: progIds } }, select: { id: true, key: true } }) : [];
   const keyById = new Map(progs.map((p) => [p.id, p.key]));
+  const groups = await db.displayGroup.findMany({ where: { screenId, deletedAt: null }, select: { id: true, nameAr: true, circleIds: true, minStudents: true } });
+  const groupNameById = new Map(groups.map((g) => [g.id, g.nameAr]));
   const [schedules, warnings, preview] = await Promise.all([listSchedules(screenId, db), scheduleWarnings(screenId, db), todayPreview(screenId, db)]);
   return {
     id: s.id, kind: s.kind, nameAr: s.nameAr, studentId: s.studentId, active: s.active, hasActiveToken: !!token,
-    slides: slides.map((x) => ({ id: x.id, ordinal: x.ordinal, kind: x.kind, durationSec: x.durationSec, programNameAr: x.programId ? programName(keyById.get(x.programId) ?? "") : null, imageUrl: x.imageUrl, active: x.active })),
+    slides: slides.map((x) => ({ id: x.id, ordinal: x.ordinal, kind: x.kind, durationSec: x.durationSec, programNameAr: x.programId ? programName(keyById.get(x.programId) ?? "") : null, imageUrl: x.imageUrl, groupNameAr: x.groupId ? (groupNameById.get(x.groupId) ?? null) : null, active: x.active })),
+    groups: groups.map((g) => ({ id: g.id, nameAr: g.nameAr, circleIds: g.circleIds, minStudents: g.minStudents })),
     schedules, scheduleWarnings: warnings, schedulePreview: preview,
     adjust: { FAJR: s.adjFajr, DHUHR: s.adjDhuhr, ASR: s.adjAsr, MAGHRIB: s.adjMaghrib, ISHA: s.adjIsha },
   };
@@ -105,6 +111,34 @@ export async function getScreenDetail(screenId: string, db: PrismaClient = prism
 export async function listProgramsForSlides(db: PrismaClient = prisma) {
   const progs = await db.program.findMany({ select: { id: true, key: true } });
   return progs.map((p) => ({ id: p.id, nameAr: programName(p.key) }));
+}
+
+/** الحلقات النشطة (للقائمة المنسدلة في إنشاء مجموعة عرض). */
+export async function listCirclesForGroup(db: PrismaClient = prisma): Promise<{ id: string; nameAr: string }[]> {
+  const rows = await db.circle.findMany({ where: { deletedAt: null }, select: { id: true, nameAr: true }, orderBy: { nameAr: "asc" } });
+  return rows;
+}
+
+/** ينشئ مجموعة حلقاتٍ لشاشة (ج-١٤). */
+export async function createGroup(actorUserId: string, screenId: string, nameAr: string, circleIds: string[], minStudents: number, db: PrismaClient = prisma): Promise<{ id: string }> {
+  await assertDisplayAdmin(actorUserId, db);
+  if (!nameAr.trim()) throw verr("displayGroupNameRequired");
+  if (!Number.isInteger(minStudents) || minStudents < 1) throw verr("displayGroupMinStudentsPositive");
+  return db.displayGroup.create({ data: { screenId, nameAr: nameAr.trim(), circleIds, minStudents }, select: { id: true } });
+}
+
+/** يُضيف شريحة GROUP تُشير إلى مجموعة حلقات. */
+export async function addGroupSlide(actorUserId: string, screenId: string, groupId: string, durationSec: number | undefined, db: PrismaClient = prisma): Promise<{ id: string }> {
+  await assertDisplayAdmin(actorUserId, db);
+  const g = await db.displayGroup.findFirst({ where: { id: groupId, screenId, deletedAt: null }, select: { id: true } });
+  if (!g) throw verr("displayGroupNotFound");
+  return db.displaySlide.create({ data: { screenId, ordinal: await nextOrdinal(screenId, db), kind: DisplaySlideKind.GROUP, groupId, ...(durationSec ? { durationSec } : {}) }, select: { id: true } });
+}
+
+/** يحذف مجموعة حلقات ناعماً (append-only). */
+export async function deleteGroup(actorUserId: string, groupId: string, db: PrismaClient = prisma): Promise<void> {
+  await assertDisplayAdmin(actorUserId, db);
+  await db.displayGroup.updateMany({ where: { id: groupId, deletedAt: null }, data: { deletedAt: new Date(), deletedById: actorUserId } });
 }
 
 /** بحثُ طلابٍ بالاسم (لربط شاشة البيت بالابن) — المفعّلون فقط، محدودٌ بعشرين. */

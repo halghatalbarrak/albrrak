@@ -1586,6 +1586,7 @@ enum DisplayScreenKind {
 enum DisplaySlideKind {
   PROGRAM // شريحة ترتيب برنامج
   IMAGE // صورةٌ مُدرَجة (تصميم/إعلان)
+  GROUP // شريحة مجموعة حلقات (ترتيبٌ مخصَّصٌ من حلقاتٍ محدّدة)
 }
 
 enum DisplayAssetType {
@@ -1636,9 +1637,26 @@ model DisplaySlide {
   durationSec Int              @default(20) // ⚙ مدّة الشريحة
   programId   String? // لشريحة PROGRAM
   imageUrl    String? // لشريحة IMAGE
+  groupId     String? // لشريحة GROUP — id من DisplayGroup (بلا FK)
   active      Boolean          @default(true)
 
   @@index([screenId, ordinal])
+}
+
+// مجموعة حلقاتٍ للعرض — تُظهَر شريحةً واحدة بترتيبٍ مجمَّع. شريطٌ: عددُ الطلاب ≥ minStudents.
+// append-only: التعطيل بـ deletedAt، لا حذف. screenId للتحقّق (الحارس يرفض groupId يخصّ شاشةً أخرى).
+model DisplayGroup {
+  id          String    @id @default(cuid())
+  screenId    String
+  nameAr      String
+  circleIds   String[] // معرّفات الحلقات (فارغٌ = كلّ حلقات الشاشة ← مستقبلاً)
+  minStudents Int       @default(3) // الحدّ الأدنى للطلاب — أقلّ منه تُتجاهَل الشريحة
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime? @db.Timestamp(3)
+  deletedById String?
+
+  @@index([screenId])
+  @@index([deletedAt])
 }
 
 // خلفيّةٌ لكل نوع شاشة (§٦) — append-only + active؛ الأحدث المفعّل هو المستعمَل.
