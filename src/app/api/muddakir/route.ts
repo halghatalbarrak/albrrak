@@ -1,4 +1,4 @@
-import { MuddakirDeliveryMode } from "@prisma/client";
+import { MuddakirDeliveryMode, MuddakirMode, MuddakirRequestType } from "@prisma/client";
 
 import {
   assignSupervisor,
@@ -9,8 +9,7 @@ import {
   listSupervisorsWithLoad,
   setHafizMode,
 } from "@/server/muddakir-enrollment";
-import { MuddakirMode } from "@prisma/client";
-import { MuddakirRequestType } from "@prisma/client";
+import { setHafizStartStage } from "@/server/muddakir-stages";
 
 import { requireMuddakir } from "@/server/muddakir-staff";
 import { performOrRequest } from "@/server/muddakir-requests";
@@ -65,6 +64,13 @@ export async function POST(req: Request) {
       const mode = b.mode === MuddakirMode.REVIEW_ONLY ? MuddakirMode.REVIEW_ONLY : MuddakirMode.ACTIVE;
       const r = await performOrRequest(actor, { type: MuddakirRequestType.SET_MODE, payload: { studentId, mode }, studentId, direct: () => setHafizMode({ studentId, mode }) });
       return Response.json(r, { status: r.executed ? 200 : 202 });
+    }
+    if (b.action === "set-start-stage") {
+      if (!actor.caps.manage) throw aerr("actionManagerOrAdmin");
+      const stage = typeof (b as { stage?: unknown }).stage === "number" ? ((b as { stage?: unknown }).stage as number) : undefined;
+      if (!stage) throw verr("invalidStartStage");
+      await setHafizStartStage({ studentId, stage, actorId: actor.id });
+      return Response.json({ ok: true });
     }
     throw verr("actionRequiredEnrollAssign");
   } catch (e) {

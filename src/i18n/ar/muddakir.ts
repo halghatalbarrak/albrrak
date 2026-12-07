@@ -309,6 +309,7 @@ export const muddakirAr = {
   track1: "١ وجه/يوم",
   track2: "وجهان/يوم",
   track3: "٣ أوجه/يوم",
+  enrollStartStage: "المرحلة الابتدائيّة",
   enrollSupervisor: "المشرف عند الإلحاق (اختياريّ)",
   noSupervisorCandidates: "لا مرشّحون للإشراف (أقلّ من نصف القرآن).",
   assignSupervisorBtn: "تعيين مشرف",

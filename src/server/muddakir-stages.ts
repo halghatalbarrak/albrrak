@@ -275,3 +275,34 @@ export async function recordRecitation(
   const r = await recordStageRecitation(args, db, now);
   return { tathbitFinal: false, passed: r.passed, recitationId: r.recitationId };
 }
+
+// ── تعيين المرحلة الابتدائيّة للحفّاظ القدامى (§١، ج-١٥) ──
+
+/**
+ * يُعيَّن للحافظ القديم (حفظ قبل المُدَّكِر) مرحلته الابتدائيّة بعد إلحاقه مباشرةً، قبل بدء أيّ جلسة.
+ * الشرط: لا سجلّات يومٍ — الحافظ لم يبدأ بعد في المنصّة.
+ */
+export async function setHafizStartStage(
+  args: { studentId: string; stage: number; actorId: string },
+  db: PrismaClient = prisma,
+): Promise<void> {
+  if (!Number.isInteger(args.stage) || args.stage < 1 || args.stage > LAST_STAGE)
+    throw verr("invalidStartStage");
+  const profile = await db.muddakirProfile.findUnique({ where: { studentId: args.studentId } });
+  if (!profile) throw verr("hafizNotEnrolledInMuddakir");
+  const hasStarted = await db.muddakirDay.count({ where: { studentId: args.studentId } });
+  if (hasStarted > 0) throw verr("hafizAlreadyStarted");
+  await db.muddakirProfile.update({
+    where: { studentId: args.studentId },
+    data: { currentStageId: String(args.stage) },
+  });
+  await db.auditLog.create({
+    data: {
+      action: "BOOTSTRAP_STAGE",
+      entity: "MuddakirProfile",
+      entityId: args.studentId,
+      actorId: args.actorId,
+      label: String(args.stage),
+    },
+  });
+}
