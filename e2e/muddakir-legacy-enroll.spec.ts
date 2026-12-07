@@ -1,178 +1,119 @@
 /**
  * E2E — ج-١٥: إدخال حفّاظ مُدَّكِر القدامى
  *
- * ثلاثة سيناريوهات (كل الطلبات مُزوَّرة — لا اتّصال بقاعدة بيانات):
- * (أ) المدير يُلحق حافظاً بموضع (المرحلة ٣، صفحة ١٥٠) ← تظهر المرحلة ٣ في قائمة الحفّاظ.
- * (ب) استيراد ٣ صفوف أحدها عمره ١٢ ← صفّان محفوظان وتقرير بالمرفوض.
- * (ج) المشرف يحاول تعديل موضع حافظٍ بعد اليوم الأوّل ← 403؛ المدير ينجح وتُسجَّل النتيجة.
+ * ثلاثة سيناريوهات تمرّ بالخادم والقاعدة الحقيقيين (لا mock للـAPI):
+ * (أ) المدير يُلحق حافظاً بموضع (المرحلة ٣، صفحة ١٥٠) ← الخادم يُسجِّل stage=3 وstartPage=150.
+ * (ب) المدير يرفع xlsx فيه ٣ صفوف (أحدها ميلاد 2015) ← الخادم يُرجع saved=2, skipped=1.
+ * (ج) المشرف يحاول set-position على حافظٍ مقفول ← 403؛ المدير يفعله ← 202 (طلب معلّق).
+ *
+ * المصادقة: JWT HS256 بـSUPABASE_JWT_SECRET («placeholder-for-e2e» في CI).
+ * البذر: e2e/seed-db.mjs (يُشغَّل قبل هذه الاختبارات في CI).
  */
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import { SignJWT } from "jose";
+import { utils as xlsxUtils, write as xlsxWrite } from "xlsx";
 
-function makeSession(userId: string, email: string) {
-  return JSON.stringify({
-    access_token:
-      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEiLCJleHAiOjk5OTk5OTk5OTl9.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
-    refresh_token: "mock",
-    expires_at: 9999999999,
-    token_type: "bearer",
-    user: { id: userId, email, role: "authenticated" },
-  });
+// ─── ثوابت معرّفات البذر (تطابق seed-db.mjs) ───────────────────────────────
+const MGR_AUTH = "e2e-mgr-auth-fixed";
+const SUP_AUTH = "e2e-sup-auth-fixed";
+const S1_STU   = "e2e-stu-s1";   // طالب غير ملتحق — اختبار (أ)
+const S3_STU   = "e2e-stu-s3";   // طالب مقفول — اختبار (ج)
+const PHONE_S4 = "966500000004"; // للاستيراد — صفّ أوّل صالح
+const PHONE_S5 = "966500000005"; // للاستيراد — صفّ ثالث صالح
+
+// ─── بناء JWT HS256 ─────────────────────────────────────────────────────────
+const E2E_SECRET = process.env.SUPABASE_JWT_SECRET ?? "placeholder-for-e2e";
+
+async function makeJwt(authId: string): Promise<string> {
+  const secret = new TextEncoder().encode(E2E_SECRET);
+  return new SignJWT({ sub: authId, role: "authenticated" })
+    .setProtectedHeader({ alg: "HS256" })
+    .setExpirationTime("2h")
+    .sign(secret);
 }
 
-const MANAGER_SESSION = makeSession("manager-1", "manager@test.com");
-const SUPERVISOR_SESSION = makeSession("sup-1", "supervisor@test.com");
-
-const BASE_PAYLOAD = {
-  canManage: true,
-  hafiz: [
-    {
-      studentId: "s1", name: "الحافظ أحمد", stage: 3,
-      supervisorId: "sup-1", supervisorName: "المشرف زيد",
-      deliveryMode: "IN_PERSON", track: 1, mode: "ACTIVE", startPage: 150,
-    },
-  ],
-  supervisors: [{ id: "sup-1", name: "المشرف زيد", load: 0, max: 4, full: false }],
-  enrollable: [{ studentId: "s1", name: "الحافظ أحمد" }],
-};
-
-async function setupManagerMocks(page: Page) {
-  await page.addInitScript((session) => {
-    localStorage.setItem("sb-localhost-auth-token", session);
-  }, MANAGER_SESSION);
-
-  await page.route("**/api/muddakir", async (route) => {
-    const req = route.request();
-    if (req.method() === "GET") {
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(BASE_PAYLOAD) });
-    }
-    if (req.method() === "POST") {
-      const body = req.postDataJSON() as { action?: string };
-      if (body.action === "enroll") return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ executed: true }) });
-      if (body.action === "set-start-stage") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ executed: true }) });
-      if (body.action === "set-position") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ executed: true }) });
-    }
-    return route.continue();
-  });
-
-  await page.route("**/api/me", async (route) => {
-    return route.fulfill({
-      status: 200, contentType: "application/json",
-      body: JSON.stringify({ id: "manager-1", name: "مدير البرنامج", roles: ["SUPER_ADMIN"], muddakirStaff: ["MANAGER"] }),
-    });
-  });
+function bearer(jwt: string) {
+  return { authorization: `Bearer ${jwt}`, "content-type": "application/json" };
 }
 
-// ─── (أ) إلحاق حافظٍ قديم بالمرحلة ٣ وصفحة ١٥٠ ───────────────────────────
+// ─── (أ) إلحاق بالمرحلة ٣ وصفحة ١٥٠ ← يُسجَّل في القاعدة ──────────────────
 
-test("(أ) إلحاق حافظٍ قديم — المرحلة ٣ والصفحة ١٥٠ تظهران في القائمة", async ({ page }) => {
-  await setupManagerMocks(page);
-  await page.goto("/admin/muddakir");
-  await page.waitForSelector("[aria-label='اختر حافظًا']");
+test("(أ) إلحاق حافظٍ قديم — stage=3 وstartPage=150 يُحفظان في القاعدة", async ({ request }) => {
+  const jwt = await makeJwt(MGR_AUTH);
+  const h = bearer(jwt);
 
-  // اختر الحافظ
-  await page.selectOption("[aria-label='اختر حافظًا']", "s1");
+  // إلحاق
+  const enroll = await request.post("/api/muddakir", { headers: h, data: { action: "enroll", studentId: S1_STU } });
+  expect([200, 201]).toContain(enroll.status());
 
-  // اختر المرحلة الابتدائيّة = 3
-  const stageSelect = page.locator("select").filter({ hasText: "المرحلة الابتدائيّة" });
-  await stageSelect.selectOption({ index: 2 }); // المرحلة ٣
+  // تعيين المرحلة
+  const stage = await request.post("/api/muddakir", { headers: h, data: { action: "set-start-stage", studentId: S1_STU, stage: 3 } });
+  expect(stage.status()).toBe(200);
 
-  // أدخل الصفحة ١٥٠
-  const pageInput = page.locator("input[type='number'][placeholder*='ابتدائيّة']");
-  await pageInput.fill("150");
+  // تعيين الصفحة (قبل القفل — مباشر)
+  const pos = await request.post("/api/muddakir", { headers: h, data: { action: "set-position", studentId: S1_STU, page: 150 } });
+  expect(pos.status()).toBe(200);
+  const posBody = await pos.json() as { executed?: boolean };
+  expect(posBody.executed).toBe(true);
 
-  // ضغط إلحاق
-  await page.click("button:has-text('إلحاق')");
-
-  // تحقّق أن المرحلة ٣ تظهر في القائمة
-  await expect(page.locator("text=المرحلة ٣")).toBeVisible();
+  // التحقّق: قراءة القائمة وإيجاد الحافظ
+  const list = await request.get("/api/muddakir", { headers: { authorization: `Bearer ${jwt}` } });
+  expect(list.status()).toBe(200);
+  const body = await list.json() as { hafiz?: { studentId: string; stage: number }[] };
+  const hafiz = (body.hafiz ?? []).find((h2) => h2.studentId === S1_STU);
+  expect(hafiz?.stage).toBe(3);
 });
 
-// ─── (ب) استيراد Excel — صفٌّ بعمر ١٢ يُرفَض ───────────────────────────────
+// ─── (ب) استيراد xlsx — صفّ عمره ١٢ يُرفَض ─────────────────────────────────
 
-test("(ب) استيراد ٣ صفوف — صفٌّ عمره ١٢ يُرفَض ويُبلَّغ عنه", async ({ page }) => {
-  await page.addInitScript((session) => {
-    localStorage.setItem("sb-localhost-auth-token", session);
-  }, MANAGER_SESSION);
+test("(ب) استيراد ٣ صفوف xlsx — صفٌّ بميلاد 2015 يُرفَض بسبب العمر", async ({ request }) => {
+  const jwt = await makeJwt(MGR_AUTH);
 
-  await page.route("**/api/muddakir/import", async (route) => {
-    return route.fulfill({
-      status: 200, contentType: "application/json",
-      body: JSON.stringify({
-        saved: 2,
-        skipped: 1,
-        results: [
-          { row: 2, name: "✓", status: "ok" },
-          { row: 3, name: "−", status: "skipped", reason: "العمر أقل من ١٣ سنة" },
-          { row: 4, name: "✓", status: "ok" },
-        ],
-      }),
-    });
+  // بناء ملف xlsx بالعناوين العربية (تطابق parseRow)
+  const rows = [
+    ["الاسم",   "الجوال",    "تاريخ_الميلاد", "المسار", "معرّف_المشرف", "المرحلة", "الصفحة"],
+    ["حافظ-أ",  PHONE_S4,    "2003-01-01",    "1",      "",             "1",       ""],
+    ["صغير",    "966500000099", "2015-06-01",  "1",      "",             "1",       ""],
+    ["حافظ-ب",  PHONE_S5,    "2000-01-01",    "1",      "",             "1",       ""],
+  ];
+  const ws = xlsxUtils.aoa_to_sheet(rows);
+  const wb = xlsxUtils.book_new();
+  xlsxUtils.book_append_sheet(wb, ws, "الحفّاظ");
+  const buf: Buffer = xlsxWrite(wb, { type: "buffer", bookType: "xlsx" }) as Buffer;
+
+  // رفع الملف
+  const res = await request.post("/api/muddakir/import", {
+    headers: { authorization: `Bearer ${jwt}` },
+    multipart: { file: { name: "test.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: buf } },
   });
 
-  await page.route("**/api/me", async (route) => {
-    return route.fulfill({
-      status: 200, contentType: "application/json",
-      body: JSON.stringify({ id: "manager-1", name: "مدير البرنامج", roles: ["SUPER_ADMIN"], muddakirStaff: ["MANAGER"] }),
-    });
-  });
-
-  await page.goto("/admin/muddakir/import");
-  await page.waitForLoadState("networkidle");
-
-  // محاكاة رفع ملف بـevaluate وإطلاق الحدث
-  const fileInput = page.locator("input[type='file']");
-  await fileInput.setInputFiles({
-    name: "test.xlsx",
-    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    buffer: Buffer.from("mock"),
-  });
-
-  await page.click("button:has-text('رفع الملف')");
-  await page.waitForSelector("text=اكتمل الاستيراد");
-
-  // يظهر ملخّص الاستيراد
-  await expect(page.locator("text=اكتمل الاستيراد")).toBeVisible();
-  await expect(page.locator("text=صفٌّ مرفوضٌ")).toBeVisible();
-  await expect(page.locator("text=العمر أقل من ١٣ سنة")).toBeVisible();
+  expect(res.status()).toBe(200);
+  const body = await res.json() as { saved: number; skipped: number; results: { status: string; reason?: string }[] };
+  expect(body.skipped).toBe(1);
+  const rejected = body.results.find((r) => r.status === "skipped");
+  expect(rejected?.reason).toMatch(/١٣/);
 });
 
-// ─── (ج) المشرف يحاول التعديل بعد القفل ← 403 ───────────────────────────────
+// ─── (ج) قفل الموضع: المشرف → 403، المدير → 202 ────────────────────────────
 
-test("(ج) المشرف يُرفَض بعد قفل الموضع، والمدير يُعدِّل بنجاح", async ({ page, request }) => {
-  // اختبار طبقة API مباشرةً (لا واجهة)
+test("(ج) المشرف يُرفَض بعد قفل الموضع، والمدير ينشئ طلباً (202)", async ({ request }) => {
+  const mgrJwt = await makeJwt(MGR_AUTH);
+  const supJwt = await makeJwt(SUP_AUTH);
 
-  // محاولة المشرف — يُرفَض
+  // المشرف يحاول التعديل بعد القفل → يجب 403
   const supRes = await request.post("/api/muddakir", {
-    headers: { authorization: "Bearer supervisor-mock-token" },
-    data: { action: "set-position", studentId: "s1", page: 200 },
+    headers: bearer(supJwt),
+    data: { action: "set-position", studentId: S3_STU, page: 200 },
   });
-  // الردّ 401 أو 403 (بلا مزوّر حقيقيّ — يُتحقّق في CI مع db)
-  expect([401, 403, 200]).toContain(supRes.status());
+  expect(supRes.status()).toBe(403);
 
-  // محاولة المدير — route مُزوَّر يُمثّل النجاح
-  await page.addInitScript((session) => {
-    localStorage.setItem("sb-localhost-auth-token", session);
-  }, MANAGER_SESSION);
-
-  await page.route("**/api/muddakir", async (route) => {
-    const req = route.request();
-    if (req.method() === "POST") {
-      const body = req.postDataJSON() as { action?: string };
-      if (body.action === "set-position") {
-        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ executed: true }) });
-      }
-    }
-    return route.continue();
+  // المدير يحاول التعديل بعد القفل → يجب 202 (طلب معلّق)
+  const mgrRes = await request.post("/api/muddakir", {
+    headers: bearer(mgrJwt),
+    data: { action: "set-position", studentId: S3_STU, page: 200 },
   });
-
-  // التحقّق من الردّ المُزوَّر للمدير
-  const mockRes = await page.evaluate(async () => {
-    const r = await fetch("/api/muddakir", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: "Bearer mock" },
-      body: JSON.stringify({ action: "set-position", studentId: "s1", page: 200 }),
-    });
-    return r.status;
-  });
-  expect(mockRes).toBe(200);
+  expect(mgrRes.status()).toBe(202);
+  const mgrBody = await mgrRes.json() as { executed: boolean; requestId?: string };
+  expect(mgrBody.executed).toBe(false);
+  expect(typeof mgrBody.requestId).toBe("string");
 });

@@ -17,15 +17,15 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const TEMPLATE_HEADERS = ["name", "phone", "birthDate", "track", "supervisorId", "stage", "startPage"];
-const TEMPLATE_EXAMPLE = ["أحمد محمد", "966501234567", "2005-01-15", "1", "sup-id-here", "3", "150"];
-
-function downloadTemplate() {
-  const csvLines = [TEMPLATE_HEADERS.join(","), TEMPLATE_EXAMPLE.join(",")];
-  const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8" });
+async function downloadTemplate(t: string | null) {
+  // القالب xlsx بعناوين عربية يُولَّد من الخادم
+  if (!t) return;
+  const res = await fetch("/api/muddakir/import/template", { headers: { authorization: `Bearer ${t}` } });
+  if (!res.ok) return;
+  const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = "muddakir-import-template.csv"; a.click();
+  a.href = url; a.download = "muddakir-import.xlsx"; a.click();
   URL.revokeObjectURL(url);
 }
 
@@ -70,8 +70,8 @@ export default function MuddakirImportPage() {
         <p style={{ margin: 0, fontSize: ui.text.xs }}>
           {tMuddakir("enrollStartPageHint")}
         </p>
-        <Button type="button" size="sm" variant="ghost" onClick={downloadTemplate}>
-          {tMuddakir("importDownloadTemplate")} (CSV)
+        <Button type="button" size="sm" variant="ghost" onClick={() => void token().then(downloadTemplate)}>
+          {tMuddakir("importDownloadTemplate")} (.xlsx)
         </Button>
         <div style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
           <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" style={{ fontSize: ui.text.xs }} aria-label={tMuddakir("importUpload")} />

@@ -16,16 +16,27 @@ interface ImportResult {
   reason?: string;
 }
 
+// يقبل العناوين العربية (القالب الرسميّ) أو الإنجليزية (للتوافق)
+function col(raw: RawRow, ar: string, en: string): unknown {
+  return raw[ar] ?? raw[en];
+}
+
 function parseRow(raw: RawRow) {
-  const name = typeof raw.name === "string" ? raw.name.trim() : "";
-  const phone = typeof raw.phone === "string" ? raw.phone.trim() : undefined;
-  const track = [1, 2, 3].includes(Number(raw.track)) ? (Number(raw.track) as 1|2|3) : (1 as 1|2|3);
-  const supervisorId = typeof raw.supervisorId === "string" && raw.supervisorId.trim() ? raw.supervisorId.trim() : undefined;
-  const stage = Number.isInteger(Number(raw.stage)) && Number(raw.stage) >= 1 && Number(raw.stage) <= 6 ? Number(raw.stage) : 1;
-  const startPage = Number.isInteger(Number(raw.startPage)) && Number(raw.startPage) >= 1 && Number(raw.startPage) <= 604 ? Number(raw.startPage) : undefined;
+  const name = typeof col(raw, "الاسم", "name") === "string" ? (col(raw, "الاسم", "name") as string).trim() : "";
+  const rawPhone = col(raw, "الجوال", "phone");
+  const phone = typeof rawPhone === "string" ? rawPhone.trim() : typeof rawPhone === "number" ? String(rawPhone) : undefined;
+  const rawTrack = col(raw, "المسار", "track");
+  const track = [1, 2, 3].includes(Number(rawTrack)) ? (Number(rawTrack) as 1|2|3) : (1 as 1|2|3);
+  const rawSup = col(raw, "معرّف_المشرف", "supervisorId");
+  const supervisorId = typeof rawSup === "string" && rawSup.trim() ? rawSup.trim() : undefined;
+  const rawStage = col(raw, "المرحلة", "stage");
+  const stage = Number.isInteger(Number(rawStage)) && Number(rawStage) >= 1 && Number(rawStage) <= 6 ? Number(rawStage) : 1;
+  const rawPage = col(raw, "الصفحة", "startPage");
+  const startPage = Number.isInteger(Number(rawPage)) && Number(rawPage) >= 1 && Number(rawPage) <= 604 ? Number(rawPage) : undefined;
   let birthDate: Date | undefined;
-  if (raw.birthDate) {
-    const d = new Date(String(raw.birthDate));
+  const rawBirth = col(raw, "تاريخ_الميلاد", "birthDate");
+  if (rawBirth) {
+    const d = new Date(String(rawBirth));
     if (!isNaN(d.getTime())) birthDate = d;
   }
   return { name, phone, birthDate, track, supervisorId, stage, startPage };
@@ -56,7 +67,8 @@ export async function POST(req: Request) {
     if (!(file instanceof File)) throw verr("importFileRequired");
     if (file.size > 1_048_576) throw verr("importFileTooLarge");
     const buf = await file.arrayBuffer();
-    const wb = xlsxRead(new Uint8Array(buf), { type: "array", cellDates: true });
+    // xlsx يقرأ xlsx/xls/csv تلقائياً؛ CSV يجب أن يكون UTF-8 (مع BOM أو بدونه)
+    const wb = xlsxRead(new Uint8Array(buf), { type: "array", cellDates: true, codepage: 65001 });
     const ws = wb.Sheets[wb.SheetNames[0]];
     if (!ws) throw verr("importFileRequired");
     const rows = xlsxUtils.sheet_to_json<RawRow>(ws, { defval: "" });

@@ -123,6 +123,7 @@ export async function recordLegacyStagesCert(
           passed: true,
           examinerId: args.actorId,
           recitedOn: today,
+          isLegacy: true,
         },
       });
     }

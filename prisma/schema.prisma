@@ -1459,6 +1459,7 @@ model MuddakirRecitation {
   examinerId    String // المختبِر (RECITER)
   certificateId String? // الشهادة الصادرة عند الاجتياز
   recitedOn     DateTime               @db.Date // يوم السرد بتوقيت مكّة (لدفعة الأسبوع)
+  isLegacy      Boolean                @default(false) // شهادة مُعتمدة سابقاً (§١-أ) — تُستبعد من الإحصاءات
   createdAt     DateTime               @default(now())
 
   @@index([studentId])
