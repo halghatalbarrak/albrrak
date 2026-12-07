@@ -9,6 +9,7 @@ import { enrollInMuddakir, assignSupervisor } from "./muddakir-enrollment";
 import { setStageMode } from "./muddakir-stages";
 import { setMuddakirPointItem, setMuddakirSetting, setTathbitDegree } from "./muddakir-config";
 import { AutoEventType } from "@prisma/client";
+import { setLegacyPosition } from "./muddakir-legacy";
 
 // ═══════════════ طلبات الإداريّ (§٢، و٢) ═══════════════
 //
@@ -73,6 +74,11 @@ async function executeRequest(db: PrismaClient, type: MuddakirRequestType, paylo
       const role = payload.role as MuddakirStaffRole;
       if (payload.action === "assign") await assignStaff({ actorUserId: executorId, targetUserId: payload.targetUserId, role }, db);
       else await endStaff({ actorUserId: executorId, targetUserId: payload.targetUserId, role }, db);
+      return;
+    }
+    case MuddakirRequestType.SET_START_POSITION: {
+      if (typeof payload.studentId !== "string" || typeof payload.page !== "number") throw verr("hafizRequired");
+      await setLegacyPosition({ studentId: payload.studentId, page: payload.page, actorId: executorId }, db as PrismaClient);
       return;
     }
     default:

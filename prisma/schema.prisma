@@ -1283,6 +1283,7 @@ enum MuddakirRequestType {
   SET_TATHBIT_LADDER // سلّم التثبيت
   SET_POINT_ITEM // بند نقاطٍ خاصٌّ بالمدّكر (AUTO لأحداث MUDDAKIR_*)
   SET_STAFF // تعيين/إنهاء دور طاقم مدّكر (نافذة الأدوار) — إجراء الإداريّ بطلب (و١)
+  SET_START_POSITION // تعديل موضع البداية بعد القفل (§١-أ) — مدير البرنامج فقط
 }
 
 // وضع الحافظ ومساره ودورة مراجعته (§١، §٤). صفٌّ لكلّ حافظ.
@@ -1298,6 +1299,7 @@ model MuddakirProfile {
   deliveryMode    MuddakirDeliveryMode @default(IN_PERSON)
   // مرحلة التثبيت (§١٢): الطور، والدرجة الحاليّة، وترتيب الختمة داخلها، ومؤشّر الورد (عدد الأوراد
   // المُتمّة = موضعه في الجدول)، وعدّاد الختمات التراكميّ مدى الحياة.
+  startPage         Int? // موضع البداية للحفّاظ القدامى (§١-أ): الصفحة الأولى لم تُحفظ بعد في المنصّة
   phase             MuddakirPhase @default(MEMORIZE)
   tathbitDegree     Int? // درجة التثبيت الحاليّة (١..١٠)، أو null قبل التثبيت
   khatmaInDegree    Int           @default(0) // عدد ختمات الدرجة الحاليّة المُتمّة
