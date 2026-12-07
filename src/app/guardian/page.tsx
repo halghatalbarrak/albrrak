@@ -8,7 +8,9 @@ import { arNum } from "@/lib/format";
 import { tG } from "@/i18n/ar/guardian";
 import { useMe } from "@/lib/useMe";
 import { makkahDayDate } from "@/lib/makkah-day";
+import { surahName } from "@/lib/surah-names";
 import type { ChildSummary, AttendanceDay } from "@/server/guardian-summary";
+import type { KhatmSummary } from "@/server/guardian-page";
 
 const AnalyticsBar = dynamic(
   () => import("@/components/analytics/AnalyticsBar").then((m) => m.AnalyticsBar),
@@ -38,6 +40,9 @@ interface ChildData {
   session: ChildSession | null;
   points: number;
   nextStationLabel: string | null;
+  todayPoints: number;
+  weekPoints: number;
+  khatmEstimate: KhatmSummary | null;
 }
 
 interface GuardianNote {
@@ -79,14 +84,35 @@ function dayColor(s: AttendanceDay["status"]): string {
   return "#ef4444";
 }
 
+// ── تقدير الختمة ────────────────────────────────────────────────
+
+function KhatmLine({ khatm }: { khatm: KhatmSummary | null }) {
+  if (!khatm) return null;
+  if (khatm.kind === "NO_TRACK") return <span style={{ color: ui.color.muted }}>{tG("khatmNoTrack")}</span>;
+  if (khatm.kind === "INSUFFICIENT_DATA") return <span style={{ color: ui.color.muted }}>{tG("khatmInsufficient")}</span>;
+  if (khatm.kind === "COMPLETE") return <span style={{ color: "#22c55e" }}>{tG("khatmComplete")}</span>;
+  const { dateIso, remainingUnits } = khatm;
+  const dateStr = new Date(dateIso).toLocaleDateString("ar-SA-u-ca-gregory", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh",
+  });
+  return (
+    <span>
+      {tG("khatmDate")}{dateStr}
+      {" · "}{tG("khatmRemaining")}{arNum(remainingUnits)} {tG("khatmUnit")}
+    </span>
+  );
+}
+
 // ── مكوّنات ──────────────────────────────────────────────────────
 
 function SessionLine({ session }: { session: ChildSession | null }) {
   if (!session) return <span style={{ color: ui.color.muted }}>{tG("noSession")}</span>;
   const parts: string[] = [];
   if (session.hifzFromSurah != null && session.hifzToSurah != null) {
+    const fromName = surahName(session.hifzFromSurah) || String(session.hifzFromSurah);
+    const toName = surahName(session.hifzToSurah) || String(session.hifzToSurah);
     parts.push(
-      `${tG("from")} ${tG("surah")} ${arNum(session.hifzFromSurah)}:${arNum(session.hifzFromAyah ?? 1)} ${tG("to")} ${tG("surah")} ${arNum(session.hifzToSurah)}:${arNum(session.hifzToAyah ?? 1)}`,
+      `${tG("from")} ${fromName}:${arNum(session.hifzFromAyah ?? 1)} ${tG("to")} ${toName}:${arNum(session.hifzToAyah ?? 1)}`,
     );
   }
   if (session.tarseekhDone) parts.push(tG("tarseekhDone"));
@@ -185,12 +211,26 @@ function ChildCard({ child }: { child: ChildData }) {
       >
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("recited")}</span>
         <SessionLine session={child.session} />
-        <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("points")}</span>
+        <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("balance")}</span>
         <span>
           {arNum(child.points)} {tG("pointsUnit")}
         </span>
+        <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("todayPoints")}</span>
+        <span data-testid={`today-pts-${child.studentId}`}>
+          {arNum(child.todayPoints)} {tG("pointsUnit")}
+        </span>
+        <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("weekPoints")}</span>
+        <span data-testid={`week-pts-${child.studentId}`}>
+          {arNum(child.weekPoints)} {tG("pointsUnit")}
+        </span>
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("nextStation")}</span>
         <span>{child.nextStationLabel ?? tG("noNextStation")}</span>
+        {child.khatmEstimate && (
+          <>
+            <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("khatmTitle")}</span>
+            <KhatmLine khatm={child.khatmEstimate} />
+          </>
+        )}
       </div>
       <GuardianNotesSection studentId={child.studentId} />
     </Card>
@@ -312,6 +352,8 @@ export default function GuardianPage() {
   const todayStr = makkahDayDate(new Date());
   const [date, setDate] = useState<string>(todayStr);
   const [children, setChildren] = useState<ChildData[] | null>(null);
+  const [pendingEventsCount, setPendingEventsCount] = useState(0);
+  const [pendingMarketCount, setPendingMarketCount] = useState(0);
   const [err, setErr] = useState<string | null>(null);
 
   const [activeChildId, setActiveChildId] = useState<string | null>(null);
@@ -340,7 +382,14 @@ export default function GuardianPage() {
         const qs = d !== todayStr ? `?date=${d}` : "";
         const res = await fetch(`/api/guardian/children${qs}`, { headers: auth });
         if (!res.ok) { setErr(tG("errLoad")); return; }
-        const list = (await res.json()) as ChildData[];
+        const body = (await res.json()) as
+          | { children: ChildData[]; pendingEventsCount?: number; pendingMarketCount?: number }
+          | ChildData[];
+        const list = Array.isArray(body) ? body : body.children;
+        if (!Array.isArray(body)) {
+          setPendingEventsCount(body.pendingEventsCount ?? 0);
+          setPendingMarketCount(body.pendingMarketCount ?? 0);
+        }
         setChildren(list);
         if (list.length > 0 && !activeChildId) setActiveChildId(list[0].studentId);
       } catch {
@@ -403,6 +452,36 @@ export default function GuardianPage() {
       title={tG("title")}
       crumbs={[{ label: "الرئيسة", href: "/" }, { label: tG("title") }]}
     >
+      {/* شريط الإشعارات المعلّقة */}
+      {(pendingEventsCount > 0 || pendingMarketCount > 0) && (
+        <div
+          data-testid="pending-banner"
+          style={{
+            display: "flex",
+            gap: sp(3),
+            flexWrap: "wrap",
+            marginBottom: sp(3),
+            padding: `${sp(2)} ${sp(3)}`,
+            background: ui.color.surface,
+            borderRadius: ui.radius.md,
+            border: `1px solid ${ui.color.border}`,
+          }}
+        >
+          {pendingEventsCount > 0 && (
+            <span style={{ fontSize: ui.text.xs }}>
+              <Badge tone="bronze">{arNum(pendingEventsCount)}</Badge>
+              {" "}{tG("pendingEvents")}
+            </span>
+          )}
+          {pendingMarketCount > 0 && (
+            <span style={{ fontSize: ui.text.xs }}>
+              <Badge tone="neutral">{arNum(pendingMarketCount)}</Badge>
+              {" "}{tG("pendingMarket")}
+            </span>
+          )}
+        </div>
+      )}
+
       {children === null ? (
         <Skeleton />
       ) : children.length === 0 ? (
