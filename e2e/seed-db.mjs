@@ -37,7 +37,7 @@ async function upsertStudent(id, userId) {
   await prisma.student.upsert({
     where: { id },
     update: {},
-    create: { id, userId, state: "ACTIVE" },
+    create: { id, userId, state: "IN_MARAQI" },
   });
 }
 
