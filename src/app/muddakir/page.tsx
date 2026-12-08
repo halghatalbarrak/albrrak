@@ -19,6 +19,7 @@ import {
   type QueuedEvent,
 } from "@/lib/muddakir";
 import { IdbQueueStore } from "./idb-store";
+import { TilawaCounter } from "./TilawaCounter";
 
 // ───────────────── أنواع العرض (مرآة HafizTodayView في الخادم) ─────────────────
 interface Stage { number: number; startJuz: number; endJuz: number; faceInStage: number; stageTotal: number; currentPage: number }
@@ -48,6 +49,9 @@ interface TodayView {
   trackChange: TrackChange;
   stageProgress: { stage: number; memorized: number; total: number; ready: boolean; awaitingFinal: boolean; graduated: boolean } | null;
   gami?: { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null } | null } | null;
+  tilawaEnabled?: boolean;
+  tilawaModelSize?: "full" | "lite";
+  faceRanges?: Record<number, { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }>;
 }
 
 async function token(): Promise<string | null> {
@@ -237,9 +241,20 @@ export default function MuddakirHafizPage() {
       {plan.yesterday.length > 0 && (
         <Section title={`${arNum(1)}. ${t("pillarYesterday")}`}>
           {plan.yesterday.map((page) => (
-            <Row key={page} label={`${t("face")} ${arNum(page)}`}>
-              <BigCount value={counters.faces.get(page)?.yesterdayReps ?? 0} total={settings.yesterdayReps} onTap={() => void emit("YESTERDAY_REP", { page })} />
-            </Row>
+            <Card key={page} style={{ padding: sp(3), marginBottom: sp(2) }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span style={{ fontSize: ui.text.xs }}>{t("face")} {arNum(page)}</span>
+                <BigCount value={counters.faces.get(page)?.yesterdayReps ?? 0} total={settings.yesterdayReps} onTap={() => void emit("YESTERDAY_REP", { page })} />
+              </div>
+              {view.tilawaEnabled && view.faceRanges?.[page] && (
+                <TilawaCounter
+                  passage={view.faceRanges[page]}
+                  modelSize={view.tilawaModelSize ?? "full"}
+                  onCleanPass={() => void emit("YESTERDAY_REP", { page })}
+                  onError={() => void emit("NEW_ERROR", { page })}
+                />
+              )}
+            </Card>
           ))}
           {plan.yesterdayLinkingAyah && <LinkMark pos={plan.yesterdayLinkingAyah} />}
         </Section>
@@ -271,6 +286,14 @@ export default function MuddakirHafizPage() {
                       <Button variant="ghost" size="sm" onClick={() => void emit("NEW_UNDO", { page })}>{t("undo")}</Button>
                       <span style={{ marginRight: "auto", fontSize: ui.text.xs, color: ui.color.muted }}>{t("repErrorsLabel")}: {arNum(c.repErrors)}</span>
                     </div>
+                    {view.tilawaEnabled && view.faceRanges?.[page] && (
+                      <TilawaCounter
+                        passage={view.faceRanges[page]}
+                        modelSize={view.tilawaModelSize ?? "full"}
+                        onCleanPass={() => void emit("NEW_REP", { page })}
+                        onError={() => void emit("NEW_ERROR", { page })}
+                      />
+                    )}
                   </Card>
                 );
               })}
