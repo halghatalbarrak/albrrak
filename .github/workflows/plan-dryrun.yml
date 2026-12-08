@@ -1,0 +1,38 @@
+name: خطّة اليوم — dry-run (قراءةٌ فقط)
+
+# يحسب احفظ/رسّخ/راجع لطالبٍ واحد بمعرّفه، بلا أسماء في الناتج.
+on:
+  workflow_dispatch:
+    inputs:
+      student_id:
+        description: "معرّف الطالب (UUID)"
+        required: true
+      today:
+        description: "تاريخ الحساب yyyy-mm-dd (اختياريّ، الافتراضيّ: اليوم)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  dryrun:
+    name: plan dryrun (read-only)
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci
+      - name: Generate Prisma client
+        run: npx prisma generate
+      - name: Plan dry-run
+        env:
+          STUDENT_ID: ${{ github.event.inputs.student_id }}
+          TODAY: ${{ github.event.inputs.today }}
+        run: npx tsx scripts/ops/plan-dryrun.ts
