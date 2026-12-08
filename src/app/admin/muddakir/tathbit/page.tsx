@@ -238,6 +238,13 @@ export default function MuddakirTathbitAdminPage() {
           {/* سجلّ الرفع المبكّر */}
           <h2 style={sectionTitle}>{tMuddakir("raisesTitle")}</h2>
           {data.raises.length === 0 ? <EmptyState title={tMuddakir("noRaises")} /> : <Table columns={raiseColumns} rows={data.raises} empty={tMuddakir("noRaises")} />}
+
+          {/* §١٣ — مُعين التسميع (تجريبيّ) */}
+          <h2 style={sectionTitle}>{tMuddakir("tilawaTitle")}</h2>
+          <p style={{ fontSize: ui.text.xs, color: ui.color.muted }}>
+            {tMuddakir("tathbitTilawaDesc")}{" "}
+            <a href="/admin/muddakir/tilawa" style={{ color: ui.color.primary }}>{tMuddakir("tilawaSettingsLink")}</a>
+          </p>
         </>
       )}
     </AppShell>

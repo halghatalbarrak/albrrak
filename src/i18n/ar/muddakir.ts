@@ -367,6 +367,23 @@ export const muddakirAr = {
   settingDayKhamis:              "الخميس",
   settingDayJumua:               "الجمعة",
   settingDaySabt:                "السبت",
+
+  // §١٣ — مُعين التسميع Tilawa (تجريبيّ)
+  tilawaLoading:          "جارٍ التحميل…",
+  tilawaTitle:            "مُعين التسميع Tilawa",
+  tilawaDesc:             "أداة تجريبيّة (§١٣) — تتابع التلاوة كلمةً كلمةً وتنبّه على الناقص والزائد والمختلف. الصوت لا يغادر الجهاز ولا يُرسل لأيّ خادم.",
+  tilawaReadOnly:         "صلاحية القراءة فقط.",
+  tilawaSettingsTitle:    "إعدادات البرنامج",
+  tilawaStatusLabel:      "حالة الأداة:",
+  tilawaModelSizeLabel:   "حجم النموذج:",
+  tilawaDownloadTitle:    "تنزيل النموذج",
+  tilawaDownloadHint:     "يُنزَّل النموذج مرّةً واحدة ويُخزَّن في Cache API ليعمل بلا إنترنت (§٨). الحجم ~",
+  tilawaModelReady:       "✓ النموذج جاهز ويعمل بلا إنترنت.",
+  tilawaAttributionTitle: "حقوق الملكيّة",
+  tilawaModelFull:        "كامل (68 م.ب)",
+  tilawaModelLite:        "خفيف (25 م.ب)",
+  tilawaSettingsLink:     "إعدادات وتنزيل النموذج ←",
+  tathbitTilawaDesc:      "أداة تجريبيّة تتابع التلاوة على الجهاز (§١٣).",
 } as const;
 
 /** مفاتيح قاموس المُدَّكِر (للتحقّق الثابت عند الاستدعاء). */

@@ -18,6 +18,9 @@ export const MUDDAKIR_SETTING_KEYS = [
   "stageJuzCount", "tracks", "newReps", "firstCleanReps", "yesterdayReps", "ribatWindowDays",
   "reviewCycleDays", "treatmentLineReps", "treatmentCleanSessions", "weakFaceThreshold",
   "maxHafizPerSupervisor", "meetingDay", "monthlyExcuseLimit", "weeklySurpriseJuz", "permanentWardJuz",
+  // §١٣ — مُعين التسميع Tilawa
+  "tilawaEnabled",   // boolean — تفعيل على مستوى البرنامج (false افتراضياً)
+  "tilawaModelSize", // "full" | "lite" — حجم النموذج (full افتراضياً)
 ] as const;
 
 /** أحداث المدّكر التلقائيّة — بنودها وحدها يحرّرها مدير البرنامج (بقيّة الاقتصاد لمدير المنصّة). */

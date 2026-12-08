@@ -12,6 +12,20 @@ const nextConfig = {
   // Chromium — و«public/» لا تُحزَم في دالّة Vercel تلقائياً. نُجبر تتبّع الملفّات
   // لتُضمَّن في حزمة الدالّة، وإلا فشل التوليد على Vercel (ENOENT للخطوط / "chromium/bin
   // does not exist"). يشمل مسار الصورة فقط — لا نُثقِل بقيّة الدوالّ. (تفصيله في README.)
+  // §١٣ — مُعين التسميع: Cross-Origin Isolation مقيَّدة بمسار الأداة فقط.
+  // إن أمكن تشغيل onnxruntime-web بـnumThreads=1 بلا worker فهذه الترويسات لا لزوم لها؛
+  // تُضاف هنا احتياطاً لدعم WebGPU/multi-thread لاحقاً بلا تغيير على بقيّة الموقع.
+  async headers() {
+    return [
+      {
+        source: "/admin/muddakir/tilawa/:path*",
+        headers: [
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+        ],
+      },
+    ];
+  },
   outputFileTracingIncludes: {
     // نمطٌ عامّ (لا "[id]" حرفيّاً — إذ يُفسَّر صنفَ محارف في picomatch فلا يطابق).
     "/api/certificates/**": [
