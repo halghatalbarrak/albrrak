@@ -384,6 +384,16 @@ export const muddakirAr = {
   tilawaModelLite:        "خفيف (25 م.ب)",
   tilawaSettingsLink:     "إعدادات وتنزيل النموذج ←",
   tathbitTilawaDesc:      "أداة تجريبيّة تتابع التلاوة على الجهاز (§١٣).",
+
+  // §١٣ — ودجة عدّاد التسميع (شاشة الحافظ اليوميّة، PR2)
+  tilawaStartBtn:         "▶ ابدأ التسميع",
+  tilawaRecording:        "جارٍ التسميع…",
+  tilawaStopBtn:          "⏹ إيقاف",
+  tilawaProposalClean:    "تلاوة كاملة — تأكيد +١؟",
+  tilawaProposalError:    "خطأ مؤكَّد — تأكيد «أخطأت»؟",
+  tilawaConfirm:          "تأكيد",
+  tilawaDiscard:          "تجاهُل",
+  tilawaStartError:       "فشل بدء التسميع — تحقّق من الإذن والاتصال.",
 } as const;
 
 /** مفاتيح قاموس المُدَّكِر (للتحقّق الثابت عند الاستدعاء). */

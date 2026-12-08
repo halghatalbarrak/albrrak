@@ -36,6 +36,10 @@ export interface HafizTodayView {
   trackChange: { tracks: number[]; pendingTrack: number | null; effectiveFrom: string | null; requestedTrack: number | null };
   stageProgress: StageProgress | null; // ختام المرحلة (§٧): جاهزيّة السرد (null إن لم تُبذر بيانات المصحف)
   gami: GamiSummary | null; // ملخّص التلعيب (للعمل بلا إنترنت) — null إن تعذّر
+  // §١٣: مُعين التسميع Tilawa
+  tilawaEnabled: boolean;
+  tilawaModelSize: "full" | "lite";
+  faceRanges: Record<number, { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }>;
 }
 
 /** يبني عرض يوم الحافظ. `now` محقونٌ (توقيت مكّة)، و`today` يُشتقّ منه. */
@@ -93,9 +97,27 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
   let gami: GamiSummary | null = null;
   try { gami = await gamiSummary(studentId, db, now); } catch { /* التلعيب اختياريّ — لا يُعطّل اليوم */ }
 
+  // §١٣: مُعين التسميع — مفعَّل إن فعَّله البرنامج وفعَّله الحافظ نفسه.
+  const programTilawaEnabled = await getProgramSetting(programId, "tilawaEnabled", db);
+  const tilawaEnabled = programTilawaEnabled === true && profile.tilawaEnabled;
+  const tilawaModelSizeSetting = await getProgramSetting(programId, "tilawaModelSize", db);
+  const tilawaModelSize: "full" | "lite" = tilawaModelSizeSetting === "lite" ? "lite" : "full";
+  const faceRanges: Record<number, { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }> = {};
+  if (tilawaEnabled) {
+    const planPages = [...plan.newFaces, ...plan.yesterday];
+    if (planPages.length > 0) {
+      const faceRows = await db.mushafFace.findMany({
+        where: { page: { in: planPages } },
+        select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true },
+      });
+      for (const r of faceRows) faceRanges[r.page] = { fromSurah: r.fromSurah, fromAyah: r.fromAyah, toSurah: r.toSurah, toAyah: r.toAyah };
+    }
+  }
+
   return {
     dayDate: today, track: profile.track, reviewOnly: profile.mode === "REVIEW_ONLY",
     stage, meeting: { day: meetingDay, facesToRead }, status, plan, settings, trackChange, stageProgress, gami,
+    tilawaEnabled, tilawaModelSize, faceRanges,
   };
 }
 
