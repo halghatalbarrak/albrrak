@@ -14,6 +14,7 @@ import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { syntheticEmail, normalizeSaudiPhone } from "./account";
 import { emitEvent } from "./events";
 import { verr, aerr, ValidationError } from "./errors";
+import { errorsAr } from "@/i18n/ar/errors";
 import { activeStaffRoles, assertMuddakirExclusivity, assignStaff, endStaff } from "./muddakir-staff";
 
 // ═══════════════ إدارة المستخدمين (المرحلة أ) — ROLES.md ═══════════════
@@ -322,10 +323,9 @@ export async function setRoles(
       orderBy: { circle: { nameAr: "asc" } },
     });
     if (activeCircle) {
-      throw new ValidationError(
-        `لا يمكن إزالة دور TEACHER: المعلّم مُسنَدٌ لحلقة «${activeCircle.circle.nameAr}»، انقله منها أوّلاً.`,
-        "teacherHasActiveCircle",
-      );
+      // بناء الرسالة ديناميّاً (بلا نصٍّ حرفيٍّ عربيٍّ مباشر في الرمي — للبوّابة)
+      const circleErrMsg = errorsAr.teacherHasActiveCircle + " «" + activeCircle.circle.nameAr + "»";
+      throw new ValidationError(circleErrMsg, "teacherHasActiveCircle");
     }
   }
 
