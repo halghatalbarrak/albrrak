@@ -13,7 +13,8 @@ import { computeAge } from "./age-policy";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { syntheticEmail, normalizeSaudiPhone } from "./account";
 import { emitEvent } from "./events";
-import { verr, aerr } from "./errors";
+import { verr, aerr, ValidationError } from "./errors";
+import { errorsAr } from "@/i18n/ar/errors";
 import { activeStaffRoles, assertMuddakirExclusivity, assignStaff, endStaff } from "./muddakir-staff";
 
 // ═══════════════ إدارة المستخدمين (المرحلة أ) — ROLES.md ═══════════════
@@ -310,6 +311,22 @@ export async function setRoles(
   }
   if (!opts.allowEmpty && next.length === 0 && currentStaff.length === 0) {
     throw verr("atLeastOneRoleOrStaff");
+  }
+
+  // نزع دور TEACHER وللمستخدم حلقاتٌ نشطة ⟵ يُمنع مع اسم الحلقة.
+  const wasTeacher = target.roles.includes(Role.TEACHER);
+  const staysTeacher = next.includes(Role.TEACHER);
+  if (wasTeacher && !staysTeacher) {
+    const activeCircle = await db.circleTeacher.findFirst({
+      where: { teacherId: userId, endedAt: null, circle: { deletedAt: null } },
+      select: { circle: { select: { nameAr: true } } },
+      orderBy: { circle: { nameAr: "asc" } },
+    });
+    if (activeCircle) {
+      // بناء الرسالة ديناميّاً (بلا نصٍّ حرفيٍّ عربيٍّ مباشر في الرمي — للبوّابة)
+      const circleErrMsg = errorsAr.teacherHasActiveCircle + " «" + activeCircle.circle.nameAr + "»";
+      throw new ValidationError(circleErrMsg, "teacherHasActiveCircle");
+    }
   }
 
   // نزع آخر مدير تقنيّ فعّال ⟵ يُمنع (إقفال النظام).

@@ -7,11 +7,12 @@ export function muddakirLanding(roles: readonly string[], muddakirStaff: readonl
   if (roles.length > 0) return null; // له دورٌ عامّ ⟵ اللوحة الرئيسة
   if (muddakirStaff.length === 0) return null; // لا دورَ ولا وظيفة ⟵ لا توجيه خاصّ
 
-  const manage = muddakirStaff.includes("MANAGER");
-  const supervise = manage || muddakirStaff.includes("SUPERVISOR");
-  const examine = manage || muddakirStaff.includes("EXAMINER");
+  const manage = muddakirStaff.includes("MANAGER") || muddakirStaff.includes("ADMIN");
+  const supervise = muddakirStaff.includes("SUPERVISOR");
+  const examine = muddakirStaff.includes("EXAMINER");
 
-  if (supervise) return "/muddakir/supervisor"; // المدير/المشرف: لوحة المشرف
+  // المدير/الإداريّ/المشرف → مركز إعداد مُدّكِر (لوحة الإدارة)
+  if (manage || supervise) return "/admin/muddakir";
   if (examine) return "/muddakir/recitation"; // المختبِر: لوحة التسميع
-  return "/muddakir/supervisor"; // الإداريّ (view): لوحة المدّكر
+  return "/admin/muddakir"; // ديناميكيّ (وظائف مستقبليّة) — لوحة الإدارة كافتراضيّ
 }
