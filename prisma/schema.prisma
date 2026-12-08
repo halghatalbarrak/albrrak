@@ -1306,6 +1306,7 @@ model MuddakirProfile {
   wardsCompleted    Int           @default(0) // مؤشّر الورد: عدد الأوراد المُتمّة (موضعه في الجدول)
   wardsRaised       Int           @default(0) // إزاحةُ الرفع المبكّر (أوراد قفزها المشرف بلا إتمام، §١٢)
   cumulativeKhatmat Int           @default(0) // عدّاد الختمات التراكميّ (مدى الحياة)
+  tilawaEnabled     Boolean       @default(false) // §١٣: مُعين التسميع — اختيار الحافظ (خلف إعداد البرنامج)
 }
 
 // حالة كلّ وجهٍ (صفحة) لكلّ حافظ (§٤٫٢). جوهر التقدّم.
