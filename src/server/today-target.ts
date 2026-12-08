@@ -71,10 +71,13 @@ async function onStageExamLeave(studentId: string, today: Date, db: PrismaClient
   return leave !== null;
 }
 
-/** أبعدُ موضعٍ بلغه الطالب قبل اليوم (مفتاح مراقي لأقصى نهايةِ جلسة حفظٍ سابقة)، أو null. */
-async function frontierBeforeToday(studentId: string, today: Date, db: PrismaClient): Promise<number | null> {
+/**
+ * أبعدُ موضعٍ بلغه الطالب قبل اليوم (مفتاح مراقي لأقصى نهايةِ جلسة حفظٍ سابقة)، أو null.
+ * notBefore: يوم التسكين الأخير — الجلسات قبله لا تُحتسب (التسكين يُعيد الحساب من الموضع المضبوط).
+ */
+async function frontierBeforeToday(studentId: string, today: Date, db: PrismaClient, notBefore?: Date): Promise<number | null> {
   const sessions = await db.dailySession.findMany({
-    where: { studentId, hifzToSurah: { not: null }, date: { lt: today } },
+    where: { studentId, hifzToSurah: { not: null }, date: { lt: today, ...(notBefore ? { gte: notBefore } : {}) } },
     select: { hifzToSurah: true, hifzToAyah: true },
   });
   let best: number | null = null;
@@ -113,11 +116,13 @@ export async function todayTarget(
   const units = policy.units;
 
   // التسكين (ق٣): موضع الوصول المسكَّن + المحفوظ خارج الترتيب يُدمجان مع الجلسات.
+  // updatedAt: تاريخ آخر تسكين — الجلسات قبله لا تتجاوزه (frontierBeforeToday يُرشَّح بـnotBefore).
   const placement = await db.maraqiPlacement.findUnique({
     where: { studentId },
-    select: { reachedSurah: true, reachedAyah: true, outOfOrder: true },
+    select: { reachedSurah: true, reachedAyah: true, outOfOrder: true, updatedAt: true },
   });
-  const sessFrontier = await frontierBeforeToday(studentId, today, db);
+  const notBefore = placement?.updatedAt ? toDateOnly(placement.updatedAt) : undefined;
+  const sessFrontier = await frontierBeforeToday(studentId, today, db, notBefore);
   const placedFrontier = placement?.reachedSurah != null ? maraqiKey(placement.reachedSurah, placement.reachedAyah ?? 1) : null;
   const frontier = sessFrontier == null ? placedFrontier
     : placedFrontier == null ? sessFrontier : Math.max(sessFrontier, placedFrontier);
