@@ -186,6 +186,8 @@ export const errorsAr = {
   clientEventIdRequired: "clientEventId مطلوب.",
   invalidOccurredAt: "occurredAt غير صالح.",
   hafizNotFound: "الحافظ غير موجود.",
+  phoneAlreadyUsed: "رقم الجوال مستعملٌ بالفعل.",
+  invalidPhoneFormat: "صيغة الجوال غير صحيحة (966 + ٩ أرقام).",
   hafizWithoutCircle: "الحافظ بلا حلقة؛ أسنده لحلقةٍ أوّلًا.",
   supervisorMustBeArifOrStaff: "المشرف يجب أن يكون مشرفًا (ARIF) أو مشرفَ مدّكرٍ مُسنَداً.",
   tathbitDegreesNotFinished: "لم يُتمّ درجات التثبيت بعد.",
