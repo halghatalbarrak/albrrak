@@ -45,6 +45,19 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
     }),
   );
 
+  // ملخّص المستخدم — بلا حلقاتٍ للمعلّم → homeFor يُعيد التوجيه لمركز المدّكر
+  await page.route("**/api/summary**", (r) =>
+    r.fulfill({
+      json: {
+        scope: "teacher",
+        greeting: "أهلاً",
+        nextStep: { title: "", cta: "", href: "/", tone: "primary" },
+        cards: [],
+        meta: { teacherCircleCount: 0 },
+      },
+    }),
+  );
+
   // توجّه التطبيق من / إلى /admin/muddakir
   await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { totalHuffaz: 0, activeToday: 0, pendingRequests: 0 } }));
   await page.goto("/");
