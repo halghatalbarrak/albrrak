@@ -61,7 +61,7 @@ async function setupManagerPage(page: Page) {
 test("مدير مُدّكِر يرى نموذج الإضافة", async ({ page }) => {
   await setupManagerPage(page);
   await page.goto("/admin/muddakir/add-hafiz");
-  await expect(page.getByText("إضافة حافظ")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "إضافة حافظ" })).toBeVisible({ timeout: 15_000 });
   await expect(page.locator("input").first()).toBeVisible();
 });
 
