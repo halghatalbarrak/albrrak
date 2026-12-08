@@ -32,6 +32,14 @@ async function token(): Promise<string | null> {
 }
 const PROG_AR: Record<string, string> = { QAIDAH_MADANIYYAH: t("progQaidah"), MARAQI: t("progMaraqi"), WEEKLY: t("progWeekly") };
 
+interface TargetBound { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
+interface TargetPreview {
+  status: string;
+  newHifz: { kind: string; bound?: TargetBound } | null;
+  tarseekh: TargetBound[];
+  murajaah: { todaySlice: TargetBound[] } | null;
+}
+
 export default function StudentPlacementPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { me } = useMe();
@@ -41,6 +49,7 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [fieldErr, setFieldErr] = useState<string | null>(null);
+  const [targetPreview, setTargetPreview] = useState<TargetPreview | null>(null);
 
   const load = useCallback(async () => {
     const tok = await token(); if (!tok) { window.location.href = "/login"; return; }
@@ -49,6 +58,13 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
     if (!res.ok) { setLoadErr(t("fetchPlacementFailed")); return; }
     setV((await res.json()) as View); setLoadErr(null);
   }, [id]);
+
+  const loadTarget = useCallback(async () => {
+    const tok = await token(); if (!tok) return;
+    const res = await fetch(`/api/students/${id}/today-target`, { headers: { authorization: `Bearer ${tok}` } });
+    if (res.ok) setTargetPreview((await res.json()) as TargetPreview);
+  }, [id]);
+
   useEffect(() => { void load(); }, [load]);
 
   async function post(body: Record<string, unknown>, onSuccess: () => void) {
@@ -84,7 +100,8 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
       )}
       {v.programKey === "MARAQI" && v.maraqi && (
         <>
-          <MaraqiPlacement m={v.maraqi} saving={saving} fieldErr={fieldErr} onSave={(p) => post({ action: "place-maraqi", ...p }, () => router.push("/admin/students"))} />
+          <MaraqiPlacement m={v.maraqi} saving={saving} fieldErr={fieldErr} onSave={(p) => post({ action: "place-maraqi", ...p }, () => { setMsg(t("placedOnMaraqi")); setTargetPreview(null); void load(); void loadTarget(); })} />
+          {targetPreview && <TodayPreviewCard preview={targetPreview} />}
           <TrackSection studentId={id} track={v.maraqi.track} onSaved={() => void load()} />
         </>
       )}
@@ -410,6 +427,42 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
             <Button size="sm" variant="primary" disabled={saving || !selectedId || (isBelowSuggested && !note.trim())} onClick={() => void save()}>{saving ? t("savingBtn") : t("trackSaveBtn")}</Button>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>{t("cancelBtn")}</Button>
           </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function TodayPreviewCard({ preview: p }: { preview: TargetPreview }) {
+  const hifz = p.newHifz?.kind === "NEW" || p.newHifz?.kind === "REPEAT" ? p.newHifz.bound : null;
+  const trs = p.tarseekh[0];
+  const mrj = p.murajaah?.todaySlice[0];
+  if (p.status !== "ACTIVE") return (
+    <Card style={{ marginTop: sp(3), fontSize: ui.text.xs, color: ui.color.muted }}>
+      {t("placementPreviewTitle")}: {t("placementPreviewInactive")}
+    </Card>
+  );
+  return (
+    <Card data-testid="today-preview" style={{ marginTop: sp(3), display: "flex", flexDirection: "column", gap: sp(2) }}>
+      <div style={{ fontSize: ui.text.base, fontWeight: 600 }}>{t("placementPreviewTitle")}</div>
+      <div style={{ fontSize: ui.text.xs }}>
+        <span style={{ color: ui.color.muted }}>{t("placementPreviewNextHifz")}</span>
+        <strong>
+          {hifz ? formatAyah(hifz.fromSurah, hifz.fromAyah, hifz.toSurah, hifz.toAyah)
+            : p.newHifz?.kind === "COMPLETED" ? t("placementPreviewCompleted")
+            : t("placementPreviewNoTrack")}
+        </strong>
+      </div>
+      {trs && (
+        <div style={{ fontSize: ui.text.xs }}>
+          <span style={{ color: ui.color.muted }}>{t("placementPreviewTarseekh")}</span>
+          <span>{formatAyah(trs.fromSurah, trs.fromAyah, trs.toSurah, trs.toAyah)}</span>
+        </div>
+      )}
+      {mrj && (
+        <div style={{ fontSize: ui.text.xs }}>
+          <span style={{ color: ui.color.muted }}>{t("placementPreviewMurajaah")}</span>
+          <span>{formatAyah(mrj.fromSurah, mrj.fromAyah, mrj.toSurah, mrj.toAyah)}</span>
         </div>
       )}
     </Card>

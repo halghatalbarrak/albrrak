@@ -141,6 +141,14 @@ describe("قاموس شاشات الطلاب (العربيّة)", () => {
       previewOutOfOrderLabel: "خارج الترتيب: ",
       previewOutOfOrderNone: "لا شيء",
       previewFootnote: "الحفظ الجديد يبدأ بعد الجبهة ويتخطّى المحفوظ خارج الترتيب. الحدود الدقيقة تُحسب عند الحفظ من وحدات المسار.",
+      // معاينة وجهة اليوم بعد التسكين
+      placementPreviewTitle: "معاينة الخطّة بعد التسكين",
+      placementPreviewNextHifz: "الحفظ القادم: ",
+      placementPreviewTarseekh: "الرسوخ: ",
+      placementPreviewMurajaah: "المراجعة: ",
+      placementPreviewNoTrack: "بلا مسارٍ بعد — سيُعيَّن تلقائيًّا.",
+      placementPreviewCompleted: "أُتمّ المحفوظ في هذا المسار.",
+      placementPreviewInactive: "يُحسب في أوّل جلسة.",
       // إجراءات الطالب
       stateSuspended: "معلَّق",
       transferBtn: "نقل",
