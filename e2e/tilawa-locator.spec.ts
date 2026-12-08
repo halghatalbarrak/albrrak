@@ -163,8 +163,8 @@ test("زرّ «تسجيل موضع خطأ» اليدويّ في الربط يف�
   await page.goto("/muddakir");
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
 
-  // افتح نافذة تسجيل الخطأ اليدويّ من قسم الربط
-  await page.getByRole("button", { name: /تسجيل موضع/ }).first().click();
+  // افتح نافذة تسجيل الخطأ اليدويّ من قسم الربط (النصّ: «سجّل موضع خطأ»)
+  await page.getByRole("button", { name: /سجّل موضع/ }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5_000 });
 
   // أدخل صفحة وسطرًا وحفظ
