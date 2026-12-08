@@ -59,8 +59,8 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
     }),
   );
 
-  // توجّه التطبيق من / إلى /admin/muddakir
-  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { totalHuffaz: 0, activeToday: 0, pendingRequests: 0 } }));
+  // mock بيانات مركز المدّكر — بلا canManage لتجنّب الجدول، ويمنع unauth
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { canManage: false, hafiz: [], supervisors: [], enrollable: [] } }));
   await page.goto("/");
 
   // يجب أن يصل إلى /admin/muddakir (رئيسيّة المدّكر)
