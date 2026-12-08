@@ -399,6 +399,26 @@ export const muddakirAr = {
   tilawaLocatorErrorLabel: "⚠ خطأ مؤكَّد",
   tilawaLocatorRecord:     "تسجيل في قائمة الأخطاء",
   tilawaLocatorNoErrors:   "لا أخطاء مؤكَّدة",
+
+  // نموذج «إضافة حافظ» (ج-١٧ب)
+  addHafizTitle:        "إضافة حافظ",
+  addHafizName:         "الاسم الكامل",
+  addHafizPhone:        "رقم الجوال (اختياريّ)",
+  addHafizBirthDate:    "تاريخ الميلاد (اختياريّ)",
+  addHafizGender:       "الجنس",
+  addHafizGenderMale:   "ذكر",
+  addHafizGenderFemale: "أنثى",
+  addHafizSupervisor:   "المشرف (اختياريّ)",
+  addHafizTrack:        "المسار",
+  addHafizType:         "نوع الحافظ",
+  addHafizNew:          "جديد",
+  addHafizOld:          "قديم (حفظ من قبل)",
+  addHafizStage:        "مرحلة البداية",
+  addHafizStartPage:    "صفحة البداية",
+  addHafizPreviewTitle: "معاينة البيانات",
+  addHafizSaveBtn:      "حفظ الحافظ",
+  addHafizSuccess:      "أُضيف الحافظ بنجاح",
+  addHafizBack:         "رجوع",
 } as const;
 
 /** مفاتيح قاموس المُدَّكِر (للتحقّق الثابت عند الاستدعاء). */

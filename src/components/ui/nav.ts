@@ -120,6 +120,10 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       { label: L.muddakirCenter, href: "/admin/muddakir" },
       { label: hasStaff("MANAGER") ? L.muddakirRequests : L.muddakirMyRequests, href: "/admin/muddakir/requests" },
     ];
+    if (hasStaff("MANAGER")) {
+      items.push({ label: L.muddakirAddHafiz, href: "/admin/muddakir/add-hafiz" });
+      items.push({ label: L.muddakirImportHafiz, href: "/admin/muddakir/import" });
+    }
     if (hasStaff("MANAGER")) items.push({ label: L.muddakirStaff, href: "/admin/muddakir/staff" });
     items.push({ label: L.muddakirTathbit, href: "/admin/muddakir/tathbit" });
     if (hasStaff("MANAGER")) {

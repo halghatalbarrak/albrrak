@@ -16,10 +16,12 @@ export const attendanceTabs: TabItem[] = [
   { label: L.tabAttendanceLock, href: "/admin/attendance-lock" },
 ];
 
-/** مركز إعداد المُدَّكِر: ٦ تبويبات (نظرة عامّة · حفّاظ · مشرفون · مختبِرون · الإعدادات · الطلبات). */
+/** مركز إعداد المُدَّكِر: ٨ تبويبات (نظرة عامّة · حفّاظ · إضافة حافظ · استيراد · مشرفون · مختبِرون · الإعدادات · الطلبات). */
 export const muddakirTabs: TabItem[] = [
   { label: L.tabMuddakirOverview, href: "/admin/muddakir/overview" },
   { label: L.tabMuddakirHafiz, href: "/admin/muddakir" },
+  { label: L.tabMuddakirAddHafiz, href: "/admin/muddakir/add-hafiz" },
+  { label: L.tabMuddakirImport, href: "/admin/muddakir/import" },
   { label: L.tabMuddakirSupervisors, href: "/admin/muddakir/supervisors" },
   { label: L.tabMuddakirExaminers, href: "/admin/muddakir/examiners" },
   { label: L.tabMuddakirSettings, href: "/admin/muddakir/tathbit" },
