@@ -20,6 +20,8 @@ import {
 } from "@/lib/muddakir";
 import { IdbQueueStore } from "./idb-store";
 import { TilawaCounter } from "./TilawaCounter";
+import { TilawaLocator } from "./TilawaLocator";
+import type { TilawaLineMap } from "@/lib/muddakir/tilawa-line-lookup";
 
 // ───────────────── أنواع العرض (مرآة HafizTodayView في الخادم) ─────────────────
 interface Stage { number: number; startJuz: number; endJuz: number; faceInStage: number; stageTotal: number; currentPage: number }
@@ -52,6 +54,7 @@ interface TodayView {
   tilawaEnabled?: boolean;
   tilawaModelSize?: "full" | "lite";
   faceRanges?: Record<number, { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }>;
+  lineMapForTilawa?: TilawaLineMap;
 }
 
 async function token(): Promise<string | null> {
@@ -145,6 +148,13 @@ export default function MuddakirHafizPage() {
     try { await queue().enqueue(e); } catch { /* بلا IndexedDB */ }
     if (navigator.onLine) void flush();
   }, [flush]);
+
+  // §١٣ PR3: يفتح نافذة تسجيل الخطأ القائمة مُعبَّأةً من المُحدِّد.
+  const openLocatedError = useCallback((page: number, lineNo: number, source: "RIBAT" | "REVIEW") => {
+    setErrPage(String(page));
+    setErrLine(String(lineNo));
+    setErrModal(source);
+  }, []);
 
   if (status === "unauth")
     return <Center><p>{t("hafizOnlyNote")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
@@ -310,6 +320,13 @@ export default function MuddakirHafizPage() {
           </div>
         </Row>
         <Button variant="ghost" size="sm" style={{ marginTop: sp(2) }} onClick={() => setErrModal("RIBAT")}>{t("recordErrorPos")}</Button>
+        {view.tilawaEnabled && view.lineMapForTilawa && plan.ribat.length > 0 && (
+          <TilawaLocator
+            lineMap={Object.fromEntries(plan.ribat.filter((p) => view.lineMapForTilawa![p]).map((p) => [p, view.lineMapForTilawa![p]]))}
+            modelSize={view.tilawaModelSize ?? "full"}
+            onLocatedError={(page, lineNo) => openLocatedError(page, lineNo, "RIBAT")}
+          />
+        )}
       </Section>
 
       {/* ٤ المراجعة */}
@@ -317,6 +334,13 @@ export default function MuddakirHafizPage() {
         <Row label={`${t("todaySlice")}: ${range(plan.reviewSlice)} (${arNum(plan.reviewSlice.length)})`}>
           <Button size="sm" variant={counters.reviewDone ? "ghost" : "primary"} onClick={() => void emit("REVIEW_DONE")}>{counters.reviewDone ? t("done") : t("markDone")}</Button>
         </Row>
+        {view.tilawaEnabled && view.lineMapForTilawa && plan.reviewSlice.length > 0 && (
+          <TilawaLocator
+            lineMap={Object.fromEntries(plan.reviewSlice.filter((p) => view.lineMapForTilawa![p]).map((p) => [p, view.lineMapForTilawa![p]]))}
+            modelSize={view.tilawaModelSize ?? "full"}
+            onLocatedError={(page, lineNo) => openLocatedError(page, lineNo, "REVIEW")}
+          />
+        )}
       </Section>
 
       {/* ٥ علاج الأخطاء */}

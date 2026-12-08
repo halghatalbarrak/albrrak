@@ -40,6 +40,8 @@ export interface HafizTodayView {
   tilawaEnabled: boolean;
   tilawaModelSize: "full" | "lite";
   faceRanges: Record<number, { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }>;
+  // §١٣ PR3: خريطة أسطر الربط والمراجعة (page → سطور) للمُحدِّد
+  lineMapForTilawa: Record<number, { lineNo: number; startSurah: number; startAyah: number; endSurah: number; endAyah: number }[]>;
 }
 
 /** يبني عرض يوم الحافظ. `now` محقونٌ (توقيت مكّة)، و`today` يُشتقّ منه. */
@@ -114,10 +116,28 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
     }
   }
 
+  // §١٣ PR3: خريطة أسطر الربط والمراجعة للمُحدِّد (TilawaLocator).
+  const lineMapForTilawa: Record<number, { lineNo: number; startSurah: number; startAyah: number; endSurah: number; endAyah: number }[]> = {};
+  if (tilawaEnabled) {
+    const locatorPages = [...new Set([...plan.ribat, ...plan.reviewSlice])];
+    if (locatorPages.length > 0) {
+      const lineRows = await db.mushafLine.findMany({
+        where: { page: { in: locatorPages } },
+        orderBy: [{ page: "asc" }, { lineNo: "asc" }],
+        select: { page: true, lineNo: true, startSurah: true, startAyah: true, endSurah: true, endAyah: true },
+      });
+      for (const r of lineRows) {
+        (lineMapForTilawa[r.page] ??= []).push({
+          lineNo: r.lineNo, startSurah: r.startSurah, startAyah: r.startAyah, endSurah: r.endSurah, endAyah: r.endAyah,
+        });
+      }
+    }
+  }
+
   return {
     dayDate: today, track: profile.track, reviewOnly: profile.mode === "REVIEW_ONLY",
     stage, meeting: { day: meetingDay, facesToRead }, status, plan, settings, trackChange, stageProgress, gami,
-    tilawaEnabled, tilawaModelSize, faceRanges,
+    tilawaEnabled, tilawaModelSize, faceRanges, lineMapForTilawa,
   };
 }
 

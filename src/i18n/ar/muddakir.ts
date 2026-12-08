@@ -394,6 +394,11 @@ export const muddakirAr = {
   tilawaConfirm:          "تأكيد",
   tilawaDiscard:          "تجاهُل",
   tilawaStartError:       "فشل بدء التسميع — تحقّق من الإذن والاتصال.",
+
+  // §١٣ — مُحدِّد الخطأ للربط والمراجعة (PR3)
+  tilawaLocatorErrorLabel: "⚠ خطأ مؤكَّد",
+  tilawaLocatorRecord:     "تسجيل في قائمة الأخطاء",
+  tilawaLocatorNoErrors:   "لا أخطاء مؤكَّدة",
 } as const;
 
 /** مفاتيح قاموس المُدَّكِر (للتحقّق الثابت عند الاستدعاء). */
