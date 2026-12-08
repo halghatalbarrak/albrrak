@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
+import { tMuddakir } from "@/i18n/ar/muddakir";
 import { AppShell, Card, Button, Badge, ui, sp } from "@/components/ui";
 
 type TierName = "full" | "lite";
@@ -91,7 +92,7 @@ export default function TilawaPage() {
   if (!me || status === "loading") {
     return (
       <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p style={{ color: ui.color.muted }}>جارٍ التحميل…</p>
+        <p style={{ color: ui.color.muted }}>{tMuddakir("tilawaLoading")}</p>
       </main>
     );
   }
@@ -106,22 +107,21 @@ export default function TilawaPage() {
       <div dir="rtl" style={{ maxWidth: 600, margin: "0 auto", padding: sp(4), display: "flex", flexDirection: "column", gap: sp(3) }}>
 
         <div>
-          <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, margin: 0 }}>مُعين التسميع Tilawa</h1>
+          <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, margin: 0 }}>{tMuddakir("tilawaTitle")}</h1>
           <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: `${sp(1)} 0 0` }}>
-            أداة تجريبيّة (§١٣) — تتابع التلاوة كلمةً كلمةً وتنبّه على الناقص والزائد والمختلف.
-            الصوت لا يغادر الجهاز ولا يُرسل لأيّ خادم.
+            {tMuddakir("tilawaDesc")}
           </p>
         </div>
 
         {msg && <p style={{ color: msg.startsWith("فشل") ? ui.color.danger : ui.color.success, fontSize: ui.text.xs, margin: 0 }}>{msg}</p>}
-        {!data?.canManage && <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>صلاحية القراءة فقط.</p>}
+        {!data?.canManage && <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>{tMuddakir("tilawaReadOnly")}</p>}
 
         {/* ── إعدادات البرنامج ── */}
         <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(3) }}>
-          <p style={{ fontWeight: 600, margin: 0 }}>إعدادات البرنامج</p>
+          <p style={{ fontWeight: 600, margin: 0 }}>{tMuddakir("tilawaSettingsTitle")}</p>
 
           <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-            <span style={{ fontSize: ui.text.xs }}>حالة الأداة:</span>
+            <span style={{ fontSize: ui.text.xs }}>{tMuddakir("tilawaStatusLabel")}</span>
             <Badge color={enabled ? "green" : "gray"}>{enabled ? "مفعَّلة" : "معطّلة"}</Badge>
             {data?.canManage && (
               <Button size="sm" variant={enabled ? "danger" : "primary"} type="button"
@@ -132,30 +132,29 @@ export default function TilawaPage() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-            <span style={{ fontSize: ui.text.xs }}>حجم النموذج:</span>
+            <span style={{ fontSize: ui.text.xs }}>{tMuddakir("tilawaModelSizeLabel")}</span>
             {data?.canManage ? (
               <>
                 <Button size="sm" variant={tier === "full" ? "primary" : "ghost"} type="button"
                   onClick={() => void setSetting("tilawaModelSize", "full")}>
-                  كامل (68 م.ب)
+                  {tMuddakir("tilawaModelFull")}
                 </Button>
                 <Button size="sm" variant={tier === "lite" ? "primary" : "ghost"} type="button"
                   onClick={() => void setSetting("tilawaModelSize", "lite")}>
-                  خفيف (25 م.ب)
+                  {tMuddakir("tilawaModelLite")}
                 </Button>
               </>
             ) : (
-              <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tier === "full" ? "كامل (68 م.ب)" : "خفيف (25 م.ب)"}</span>
+              <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tier === "full" ? tMuddakir("tilawaModelFull") : tMuddakir("tilawaModelLite")}</span>
             )}
           </div>
         </Card>
 
         {/* ── تنزيل النموذج (للاختبار) ── */}
         <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(2) }}>
-          <p style={{ fontWeight: 600, margin: 0 }}>تنزيل النموذج</p>
+          <p style={{ fontWeight: 600, margin: 0 }}>{tMuddakir("tilawaDownloadTitle")}</p>
           <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>
-            يُنزَّل النموذج مرّةً واحدة ويُخزَّن في Cache API ليعمل بلا إنترنت (§٨).
-            الحجم ~{modelMB} م.ب.
+            {tMuddakir("tilawaDownloadHint")}{modelMB} م.ب.
           </p>
 
           {!modelReady ? (
@@ -170,13 +169,13 @@ export default function TilawaPage() {
               )}
             </div>
           ) : (
-            <p style={{ color: ui.color.success, fontSize: ui.text.xs, margin: 0 }}>✓ النموذج جاهز ويعمل بلا إنترنت.</p>
+            <p style={{ color: ui.color.success, fontSize: ui.text.xs, margin: 0 }}>{tMuddakir("tilawaModelReady")}</p>
           )}
         </Card>
 
         {/* ── نسب النموذج (CC BY 4.0) ── */}
         <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(1) }}>
-          <p style={{ fontWeight: 600, margin: 0, fontSize: ui.text.xs }}>حقوق الملكيّة</p>
+          <p style={{ fontWeight: 600, margin: 0, fontSize: ui.text.xs }}>{tMuddakir("tilawaAttributionTitle")}</p>
           <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0, lineHeight: 1.7 }}>
             أوزان نموذج Tilawa مُرخَّصة بـ{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"

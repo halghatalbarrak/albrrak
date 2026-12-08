@@ -240,10 +240,10 @@ export default function MuddakirTathbitAdminPage() {
           {data.raises.length === 0 ? <EmptyState title={tMuddakir("noRaises")} /> : <Table columns={raiseColumns} rows={data.raises} empty={tMuddakir("noRaises")} />}
 
           {/* §١٣ — مُعين التسميع (تجريبيّ) */}
-          <h2 style={sectionTitle}>مُعين التسميع Tilawa</h2>
+          <h2 style={sectionTitle}>{tMuddakir("tilawaTitle")}</h2>
           <p style={{ fontSize: ui.text.xs, color: ui.color.muted }}>
-            أداة تجريبيّة تتابع التلاوة على الجهاز (§١٣).{" "}
-            <a href="/admin/muddakir/tilawa" style={{ color: ui.color.primary }}>إعدادات وتنزيل النموذج ←</a>
+            {tMuddakir("tathbitTilawaDesc")}{" "}
+            <a href="/admin/muddakir/tilawa" style={{ color: ui.color.primary }}>{tMuddakir("tilawaSettingsLink")}</a>
           </p>
         </>
       )}
