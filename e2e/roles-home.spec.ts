@@ -26,6 +26,7 @@ async function injectSession(page: Page, sessionJson: string) {
       return orig.call(this, key);
     };
   }, sessionJson);
+  await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
 }
 
 // — اختبار ١: معلّم + مدير مُدّكِر يفتح على مركز المدّكر ويرى مبدّل الأدوار —
