@@ -8,6 +8,53 @@ import { createCircle, createStudent, seedMaraqiTrackForStudent, type SeedUnit }
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
+// ═══════════════ تسكين بسورٍ مجزّأة آيةً بآية (القدر) ═══════════════
+//
+// maraqiKey(97,1)=1800001، maraqiKey(97,2)=1800002، maraqiKey(96,1)=1900001.
+// تسكينٌ على «القدر ١» → frontier=1800001 → وحدتان (الفاتحة+القدر١)
+// → التالية القدر آية ٢، لا العلق.
+const QADR_VERSE_UNITS: SeedUnit[] = [
+  { unitNo: 1, startSurah: 1,  startAyah: 1, endSurah: 1,  endAyah: 7  }, // الفاتحة
+  { unitNo: 2, startSurah: 97, startAyah: 1, endSurah: 97, endAyah: 1  }, // القدر آية ١
+  { unitNo: 3, startSurah: 97, startAyah: 2, endSurah: 97, endAyah: 2  }, // القدر آية ٢
+  { unitNo: 4, startSurah: 97, startAyah: 3, endSurah: 97, endAyah: 3  }, // القدر آية ٣
+  { unitNo: 5, startSurah: 97, startAyah: 4, endSurah: 97, endAyah: 4  }, // القدر آية ٤
+  { unitNo: 6, startSurah: 97, startAyah: 5, endSurah: 97, endAyah: 5  }, // القدر آية ٥
+  { unitNo: 7, startSurah: 96, startAyah: 1, endSurah: 96, endAyah: 19 }, // العلق
+];
+
+async function setupQadr() {
+  const { student } = await createStudent(prisma);
+  await seedMaraqiTrackForStudent(prisma, student.id, { units: QADR_VERSE_UNITS, tarseekhUnits: 1, reviewDaysPerWeek: 5 });
+  const prog = await prisma.program.findUniqueOrThrow({ where: { key: ProgramKey.MARAQI }, select: { id: true } });
+  const circle = await createCircle(prisma, prog.id);
+  await prisma.enrollment.create({ data: { studentId: student.id, circleId: circle.id, programId: prog.id } });
+  await prisma.student.update({ where: { id: student.id }, data: { state: StudentState.IN_MARAQI } });
+  return { student };
+}
+
+describe("تسكين بسور مجزّأة آية بآية", () => {
+  it("تسكين على القدر آية ١ → nextHifz يبدأ من القدر آية ٢", async () => {
+    const { student } = await setupQadr();
+    await prisma.maraqiPlacement.create({
+      data: { studentId: student.id, reachedSurah: 97, reachedAyah: 1 },
+    });
+    const target = await todayTarget(student.id, new Date("2026-12-08"), prisma);
+    expect(target.status).toBe("ACTIVE");
+    expect(target.newHifz).toMatchObject({ kind: "NEW", bound: { fromSurah: 97, fromAyah: 2, toSurah: 97, toAyah: 2 } });
+  });
+
+  it("تسكين على آخر آية من القدر (آية ٥) → nextHifz يبدأ من العلق آية ١", async () => {
+    const { student } = await setupQadr();
+    await prisma.maraqiPlacement.create({
+      data: { studentId: student.id, reachedSurah: 97, reachedAyah: 5 },
+    });
+    const target = await todayTarget(student.id, new Date("2026-12-08"), prisma);
+    expect(target.status).toBe("ACTIVE");
+    expect(target.newHifz).toMatchObject({ kind: "NEW", bound: { fromSurah: 96, fromAyah: 1, toSurah: 96, toAyah: 19 } });
+  });
+});
+
 // ═══════════════ تسكين مراقي لا يُتجاوزه من جلساتٍ قديمة ═══════════════
 //
 // إصلاح: frontierBeforeToday يُرشَّح بـnotBefore = يوم التسكين الأخير،
