@@ -59,6 +59,7 @@ export const errorsAr = {
   cannotDeleteStudentRole: "لا يُحذف مستخدمٌ بدور STUDENT — أزِل الدور أوّلاً.",
   noRemoveLastSuperAdmin: "لا يُحذف آخر مشرفٍ عامٍّ فعّال.",
   userHasActiveCircles: "لا يمكن حذف المستخدم: لديه حلقاتٌ نشطة.",
+  teacherHasActiveCircle: "لا يمكن إزالة دور TEACHER: المعلّم مُسنَدٌ لحلقة نشطة، انقله منها أوّلاً.",
   userHasActiveGuardianLinks: "لا يمكن حذف المستخدم: لديه روابطُ ولايةٍ نشطة.",
   userNoLoginNoPassword: "المستخدم بلا حساب دخول — لا كلمة سرّ.",
   invalidActivationLink: "رابط تفعيلٍ غير صالح.",

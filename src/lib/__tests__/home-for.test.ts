@@ -2,34 +2,10 @@ import { describe, it, expect } from "vitest";
 import { homeFor, getContexts } from "../home-for";
 
 describe("homeFor", () => {
-  it("مدير المنصّة → لوحة المدير (بغضّ النظر عن المدّكر)", () => {
+  it("مدير المنصّة → لوحة المدير دائمًا (بغضّ النظر عن المدّكر)", () => {
     expect(homeFor({ roles: ["SUPER_ADMIN"], muddakirStaff: [] })).toMatchObject({ redirect: null, context: "circles" });
     expect(homeFor({ roles: ["SUPER_ADMIN"], muddakirStaff: ["MANAGER"] })).toMatchObject({ redirect: null, context: "circles" });
     expect(homeFor({ roles: ["CIRCLE_MANAGER"], muddakirStaff: [] })).toMatchObject({ redirect: null, context: "circles" });
-  });
-
-  it("معلّم بحلقة → لوحة المعلّم", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: [], teacherHasCircles: true })).toMatchObject({ redirect: null, context: "circles" });
-  });
-
-  it("معلّم بحلقة + مدير مُدّكِر → لوحة المعلّم (الحلقة لها الأولوية)", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: true })).toMatchObject({ redirect: null, context: "circles" });
-  });
-
-  it("معلّم بلا حلقة بلا مُدّكِر → لوحة المعلّم", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: [], teacherHasCircles: false })).toMatchObject({ redirect: null, context: "circles" });
-  });
-
-  it("معلّم بلا حلقة + مدير مُدّكِر → مركز المدّكر", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: false })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
-  });
-
-  it("معلّم بلا حلقة + إداريّ مُدّكِر → مركز المدّكر", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["ADMIN"], teacherHasCircles: false })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
-  });
-
-  it("بيانات الحلقة مجهولة → لوحة المعلّم مؤقّتًا", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: undefined })).toMatchObject({ redirect: null, context: "circles" });
   });
 
   it("مدير مُدّكِر فقط (بلا دورٍ عامّ) → مركز المدّكر", () => {
@@ -37,11 +13,27 @@ describe("homeFor", () => {
     expect(homeFor({ roles: [], muddakirStaff: ["ADMIN"] })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
   });
 
-  it("مشرف/مختبِر مُدّكِر فقط (غير مدير) لا يُعيد توجيهاً", () => {
-    // هذا يقع تحت منطق muddakirLanding الحاليّ، وليس homeFor
-    const r = homeFor({ roles: [], muddakirStaff: ["SUPERVISOR"] });
-    expect(r.redirect).toBeNull();
-    expect(r.context).toBe("student");
+  it("مشرف مُدّكِر → مركز المدّكر", () => {
+    expect(homeFor({ roles: [], muddakirStaff: ["SUPERVISOR"] })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+  });
+
+  it("معلّم + مدير مُدّكِر → مركز المدّكر (المدّكر أعلى أولوية من TEACHER)", () => {
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: true })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: false })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: undefined })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+  });
+
+  it("معلّم + مشرف مُدّكِر → مركز المدّكر", () => {
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["SUPERVISOR"] })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+  });
+
+  it("معلّم فقط (بلا مدّكر) → لوحة المعلّم", () => {
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: [], teacherHasCircles: true })).toMatchObject({ redirect: null, context: "circles" });
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: [], teacherHasCircles: false })).toMatchObject({ redirect: null, context: "circles" });
+  });
+
+  it("وليّ أمر → صفحة الولي", () => {
+    expect(homeFor({ roles: ["GUARDIAN"], muddakirStaff: [] })).toMatchObject({ redirect: "/guardian", context: "student" });
   });
 
   it("مُسمِّع → لوحة المُسمِّع", () => {
@@ -56,6 +48,14 @@ describe("homeFor", () => {
 describe("getContexts", () => {
   it("معلّم + مدير مُدّكِر → سياقان [حلقات، مُدّكِر]", () => {
     expect(getContexts(["TEACHER"], ["MANAGER"])).toEqual(["circles", "muddakir"]);
+  });
+
+  it("معلّم + مشرف مُدّكِر → سياقان [حلقات، مُدّكِر]", () => {
+    expect(getContexts(["TEACHER"], ["SUPERVISOR"])).toEqual(["circles", "muddakir"]);
+  });
+
+  it("مشرف مُدّكِر فقط (بلا دورٍ عامّ) → [مُدّكِر]", () => {
+    expect(getContexts([], ["SUPERVISOR"])).toEqual(["muddakir"]);
   });
 
   it("مدير المنصّة + مدير مُدّكِر → سياقان", () => {
