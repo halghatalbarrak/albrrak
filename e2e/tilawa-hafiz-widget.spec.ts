@@ -16,59 +16,70 @@ function makeSession(userId: string) {
   });
 }
 
-const BASE_VIEW = {
-  phase: "MEMORIZE",
-  ward: null,
-  dayDate: "2026-12-08",
-  track: 1,
-  reviewOnly: false,
-  status: "ACTIVE",
-  stage: null,
-  meeting: { day: "WEDNESDAY", facesToRead: 2 },
-  plan: {
+async function injectSession(page: Page, sessionJson: string) {
+  await page.addInitScript((s: string) => {
+    const orig = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      if (key.startsWith("sb-") && key.endsWith("-auth-token")) return s;
+      return orig.call(this, key);
+    };
+  }, sessionJson);
+}
+
+const HAFIZ_SESSION = makeSession("hafiz-1");
+
+function buildView(overrides: Record<string, unknown> = {}) {
+  return {
+    phase: "MEMORIZE",
+    ward: null,
     dayDate: "2026-12-08",
+    track: 1,
     reviewOnly: false,
-    excused: false,
-    yesterday: [101],
-    newFaces: [102],
-    ribat: [90, 91, 92],
-    reviewSlice: [50, 51],
-    newRange: { fromSurah: 2, fromAyah: 1, toSurah: 2, toAyah: 10 },
-    linkingAyah: null,
-    yesterdayLinkingAyah: null,
-    openTreatments: [],
-    makeup: null,
-  },
-  settings: { newReps: 30, firstCleanReps: 3, yesterdayReps: 10, treatmentLineReps: 10 },
-  trackChange: { tracks: [1, 2, 3], pendingTrack: null, effectiveFrom: null, requestedTrack: null },
-  stageProgress: null,
-  gami: null,
-};
+    status: "ACTIVE",
+    stage: null,
+    meeting: { day: "WEDNESDAY", facesToRead: 2 },
+    plan: {
+      dayDate: "2026-12-08",
+      reviewOnly: false,
+      excused: false,
+      yesterday: [101],
+      newFaces: [102],
+      ribat: [90, 91, 92],
+      reviewSlice: [50, 51],
+      newRange: { fromSurah: 2, fromAyah: 1, toSurah: 2, toAyah: 10 },
+      linkingAyah: null,
+      yesterdayLinkingAyah: null,
+      openTreatments: [],
+      makeup: null,
+    },
+    settings: { newReps: 30, firstCleanReps: 3, yesterdayReps: 10, treatmentLineReps: 10 },
+    trackChange: { tracks: [1, 2, 3], pendingTrack: null, effectiveFrom: null, requestedTrack: null },
+    stageProgress: null,
+    gami: null,
+    tilawaEnabled: false,
+    ...overrides,
+  };
+}
 
-async function setupMuddakirPage(page: Page, viewOverrides: Record<string, unknown> = {}) {
-  await page.context().addInitScript((session: string) => {
-    const key = `sb-${location.hostname.replace(/\./g, "-")}-auth-token`;
-    localStorage.setItem(key, session);
-  }, makeSession("hafiz-1"));
-
-  await page.route("**/api/muddakir/today", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...BASE_VIEW, ...viewOverrides }) });
-  });
-
-  await page.route("**/api/me", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ id: "hafiz-1", name: "حافظ تجريبي", roles: [], muddakirStaff: [], isMuddakirHafiz: true }) });
-  });
+async function setupPage(page: Page, viewOverrides: Record<string, unknown> = {}) {
+  await injectSession(page, HAFIZ_SESSION);
+  await page.route("**/api/me", (r) =>
+    r.fulfill({ json: { id: "hafiz-1", name: "حافظ تجريبي", roles: [], muddakirStaff: [], isMuddakirHafiz: true } }),
+  );
+  await page.route("**/api/muddakir/today**", (r) => r.fulfill({ json: buildView(viewOverrides) }));
+  await page.route("**/api/muddakir/events**", (r) => r.fulfill({ json: { processed: 0 } }));
+  await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
 }
 
 test("لا يظهر زرّ التسميع عند tilawaEnabled=false (الافتراضيّ)", async ({ page }) => {
-  await setupMuddakirPage(page, { tilawaEnabled: false });
+  await setupPage(page, { tilawaEnabled: false });
   await page.goto("/muddakir");
-  await page.waitForSelector("text=تكرار الأمس", { timeout: 8000 });
+  await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: /ابدأ التسميع/ })).not.toBeVisible();
 });
 
 test("يظهر زرّ التسميع عند tilawaEnabled=true", async ({ page }) => {
-  await setupMuddakirPage(page, {
+  await setupPage(page, {
     tilawaEnabled: true,
     tilawaModelSize: "full",
     faceRanges: {
@@ -77,7 +88,7 @@ test("يظهر زرّ التسميع عند tilawaEnabled=true", async ({ page }
     },
   });
   await page.goto("/muddakir");
-  await page.waitForSelector("text=تكرار الأمس", { timeout: 8000 });
+  await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
   const btns = page.getByRole("button", { name: /ابدأ التسميع/ });
   await expect(btns.first()).toBeVisible();
 });
