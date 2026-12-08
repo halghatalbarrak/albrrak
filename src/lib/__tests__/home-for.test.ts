@@ -17,14 +17,15 @@ describe("homeFor", () => {
     expect(homeFor({ roles: [], muddakirStaff: ["SUPERVISOR"] })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
   });
 
-  it("معلّم + مدير مُدّكِر → مركز المدّكر (المدّكر أعلى أولوية من TEACHER)", () => {
-    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: true })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+  it("معلّم + مدير مُدّكِر: بحلقات → يبقى مع مبدّل؛ بلا حلقات → مركز المدّكر", () => {
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: true })).toMatchObject({ redirect: null, context: "circles" });
     expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: false })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
     expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherHasCircles: undefined })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
   });
 
-  it("معلّم + مشرف مُدّكِر → مركز المدّكر", () => {
+  it("معلّم + مشرف مُدّكِر: بلا حلقات → مركز المدّكر؛ بحلقات → يبقى", () => {
     expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["SUPERVISOR"] })).toMatchObject({ redirect: "/admin/muddakir", context: "muddakir" });
+    expect(homeFor({ roles: ["TEACHER"], muddakirStaff: ["SUPERVISOR"], teacherHasCircles: true })).toMatchObject({ redirect: null, context: "circles" });
   });
 
   it("معلّم فقط (بلا مدّكر) → لوحة المعلّم", () => {

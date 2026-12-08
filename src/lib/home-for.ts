@@ -37,8 +37,11 @@ export function homeFor(input: HomeForInput): { redirect: string | null; context
   // ١. مدير المنصّة → لوحة المدير دائمًا (أعلى أولوية)
   if (supervises) return { redirect: null, context: "circles" };
 
-  // ٢. طاقم مُدّكِر (مدير/إداريّ/مشرف) → مركز المدّكر، أعلى من TEACHER
-  if (isMuddakirAny) return { redirect: "/admin/muddakir", context: "muddakir" };
+  // ٢. طاقم مُدّكِر: معلّم + له حلقاتٌ → يبقى على اللوحة + يرى مبدّل الأدوار؛ وإلا → مركز المدّكر.
+  if (isMuddakirAny) {
+    if (isTeacher && input.teacherHasCircles) return { redirect: null, context: "circles" };
+    return { redirect: "/admin/muddakir", context: "muddakir" };
+  }
 
   // ٣. معلّم → لوحة المعلّم
   if (isTeacher) return { redirect: null, context: "circles" };
