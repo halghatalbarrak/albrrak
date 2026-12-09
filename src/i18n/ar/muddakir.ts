@@ -384,6 +384,9 @@ export const muddakirAr = {
   tilawaModelLite:        "خفيف (25 م.ب)",
   tilawaSettingsLink:     "إعدادات وتنزيل النموذج ←",
   tathbitTilawaDesc:      "أداة تجريبيّة تتابع التلاوة على الجهاز (§١٣).",
+  tilawaSwitchLabel:      "مُعين التسميع",
+  tilawaOn:               "مفعَّل",
+  tilawaOff:              "معطَّل",
 
   // §١٣ — ودجة عدّاد التسميع (شاشة الحافظ اليوميّة، PR2)
   tilawaStartBtn:         "▶ ابدأ التسميع",

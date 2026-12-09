@@ -19,6 +19,7 @@ interface Hafiz {
   deliveryMode: "IN_PERSON" | "REMOTE";
   track: number;
   mode: "ACTIVE" | "REVIEW_ONLY";
+  tilawaEnabled: boolean;
 }
 interface Supervisor { id: string; name: string; load: number; max: number; full: boolean }
 interface Enrollable { studentId: string; name: string }
@@ -133,6 +134,12 @@ export default function MuddakirAdminPage() {
       <Button type="button" size="sm" variant="ghost"
         onClick={() => void post({ action: "mode", studentId: h.studentId, mode: h.mode === "ACTIVE" ? "REVIEW_ONLY" : "ACTIVE" }, tMuddakir("saved"))}>
         {h.mode === "ACTIVE" ? tMuddakir("setReviewOnly") : tMuddakir("setActive")}
+      </Button>
+    ) },
+    { key: "tilawa", header: tMuddakir("tilawaSwitchLabel"), cell: (h) => (
+      <Button type="button" size="sm" variant={h.tilawaEnabled ? "primary" : "ghost"}
+        onClick={() => void post({ action: "toggle-tilawa", studentId: h.studentId, tilawaEnabled: !h.tilawaEnabled }, tMuddakir("saved"))}>
+        {h.tilawaEnabled ? tMuddakir("tilawaOn") : tMuddakir("tilawaOff")}
       </Button>
     ) },
   ];

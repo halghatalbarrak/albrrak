@@ -8,6 +8,7 @@ import {
   listMuddakirHafiz,
   listSupervisorsWithLoad,
   setHafizMode,
+  setHafizTilawa,
 } from "@/server/muddakir-enrollment";
 import { setHafizStartStage } from "@/server/muddakir-stages";
 import { isPositionLocked, recordLegacyStagesCert, setLegacyPosition } from "@/server/muddakir-legacy";
@@ -96,6 +97,14 @@ export async function POST(req: Request) {
       const stage = typeof (b as { stage?: unknown }).stage === "number" ? ((b as { stage?: unknown }).stage as number) : undefined;
       if (!stage) throw verr("invalidStartStage");
       await setHafizStartStage({ studentId, stage, actorId: actor.id });
+      return Response.json({ ok: true });
+    }
+    if (b.action === "toggle-tilawa") {
+      if (!actor.caps.manage) throw aerr("actionManagerOrAdmin");
+      const enabled = typeof (b as { tilawaEnabled?: unknown }).tilawaEnabled === "boolean"
+        ? ((b as { tilawaEnabled?: unknown }).tilawaEnabled as boolean)
+        : false;
+      await setHafizTilawa({ studentId, tilawaEnabled: enabled });
       return Response.json({ ok: true });
     }
     throw verr("actionRequiredEnrollAssign");

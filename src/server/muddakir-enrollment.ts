@@ -230,6 +230,7 @@ export interface HafizRow {
   deliveryMode: MuddakirDeliveryMode;
   track: number; // ١ | ٢ | ٣ أوجه/يوم
   mode: MuddakirMode;
+  tilawaEnabled: boolean;
 }
 
 // جداول المُدَّكِر بلا FK (نصّيّة)، فتُجلب الأسماء باستعلاماتٍ منفصلة بالمعرّفات.
@@ -244,10 +245,10 @@ async function namesByUserId(db: PrismaClient, ids: string[]): Promise<Map<strin
   return new Map(rows.map((r) => [r.id, r.nameAsInId]));
 }
 
-/** قائمة حفّاظ المُدَّكِر: الاسم والمرحلة والمشرف النشط ونمط اللقاء والمسار والوضع. */
+/** قائمة حفّاظ المُدَّكِر: الاسم والمرحلة والمشرف النشط ونمط اللقاء والمسار والوضع ومُعين التسميع. */
 export async function listMuddakirHafiz(db: PrismaClient = prisma): Promise<HafizRow[]> {
   const profiles = await db.muddakirProfile.findMany({
-    select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true },
+    select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true },
   });
   const studentIds = profiles.map((p) => p.studentId);
   const sups = await db.muddakirSupervision.findMany({
@@ -269,9 +270,17 @@ export async function listMuddakirHafiz(db: PrismaClient = prisma): Promise<Hafi
         deliveryMode: p.deliveryMode,
         track: p.track,
         mode: p.mode,
+        tilawaEnabled: p.tilawaEnabled,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+}
+
+/** تبديل حالة مُعين التسميع لحافظٍ واحد. */
+export async function setHafizTilawa(
+  { studentId, tilawaEnabled, db = prisma }: { studentId: string; tilawaEnabled: boolean; db?: PrismaClient },
+): Promise<void> {
+  await db.muddakirProfile.update({ where: { studentId }, data: { tilawaEnabled } });
 }
 
 export interface SupervisorRow {
@@ -330,7 +339,7 @@ export async function listHafizForSupervisor(supervisorId: string, db: PrismaCli
   if (!studentIds.length) return [];
   const profiles = await db.muddakirProfile.findMany({
     where: { studentId: { in: studentIds } },
-    select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true },
+    select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true },
   });
   const profileBy = new Map(profiles.map((p) => [p.studentId, p]));
   const studentNames = await namesByStudentId(db, studentIds);
@@ -347,6 +356,7 @@ export async function listHafizForSupervisor(supervisorId: string, db: PrismaCli
         deliveryMode: p?.deliveryMode ?? MuddakirDeliveryMode.IN_PERSON,
         track: p?.track ?? 1,
         mode: p?.mode ?? MuddakirMode.ACTIVE,
+        tilawaEnabled: p?.tilawaEnabled ?? false,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
