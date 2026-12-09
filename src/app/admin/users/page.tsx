@@ -199,39 +199,41 @@ export default function AdminUsersPage() {
   const cols: Column<UserRow>[] = [
     { key: "name", header: t("colName"), cell: (u) => <span style={{ opacity: u.isActive ? 1 : 0.5 }}>{u.name}{u.isStudent ? <Badge tone="neutral">{t("badgeStudent")}</Badge> : null}</span> },
     { key: "phone", header: t("colPhone"), cell: (u) => <span style={{ direction: "ltr", color: ui.color.muted }}>{u.phone ? formatPhoneForDisplay(u.phone) : "—"}</span> },
-    { key: "roles", header: t("colRoles"), cell: (u) => (
-      <span style={{ display: "flex", gap: sp(1), flexWrap: "wrap", alignItems: "center" }}>
-        {u.roles.map((r) => <Badge key={r} tone="primary">{ROLE_AR[r]}</Badge>)}
-        {u.muddakirStaff.map((r) => <Badge key={r} tone="bronze">{MUDDAKIR_STAFF_AR[r]}</Badge>)}
-        {violatesExclusivity(u.roles, u.muddakirStaff) && (
-          <span title={conflictReason(u.roles, u.muddakirStaff) ?? t("conflictTooltip")} style={{ cursor: "help", color: ui.color.danger, fontSize: ui.text.xs }}>⚠</span>
-        )}
-      </span>
-    ) },
+    { key: "roles", header: t("colRoles"), cell: (u) => {
+      const allBadges = [
+        ...u.roles.map((r) => ({ key: r, tone: "primary" as const, label: ROLE_AR[r] })),
+        ...u.muddakirStaff.map((r) => ({ key: `ms-${r}`, tone: "bronze" as const, label: MUDDAKIR_STAFF_AR[r] })),
+      ];
+      const visible = allBadges.slice(0, 3);
+      const extra = allBadges.length - 3;
+      return (
+        <span style={{ display: "flex", gap: sp(1), flexWrap: "nowrap", alignItems: "center" }}>
+          {visible.map((b) => <Badge key={b.key} tone={b.tone}>{b.label}</Badge>)}
+          {extra > 0 && <Badge tone="neutral" title={allBadges.slice(3).map((b) => b.label).join("، ")}>+{extra}</Badge>}
+          {violatesExclusivity(u.roles, u.muddakirStaff) && (
+            <span title={conflictReason(u.roles, u.muddakirStaff) ?? t("conflictTooltip")} style={{ cursor: "help", color: ui.color.danger, fontSize: ui.text.xs }}>⚠</span>
+          )}
+        </span>
+      );
+    } },
     { key: "state", header: t("colState"), cell: (u) => (u.isActive ? <Badge tone="success">{t("stateActive")}</Badge> : <Badge tone="neutral">{t("stateDisabled")}</Badge>) },
-    { key: "act", header: t("colAction"), cell: (u) => (
-      <div style={{ display: "flex", gap: sp(2), justifyContent: "flex-end", flexWrap: "wrap", alignItems: "center" }}>
-        {/* زر تعديل البيانات — ظاهر دائماً */}
-        <Button variant="ghost" size="sm" onClick={() => {
-          setEditDataUser(u);
-          setEditName(u.name);
-          setEditPhone(u.phone ? formatPhoneForDisplay(u.phone) : "");
-          setEditIsActive(u.isActive);
-        }}>{t("btnEdit")}</Button>
-
-        {/* زر الأدوار — للتعديل السريع لأدوار المدّكر */}
-        <Button variant="ghost" size="sm" onClick={() => { setEditUser(u); setEditRoles(u.roles.filter((r) => STAFF_ROLES.includes(r))); setEditStaff(u.muddakirStaff); }}>{t("btnRoles")}</Button>
-
-        {/* قائمة ⋯ */}
+    { key: "act", header: "", sticky: true, cell: (u) => (
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
         <div style={{ position: "relative" }} ref={openMenuId === u.id ? menuRef : null}>
-          <Button variant="ghost" size="sm" onClick={() => setOpenMenuId(openMenuId === u.id ? null : u.id)}>{t("menuMore")}</Button>
+          <Button variant="ghost" size="sm" onClick={() => setOpenMenuId(openMenuId === u.id ? null : u.id)} aria-label="إجراءات">⋯</Button>
           {openMenuId === u.id && (
             <div style={{
               position: "absolute", top: "100%", insetInlineEnd: 0, zIndex: 50,
               background: ui.color.surface, border: `1px solid ${ui.color.border}`,
-              borderRadius: 6, padding: `${sp(1)} 0`, minWidth: 140,
+              borderRadius: 6, padding: `${sp(1)} 0`, minWidth: 160,
               boxShadow: ui.shadowPanel,
             }}>
+              <button style={menuItemStyle} onClick={() => {
+                setOpenMenuId(null); setEditDataUser(u);
+                setEditName(u.name); setEditPhone(u.phone ? formatPhoneForDisplay(u.phone) : ""); setEditIsActive(u.isActive);
+              }}>{t("btnEdit")}</button>
+              <button style={menuItemStyle} onClick={() => { setOpenMenuId(null); setEditUser(u); setEditRoles(u.roles.filter((r) => STAFF_ROLES.includes(r))); setEditStaff(u.muddakirStaff); }}>{t("btnRoles")}</button>
+              <div style={{ borderTop: `1px solid ${ui.color.border}`, margin: `${sp(1)} 0` }} />
               {canPreview(u) && (
                 <button style={menuItemStyle} onClick={() => void startPreviewMode(u)}>{t("btnPreview")}</button>
               )}

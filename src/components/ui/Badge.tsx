@@ -23,6 +23,7 @@ export function Badge({ tone = "neutral", style, ...props }: HTMLAttributes<HTML
         color: fg, background: `color-mix(in srgb, ${fg} 16%, transparent)`,
         borderRadius: ui.radius.full,
         padding: `${sp(1)} ${sp(2.5)}`,
+        whiteSpace: "nowrap",
         ...style,
       }}
     />

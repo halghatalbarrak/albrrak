@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { LOCALES, LOCALE_COOKIE, LOCALE_LABEL, coerceLocale, type Locale } from "@/lib/locale";
 import { ui, sp } from "./tokens";
@@ -7,13 +8,13 @@ import { ui, sp } from "./tokens";
 // زرّ اللغة (التوطين، PR-1): يحفظ الاختيار في cookie (لمن لم يسجّل) وفي حساب المستخدم إن كان
 // مسجَّلاً (PATCH /api/me/locale)، ثمّ يُعيد التحميل ليسري الاتّجاه واللغة (يُضبطان خادميّاً).
 function readCookieLocale(): Locale {
-  if (typeof document === "undefined") return "ar";
   const m = document.cookie.match(new RegExp("(?:^|; )" + LOCALE_COOKIE + "=([^;]*)"));
   return coerceLocale(m ? decodeURIComponent(m[1]) : undefined);
 }
 
 export function LanguageSwitcher() {
-  const current = readCookieLocale();
+  const [current, setCurrent] = useState<Locale>("ar");
+  useEffect(() => { setCurrent(readCookieLocale()); }, []);
 
   async function choose(locale: Locale) {
     if (locale === current) return;
