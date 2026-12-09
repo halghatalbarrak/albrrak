@@ -56,6 +56,26 @@ export const usersAr = {
   tabStaff: "الكادر",
   tabGuardians: "الأولياء",
   tabStudents: "الطلاب",
+  tabNameless: "بلا اسم",
+
+  // قسم «المستفيدون» في نافذة الأدوار
+  beneficiarySection: "المستفيدون",
+  roleGuardian: "وليّ أمر",
+  roleStudent: "طالب",
+  guardianLinkedChildren: "الأبناء المرتبطون:",
+  guardianCannotRemove: "لا يمكن إزالة دور «وليّ أمر» طالما المستخدم مرتبطٌ بأبناء.",
+  studentUnder13: "الحساب دون ١٣ سنة — لا يُمنح دور «طالب» يدويّاً.",
+  studentNoBirthdate: "تاريخ الميلاد مجهول — يُضاف الدور يدويّاً بحذر.",
+  muddakirHafizLabel: "حافظ مُدّكِر",
+  muddakirHafizLink: "فتح ملف الحافظ",
+  muddakirHafizNone: "لم يُسجَّل في مُدّكِر",
+
+  // نافذة اكتمال الاسم
+  namePromptTitle: "أكمل اسمك",
+  namePromptBody: "لم يُسجَّل اسمك بعد. أدخل اسمك كما في الهوية لتُكمل إعداد حسابك.",
+  namePromptLabel: "الاسم",
+  namePromptSave: "حفظ",
+  namePromptSkip: "لاحقاً",
 
   // تعديل البيانات (edit modal)
   btnEdit: "تعديل",

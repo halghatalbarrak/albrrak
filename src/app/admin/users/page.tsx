@@ -17,9 +17,23 @@ import {
   muddakirStaffCaps, LinkBox, linkBoxCard,
 } from "./shared";
 
+function computeAgeFromStr(birthDate: string | null): number | null {
+  if (!birthDate) return null;
+  const bd = new Date(birthDate);
+  const today = new Date();
+  let age = today.getFullYear() - bd.getFullYear();
+  const mDiff = today.getMonth() - bd.getMonth();
+  if (mDiff < 0 || (mDiff === 0 && today.getDate() < bd.getDate())) age--;
+  return age;
+}
+
 interface UserRow {
   id: string; name: string; phone: string | null; email: string | null;
   roles: Role[]; isActive: boolean; isStudent: boolean; muddakirStaff: MuddakirStaffRole[];
+  birthDate: string | null;
+  linkedChildren: { id: string; name: string }[];
+  isMuddakirHafiz: boolean;
+  isNameless: boolean;
 }
 
 async function token(): Promise<string | null> {
@@ -34,7 +48,7 @@ export default function AdminUsersPage() {
   const [err, setErr] = useState<string | null>(null);
   const [linkBox, setLinkBox] = useState<{ title: string; url: string } | null>(null);
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<"all" | "staff" | "guardians" | "students">("all");
+  const [tab, setTab] = useState<"all" | "staff" | "guardians" | "students" | "nameless">("all");
 
   // role editing modal (platform + muddakir)
   const [editUser, setEditUser] = useState<UserRow | null>(null);
@@ -156,6 +170,7 @@ export default function AdminUsersPage() {
     if (tab === "staff" && !u.roles.some((r) => STAFF_ROLE_SET.has(r))) return false;
     if (tab === "guardians" && !u.roles.includes("GUARDIAN" as (typeof u.roles)[number])) return false;
     if (tab === "students" && !u.isStudent) return false;
+    if (tab === "nameless" && !u.isNameless) return false;
     if (search) {
       const q = normalizeArabic(search);
       const nameMatch = normalizeArabic(u.name).includes(q);
@@ -232,7 +247,7 @@ export default function AdminUsersPage() {
                 setOpenMenuId(null); setEditDataUser(u);
                 setEditName(u.name); setEditPhone(u.phone ? formatPhoneForDisplay(u.phone) : ""); setEditIsActive(u.isActive);
               }}>{t("btnEdit")}</button>
-              <button style={menuItemStyle} onClick={() => { setOpenMenuId(null); setEditUser(u); setEditRoles(u.roles.filter((r) => STAFF_ROLES.includes(r))); setEditStaff(u.muddakirStaff); }}>{t("btnRoles")}</button>
+              <button style={menuItemStyle} onClick={() => { setOpenMenuId(null); setEditUser(u); setEditRoles(u.roles.filter((r) => STAFF_ROLES.includes(r))); setEditStaff(u.muddakirStaff); /* GUARDIAN/STUDENT تُعرض قراءةً فقط في النافذة */ }}>{t("btnRoles")}</button>
               <div style={{ borderTop: `1px solid ${ui.color.border}`, margin: `${sp(1)} 0` }} />
               {canPreview(u) && (
                 <button style={menuItemStyle} onClick={() => void startPreviewMode(u)}>{t("btnPreview")}</button>
@@ -274,10 +289,10 @@ export default function AdminUsersPage() {
           )}
 
           <div style={{ display: "flex", gap: sp(1), marginBottom: sp(3), flexWrap: "wrap" }}>
-            {(["all", "staff", "guardians", "students"] as const).map((k) => (
+            {(["all", "staff", "guardians", "students", "nameless"] as const).map((k) => (
               <button key={k} onClick={() => setTab(k)}
                 style={{ padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.full, border: `1px solid ${ui.color.border}`, cursor: "pointer", fontSize: ui.text.xs, fontFamily: ui.font, background: tab === k ? ui.color.primary : ui.color.surface, color: tab === k ? ui.color.onPrimary : ui.color.text }}>
-                {t(k === "all" ? "tabAll" : k === "staff" ? "tabStaff" : k === "guardians" ? "tabGuardians" : "tabStudents")}
+                {t(k === "all" ? "tabAll" : k === "staff" ? "tabStaff" : k === "guardians" ? "tabGuardians" : k === "students" ? "tabStudents" : "tabNameless")}
               </button>
             ))}
           </div>
@@ -289,6 +304,71 @@ export default function AdminUsersPage() {
       {/* نافذة تعديل الأدوار (أدوار المدّكر) */}
       <Modal open={editUser !== null} onClose={() => setEditUser(null)} title={editUser ? `${t("rolesModalTitlePrefix")}${editUser.name}` : ""}
         footer={<><Button onClick={() => void saveRoles()}>{t("btnSave")}</Button><Button variant="ghost" onClick={() => setEditUser(null)}>{t("btnCancel")}</Button></>}>
+
+        {/* ── قسم المستفيدون ── */}
+        {editUser && (() => {
+          const hasGuardianLinks = editUser.linkedChildren.length > 0;
+          const isGuardian = editUser.roles.includes("GUARDIAN" as Role);
+          const age = computeAgeFromStr(editUser.birthDate);
+          const canBeStudent = age === null || age >= 13;
+          const isStudentRole = editUser.roles.includes("STUDENT" as Role);
+          if (!hasGuardianLinks && !isGuardian && !isStudentRole && !editUser.isStudent) return null;
+          return (
+            <div style={{ marginBottom: sp(4), paddingBottom: sp(3), borderBottom: `1px solid ${ui.color.border}` }}>
+              <div style={{ fontWeight: 700, fontSize: ui.text.xs, marginBottom: sp(3), color: ui.color.muted }}>{t("beneficiarySection")}</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
+                {/* وليّ أمر */}
+                {(hasGuardianLinks || isGuardian) && (
+                  <div>
+                    <label style={{ display: "flex", gap: sp(2), alignItems: "flex-start", cursor: hasGuardianLinks ? "not-allowed" : "default" }}>
+                      <input type="checkbox" disabled={hasGuardianLinks} checked={isGuardian} readOnly
+                        style={{ marginTop: 2, flexShrink: 0 }} />
+                      <span>
+                        <span style={{ fontWeight: 600 }}>{t("roleGuardian")}</span>
+                        {hasGuardianLinks && (
+                          <>
+                            <span style={{ marginInlineStart: sp(2), fontSize: ui.text.xs, color: ui.color.muted }}>{t("guardianLinkedChildren")}</span>
+                            <span style={{ fontSize: ui.text.xs, color: ui.color.muted, marginInlineStart: sp(1) }}>
+                              {editUser.linkedChildren.map((c) => c.name).join("، ")}
+                            </span>
+                            <div style={{ fontSize: ui.text.xs, color: ui.color.danger, marginTop: sp(0.5) }}>{t("guardianCannotRemove")}</div>
+                          </>
+                        )}
+                      </span>
+                    </label>
+                  </div>
+                )}
+                {/* طالب */}
+                {(isStudentRole || editUser.isStudent) && (
+                  <label style={{ display: "flex", gap: sp(2), alignItems: "flex-start", cursor: canBeStudent ? "default" : "not-allowed" }}>
+                    <input type="checkbox" disabled={!canBeStudent} checked={isStudentRole || editUser.isStudent} readOnly
+                      style={{ marginTop: 2, flexShrink: 0 }} />
+                    <span>
+                      <span style={{ fontWeight: 600 }}>{t("roleStudent")}</span>
+                      {!canBeStudent && (
+                        <div style={{ fontSize: ui.text.xs, color: ui.color.muted, marginTop: sp(0.5) }}>{t("studentUnder13")}</div>
+                      )}
+                      {canBeStudent && age === null && (
+                        <div style={{ fontSize: ui.text.xs, color: ui.color.muted, marginTop: sp(0.5) }}>{t("studentNoBirthdate")}</div>
+                      )}
+                    </span>
+                  </label>
+                )}
+                {/* حافظ مُدّكِر */}
+                <div style={{ display: "flex", gap: sp(2), alignItems: "center" }}>
+                  <span style={{ fontSize: ui.text.xs, color: ui.color.muted, fontWeight: 600 }}>{t("muddakirHafizLabel")}:</span>
+                  {editUser.isMuddakirHafiz ? (
+                    <a href={`/admin/muddakir/hafiz?userId=${editUser.id}`} style={{ fontSize: ui.text.xs, color: ui.color.primary, textDecoration: "underline" }}>{t("muddakirHafizLink")}</a>
+                  ) : (
+                    <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("muddakirHafizNone")}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ── أدوار الكادر ── */}
         <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap" }}>
           {STAFF_ROLES.map((r) => {
             const blocked = !caps.manage && editStaff.length > 0;

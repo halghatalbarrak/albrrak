@@ -12,6 +12,7 @@ import { Skeleton } from "./Skeleton";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { NameCompletionPrompt } from "./NameCompletionPrompt";
 
 const BRAND = "حلقات الشيخ محمد البراك";
 const STAFF_ROLES = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "RECITER", "REGISTRAR"];
@@ -242,6 +243,7 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
         <div style={{ padding: sp(6) }}>{children}</div>
       </main>
       {isStaff && <CommandPalette />}
+      {userName !== undefined && <NameCompletionPrompt currentName={userName ?? ""} />}
     </div>
   );
 }
