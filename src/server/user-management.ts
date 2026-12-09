@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import {
   ActivationPurpose,
+  GuardianLinkStatus,
   MuddakirStaffRole,
   Role,
   type Prisma,
@@ -92,14 +93,26 @@ export interface UserRow {
   isStudent: boolean;
   /** أدوار طاقم المدّكر النشطة (MuddakirStaff) — تُعرض شاراتٍ بجانب الأدوار العامّة. */
   muddakirStaff: MuddakirStaffRole[];
+  /** تاريخ ميلاد المستخدم — لتحديد أهليّة دور STUDENT (≥١٣). */
+  birthDate: Date | null;
+  /** أبناء مرتبطون بهذا الحساب كوليّ أمر (GuardianLink نشط). */
+  linkedChildren: { id: string; name: string }[];
+  /** هل المستخدم حافظٌ في برنامج مُدّكِر (MuddakirProfile). */
+  isMuddakirHafiz: boolean;
+  /** هل الاسم غير مكتمل (فارغ أو اسم وليّ أمر مؤقّت). */
+  isNameless: boolean;
 }
 
 export async function listUsers(actorId: string, db: PrismaClient = prisma): Promise<UserRow[]> {
   await assertUserAdmin(actorId, db);
   const rows = await db.user.findMany({
     select: {
-      id: true, nameAsInId: true, phone: true, email: true, roles: true, isActive: true,
+      id: true, nameAsInId: true, phone: true, email: true, roles: true, isActive: true, birthDate: true,
       student: { select: { id: true } },
+      guardianOf: {
+        where: { status: GuardianLinkStatus.ACTIVE },
+        select: { student: { select: { id: true, user: { select: { nameAsInId: true } } } } },
+      },
     },
     orderBy: { createdAt: "asc" },
   });
@@ -107,6 +120,8 @@ export async function listUsers(actorId: string, db: PrismaClient = prisma): Pro
   const staff = await db.muddakirStaff.findMany({ where: { endedAt: null }, select: { userId: true, role: true } });
   const staffBy = new Map<string, MuddakirStaffRole[]>();
   for (const s of staff) staffBy.set(s.userId, [...new Set([...(staffBy.get(s.userId) ?? []), s.role])]);
+  // حفّاظ المدّكر — studentId → true
+  const hafizIds = new Set((await db.muddakirProfile.findMany({ select: { studentId: true } })).map((p) => p.studentId));
   return rows.map((r) => ({
     id: r.id,
     name: r.nameAsInId,
@@ -116,6 +131,10 @@ export async function listUsers(actorId: string, db: PrismaClient = prisma): Pro
     isActive: r.isActive,
     isStudent: r.student !== null,
     muddakirStaff: staffBy.get(r.id) ?? [],
+    birthDate: r.birthDate,
+    linkedChildren: r.guardianOf.map((gl) => ({ id: gl.student.id, name: gl.student.user.nameAsInId })),
+    isMuddakirHafiz: r.student ? hafizIds.has(r.student.id) : false,
+    isNameless: !r.nameAsInId.trim() || r.nameAsInId.trim() === "وليّ أمر",
   }));
 }
 

@@ -116,7 +116,7 @@ test("الأدمن يُزيل TEACHER من مستخدم بلا حلقات → ي
     r.fulfill({
       json: {
         users: [
-          { id: "teacher-no-circle", name: "معلّم بلا حلقة", phone: "0501234567", email: null, roles: ["TEACHER"], isActive: true, isStudent: false, muddakirStaff: [] },
+          { id: "teacher-no-circle", name: "معلّم بلا حلقة", phone: "0501234567", email: null, roles: ["TEACHER"], isActive: true, isStudent: false, muddakirStaff: [], birthDate: null, linkedChildren: [], isMuddakirHafiz: false, isNameless: false },
         ],
       },
     }),
