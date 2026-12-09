@@ -135,7 +135,8 @@ test("الأدمن يُزيل TEACHER من مستخدم بلا حلقات → ي
   await page.goto("/admin/users");
   await expect(page.getByText("معلّم بلا حلقة")).toBeVisible({ timeout: 10_000 });
 
-  // افتح نافذة الأدوار
+  // افتح نافذة الأدوار (الزر داخل قائمة ⋯)
+  await page.locator("button[aria-label='إجراءات']").first().click();
   await page.getByRole("button", { name: /أدوار|roles/i }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5_000 });
 
