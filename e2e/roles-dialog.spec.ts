@@ -61,7 +61,8 @@ test("ب-٧: SUPER_ADMIN يفتح نافذة الأدوار ويضيف مُسج�
   await page.goto("/admin/users");
   await expect(page.getByText("أحمد المعلّم")).toBeVisible({ timeout: 10_000 });
 
-  // افتح نافذة الأدوار
+  // افتح نافذة الأدوار (الزر داخل قائمة ⋯)
+  await page.locator("button[aria-label='إجراءات']").first().click();
   const rolesBtn = page.locator("button", { hasText: "الأدوار" }).first();
   await rolesBtn.click();
 

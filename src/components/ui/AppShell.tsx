@@ -239,7 +239,7 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
           {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.muted, whiteSpace: "nowrap" }}>{userName}</span>}
         </div>
 
-        <div style={{ padding: sp(6), maxWidth: 1080 }}>{children}</div>
+        <div style={{ padding: sp(6) }}>{children}</div>
       </main>
       {isStaff && <CommandPalette />}
     </div>

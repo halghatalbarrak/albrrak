@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
@@ -9,8 +9,15 @@ import { normalizeArabic } from "@/lib/normalize-arabic";
 import { tStudents as t } from "@/i18n/ar/students";
 import { AddStudentInline } from "@/app/admin/unified/_AddStudentInline";
 
-// رابطٌ بمظهر زرٍّ خفيف (للتنقّل — Button زرٌّ لا رابط).
-const linkBtn: React.CSSProperties = { fontSize: ui.text.xs, fontWeight: 600, color: ui.color.primary, textDecoration: "none", border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2.5)}` };
+
+const stMenuItem: React.CSSProperties = {
+  display: "block", width: "100%", textAlign: "right", padding: `${sp(2)} ${sp(3)}`,
+  background: "none", border: "none", cursor: "pointer", fontSize: ui.text.xs, color: ui.color.text,
+};
+const stMenuLink: React.CSSProperties = {
+  display: "block", width: "100%", textAlign: "right", padding: `${sp(2)} ${sp(3)}`,
+  fontSize: ui.text.xs, color: ui.color.text, textDecoration: "none",
+};
 
 function DeleteStudentCell({ studentId, onDeleted }: { studentId: string; onDeleted: (id: string) => void }) {
   const [confirming, setConfirming] = useState(false);
@@ -245,6 +252,16 @@ export default function AdminStudentsPage() {
   const [editErr, setEditErr] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [showAddStudent, setShowAddStudent] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpenMenuId(null);
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   const load = useCallback(async () => {
     const tok = await token();
@@ -391,8 +408,9 @@ export default function AdminStudentsPage() {
       ),
     },
     {
-      key: "actions", header: t("colActions"), cell: (r) => (
-        <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", justifyContent: "flex-end" }}>
+      key: "actions", header: "", sticky: true, cell: (r) => (
+        <div style={{ display: "flex", gap: sp(1), justifyContent: "flex-end", alignItems: "center" }}>
+          {/* إجراءات فورية ظاهرة */}
           {r.pendingPlacementId && canApprove && (
             <>
               <Button size="sm" onClick={() => decide(r.pendingPlacementId as string, "APPROVED")}>{t("approve")}</Button>
@@ -402,26 +420,49 @@ export default function AdminStudentsPage() {
           {r.state === "AWAITING_READING_TEST" && !r.pendingPlacementId && canRecord && (
             <Button variant="bronze" size="sm" onClick={() => setTestFor(r)}>{t("readingTest")}</Button>
           )}
-          {canAct && r.enrollmentId && r.state !== "WITHDRAWN" && (
-            <>
-              {!r.suspendedAt ? (
-                <>
-                  <Button size="sm" variant="ghost" onClick={() => setActionFor({ ...r, _modal: "transfer" })}>{t("transferBtn")}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setActionFor({ ...r, _modal: "suspend" })}>{t("suspendBtn")}</Button>
-                  <Button size="sm" variant="danger" onClick={() => setActionFor({ ...r, _modal: "expel" })}>{t("expelBtn")}</Button>
-                </>
-              ) : (
-                <Button size="sm" variant="ghost" onClick={() => void resumeAction(r.id)}>{t("resumeBtn")}</Button>
-              )}
-            </>
-          )}
-          <Link href={`/admin/students/${r.id}/weakness`} style={linkBtn}>{t("weaknessMap")}</Link>
-          <Link href={`/admin/students/${r.id}/placement`} style={linkBtn}>{t("placement")}</Link>
-          {canAct && <Button variant="ghost" size="sm" onClick={() => void openEdit(r)}>{t("editBtn")}</Button>}
-          {canReveal && <Button variant="ghost" size="sm" onClick={() => revealId(r.id)}>{revealed[r.id] ? `${t("idPrefix")} ${revealed[r.id]}` : t("revealId")}</Button>}
-          {canAct && !r.enrollmentId && r.state === "WITHDRAWN" && (
-            <DeleteStudentCell studentId={r.id} onDeleted={(id) => setRows((prev) => prev?.filter((s) => s.id !== id) ?? null)} />
-          )}
+          {/* قائمة ⋯ */}
+          <div style={{ position: "relative" }} ref={openMenuId === r.id ? menuRef : null}>
+            <Button variant="ghost" size="sm" aria-label="إجراءات" onClick={() => setOpenMenuId(openMenuId === r.id ? null : r.id)}>⋯</Button>
+            {openMenuId === r.id && (
+              <div style={{
+                position: "absolute", top: "100%", insetInlineEnd: 0, zIndex: 50,
+                background: ui.color.surface, border: `1px solid ${ui.color.border}`,
+                borderRadius: 6, padding: `${sp(1)} 0`, minWidth: 160, boxShadow: ui.shadowPanel,
+              }}>
+                {canAct && <button style={stMenuItem} onClick={() => { setOpenMenuId(null); void openEdit(r); }}>{t("editBtn")}</button>}
+                <Link href={`/admin/students/${r.id}/placement`} style={stMenuLink} onClick={() => setOpenMenuId(null)}>{t("placement")}</Link>
+                <Link href={`/admin/students/${r.id}/weakness`} style={stMenuLink} onClick={() => setOpenMenuId(null)}>{t("weaknessMap")}</Link>
+                {canAct && r.enrollmentId && r.state !== "WITHDRAWN" && (
+                  <>
+                    <div style={{ borderTop: `1px solid ${ui.color.border}`, margin: `${sp(1)} 0` }} />
+                    {!r.suspendedAt ? (
+                      <>
+                        <button style={stMenuItem} onClick={() => { setOpenMenuId(null); setActionFor({ ...r, _modal: "transfer" }); }}>{t("transferBtn")}</button>
+                        <button style={stMenuItem} onClick={() => { setOpenMenuId(null); setActionFor({ ...r, _modal: "suspend" }); }}>{t("suspendBtn")}</button>
+                        <button style={{ ...stMenuItem, color: ui.color.danger }} onClick={() => { setOpenMenuId(null); setActionFor({ ...r, _modal: "expel" }); }}>{t("expelBtn")}</button>
+                      </>
+                    ) : (
+                      <button style={stMenuItem} onClick={() => { setOpenMenuId(null); void resumeAction(r.id); }}>{t("resumeBtn")}</button>
+                    )}
+                  </>
+                )}
+                {canReveal && (
+                  <>
+                    <div style={{ borderTop: `1px solid ${ui.color.border}`, margin: `${sp(1)} 0` }} />
+                    <button style={stMenuItem} onClick={() => { setOpenMenuId(null); void revealId(r.id); }}>
+                      {revealed[r.id] ? `${t("idPrefix")} ${revealed[r.id]}` : t("revealId")}
+                    </button>
+                  </>
+                )}
+                {canAct && !r.enrollmentId && r.state === "WITHDRAWN" && (
+                  <>
+                    <div style={{ borderTop: `1px solid ${ui.color.border}`, margin: `${sp(1)} 0` }} />
+                    <DeleteStudentCell studentId={r.id} onDeleted={(id) => { setOpenMenuId(null); setRows((prev) => prev?.filter((s) => s.id !== id) ?? null); }} />
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       ),
     },

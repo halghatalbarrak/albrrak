@@ -97,7 +97,7 @@ export async function listStudentsForAdmin(
       state: r.state,
       gender: r.user.gender,
       circle: activeEnrollment?.circle?.nameAr ?? null,
-      guardian: g ? (g.phone ? `${g.nameAsInId} (${g.phone})` : g.nameAsInId) : null,
+      guardian: g ? (g.phone && !g.nameAsInId.includes(g.phone) ? `${g.nameAsInId} (${g.phone})` : g.nameAsInId) : null,
       pendingPlacementId: pendingByStudent.get(r.id) ?? null,
       enrollmentId: activeEnrollment?.id ?? null,
       suspendedAt: activeEnrollment?.suspendedAt ?? null,
