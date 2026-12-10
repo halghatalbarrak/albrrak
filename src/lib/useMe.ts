@@ -22,8 +22,10 @@ function getOrFetch(): Promise<MeInfo | null> {
   if (_cache && now - _cache.ts < TTL) return Promise.resolve(_cache.data);
   if (_inflight) return _inflight;
 
-  // وضع التجربة: تجاوز Supabase وجلب بيانات وهمية.
-  const demoRole = getDemoRoleFromCookie();
+  // وضع التجربة: يعمل فقط حين يكون NEXT_PUBLIC_DEMO_MODE=1 في البنية — لا بكوكي وحده.
+  // بلا هذا الحارس: كوكي يدوي على الإنتاج يُعطّل الدخول الحقيقي.
+  const demoRole =
+    process.env.NEXT_PUBLIC_DEMO_MODE === "1" ? getDemoRoleFromCookie() : null;
   if (demoRole) {
     _inflight = fetch("/api/demo/me")
       .then((r) => (r.ok ? (r.json() as Promise<MeInfo>) : null))

@@ -32,8 +32,11 @@ export default function Home() {
   useEffect(() => {
     void (async () => {
       try {
-        // وضع التجربة: تجاوز Supabase وجلب بيانات وهمية.
-        const demoCookie = document.cookie.match(/demo-role=([^;]+)/);
+        // وضع التجربة: يعمل فقط حين يكون NEXT_PUBLIC_DEMO_MODE=1 في البنية — لا بكوكي وحده.
+        const demoCookie =
+          process.env.NEXT_PUBLIC_DEMO_MODE === "1"
+            ? document.cookie.match(/demo-role=([^;]+)/)
+            : null;
         const demoRole = demoCookie ? decodeURIComponent(demoCookie[1]) : null;
 
         if (demoRole) {
