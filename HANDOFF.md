@@ -99,6 +99,21 @@
 |---|---|---|
 | #320 | fix(consent): أ-٧ — توقيت مكة صريح + مربّع الموافقة + returnAt/meetingPoint/whatToBring | 🔄 |
 
+### فرع demo/preview — الوضع التجريبيّ (٢٠٢٦-١٢-٠٨)
+فرعٌ ثابتٌ للمعاينة المرئيّة قبل الدمج في main. **لا تُدمَج في main مباشرةً.**
+| الملفّ | المحتوى |
+|---|---|
+| `src/lib/demo-mode.ts` | `isDemoMode()` / `getDemoRole()` / `getDemoUserId()` |
+| `src/lib/fixtures/data.ts` | ٣ حلقات، ٢٨ طالباً، ٨ مستخدمين، ١٢ حافظاً، ٦ منتجات |
+| `src/lib/fixtures/repo.ts` | محوّلات استجابة (circles/me/summary/students) |
+| `src/app/api/demo/login` | GET/POST/DELETE لجلسة الدور التجريبيّ |
+| `src/app/api/demo/{me,summary,students,admin/circles}` | مسارات بيانات وهميّة |
+| `src/app/demo/login/page.tsx` | شبكة أزرار الأدوار الثمانية |
+| `src/components/ui/DemoBanner.tsx` | شريط أصفر لاصق |
+| `src/middleware.ts` | تحويل إلى /demo/login عند غياب كوكي الدور |
+- **الـalias لم يُضبَط بعد** — يحتاج: `vercel alias set <URL-المعاينة> demo.halaqat-albarrak.com --scope albarrak11`
+- **المتغيّران المطلوبان في Vercel Preview:** `DEMO_MODE=1`، `BRANCH=demo/preview`
+
 ### مدموج ٢٠٢٦-١٢-٠٨ → ٢٠٢٦-١٢-٠٩ (ج-١٦ أ+ب+ج+د — PR1–PR4)
 | # | المحتوى | ملاحظة |
 |---|---|---|
