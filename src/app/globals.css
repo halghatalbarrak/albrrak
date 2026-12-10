@@ -209,3 +209,12 @@ html, body { overflow-x: hidden; }
     position: static; box-shadow: none;
   }
 }
+
+/* شبكة بطاقات الحلقات: ١ / ٢ / ٣ أعمدة (<640 / <1280 / ≥1280) */
+.circles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+@media (max-width: 1279px) { .circles-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 639px)  { .circles-grid { grid-template-columns: 1fr; } }
