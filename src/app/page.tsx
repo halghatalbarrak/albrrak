@@ -32,6 +32,34 @@ export default function Home() {
   useEffect(() => {
     void (async () => {
       try {
+        // وضع التجربة: تجاوز Supabase وجلب بيانات وهمية.
+        const demoCookie = document.cookie.match(/demo-role=([^;]+)/);
+        const demoRole = demoCookie ? decodeURIComponent(demoCookie[1]) : null;
+
+        if (demoRole) {
+          const meRes = await fetch("/api/demo/me");
+          if (meRes.ok) {
+            const meJson = (await meRes.json()) as Me;
+            setMe(meJson);
+            const landing = muddakirLanding(meJson.roles, meJson.muddakirStaff ?? []);
+            if (landing) { setRedirecting(true); router.replace(landing); return; }
+            const sumRes = await fetch("/api/demo/summary");
+            if (sumRes.ok) {
+              const sumJson = (await sumRes.json()) as Summary;
+              setSummary(sumJson);
+              const { redirect } = homeFor({
+                roles: meJson.roles,
+                muddakirStaff: meJson.muddakirStaff ?? [],
+                teacherHasCircles: sumJson.meta?.teacherCircleCount !== undefined
+                  ? sumJson.meta.teacherCircleCount > 0
+                  : undefined,
+              });
+              if (redirect) { setRedirecting(true); router.replace(redirect); return; }
+            }
+          }
+          return;
+        }
+
         const { data: { session } } = await supabaseBrowser().auth.getSession();
         if (session) {
           const auth = { authorization: `Bearer ${session.access_token}` };

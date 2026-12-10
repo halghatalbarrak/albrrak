@@ -27,3 +27,4 @@ export { navSections, type NavItem, type NavSection } from "./nav";
 export { Phone } from "./Phone";
 export { ListToolbar } from "./ListToolbar";
 export { NameCompletionPrompt } from "./NameCompletionPrompt";
+export { DemoBanner } from "./DemoBanner";

@@ -13,6 +13,7 @@ import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NameCompletionPrompt } from "./NameCompletionPrompt";
+import { DemoBanner } from "./DemoBanner";
 
 const BRAND = "حلقات الشيخ محمد البراك";
 const STAFF_ROLES = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "RECITER", "REGISTRAR"];
@@ -43,6 +44,8 @@ export interface AppShellProps {
   title: string;
   /** مسار التنقّل الصغير (اختياريّ). */
   crumbs?: Crumb[];
+  /** يُظهر شريط التحذير التجريبيّ الأصفر أعلى المحتوى. */
+  showDemoBanner?: boolean;
   children: ReactNode;
 }
 
@@ -51,10 +54,14 @@ export interface AppShellProps {
  * للطيّ محكومةٌ بالدور، القسم الحاليّ مفتوح، العنوان النشط برونزيّ)، والمحتوى
  * على اليسار بعنوانه ومساره. على الجوّال يُطوى الشريط ويُفتح بزرّ. عرضٌ فقط.
  */
-export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, title, crumbs, children }: AppShellProps) {
+export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, title, crumbs, showDemoBanner, children }: AppShellProps) {
   const sections = navSections(roles, muddakirStaff ?? [], { isHafiz });
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
   const [drawer, setDrawer] = useState(false);
+  const [isDemo, setIsDemo] = useState(showDemoBanner ?? false);
+  useEffect(() => {
+    if (!showDemoBanner) setIsDemo(document.cookie.includes("demo-role="));
+  }, [showDemoBanner]);
 
   const contexts = getContexts(roles, muddakirStaff ?? []);
   const [activeCtx, setActiveCtx] = useState<UserContext>("circles");
@@ -180,6 +187,7 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
       {drawer && <div className="appshell-backdrop open" onClick={() => setDrawer(false)} />}
 
       <main className="appshell-main">
+        {isDemo && <DemoBanner />}
         <div style={{ display: "flex", alignItems: "center", gap: sp(3), padding: `${sp(3)} ${sp(6)}`, borderBottom: `1px solid ${ui.color.border}`, background: ui.color.surface }}>
           <button
             className="appshell-menubtn"

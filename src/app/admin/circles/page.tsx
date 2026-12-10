@@ -241,6 +241,14 @@ export default function AdminCirclesPage() {
   const isManager = me?.roles.some((r) => r === Role.CIRCLE_MANAGER || r === Role.SUPER_ADMIN) ?? false;
 
   const load = useCallback(async () => {
+    const demoRole = document.cookie.match(/demo-role=([^;]+)/)?.[1];
+    if (demoRole) {
+      const res = await fetch("/api/demo/admin/circles");
+      if (!res.ok) { setErr(t("errLoadCircles")); return; }
+      const data = (await res.json().catch(() => ({}))) as { circles?: Circle[] };
+      setCircles(Array.isArray(data.circles) ? data.circles : []);
+      return;
+    }
     const t_ = await getToken();
     if (!t_) { window.location.href = "/login"; return; }
     setTok(t_);

@@ -11,10 +11,28 @@ let _cache: { data: MeInfo | null; ts: number } | null = null;
 let _inflight: Promise<MeInfo | null> | null = null;
 const TTL = 60_000;
 
+function getDemoRoleFromCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(/demo-role=([^;]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 function getOrFetch(): Promise<MeInfo | null> {
   const now = Date.now();
   if (_cache && now - _cache.ts < TTL) return Promise.resolve(_cache.data);
   if (_inflight) return _inflight;
+
+  // وضع التجربة: تجاوز Supabase وجلب بيانات وهمية.
+  const demoRole = getDemoRoleFromCookie();
+  if (demoRole) {
+    _inflight = fetch("/api/demo/me")
+      .then((r) => (r.ok ? (r.json() as Promise<MeInfo>) : null))
+      .then((data) => { _cache = { data, ts: Date.now() }; return data; })
+      .catch(() => null)
+      .finally(() => { _inflight = null; });
+    return _inflight;
+  }
+
   _inflight = supabaseBrowser()
     .auth.getSession()
     .then(async ({ data: { session } }) => {
