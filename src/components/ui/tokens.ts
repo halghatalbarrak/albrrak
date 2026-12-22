@@ -39,7 +39,7 @@ export const ui = {
     displayGlass: "var(--display-glass)",
     displayOnGold: "var(--display-on-gold)",
   },
-  radius: { sm: "4px", md: "8px", lg: "16px", full: "999px" },
+  radius: { sm: "4px", md: "10px", lg: "16px", full: "999px" },
   text: { xs: "14px", base: "16px", lg: "20px", xl: "24px", xxl: "32px", xxxl: "40px" },
   shadowCard: "var(--shadow-card)",
   shadowPanel: "var(--shadow-panel)",       // لوحٌ / قائمةٌ منسدلة

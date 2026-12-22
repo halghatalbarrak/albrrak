@@ -1,17 +1,33 @@
-// أقسام الشريط الجانبيّ حسب الدور (قرار محمد): لا يرى أحدٌ ما لا يخصّه. دوالُّ نقيّةٌ قابلةٌ للاختبار.
-// النصوص من i18n (navAr). التصنيف وظيفيٌّ (لا بالدور) مع الحفاظ التامّ على رؤية كلّ دور:
-// صلاحيّات الخادم لا تُمسّ — هذا تنقّلٌ فقط. الصفحات المتقاربة تُجمَع بأشرطة تبويباتٍ فوق مساراتها.
+// أقسام الشريط الجانبيّ حسب الدور — بنية إعادة التصميم ٢٠٢٦ (§١٣/٢٦/٣٧/٣٨).
+// لكل مدخل تبويبات تظهر أعلى الصفحة. الصلاحيّات في الخادم لا تُمسّ — هذا تنقّلٌ فقط.
 
 import { navAr as L } from "@/i18n/ar/nav";
 
-export interface NavItem { label: string; href: string }
-export interface NavSection { key: string; label: string; items: NavItem[] }
+export interface NavTab  { label: string; href: string }
+export interface NavItem { label: string; href: string; tabs?: NavTab[] }
+export interface NavSection { key: string; label: string; icon: string; items: NavItem[] }
+
+// ── خريطة الروابط → المداخل (لتحديد المدخل النشط من href الصفحة الحاليّة) ──
+function allHrefs(item: NavItem): string[] {
+  return [item.href, ...(item.tabs?.map((t) => t.href) ?? [])];
+}
+
+/** يُرجع المدخل النشط (وتبويباته) بناءً على المسار الحاليّ. */
+export function findActiveItem(sections: NavSection[], pathname: string): { item: NavItem; section: NavSection } | null {
+  for (const s of sections) {
+    for (const it of s.items) {
+      // مطابقة تامّة أو بداية المسار (للصفحات الفرعيّة)
+      if (allHrefs(it).some((h) => pathname === h || (h !== "/" && pathname.startsWith(h + "/")))) {
+        return { item: it, section: s };
+      }
+    }
+  }
+  return null;
+}
 
 /**
- * أقسام الشريط الجانبيّ: مجموعاتٌ وظيفيّةٌ قابلةٌ للطيّ، بترتيبٍ ثابت:
- * الرئيسية · التشغيل اليوميّ · الحلقات والحضور · الطلاب والقيد · التقييم والاختبارات ·
- * التحفيز · المناهج · المُدَّكِر · الإعدادات — ثمّ أقسام الأدوار المُحصَّرة (طاقم المُدَّكِر،
- * البائع) وأقسام الطالب/الوليّ (التعلّم · الرسائل). المجموعة الفارغة لدور المستخدم تُخفى.
+ * أقسام الشريط الجانبيّ بحسب الدور — بنية إعادة التصميم (§١٣):
+ * أقسام قابلة للطيّ، لكل مدخل تبويبات أعلى الصفحة.
  */
 export function navSections(roles: string[], muddakirStaff: string[] = [], options?: { isHafiz?: boolean }): NavSection[] {
   const hasStaff = (r: string) => muddakirStaff.includes(r);
@@ -21,150 +37,219 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   const managesUsers = has("SUPER_ADMIN") || has("TECH_ADMIN");
   const teacher = has("TEACHER");
   const reciter = has("RECITER");
-  const seesPrograms = supervises || teacher || reciter || has("STUDENT");
-  // أدوارٌ عامّةٌ تشغيليّة/إداريّة ترى «الرئيسية» (لا الطالب/الوليّ/البائع الصرف، ولا طاقم المدّكر المُحصَّر).
   const generalStaff = supervises || teacher || reciter || managesUsers;
 
   const sections: NavSection[] = [];
-  const push = (key: string, label: string, items: NavItem[]) => { if (items.length) sections.push({ key, label, items }); };
+  const push = (key: string, label: string, icon: string, items: NavItem[]) => {
+    if (items.length) sections.push({ key, label, icon, items });
+  };
 
-  // ١. الرئيسية
-  if (generalStaff) push("home", L.grpHome, [{ label: L.home, href: "/" }]);
+  // ── الرئيسية ──
+  if (generalStaff)
+    push("home", L.grpHome, "home", [{ label: L.home, href: "/" }]);
 
-  // ٢. التشغيل اليوميّ — المعلّم والمشرف/المدير.
+  // ── التشغيل ──
   if (teacher || supervises) {
-    push("operate", L.grpOperate, [
-      { label: L.unified, href: "/admin/unified" },
-    ]);
+    const operateItems: NavItem[] = [{ label: L.unified, href: "/admin/unified" }];
+    operateItems.push({
+      label: L.circles,
+      href: "/admin/circles",
+      tabs: [
+        { label: L.tabCircles,    href: "/admin/circles"     },
+        { label: L.tabAttendance, href: "/admin/attendance"  },
+        { label: L.tabArifs,      href: "/admin/arifs"       },
+      ],
+    });
+    if (supervises)
+      operateItems.push({
+        label: L.students,
+        href: "/admin/students",
+        tabs: [
+          { label: L.tabStudentsList,   href: "/admin/students"         },
+          { label: L.tabStudentsNew,    href: "/admin/students/new"     },
+          { label: L.tabStudentsImport, href: "/admin/students/import"  },
+        ],
+      });
+    push("operate", L.grpOperate, "grid", operateItems);
   }
 
-  // ٣. الحلقات والحضور — المعلّم والمشرف/المدير. (قفل الحضور تبويبٌ داخل صفحة الحضور، للمشرف.)
-  if (teacher || supervises) {
-    push("circles", L.grpCircles, [
-      { label: supervises ? L.circles : L.circlesMine, href: "/admin/circles" },
-      { label: L.attendance, href: "/admin/attendance" },
-      { label: L.arifs, href: "/admin/arifs" },
-    ]);
+  // ── المتابعة ──
+  if (teacher || supervises || reciter) {
+    const followItems: NavItem[] = [];
+    // التقارير
+    if (teacher || supervises) {
+      followItems.push({
+        label: L.reports,
+        href: "/admin/analytics",
+        tabs: [
+          { label: L.tabAnalytics,   href: "/admin/analytics" },
+          { label: L.tabDailyReport, href: "/admin/report"    },
+        ],
+      });
+    }
+    // الحصاد
+    if (teacher || supervises || reciter)
+      followItems.push({ label: L.hasad, href: "/admin/hasad" });
+    // المناهج
+    if (teacher || supervises || reciter)
+      followItems.push({
+        label: L.curricula,
+        href: "/programs/maraqi",
+        tabs: [
+          { label: L.tabMaraqi,    href: "/programs/maraqi"      },
+          { label: L.tabCivilBase, href: "/programs/civil-base"  },
+        ],
+      });
+    push("follow", L.grpFollow, "chart", followItems);
   }
 
-  // ٤. الطلاب والقيد — المشرف/المدير. (الطلبات/الاعتمادات/القيد تبويباتٌ فوق مساراتها.)
+  // ── التحفيز ──
   if (supervises) {
-    const items: NavItem[] = [
-      { label: L.students, href: "/admin/students" },
-      { label: L.applications, href: "/admin/applications" },
-    ];
-    if (has("SUPER_ADMIN")) items.push({ label: L.studentsImport, href: "/admin/students/import" });
-    push("students", L.grpStudents, items);
-  }
-
-  // ٥. التقييم والاختبارات — المعلّم والمُسمِّع والمشرف/المدير.
-  if (teacher || reciter || supervises) {
-    push("assess", L.grpAssess, [
-      { label: L.hasad, href: "/admin/hasad" },
-      { label: L.stageExam, href: "/admin/stage-exam" },
+    push("motivate", L.grpMotivate, "star", [
+      {
+        label: L.pointsBadges,
+        href: "/admin/economy",
+        tabs: [
+          { label: L.tabEconomy,     href: "/admin/economy"      },
+          { label: L.tabGamification, href: "/admin/gamification" },
+        ],
+      },
+      {
+        label: L.marketBidder,
+        href: "/admin/market",
+        tabs: [
+          { label: L.tabMarketAdmin, href: "/admin/market" },
+          { label: L.tabBidder,      href: "/bidder"       },
+          { label: L.tabSell,        href: "/sell"         },
+        ],
+      },
+      { label: L.eventsTrips, href: "/admin/events" },
+      {
+        label: L.mosqueScreen,
+        href: "/admin/display",
+        tabs: [
+          { label: L.tabDisplaySettings, href: "/admin/display" },
+          { label: L.tabDisplayScreen,   href: "/display"       },
+        ],
+      },
     ]);
   }
 
-  // ٥ب. التقارير — المعلّم والمشرف/المدير والطالب.
-  if (teacher || supervises || has("STUDENT")) {
-    const reportItems: NavItem[] = [{ label: L.dailyReport, href: "/admin/report" }];
-    if (teacher || supervises) reportItems.unshift({ label: L.analyticsOverview, href: "/admin/analytics" });
-    push("reports", L.grpReports, reportItems);
-  }
-
-  // ٦. التحفيز — المشرف/المدير.
-  if (supervises) {
-    push("motivate", L.grpMotivate, [
-      { label: L.economy, href: "/admin/economy" },
-      { label: L.market, href: "/admin/market" },
-      { label: L.events, href: "/admin/events" },
-      { label: L.gamification, href: "/admin/gamification" },
-      { label: L.display, href: "/admin/display" },
-    ]);
-  }
-
-  // ٧. المناهج — المنهج المشترك، يراه كلّ ذي دور.
-  if (seesPrograms) {
-    push("programs", L.grpPrograms, [
-      { label: L.civilBase, href: "/programs/civil-base" },
-      { label: L.maraqi, href: "/programs/maraqi" },
-    ]);
-  }
-
-  // ٨. المُدَّكِر — المشرف/المدير (البرنامج/الطلبات/الطاقم تبويباتٌ فوق مساراتها).
-  if (supervises) {
-    push("muddakir", L.grpMuddakir, [
-      { label: L.muddakirProgram, href: "/admin/muddakir" },
-      { label: L.muddakirRequests, href: "/admin/muddakir/requests" },
-      { label: L.muddakirStaff, href: "/admin/muddakir/staff" },
-      { label: L.muddakirTathbit, href: "/admin/muddakir/tathbit" },
-      { label: L.muddakirMeeting, href: "/muddakir/supervisor" },
-      { label: L.muddakirRecitation, href: "/muddakir/recitation" },
-    ]);
-  }
-
-  // ٩. الإعدادات — القوائم (المشرف/المدير) والمستخدمون (المشرف/التقنيّ).
-  {
-    const items: NavItem[] = [];
-    if (supervises) items.push({ label: L.lists, href: "/admin/lists" });
-    if (managesUsers) items.push({ label: L.users, href: "/admin/users" });
-    push("settings", L.grpSettings, items);
-  }
-
-  // ١٠. الأرشيف — سلّة المحذوفات (المشرف/المدير فقط).
-  if (supervises) push("trash", L.grpTrash, [{ label: L.trash, href: "/admin/trash" }]);
-
-  // ── أقسام الأدوار المُحصَّرة (طاقم المُدَّكِر بلا دورٍ عامّ، §٢) ──
+  // ── مُدَّكِر (§٤٤ يُكمله PR8) ──
+  // طاقم مُدَّكِر مُحصَّر
   if ((hasStaff("MANAGER") || hasStaff("ADMIN")) && !supervises) {
-    const items: NavItem[] = [
-      { label: L.muddakirCenter, href: "/admin/muddakir" },
-      { label: hasStaff("MANAGER") ? L.muddakirRequests : L.muddakirMyRequests, href: "/admin/muddakir/requests" },
-    ];
-    if (hasStaff("MANAGER")) {
-      items.push({ label: L.muddakirAddHafiz, href: "/admin/muddakir/add-hafiz" });
-      items.push({ label: L.muddakirImportHafiz, href: "/admin/muddakir/import" });
-    }
-    if (hasStaff("MANAGER")) items.push({ label: L.muddakirStaff, href: "/admin/muddakir/staff" });
-    items.push({ label: L.muddakirTathbit, href: "/admin/muddakir/tathbit" });
-    if (hasStaff("MANAGER")) {
-      items.push({ label: L.muddakirMeeting, href: "/muddakir/supervisor" });
-      items.push({ label: L.muddakirRecitation, href: "/muddakir/recitation" });
-      items.push({ label: L.events, href: "/admin/events" });
-    }
-    push("muddakirAdmin", L.grpMuddakirAdmin, items);
+    push("muddakirAdmin", L.grpMuddakir, "book", [
+      {
+        label: L.muddakirAdmin,
+        href: "/admin/muddakir",
+        tabs: [
+          { label: L.tabMuddakirOverview,  href: "/admin/muddakir"           },
+          { label: L.tabMuddakirHafiz,     href: "/admin/muddakir/hufaz"     },
+          { label: L.tabMuddakirStaff,     href: "/admin/muddakir/staff"     },
+          { label: L.tabMuddakirRequests,  href: "/admin/muddakir/requests"  },
+          { label: L.tabMuddakirSettings,  href: "/admin/muddakir/settings"  },
+        ],
+      },
+    ]);
+  }
+  if (supervises) {
+    push("muddakirSupervise", L.grpMuddakir, "book", [
+      {
+        label: L.muddakirAdmin,
+        href: "/admin/muddakir",
+        tabs: [
+          { label: L.tabMuddakirOverview,  href: "/admin/muddakir"           },
+          { label: L.tabMuddakirHafiz,     href: "/admin/muddakir/hufaz"     },
+          { label: L.tabMuddakirStaff,     href: "/admin/muddakir/staff"     },
+          { label: L.tabMuddakirRequests,  href: "/admin/muddakir/requests"  },
+          { label: L.tabMuddakirSettings,  href: "/admin/muddakir/settings"  },
+        ],
+      },
+    ]);
   }
   if ((has("ARIF") || hasStaff("SUPERVISOR")) && !supervises) {
-    push("muddakir", L.grpMuddakir, [
-      { label: L.muddakirHifazi, href: "/admin/muddakir" },
-      { label: L.muddakirWeekly, href: "/muddakir/supervisor" },
+    push("muddakirSupervisor", L.grpMuddakir, "book", [
+      {
+        label: L.muddakirSupervisor,
+        href: "/muddakir/supervisor",
+        tabs: [
+          { label: L.tabMuddakirSupervisorList, href: "/muddakir/supervisor" },
+          { label: L.tabMuddakirMeeting,        href: "/muddakir/meeting"    },
+        ],
+      },
     ]);
   }
   if ((reciter || hasStaff("EXAMINER")) && !supervises) {
-    push("muddakirExam", L.grpMuddakirExam, [{ label: L.muddakirRecitation, href: "/muddakir/recitation" }]);
-  }
-
-  // ── الحافظ في المدّكر: رابط التطبيق (لمن ثبت قيده ببرنامج المدّكر) ──
-  if (options?.isHafiz) push("muddakirHafiz", L.grpMuddakir, [{ label: L.muddakirApp, href: "/muddakir" }]);
-
-  // ── البائع (م٦ب): نقطة بيع البيدر وحدها ──
-  if (has("SELLER")) push("market", L.grpMarket, [{ label: L.sell, href: "/sell" }]);
-
-  // ── المانح: لوحة مؤشّراتٍ مجمّعة فقط ──
-  if (has("DONOR")) push("donor", L.grpDonor, [{ label: L.donorDashboard, href: "/admin/donor" }]);
-
-  // ── الطالب والوليّ ──
-  if (has("STUDENT")) {
-    push("learn", L.grpLearn, [
-      { label: L.myPage, href: "/me" },
-      { label: L.myJourney, href: "/me/journey" },
+    push("muddakirExam", L.grpMuddakir, "book", [
+      { label: L.muddakirRecitation, href: "/muddakir/recitation" },
     ]);
   }
+  if (options?.isHafiz) {
+    push("muddakirHafiz", L.grpMuddakir, "book", [
+      {
+        label: L.muddakirHafiz,
+        href: "/muddakir",
+        tabs: [
+          { label: L.muddakirHafiz,    href: "/muddakir"       },
+          { label: L.tabMuddakirOverview, href: "/muddakir/path" },
+        ],
+      },
+    ]);
+  }
+
+  // ── الأسرة والطالب ──
+  const familyItems: NavItem[] = [];
   if (has("GUARDIAN"))
-    push("guardian", L.grpGuardian, [
-      { label: L.guardianChildren, href: "/guardian" },
-      { label: L.guardianEvents, href: "/guardian/events" },
+    familyItems.push({
+      label: L.guardianFollow,
+      href: "/guardian",
+      tabs: [
+        { label: L.tabGuardianChildren, href: "/guardian"         },
+        { label: L.tabExcuse,           href: "/guardian/excuse"  },
+        { label: L.tabHomeScreen,       href: "/guardian/screen"  },
+        { label: L.tabGuardianEvents,   href: "/guardian/events"  },
+      ],
+    });
+  if (has("STUDENT"))
+    familyItems.push({ label: L.myJourney, href: "/me/journey" });
+  if (has("STUDENT") || has("GUARDIAN"))
+    familyItems.push({ label: L.messages, href: "/messages" });
+  if (familyItems.length)
+    push("family", L.grpFamily, "users", familyItems);
+
+  // ── البيدر (للطالب ووليّ الأمر — مباشرة، بلا إدارة السوق) ──
+  if ((has("STUDENT") || has("GUARDIAN")) && !supervises)
+    push("bidder", L.marketBidder, "gift", [
+      { label: L.marketBidder, href: "/bidder" },
     ]);
-  if (has("STUDENT") || has("GUARDIAN")) push("messages", L.grpMessages, [{ label: L.messages, href: "/messages" }]);
+
+  // ── المانحون ──
+  if (has("DONOR"))
+    push("donors", L.grpDonors, "heart", [
+      { label: L.donorDashboard, href: "/admin/donor" },
+    ]);
+
+  // ── البائع ──
+  if (has("SELLER") && !supervises)
+    push("market", L.marketBidder, "bag", [
+      { label: L.tabSell, href: "/sell" },
+    ]);
+
+  // ── الإدارة ──
+  if (supervises || managesUsers) {
+    const settingsItems: NavItem[] = [];
+    if (supervises || managesUsers)
+      settingsItems.push({
+        label: L.adminSettings,
+        href: "/admin/users",
+        tabs: [
+          { label: L.tabUsers,   href: "/admin/users" },
+          { label: L.tabLists,   href: "/admin/lists"  },
+          { label: L.tabArchive, href: "/admin/trash"  },
+        ],
+      });
+    push("adminSettings", L.grpAdmin, "settings", settingsItems);
+  }
 
   return sections;
 }

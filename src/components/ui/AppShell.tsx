@@ -3,11 +3,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { tAppshell } from "@/i18n/ar/appshell";
-import { getContexts, type UserContext } from "@/lib/home-for";
 import { ui, sp } from "./tokens";
-import { navSections } from "./nav";
+import { navSections, findActiveItem } from "./nav";
 import { Skeleton } from "./Skeleton";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
@@ -15,15 +15,25 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NameCompletionPrompt } from "./NameCompletionPrompt";
 
 const BRAND = "حلقات الشيخ محمد البراك";
-const STAFF_ROLES = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "RECITER", "REGISTRAR"];
 
-/** أيقونة القائمة داخل إطارٍ مثمّنٍ رفيع (م١) — ذهبيٌّ للنشط، باهتٌ لغيره. */
-function NavOcta({ active }: { active: boolean }) {
-  const c = active ? ui.color.sidebarAccent : ui.color.sidebarMuted;
+// أيقونات خطّية لأقسام القائمة (§١٣)
+function SectionIcon({ name, size = 14 }: { name: string; size?: number }) {
+  const paths: Record<string, ReactNode> = {
+    home:     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+    grid:     <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></>,
+    chart:    <><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></>,
+    star:     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>,
+    book:     <><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></>,
+    users:    <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+    gift:     <><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></>,
+    heart:    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>,
+    bag:      <><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></>,
+    settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></>,
+  };
   return (
-    <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <polygon points="8,2 16,2 22,8 22,16 16,22 8,22 2,16 2,8" fill="none" stroke={c} strokeWidth={1.4} />
-      <circle cx={12} cy={12} r={2.4} fill={c} />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name] ?? <circle cx={12} cy={12} r={5} />}
     </svg>
   );
 }
@@ -32,67 +42,38 @@ export interface Crumb { label: string; href?: string }
 
 export interface AppShellProps {
   roles: string[];
-  /** أدوار المدّكر المُحصَّرة (§٢) — لإظهار شريط مدير/إداريّ البرنامج ولو بلا دورٍ عامّ. */
   muddakirStaff?: string[];
-  /** هل المستخدم حافظٌ ملتحقٌ بالمدّكر؟ — لإظهار رابط التطبيق في الشريط. */
   isHafiz?: boolean;
   userName?: string;
-  /** مسار الصفحة الحاليّة — لإبراز العنوان النشط وفتح قسمه. */
   activeHref?: string;
-  /** عنوان الصفحة في صدر المحتوى. */
   title: string;
-  /** مسار التنقّل الصغير (اختياريّ). */
   crumbs?: Crumb[];
   children: ReactNode;
 }
 
 /**
- * هيكل اللوحة (قرار محمد): شريطٌ جانبيٌّ على اليمين (الشعار أعلاه، أقسامٌ قابلةٌ
- * للطيّ محكومةٌ بالدور، القسم الحاليّ مفتوح، العنوان النشط برونزيّ)، والمحتوى
- * على اليسار بعنوانه ومساره. على الجوّال يُطوى الشريط ويُفتح بزرّ. عرضٌ فقط.
+ * هيكل اللوحة — إعادة التصميم ٢٠٢٦ (§١٣):
+ * شريط جانبيّ بأقسام + أيقونات + تبويبات أعلى الصفحة.
  */
-export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, title, crumbs, children }: AppShellProps) {
+export function AppShell({
+  roles, muddakirStaff, isHafiz, userName, activeHref,
+  title, crumbs, children,
+}: AppShellProps) {
+  const pathname = usePathname();
+  const activePath = activeHref ?? pathname ?? "/";
   const sections = navSections(roles, muddakirStaff ?? [], { isHafiz });
-  const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
+
   const [drawer, setDrawer] = useState(false);
 
-  const contexts = getContexts(roles, muddakirStaff ?? []);
-  const [activeCtx, setActiveCtx] = useState<UserContext>("circles");
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("albrrak.active-ctx") as UserContext | null;
-      if (saved && contexts.includes(saved)) setActiveCtx(saved);
-      else if (contexts.length) setActiveCtx(contexts[0]);
-    } catch { /* لا بأس */ }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const activeEntry = findActiveItem(sections, activePath);
+  const activeKey = activeEntry?.section.key ?? sections[0]?.key;
 
-  // القسم الذي فيه الصفحة الحاليّة يبدأ مفتوحاً؛ إن لم يُعرف فأوّل قسمٍ للسياق النشط.
-  const ctxFirstKey = activeCtx === "muddakir"
-    ? (sections.find((s) => s.key === "muddakirAdmin")?.key ?? sections[0]?.key)
-    : sections[0]?.key;
-  const activeKey = sections.find((s) => s.items.some((it) => it.href === activeHref))?.key ?? ctxFirstKey;
-
-  const switchCtx = (ctx: UserContext) => {
-    setActiveCtx(ctx);
-    try { localStorage.setItem("albrrak.active-ctx", ctx); } catch { /* لا بأس */ }
-    // افتح القسم المقابل فورًا
-    const targetKey = ctx === "muddakir"
-      ? sections.find((s) => s.key === "muddakirAdmin")?.key
-      : sections.find((s) => ["home", "operate", "circles"].includes(s.key))?.key;
-    if (targetKey) {
-      setOverrides((p) => {
-        const next = { ...p, [targetKey]: true };
-        try { localStorage.setItem("albrrak.nav.open", JSON.stringify(next)); } catch { /* لا بأس */ }
-        return next;
-      });
-    }
-  };
-
-  // Active section defaults open; user override persists in localStorage between visits.
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   useEffect(() => {
-    try { const raw = localStorage.getItem("albrrak.nav.open"); if (raw) setOverrides(JSON.parse(raw) as Record<string, boolean>); } catch { /* لا بأس */ }
+    try {
+      const raw = localStorage.getItem("albrrak.nav.open");
+      if (raw) setOverrides(JSON.parse(raw) as Record<string, boolean>);
+    } catch { /* لا بأس */ }
   }, []);
   const isOpen = (key: string) => overrides[key] ?? key === activeKey;
   const toggle = (key: string) =>
@@ -102,17 +83,22 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
       return next;
     });
 
+  const activeTabs = activeEntry?.item.tabs ?? null;
+
   const aside = (
-    <aside className={`appshell-aside${drawer ? " open" : ""}`} style={{ background: ui.color.sidebar, color: ui.color.sidebarText }}>
-      <div style={{ padding: sp(4), borderBottom: `1px solid ${ui.color.sidebarDivider}`, display: "flex", alignItems: "center", gap: sp(2) }}>
+    <aside className={`appshell-aside${drawer ? " open" : ""}`}>
+      {/* شعار */}
+      <div style={{ padding: `${sp(3)} ${sp(4)}`, borderBottom: "1px solid rgba(255,255,255,.08)", display: "flex", alignItems: "center", gap: sp(2) }}>
         <Link href="/" aria-label={BRAND} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
-          <Image src="/png/logo.png" alt={BRAND} height={44} width={62} style={{ width: "auto", height: 44 }} priority />
-          <span style={{ fontWeight: 700, fontSize: ui.text.base, color: ui.color.sidebarText, lineHeight: 1.2 }}>{tAppshell("brandLine1")}<br />{tAppshell("brandLine2")}</span>
+          <Image src="/png/logo.png" alt={BRAND} height={40} width={56} style={{ width: "auto", height: 40 }} priority />
+          <span style={{ fontWeight: 700, fontSize: "15px", color: ui.color.sidebarText, lineHeight: 1.3 }}>
+            {tAppshell("brandLine1")}<br />{tAppshell("brandLine2")}
+          </span>
         </Link>
       </div>
 
-      <nav style={{ padding: sp(2), flex: 1 }}>
-        {/* الدور لم يصل بعد ⟵ هيكلٌ نابض، لا قائمةٌ مفترضة (إصلاح وميض شريط الطالب). */}
+      {/* قائمة */}
+      <nav style={{ padding: `${sp(2)} ${sp(1)}`, flex: 1, overflowY: "auto" }}>
         {sections.length === 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: sp(2), padding: sp(2) }}>
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} height={28} />)}
@@ -120,25 +106,46 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
         )}
         {sections.map((s) => {
           const open = isOpen(s.key);
+          const hasActive = s.key === activeKey;
+          const isFlat = s.label === "الرئيسية";
           return (
-            <div key={s.key} style={{ marginBottom: sp(1) }}>
-              <button
-                onClick={() => toggle(s.key)}
-                aria-expanded={open}
-                style={{
-                  width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
-                  background: "transparent", border: "none", cursor: "pointer",
-                  padding: `${sp(2.5)} ${sp(3)}`, borderRadius: ui.radius.md,
-                  fontFamily: ui.font, fontSize: ui.text.xs, fontWeight: 700, color: ui.color.sidebarAccent,
-                }}
-              >
-                <span>{s.label}</span>
-                <span style={{ color: ui.color.sidebarMuted, fontSize: ui.text.xs, transform: open ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform .15s" }}>▾</span>
-              </button>
-              {open && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 2, padding: `${sp(1)} 0` }}>
+            <div key={s.key} style={{ marginBottom: 2 }}>
+              {/* رأس القسم — يُخفى للقسم المسطّح (الرئيسية) */}
+              {!isFlat && (
+                <button
+                  onClick={() => toggle(s.key)}
+                  aria-expanded={open}
+                  style={{
+                    width: "100%", display: "flex", alignItems: "center", gap: sp(2),
+                    background: "transparent", border: "none", cursor: "pointer",
+                    padding: `${sp(1.5)} ${sp(3)}`, borderRadius: ui.radius.md,
+                    fontFamily: ui.font, fontSize: "12px", fontWeight: 700,
+                    color: hasActive ? ui.color.sidebarAccent : ui.color.sidebarMuted,
+                    letterSpacing: ".04em",
+                  }}
+                >
+                  <span style={{
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    width: 24, height: 24, borderRadius: "6px",
+                    background: hasActive ? "rgba(194,154,111,.18)" : "rgba(255,255,255,.06)",
+                    color: hasActive ? ui.color.sidebarAccent : ui.color.sidebarMuted,
+                    flexShrink: 0,
+                  }}>
+                    <SectionIcon name={s.icon} />
+                  </span>
+                  <span style={{ flex: 1, textAlign: "start" }}>{s.label}</span>
+                  <span style={{ color: ui.color.sidebarMuted, fontSize: 10, transform: open ? "rotate(0deg)" : "rotate(-90deg)", transition: "transform .15s" }}>▾</span>
+                </button>
+              )}
+
+              {/* مداخل */}
+              {(open || isFlat) && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingBottom: isFlat ? 0 : sp(1) }}>
                   {s.items.map((it) => {
-                    const active = it.href === activeHref;
+                    const itActive = it === activeEntry?.item ||
+                      (it.tabs ?? [{ href: it.href }]).some((t) =>
+                        activePath === t.href || (t.href !== "/" && activePath.startsWith(t.href + "/")));
+                    const tabCount = it.tabs?.length ?? 0;
                     return (
                       <Link
                         key={it.href}
@@ -146,17 +153,29 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
                         prefetch={false}
                         onClick={() => setDrawer(false)}
                         style={{
-                          display: "flex", alignItems: "center", gap: sp(2),
-                          textDecoration: "none", fontSize: ui.text.base, fontWeight: active ? 700 : 600,
-                          color: ui.color.sidebarText,
-                          background: active ? ui.color.sidebarActiveBg : "transparent",
-                          padding: `${sp(2)} ${sp(3)}`, marginInlineStart: sp(2),
-                          borderInlineStart: `3px solid ${active ? ui.color.sidebarAccent : "transparent"}`,
+                          display: "flex", alignItems: "center", justifyContent: "space-between",
+                          textDecoration: "none", fontSize: "14px", fontWeight: itActive ? 700 : 500,
+                          color: itActive ? "#fff" : ui.color.sidebarText,
+                          background: itActive ? "rgba(194,154,111,.20)" : "transparent",
+                          padding: `${sp(2)} ${sp(3)}`,
+                          marginInlineStart: isFlat ? 0 : sp(2),
+                          borderInlineStart: `2px solid ${itActive ? ui.color.sidebarAccent : "transparent"}`,
                           borderRadius: `0 ${ui.radius.md} ${ui.radius.md} 0`,
+                          transition: "background .12s",
                         }}
                       >
-                        <NavOcta active={active} />
                         <span>{it.label}</span>
+                        {tabCount > 1 && (
+                          <span style={{
+                            fontSize: 11, fontWeight: 600, minWidth: 18, height: 18, padding: "0 5px",
+                            borderRadius: ui.radius.full,
+                            background: itActive ? ui.color.sidebarAccent : "rgba(255,255,255,.12)",
+                            color: itActive ? "#2a1a0a" : ui.color.sidebarMuted,
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                          }}>
+                            {tabCount}
+                          </span>
+                        )}
                       </Link>
                     );
                   })}
@@ -167,9 +186,11 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
         })}
       </nav>
 
-      {/* قبّة المسجد أسفل الشريط (زخرفيّ، كسولٌ، يتلاشى إن تعذّر التحميل) */}
-      <div style={{ padding: sp(3), display: "flex", justifyContent: "center", opacity: 0.55 }}>
-        <img src="/brand/sidebar-mosque.webp" alt="" aria-hidden="true" loading="lazy" style={{ width: "72%", maxWidth: 170, height: "auto" }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+      {/* قبّة المسجد */}
+      <div style={{ padding: sp(3), display: "flex", justifyContent: "center", opacity: 0.5 }}>
+        <img src="/brand/sidebar-mosque.webp" alt="" aria-hidden="true" loading="lazy"
+          style={{ width: "72%", maxWidth: 170, height: "auto" }}
+          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
       </div>
     </aside>
   );
@@ -180,69 +201,111 @@ export function AppShell({ roles, muddakirStaff, isHafiz, userName, activeHref, 
       {drawer && <div className="appshell-backdrop open" onClick={() => setDrawer(false)} />}
 
       <main className="appshell-main">
-        <div style={{ display: "flex", alignItems: "center", gap: sp(3), padding: `${sp(3)} ${sp(6)}`, borderBottom: `1px solid ${ui.color.border}`, background: ui.color.surface }}>
+        {/* الترويسة اللاصقة (§١) */}
+        <div className="appshell-header" style={{
+          position: "sticky", top: 0, zIndex: 30,
+          background: "rgba(251,248,242,.92)", backdropFilter: "blur(6px)",
+          borderBottom: `1px solid ${ui.color.border}`,
+          padding: `${sp(3)} clamp(12px,2.4vw,28px)`,
+          display: "flex", alignItems: "center", gap: sp(3),
+        }}>
           <button
             className="appshell-menubtn"
             onClick={() => setDrawer(true)}
             aria-label="فتح القائمة"
-            style={{ border: `1px solid ${ui.color.border}`, background: ui.color.surface, borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2.5)}`, cursor: "pointer", fontSize: ui.text.lg, lineHeight: 1, color: ui.color.primary }}
-          >
-            ☰
-          </button>
+            style={{
+              border: `1px solid ${ui.color.border}`, background: "white",
+              borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2.5)}`,
+              cursor: "pointer", fontSize: ui.text.lg, lineHeight: 1, color: ui.color.primary,
+            }}
+          >☰</button>
+
           <div style={{ flex: 1, minWidth: 0 }}>
             {crumbs && crumbs.length > 0 && (
-              <nav style={{ fontSize: ui.text.xs, color: ui.color.muted, marginBottom: 2 }}>
+              <nav style={{ fontSize: "12px", color: ui.color.muted, marginBottom: 2 }}>
                 {crumbs.map((c, i) => (
                   <span key={i}>
                     {i > 0 && <span style={{ margin: `0 ${sp(1)}` }}>›</span>}
-                    {c.href ? <Link href={c.href} style={{ color: ui.color.muted, textDecoration: "none" }}>{c.label}</Link> : c.label}
+                    {c.href
+                      ? <Link href={c.href} style={{ color: ui.color.muted, textDecoration: "none" }}>{c.label}</Link>
+                      : c.label}
                   </span>
                 ))}
               </nav>
             )}
-            <h1 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700, color: ui.color.text }}>{title}</h1>
+            <h1 style={{
+              margin: 0,
+              fontSize: "clamp(20px,2.2vw,26px)", fontWeight: 700,
+              color: ui.color.text, lineHeight: 1.35, letterSpacing: "-.2px",
+              whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            }}>{title}</h1>
           </div>
-          {contexts.length > 1 && (
-            <div style={{ display: "flex", gap: sp(1) }} data-testid="role-switcher">
-              {contexts.map((ctx) => (
-                <button
-                  key={ctx}
-                  onClick={() => switchCtx(ctx)}
-                  aria-pressed={ctx === activeCtx}
-                  style={{
-                    padding: `${sp(1)} ${sp(2.5)}`, borderRadius: ui.radius.md, cursor: "pointer",
-                    border: `1px solid ${ctx === activeCtx ? ui.color.primary : ui.color.border}`,
-                    background: ctx === activeCtx ? `${ui.color.primary}1a` : ui.color.surface,
-                    color: ctx === activeCtx ? ui.color.primary : ui.color.muted,
-                    fontFamily: ui.font, fontSize: ui.text.xs, fontWeight: ctx === activeCtx ? 700 : 400,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {ctx === "circles" ? tAppshell("ctxCircles") : tAppshell("ctxMuddakir")}
-                </button>
-              ))}
-            </div>
-          )}
-          {isStaff && (
-            <button
-              className="appshell-searchbtn"
-              onClick={() => window.dispatchEvent(new Event("albrrak:search"))}
-              aria-label="بحث"
-              style={{ display: "flex", alignItems: "center", gap: sp(2), border: `1px solid ${ui.color.border}`, background: ui.color.surface, borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(3)}`, cursor: "pointer", color: ui.color.muted, fontFamily: ui.font, fontSize: ui.text.xs, whiteSpace: "nowrap" }}
-            >
-              <span className="appshell-searchbtn-text">{tAppshell("search")}</span>
-              <svg className="appshell-searchbtn-icon" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx={11} cy={11} r={8} /><line x1={21} y1={21} x2={16.65} y2={16.65} /></svg>
-              <kbd className="appshell-searchbtn-text" style={{ border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.sm, padding: "0 4px", fontSize: 12 }}>Ctrl K</kbd>
-            </button>
-          )}
-          <ThemeToggle />
-          <LanguageSwitcher />
-          {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.muted, whiteSpace: "nowrap" }}>{userName}</span>}
+
+          <div className="appshell-header-actions" style={{ display: "flex", alignItems: "center", gap: sp(2) }}>
+            <ThemeToggle />
+            <LanguageSwitcher />
+            {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.muted, whiteSpace: "nowrap" }}>{userName}</span>}
+          </div>
+
+          <button
+            className="appshell-searchbtn"
+            onClick={() => window.dispatchEvent(new Event("albrrak:search"))}
+            aria-label="بحث"
+            style={{
+              display: "flex", alignItems: "center", gap: sp(2),
+              border: `1px solid ${ui.color.border}`, background: "white",
+              borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(3)}`,
+              cursor: "pointer", color: ui.color.muted, fontFamily: ui.font,
+              fontSize: ui.text.xs, whiteSpace: "nowrap",
+            }}
+          >
+            <span className="appshell-searchbtn-text">{tAppshell("search")}</span>
+            <svg className="appshell-searchbtn-icon" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx={11} cy={11} r={8} /><line x1={21} y1={21} x2={16.65} y2={16.65} />
+            </svg>
+            <kbd className="appshell-searchbtn-text" style={{ border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.sm, padding: "0 4px", fontSize: 12 }}>Ctrl K</kbd>
+          </button>
         </div>
 
-        <div style={{ padding: sp(6) }}>{children}</div>
+        {/* شريط التبويبات — يظهر إن كان المدخل النشط له تبويبات (§١٣) */}
+        {activeTabs && activeTabs.length > 1 && (
+          <div className="appshell-tabs" style={{
+            borderBottom: `1px solid ${ui.color.border}`,
+            padding: `0 clamp(12px,2.4vw,28px)`,
+            background: ui.color.surface,
+            display: "flex", gap: 0, overflowX: "auto",
+          }}>
+            {activeTabs.map((tab) => {
+              const tabActive = activePath === tab.href ||
+                (tab.href !== "/" && activePath.startsWith(tab.href + "/"));
+              return (
+                <Link
+                  key={tab.href}
+                  href={tab.href}
+                  style={{
+                    padding: `${sp(3)} ${sp(4)}`,
+                    fontSize: "14px", fontWeight: tabActive ? 700 : 500,
+                    color: tabActive ? ui.color.primary : ui.color.muted,
+                    textDecoration: "none", whiteSpace: "nowrap",
+                    borderBottom: tabActive ? `2px solid ${ui.color.primary}` : "2px solid transparent",
+                    transition: "color .15s, border-color .15s",
+                    display: "block",
+                  }}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </div>
+        )}
+
+        {/* المحتوى */}
+        <div style={{ padding: `${sp(4)} clamp(12px,2vw,24px)`, maxWidth: 1280, marginInline: "auto" }}>
+          {children}
+        </div>
       </main>
-      {isStaff && <CommandPalette />}
+
+      <CommandPalette />
       {userName !== undefined && <NameCompletionPrompt currentName={userName ?? ""} />}
     </div>
   );
