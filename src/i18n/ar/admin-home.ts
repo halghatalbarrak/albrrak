@@ -110,7 +110,7 @@ export const adminHomeAr = {
   mEmpty: "لا حفّاظ في البرنامج بعد.",
   hTitle: "الختمة الأقرب",
   hRemaining: "بقي {n} وجهاً",
-  hExpected: "المتوقّع: {date}",
+  hExpected: "المتوقّع",
   hEmpty: "لا حفظ مسجّلاً بعد.",
   pTitle: "توزيع الطلاب على البرامج",
   pStudents: "الطلاب: {n}",

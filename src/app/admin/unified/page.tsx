@@ -14,7 +14,8 @@ import { useLocale, useT } from "@/i18n/useT";
 import type { Circle, DayLock, GrantItem, MarkAttFn, PanelDetail, PointValues, PostFn, Student, UploadInfo } from "./_types";
 import { AutoAssignMissingBtn } from "./_AutoAssignMissingBtn";
 import { BulkCorrectDialog } from "./_BulkCorrectDialog";
-import { StudentList, type KhatmEntry } from "./_List";
+import type { KhatmResult } from "@/server/estimate-khatm";
+import { StudentList } from "./_List";
 import { isHere, signed } from "./_lib";
 import { StudentPanel } from "./_StudentPanel";
 import { Summary } from "./_Summary";
@@ -52,7 +53,7 @@ export default function UnifiedPage() {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [checked, setChecked] = useState<ReadonlySet<string> | null>(null);
   const [bulkItem, setBulkItem] = useState("");
-  const [khatm, setKhatm] = useState<ReadonlyMap<string, KhatmEntry> | null>(null);
+  const [khatm, setKhatm] = useState<ReadonlyMap<string, KhatmResult> | null>(null);
   const [showBulkCorrect, setShowBulkCorrect] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   // رقم آخر تأشير حضور: ردُّ قراءةٍ بدأت قبله قديمٌ فلا يمحو ما أشّره المعلّم بعدها.
@@ -224,12 +225,11 @@ export default function UnifiedPage() {
   const toggleKhatm = async () => {
     if (khatm) { setKhatm(null); return; }
     setKhatm(new Map());
-    const rows = await Promise.all((students ?? []).map(async (s): Promise<[string, KhatmEntry]> => {
+    const rows = await Promise.all((students ?? []).map(async (s): Promise<[string, KhatmResult][]> => {
       const res = await apiFetch(`/api/students/${s.studentId}/khatm-estimate`).catch(() => null);
-      const j = res?.ok ? ((await res.json()) as { kind: string; date?: string }) : null;
-      return [s.studentId, { kind: j?.kind ?? "NO_TRACK", ts: j?.kind === "DATE" && j.date ? Date.parse(j.date) : null }];
+      return res?.ok ? [[s.studentId, (await res.json()) as KhatmResult]] : [];
     }));
-    setKhatm((k) => (k ? new Map(rows) : k));
+    setKhatm((k) => (k ? new Map(rows.flat()) : k));
   };
 
   const shell = (children: React.ReactNode) => (
@@ -246,8 +246,9 @@ export default function UnifiedPage() {
 
   const uniform = items.filter((i) => i.requiresPresent).map((i) => i.id);
   const presentIds = (students ?? []).filter(isHere).map((s) => s.studentId);
+  const khatmDay = (id: string) => { const k = khatm?.get(id); return k?.kind === "DATE" ? k.date : "9999"; };
   const sorted = students && khatm
-    ? [...students].sort((a, b) => (khatm.get(a.studentId)?.ts ?? Infinity) - (khatm.get(b.studentId)?.ts ?? Infinity))
+    ? [...students].sort((a, b) => khatmDay(a.studentId).localeCompare(khatmDay(b.studentId)))
     : students;
   const at = sorted?.findIndex((s) => s.studentId === curId) ?? -1;
   const go = (step: number) => (at >= 0 && sorted?.[at + step] ? () => select(sorted[at + step].studentId) : undefined);

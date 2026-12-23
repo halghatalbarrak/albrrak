@@ -43,8 +43,6 @@ export const unifiedRu: Record<UnifiedKey, string> = {
   task0: "Первое задание",
   task1: "Второе задание",
   task2: "Третье задание",
-  khatmComplete: "Завершил ✓",
-  khatmInsufficient: "Данных меньше двух недель",
   attPRESENT: "Присутствует",
   attEXCUSED: "Отпросился",
   attLATE: "Опоздал",

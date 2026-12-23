@@ -2040,3 +2040,17 @@ model ReferenceValue {
 
   @@unique([kind, nameAr])
 }
+
+// الإجازات السنويّة للمدارس (يدخلها المدير) — تُستثنى من حساب تاريخ الختمة.
+model AnnualHoliday {
+  id        String    @id @default(cuid())
+  nameAr    String
+  startsOn  DateTime  @db.Date
+  endsOn    DateTime  @db.Date // شاملٌ
+  createdBy String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([startsOn])
+}

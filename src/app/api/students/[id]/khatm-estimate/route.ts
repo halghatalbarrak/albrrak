@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 
 import { assertGuardianOwnsStudent, estimateKhatmDate } from "@/server/estimate-khatm";
+import { dayDiff, makkahDayDate } from "@/lib/makkah-day";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 
@@ -25,9 +26,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     // المانح: يرى أياماً تقريبيّة بلا تاريخ دقيق
     if (actor.roles.includes(Role.DONOR) && !isAdmin) {
       if (result.kind === "DATE") {
-        const daysRemaining = Math.ceil(
-          (result.date.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-        );
+        const daysRemaining = dayDiff(result.date, makkahDayDate(new Date()));
         return Response.json({ kind: "DAYS_APPROX", daysRemaining });
       }
       return Response.json({ kind: result.kind });

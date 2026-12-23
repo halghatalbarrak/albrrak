@@ -1,7 +1,9 @@
 import { ProgramKey, Role, StageKind, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { getStudentForecast, circleDaysBetween, addCircleDays } from "../forecast";
+import { addCircleDays, circleDaysBetween } from "@/lib/circle-days";
+import { estimateKhatmDate } from "../estimate-khatm";
+import { getStudentForecast } from "../forecast";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
 
@@ -39,7 +41,7 @@ describe("getStudentForecast (الفكرة ٤) — إرشاديّ", () => {
     expect(f.hasPace).toBe(false);
   });
 
-  it("وتيرةٌ محسوبة ← تقديرٌ بتاريخ التخرّج، والملاحظة إرشاديّة", async () => {
+  it("وتيرةٌ محسوبة، وتاريخ الختمة من الحساب الموحّد، والملاحظة إرشاديّة", async () => {
     const { student, circle } = await maraqiStudentWithPace();
     // حفظٌ في الناس (١١٤) عبر أيام حلقةٍ متعدّدة.
     const days = ["2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06", "2026-05-07"];
@@ -49,10 +51,8 @@ describe("getStudentForecast (الفكرة ٤) — إرشاديّ", () => {
     const f = await getStudentForecast(student.id, prisma, "2026-05-10");
     expect(f.hasPace).toBe(true);
     expect(f.pacePerDay).toBeGreaterThan(0);
-    expect(f.graduationDate).toBeTruthy();
     expect(f.note).toContain("إرشاديّ");
-    // التخرّج تقديرٌ في المستقبل (بعد اليوم).
-    expect(f.graduationDate! > "2026-05-10").toBe(true);
+    expect(f.khatm).toEqual(await estimateKhatmDate(student.id, new Date("2026-05-10T09:00:00Z"), prisma));
   });
 
   it("الحارس (نقطة الكادر): معلّمٌ ليس معلّمه — مغطّىً في assertTeachesStudent", async () => {

@@ -14,7 +14,7 @@ export const meAr = {
   estimateHint: "تقديرٌ إرشاديّ (لا موعد يُحاسَب عليه)",
   finishBetween: " تُتمّ ما بين يديك نحو ",
   semicolon: "؛",
-  finishMaraqi: " وتُتمّ مراقي بإذن الله نحو ",
+  khatmTitle: "تاريخ الختمة المتوقّع بإذن الله",
   needReview: "مواضع تحتاج مراجعة",
   openMaraqiLadder: "افتح سلّم مراقي",
   logout: "خروج",

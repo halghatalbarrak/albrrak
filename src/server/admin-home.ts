@@ -26,7 +26,7 @@ import { prisma } from "@/lib/prisma";
 import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
-import { estimateKhatmDate } from "./estimate-khatm";
+import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings, type UploadRow } from "./upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
 
@@ -72,7 +72,7 @@ export interface AdminHomeData {
   followUp: HomeFollowUp[];
   followUpTotal: number;
   muddakir: { done: number; madeUp: number; shortfall: number; excused: number; open: number; behind: { studentId: string; name: string; supervisorName: string | null; days: number }[] };
-  khatmah: { studentId: string; name: string; circleName: string; memorizedPct: number; remainingFaces: number; expectedOn: string | null }[];
+  khatmah: { studentId: string; name: string; circleName: string; memorizedPct: number; remainingFaces: number; khatm: KhatmResult | null }[];
   programs: { maraqi: number; qaidah: number; awaitingTest: number; completed: number; avgAge: number | null; withGuardian: number; juz: number };
   stars: { studentId: string; name: string; circleName: string; mastered: number; sessions: number; points: number }[];
   event: null | {
@@ -332,7 +332,7 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
     khatmah: nearest.map(([id, n], i) => ({
       studentId: id, name: byId.get(id)!.name, circleName: byId.get(id)!.circleName,
       memorizedPct: Math.floor((n / FACES_TOTAL) * 100), remainingFaces: FACES_TOTAL - n,
-      expectedOn: i === 0 && estimate?.kind === "DATE" ? makkahDayDate(estimate.date) : null,
+      khatm: i === 0 ? estimate : null,
     })),
     programs: {
       maraqi: states(StudentState.IN_MARAQI), qaidah: states(StudentState.IN_QAIDAH),
