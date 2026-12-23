@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Table, Tabs, muddakirTabs, ui, sp, type Column } from "@/components/ui";
+import { AppShell, Card, Button, Table, ui, sp, type Column } from "@/components/ui";
 import { tMuddakir } from "@/i18n/ar/muddakir";
 
 // صفحة استيراد الحفّاظ من Excel — مدير البرنامج فقط. لا تُخزَّن الأسماء في النتيجة.
@@ -64,7 +64,6 @@ export default function MuddakirImportPage() {
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/admin/muddakir"
       title={tMuddakir("importTitle")}
       crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: "مُدَّكِر", href: "/admin/muddakir" }, { label: tMuddakir("importTitle") }]}>
-      {(me?.roles ?? []).some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER") && <Tabs items={muddakirTabs} />}
 
       <Card style={{ padding: sp(4), marginBottom: sp(4), display: "flex", flexDirection: "column", gap: sp(3) }}>
         <p style={{ margin: 0, fontSize: ui.text.xs }}>
