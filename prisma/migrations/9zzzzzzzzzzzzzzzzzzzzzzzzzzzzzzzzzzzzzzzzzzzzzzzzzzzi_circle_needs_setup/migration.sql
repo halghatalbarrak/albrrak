@@ -1,4 +1,4 @@
-﻿-- §٤١: احتياجات الحلقة والمساهمات (زر «ساهِم» — تأكيد الإدارة يدوياً).
+-- §٤١: احتياجات الحلقة والمساهمات (زر «ساهِم» — تأكيد الإدارة يدوياً).
 -- بلا FK. currentAmount يزيد فقط عند confirmedAt.
 
 CREATE TABLE "CircleNeed" (
@@ -29,3 +29,9 @@ CREATE TABLE "CircleContribution" (
 
 CREATE INDEX "CircleContribution_needId_idx" ON "CircleContribution"("needId");
 CREATE INDEX "CircleContribution_guardianId_idx" ON "CircleContribution"("guardianId");
+
+-- RLS «service only»: لا وصول إلا عبر الخادم.
+ALTER TABLE "CircleNeed" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "CircleNeed" USING (false);
+ALTER TABLE "CircleContribution" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "CircleContribution" USING (false);

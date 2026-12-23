@@ -1,4 +1,4 @@
-﻿-- §٣١: نظام الرسائل الداخلية — محادثة + أعضاء + رسائل + قراءة.
+-- §٣١: نظام الرسائل الداخلية — محادثة + أعضاء + رسائل + قراءة.
 -- بلا FK (نمط الجداول المتأخرة الآمن). لا حذف: الإخفاء بـhiddenAt.
 
 CREATE TABLE "Conversation" (
@@ -43,3 +43,13 @@ CREATE TABLE "MessageRead" (
 );
 
 CREATE INDEX "MessageRead_userId_idx" ON "MessageRead"("userId");
+
+-- RLS «service only»: لا وصول إلا عبر الخادم.
+ALTER TABLE "Conversation" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "Conversation" USING (false);
+ALTER TABLE "ConversationMember" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "ConversationMember" USING (false);
+ALTER TABLE "Message" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "Message" USING (false);
+ALTER TABLE "MessageRead" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "MessageRead" USING (false);

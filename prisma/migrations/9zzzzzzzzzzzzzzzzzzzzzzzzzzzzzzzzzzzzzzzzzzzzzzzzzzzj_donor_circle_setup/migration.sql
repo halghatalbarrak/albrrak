@@ -1,4 +1,4 @@
-﻿-- §٤٢: ربط المانح بالحلقات التي يكفلها — بلا FK. المانح لا يرى إلا حلقاته.
+-- §٤٢: ربط المانح بالحلقات التي يكفلها — بلا FK. المانح لا يرى إلا حلقاته.
 CREATE TABLE "DonorCircle" (
     "id" TEXT NOT NULL,
     "donorId" TEXT NOT NULL,
@@ -10,3 +10,7 @@ CREATE TABLE "DonorCircle" (
 
 CREATE INDEX "DonorCircle_donorId_idx" ON "DonorCircle"("donorId");
 CREATE INDEX "DonorCircle_circleId_idx" ON "DonorCircle"("circleId");
+
+-- RLS «service only»: لا وصول إلا عبر الخادم.
+ALTER TABLE "DonorCircle" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "DonorCircle" USING (false);

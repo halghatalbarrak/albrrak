@@ -617,6 +617,7 @@ model Attendance {
   note             String? // م٢ — سبب العذر/الاستئذان أو تعليق المعلم
   excuseAcceptedBy String? // من قَبِل العذر — بأي تفويض
   excuseAcceptedAt DateTime?
+  uploadedAt       DateTime? // §٢: وقت رفع المعلّم للحضور — null = غير معروف (صفوف سابقة)
 
   @@unique([studentId, date])
   @@index([circleId, date])

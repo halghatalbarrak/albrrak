@@ -1,4 +1,4 @@
-﻿-- §١٤: سجل القرعة (عجلة الحصاد الاختياري) + عمودا قرار الحصاد.
+-- §١٤: سجل القرعة (عجلة الحصاد الاختياري) + عمودا قرار الحصاد.
 -- بلا FK (نمط الجداول المتأخرة الآمن). القرار إلزامي قبل اعتماد الجلسة.
 
 ALTER TABLE "Hasad" ADD COLUMN "decision" "HasadDecision";
@@ -17,3 +17,7 @@ CREATE TABLE "DrawLot" (
 
 CREATE INDEX "DrawLot_circleId_cycle_idx" ON "DrawLot"("circleId", "cycle");
 CREATE INDEX "DrawLot_studentId_idx" ON "DrawLot"("studentId");
+
+-- RLS «service only»: لا وصول إلا عبر الخادم.
+ALTER TABLE "DrawLot" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "service only" ON "DrawLot" USING (false);

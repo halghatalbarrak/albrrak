@@ -1,4 +1,4 @@
-﻿-- §٢٨: أعمدة هدايا وليّ الأمر على MarketItem.
+-- §٢٨: أعمدة هدايا وليّ الأمر على MarketItem.
 -- donorGuardianId: مَن أضافها هديةً (null = الإدارة).
 -- audience/audienceStudentId/audienceCircleId: لمن الهدية.
 -- rejectReason: سبب الرفض الإلزامي.
