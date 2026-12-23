@@ -20,6 +20,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   await db.$disconnect();
+  auth.closeAllConnections(); // وإلّا انتظر الإغلاقُ اتّصالاتٍ مفتوحةً للمتصفّح والخادم
   await new Promise((ok) => auth.close(ok));
 });
 
