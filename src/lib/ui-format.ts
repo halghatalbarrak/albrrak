@@ -1,0 +1,44 @@
+// تنسيق العرض بحسب اللغة لصفحات الإدارة: أرقامٌ، ونِسَب، وأوقات بتوقيت مكّة، ونصوصٌ بمتغيّرات.
+import { fmtNum } from "./format";
+import type { Locale } from "./locale";
+
+const TZ = "Asia/Riyadh";
+const INTL: Record<Locale, string> = { ar: "ar-SA-u-nu-arab-ca-gregory", en: "en-GB", ru: "ru" };
+const HIJRI: Record<Locale, string> = {
+  ar: "ar-SA-u-ca-islamic-umalqura-nu-arab", en: "en-u-ca-islamic-umalqura", ru: "ru-u-ca-islamic-umalqura",
+};
+
+const GROUP: Record<Locale, string> = { ar: "٬", en: ",", ru: " " };
+
+/** عددٌ بفواصل الآلاف. */
+export function num(n: number, locale: Locale): string {
+  const [int, frac] = String(n).split(".");
+  const s = int.replace(/\B(?=(\d{3})+$)/g, GROUP[locale]);
+  return fmtNum(frac ? `${s}${locale === "en" ? "." : locale === "ar" ? "٫" : ","}${frac}` : s, locale);
+}
+
+export const percent = (n: number | null, locale: Locale): string =>
+  n === null ? "—" : `${fmtNum(n, locale)}${locale === "ar" ? "٪" : "%"}`;
+
+/** الساعة بتوقيت مكّة. */
+export const clock = (iso: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(INTL[locale], { hour: "numeric", minute: "2-digit", hour12: locale === "ar", timeZone: TZ }).format(new Date(iso));
+
+/** اسم يوم الأسبوع. */
+export const weekday = (iso: string, locale: Locale, width: "long" | "short" | "narrow" = "long"): string =>
+  new Intl.DateTimeFormat(INTL[locale], { weekday: width, timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+
+/** «٥ رجب» — يومٌ وشهرٌ هجريّان. */
+export const hijriDayMonth = (iso: string, locale: Locale): string =>
+  new Intl.DateTimeFormat(HIJRI[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+
+/** «رجب ١٤٤٨» — شهرٌ وسنةٌ هجريّان. */
+export function hijriMonthYear(iso: string, locale: Locale): string {
+  const p = new Intl.DateTimeFormat(HIJRI[locale], { month: "long", year: "numeric", timeZone: "UTC" }).formatToParts(new Date(`${iso}T00:00:00Z`));
+  const g = (t: string) => p.find((x) => x.type === t)?.value ?? "";
+  return `${g("month")} ${g("year")}`;
+}
+
+/** يملأ {name} في نصٍّ من القاموس. */
+export const fill = (text: string, vars: Record<string, string | number>): string =>
+  text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));

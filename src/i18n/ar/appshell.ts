@@ -9,6 +9,8 @@ export const appshellAr = {
   ctxCircles: "الحلقات",
   ctxMuddakir: "مُدَّكِر",
   openMenu: "فتح القائمة",
+  actions: "إجراءات",
+  close: "إغلاق",
   account: "الحساب",
 } as const;
 

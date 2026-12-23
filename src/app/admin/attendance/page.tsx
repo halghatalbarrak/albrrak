@@ -1,344 +1,343 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Select, Input, Badge, EmptyState, Skeleton, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Badge, Input, EmptyState, Skeleton, ui, sp } from "@/components/ui";
 import { attendanceLockAr as tLock } from "@/i18n/ar/attendance-lock";
-import { navAr } from "@/i18n/ar/nav";
-import { tAttendance } from "@/i18n/ar/attendance";
+import { useT, useLocale } from "@/i18n/useT";
+import { fill, num } from "@/lib/ui-format";
 
-// تسمية البرنامج (شارةٌ لكلّ طالب — الحلقة قد تجمع برامج مختلفة). النصوص من i18n.
-const PROGRAM_AR: Record<string, string> = {
-  QAIDAH_MADANIYYAH: navAr.civilBase,
-  MARAQI: navAr.maraqi,
-  MUDDAKIR: navAr.grpMuddakir,
-  WEEKLY: navAr.weekly,
-};
 
-// شاشة الرصد (م٢ — DESIGN §١٠٫١): تفترض الجميع حاضرين، والمعلم يؤشّر الغائب فقط.
-// تعمل بلا إنترنت: إن تعذّر الإرسال، يُحفظ الرصد محليًّا (localStorage) ويُزامن لاحقًا.
-// السجل idempotent في الخادم (مفتاح الطالب+اليوم) ⟵ إعادة المزامنة بلا أثرٍ مضاعف.
-
-interface Circle {
-  id: string;
-  nameAr: string;
-}
-interface RosterRow {
-  studentId: string;
-  name: string;
-  status: string;
-  note: string | null;
-  programKey: string | null;
-}
-interface QueuedSession {
-  circleId: string;
-  date: string;
-  exceptions: { studentId: string; status: string }[];
+interface Circle { id: string; nameAr: string; }
+interface RosterRow { studentId: string; name: string; status: string; note: string | null; programKey: string | null; }
+interface QueuedSession { circleId: string; date: string; exceptions: { studentId: string; status: string }[]; }
+interface CardData {
+  roster: RosterRow[];
+  loadState: "loading" | "ready" | "error";
+  saved: boolean;
+  saving: boolean;
+  err: string | null;
+  msg: string | null;
 }
 
-// الحالات القابلة للتأشير على الشاشة (الأعذار تُطبَّق عبر محرّك الاعتمادات لا هنا — قرار محمد).
-// «خرج مبكّراً» (LEFT_EARLY) مُتقاعَدةٌ ومُرحَّلةٌ إلى حاضر؛ محلّها «خرج بدون إذن».
-const MARKABLE: { value: string; label: string }[] = [
-  { value: "PRESENT", label: "حاضر" },
-  { value: "ABSENT_UNEXCUSED", label: "غائب" },
-  { value: "LATE", label: "متأخر" },
-  { value: "LEFT_NO_PERMISSION", label: "خرج بدون إذن" },
+/** الحالات الأربع: حرفها ووصفها من القاموس، ولونها من الهويّة. */
+const STATUSES: { value: string; color: string }[] = [
+  { value: "PRESENT", color: ui.color.success },
+  { value: "ABSENT_UNEXCUSED", color: ui.color.danger },
+  { value: "LATE", color: ui.color.warning },
+  { value: "LEFT_NO_PERMISSION", color: ui.color.muted },
 ];
-const STATUS_LABEL: Record<string, string> = {
-  PRESENT: "حاضر",
-  ABSENT_UNEXCUSED: "غائب",
-  LATE: "متأخر",
-  LEFT_NO_PERMISSION: "خرج بدون إذن",
-  LEFT_EARLY: "خرج مبكرًا", // تسميةٌ للسجلّات القديمة إن بقيت (مُرحَّلة أصلاً)
-  ABSENT_EXCUSED: "غائب بعذر",
-  PRE_EXCUSED: "مستأذن مسبقًا",
-};
+
 const QUEUE_KEY = "albrrak.attendance.queue";
 
-function todayISO(): string {
-  return makkahDayDate(new Date()); // يوم مكّة لا UTC
-}
-
-async function token(): Promise<string | null> {
-  const {
-    data: { session },
-  } = await supabaseBrowser().auth.getSession();
+function todayISO(): string { return makkahDayDate(new Date()); }
+async function tok(): Promise<string | null> {
+  const { data: { session } } = await supabaseBrowser().auth.getSession();
   return session?.access_token ?? null;
 }
-
 function readQueue(): QueuedSession[] {
-  try {
-    const raw = localStorage.getItem(QUEUE_KEY);
-    return raw ? (JSON.parse(raw) as QueuedSession[]) : [];
-  } catch {
-    return [];
-  }
+  try { const raw = localStorage.getItem(QUEUE_KEY); return raw ? (JSON.parse(raw) as QueuedSession[]) : []; } catch { return []; }
 }
-function writeQueue(q: QueuedSession[]): void {
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(q));
-}
+function writeQueue(q: QueuedSession[]): void { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+
+const isLockError = (key?: string) => key === "attendanceDayLocked";
+const isExcused = (s: string) => s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED";
 
 export default function AttendancePage() {
   const { me } = useMe();
-  const [circles, setCircles] = useState<Circle[]>([]);
-  const [circleId, setCircleId] = useState("");
+  const t = useT("attendance");
+  const tHome = useT("adminHome");
+  const locale = useLocale();
+  const n = (x: number) => num(x, locale);
   const [date, setDate] = useState(todayISO());
-  const [roster, setRoster] = useState<RosterRow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [circles, setCircles] = useState<Circle[]>([]);
+  const [cardData, setCardData] = useState<Record<string, CardData>>({});
+  const [pageReady, setPageReady] = useState(false);
+  const [pageErr, setPageErr] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
-  const [ready, setReady] = useState(false);
-  // days rejected due to lock (offline or direct) — kept in queue with unlock-request button (§8).
+  const [pendingMsg, setPendingMsg] = useState<string | null>(null);
   const [lockedDays, setLockedDays] = useState<{ circleId: string; date: string }[]>([]);
-  const markLocked = useCallback((cid: string, d: string) => {
-    setLockedDays((prev) => (prev.some((x) => x.circleId === cid && x.date === d) ? prev : [...prev, { circleId: cid, date: d }]));
-  }, []);
-  // §٨: يُطابَق قفل اليوم بمفتاح الخطأ (key) لا بنصّه العربيّ — فلا تنكسر المطابقة عند الترجمة.
-  const isLockError = (key?: string) => key === "attendanceDayLocked";
 
+  const markLocked = useCallback((cid: string, d: string) => {
+    setLockedDays((p) => p.some((x) => x.circleId === cid && x.date === d) ? p : [...p, { circleId: cid, date: d }]);
+  }, []);
   const refreshPending = useCallback(() => setPending(readQueue().length), []);
 
-  // مزامنة الطابور المحلي: يُعاد إرسال كل جلسةٍ مؤجَّلة (idempotent في الخادم).
+  const updateCard = useCallback((id: string, patch: Partial<CardData>) => {
+    setCardData((p) => ({ ...p, [id]: { ...p[id], ...patch } }));
+  }, []);
+
   const flush = useCallback(async () => {
     const q = readQueue();
-    if (q.length === 0) return;
-    const t = await token();
-    if (!t) return;
+    if (!q.length) return;
+    const token = await tok();
+    if (!token) return;
     const remain: QueuedSession[] = [];
     for (const s of q) {
       try {
         const res = await fetch(`/api/circles/${s.circleId}/attendance`, {
-          method: "POST",
-          headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+          method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
           body: JSON.stringify({ date: s.date, exceptions: s.exceptions }),
         });
         if (!res.ok) {
-          remain.push(s); // لا يُفقد — يبقى للمزامنة اللاحقة.
+          remain.push(s);
           const j = (await res.json().catch(() => ({}))) as { error?: string; key?: string };
-          if (isLockError(j.key)) markLocked(s.circleId, s.date); // §٨: اليوم مقفل ⟵ علامةٌ وزرّ فتح.
+          if (isLockError(j.key)) markLocked(s.circleId, s.date);
         }
-      } catch {
-        remain.push(s); // ما زال بلا اتصال.
-      }
+      } catch { remain.push(s); }
     }
     writeQueue(remain);
     refreshPending();
-    if (remain.length === 0 && q.length > 0) setMsg("تمّت مزامنة الرصد المؤجَّل.");
-  }, [refreshPending, markLocked]);
+    if (!remain.length && q.length) setPendingMsg(t("synced"));
+  }, [refreshPending, markLocked, t]);
 
-  // تحميل الحلقات القابلة للرصد.
+  // تحميل الحلقات مرّةً واحدة
   useEffect(() => {
     void (async () => {
-      try {
-        const t = await token();
-        if (!t) {
-          setErr("تحتاج دخولًا.");
-          return;
-        }
-        const res = await fetch("/api/attendance/circles", {
-          headers: { authorization: `Bearer ${t}` },
-        });
-        if (res.ok) {
-          const j = (await res.json()) as { circles?: Circle[] };
-          const cs = j.circles ?? [];
-          setCircles(cs);
-          if (cs.length) setCircleId((prev) => prev || cs[0].id); // لا اختيارٌ مفروض: تُحمَّل الأولى
-        } else {
-          setErr("تعذّر تحميل الحلقات.");
-        }
-      } catch {
-        setErr("تعذّر الاتصال — تحقّق من الشبكة.");
-      } finally {
-        setReady(true);
-        refreshPending();
-        void flush();
-      }
+      const token = await tok();
+      if (!token) { setPageErr(t("needLogin")); setPageReady(true); return; }
+      const res = await fetch("/api/attendance/circles", { headers: { authorization: `Bearer ${token}` } });
+      if (!res.ok) { setPageErr(t("circlesFailed")); setPageReady(true); return; }
+      const j = (await res.json()) as { circles?: Circle[] };
+      setCircles(j.circles ?? []);
+      setPageReady(true);
+      refreshPending();
+      void flush();
     })();
-  }, [flush, refreshPending]);
+  }, [flush, refreshPending, t]);
 
-  // إعادة المحاولة تلقائيًّا عند عودة الاتصال.
+  // تحميل قوائم كل الحلقات عند تغيير التاريخ أو الحلقات
+  useEffect(() => {
+    if (!circles.length) return;
+    setCardData(() => {
+      const next: Record<string, CardData> = {};
+      for (const c of circles) next[c.id] = { roster: [], loadState: "loading", saved: false, saving: false, err: null, msg: null };
+      return next;
+    });
+    void (async () => {
+      const token = await tok();
+      if (!token) return;
+      await Promise.all(circles.map(async (circle) => {
+        try {
+          const res = await fetch(`/api/circles/${circle.id}/attendance?date=${encodeURIComponent(date)}`, {
+            headers: { authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const j = (await res.json()) as { roster?: RosterRow[] };
+            updateCard(circle.id, { roster: j.roster ?? [], loadState: "ready" });
+          } else {
+            updateCard(circle.id, { loadState: "error" });
+          }
+        } catch { updateCard(circle.id, { loadState: "error" }); }
+      }));
+    })();
+  }, [circles, date, updateCard]);
+
+  // إعادة المزامنة عند عودة الاتصال
   useEffect(() => {
     const onOnline = () => void flush();
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, [flush]);
 
-  const loadRoster = useCallback(async () => {
-    if (!circleId || !date) return;
-    setLoading(true);
-    setErr(null);
-    setMsg(null);
-    try {
-      const t = await token();
-      if (!t) {
-        setErr("تحتاج دخولًا.");
-        return;
-      }
-      const res = await fetch(
-        `/api/circles/${circleId}/attendance?date=${encodeURIComponent(date)}`,
-        { headers: { authorization: `Bearer ${t}` } },
-      );
-      if (res.ok) {
-        const j = (await res.json()) as { roster?: RosterRow[] };
-        setRoster(j.roster ?? []);
-      } else {
-        const j = (await res.json()) as { error?: string };
-        setErr(j.error ?? "تعذّر تحميل القائمة.");
-        setRoster([]);
-      }
-    } catch {
-      setErr("تعذّر الاتصال — تحقّق من الشبكة.");
-      setRoster([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [circleId, date]);
-
-  useEffect(() => {
-    void loadRoster();
-  }, [loadRoster]);
-
-  function setStatus(studentId: string, status: string) {
-    setRoster((r) => r.map((s) => (s.studentId === studentId ? { ...s, status } : s)));
+  function setStatus(circleId: string, studentId: string, status: string) {
+    setCardData((p) => {
+      const c = p[circleId];
+      if (!c) return p;
+      return { ...p, [circleId]: { ...c, saved: false, roster: c.roster.map((s) => s.studentId === studentId ? { ...s, status } : s) } };
+    });
   }
 
-  async function save() {
-    setErr(null);
-    setMsg(null);
-    const exceptions = roster
-      .filter((s) => s.status !== "PRESENT")
-      .map((s) => ({ studentId: s.studentId, status: s.status }));
-    const t = await token();
-    if (!t) {
-      setErr("تحتاج دخولًا.");
-      return;
-    }
+  async function saveCard(circleId: string) {
+    const c = cardData[circleId];
+    if (!c) return;
+    updateCard(circleId, { saving: true, err: null, msg: null });
+    const exceptions = c.roster.filter((s) => s.status !== "PRESENT").map((s) => ({ studentId: s.studentId, status: s.status }));
+    const token = await tok();
+    if (!token) { updateCard(circleId, { saving: false, err: t("needLogin") }); return; }
     try {
       const res = await fetch(`/api/circles/${circleId}/attendance`, {
-        method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({ date, exceptions }),
       });
       if (res.ok) {
         const j = (await res.json()) as { present: number; absent: number };
-        setMsg(`حُفظ الرصد: حاضر ${j.present}، غائب/مستثنى ${j.absent}.`);
+        updateCard(circleId, { saving: false, saved: true, msg: fill(t("savedMsg"), { p: n(j.present), a: n(j.absent) }) });
       } else {
-        const j = (await res.json()) as { error?: string; key?: string };
-        setErr(j.error ?? "تعذّر الحفظ.");
+        const j = (await res.json().catch(() => ({}))) as { error?: string; key?: string };
+        updateCard(circleId, { saving: false, err: j.error ?? t("saveFailed") });
         if (isLockError(j.key)) {
-          // §٨: يومٌ مقفل ⟵ لا يُفقد الرصد؛ يُحفظ محليّاً بعلامةٍ وزرّ «طلب فتح».
           const q = readQueue(); q.push({ circleId, date, exceptions }); writeQueue(q); refreshPending();
           markLocked(circleId, date);
         }
       }
     } catch {
-      // لا اتصال ⟵ احفظ محليًّا وزامن لاحقًا (§١٠٫١).
-      const q = readQueue();
-      q.push({ circleId, date, exceptions });
-      writeQueue(q);
-      refreshPending();
-      setMsg("لا اتصال — حُفظ الرصد محليًّا وسيُزامن تلقائيًّا عند عودة الشبكة.");
+      const q = readQueue(); q.push({ circleId, date, exceptions }); writeQueue(q); refreshPending();
+      updateCard(circleId, { saving: false, msg: t("offlineSaved") });
     }
   }
 
-  const isExcused = (s: string) => s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED";
-
-  // §٨/§٥: طلب فتح يومٍ مقفلٍ من المعلّم (بسبب). بعد اعتماده، تُعاد المزامنة تلقائيّاً.
   async function requestUnlock(cid: string, d: string) {
     const reason = window.prompt(tLock.unlockReasonPrompt);
     if (!reason?.trim()) return;
-    const t = await token(); if (!t) { setErr("تحتاج دخولًا."); return; }
+    const token = await tok(); if (!token) return;
     const res = await fetch(`/api/circles/${cid}/attendance/unlock-request`, {
-      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: JSON.stringify({ date: d, reason }),
     });
-    if (res.ok) setMsg(tLock.unlockRequested);
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? "تعذّر الطلب."); }
+    if (res.ok) setPendingMsg(tLock.unlockRequested);
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setPendingMsg(j.error ?? t("requestFailed")); }
   }
 
-  return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/attendance"
-      title="رصد الحضور" crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التشغيل" }, { label: "الحضور" }]}>
-      <p style={{ color: ui.color.muted, margin: `0 0 ${sp(4)}`, fontSize: ui.text.base }}>
-        {tAttendance("everyonePresent")}
-      </p>
+  // ملخّص الصفحة
+  const readyCircles = circles.filter((c) => cardData[c.id]?.loadState === "ready");
+  const totalPresent = readyCircles.reduce((s, c) => s + (cardData[c.id]?.roster.filter((r) => r.status === "PRESENT" || isExcused(r.status)).length ?? 0), 0);
+  const totalAbsent = readyCircles.reduce((s, c) => s + (cardData[c.id]?.roster.filter((r) => r.status !== "PRESENT" && !isExcused(r.status)).length ?? 0), 0);
+  const submittedCount = circles.filter((c) => cardData[c.id]?.saved).length;
 
+  return (
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
+      activeHref="/admin/attendance" title={t("title")}
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbOperate") }, { label: t("crumbSelf") }]}>
+
+      {/* شريط التحكّم: التاريخ + مزامنة المؤجَّل */}
       <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "center", marginBottom: sp(4) }}>
-        <Select value={circleId} onChange={(e) => setCircleId(e.target.value)} style={{ width: "auto", minWidth: 200 }}>
-          <option value="">{tAttendance("selectCircle")}</option>
-          {circles.map((c) => (
-            <option key={c.id} value={c.id}>{c.nameAr}</option>
-          ))}
-        </Select>
-        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
+        <Input type="date" aria-label={t("date")} value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
         {pending > 0 && (
           <Button variant="bronze" size="sm" type="button" onClick={() => void flush()}>
-            {tAttendance("sync")} ({pending}) مؤجَّل
+            {fill(t("syncPending"), { n: n(pending) })}
           </Button>
         )}
       </div>
 
-      {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
-      {err && <p style={{ color: ui.color.danger, fontSize: ui.text.xs }}>{err}</p>}
+      {pendingMsg && <p style={{ color: ui.color.success, fontSize: ui.text.xs, marginBottom: sp(2) }}>{pendingMsg}</p>}
+      {pageErr && <p style={{ color: ui.color.danger, fontSize: ui.text.xs, marginBottom: sp(2) }}>{pageErr}</p>}
 
-      {/* §٨: رصدٌ محفوظٌ لم يُقبل لأنّ يومه مقفل — بعلامةٍ وزرّ «طلب فتح». */}
+      {/* أيام مقفلة (§٨) */}
       {lockedDays.map((l) => (
         <Card key={`${l.circleId}:${l.date}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(3), padding: `${sp(2)} ${sp(4)}`, marginBottom: sp(2), borderColor: ui.color.danger }}>
           <span style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
             <Badge tone="danger">{tLock.offlineLockedBadge}</Badge>
-            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tLock.offlineLockedHint} ({l.date.replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)])})</span>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tLock.offlineLockedHint} ({l.date})</span>
           </span>
           <Button size="sm" variant="bronze" type="button" onClick={() => void requestUnlock(l.circleId, l.date)}>{tLock.requestUnlock}</Button>
         </Card>
       ))}
 
-      {/* حالات صريحة: تحميل / فارغ / قائمة */}
-      {loading && (
-        <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
-          {[0, 1, 2].map((i) => <Skeleton key={i} height={48} />)}
+      {/* ملخّص الصفحة */}
+      {readyCircles.length > 0 && (
+        <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", marginBottom: sp(4) }}>
+          <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "baseline" }}>
+            <span style={{ fontSize: 24, fontWeight: 700, color: ui.color.success }}>{n(totalPresent)}</span>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("sumPresent")}</span>
+          </div>
+          <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "baseline" }}>
+            <span style={{ fontSize: 24, fontWeight: 700, color: ui.color.danger }}>{n(totalAbsent)}</span>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("sumAbsent")}</span>
+          </div>
+          <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "center" }}>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.primary, fontWeight: 700 }}>
+              {fill(t("sumSubmitted"), { n: n(submittedCount), t: n(circles.length) })}
+            </span>
+          </div>
         </div>
       )}
-      {!loading && ready && circles.length === 0 && !err && (
-        <EmptyState title="لا حلقات تَرصدها" description="لم تُسنَد إليك حلقةٌ للرصد بعد." />
-      )}
-      {!loading && circleId && roster.length === 0 && !err && (
-        <EmptyState title="لا طلاب في هذه الحلقة" />
-      )}
-      {!circleId && !loading && circles.length > 0 && (
-        <EmptyState title="اختر حلقةً لعرض القائمة" description="حدّد الحلقة والتاريخ أعلاه." />
+
+      {/* لا حلقات */}
+      {pageReady && !pageErr && circles.length === 0 && (
+        <EmptyState title={t("emptyTitle")} description={t("emptyHint")} />
       )}
 
-      {!loading && roster.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
-          {roster.map((s) => (
-            <Card key={s.studentId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(3), padding: `${sp(2)} ${sp(4)}` }}>
-              <span style={{ display: "flex", alignItems: "center", gap: sp(2), minWidth: 0 }}>
-                <strong style={{ fontSize: ui.text.base }}>{s.name}</strong>
-                {s.programKey && <Badge tone="neutral">{PROGRAM_AR[s.programKey] ?? s.programKey}</Badge>}
-              </span>
-              {isExcused(s.status) ? (
-                <Badge tone="success">{STATUS_LABEL[s.status]} (معتمَد)</Badge>
-              ) : (
-                <Select value={s.status} onChange={(e) => setStatus(s.studentId, e.target.value)} style={{ width: "auto", minWidth: 130 }}>
-                  {MARKABLE.map((m) => (
-                    <option key={m.value} value={m.value}>{m.label}</option>
-                  ))}
-                </Select>
+      {/* شبكة البطاقات (١–٣ أعمدة) */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: sp(4) }}>
+        {circles.map((circle) => {
+          const c: CardData = cardData[circle.id] ?? { roster: [], loadState: "loading", saved: false, saving: false, err: null, msg: null };
+          return (
+            <div key={circle.id} style={{
+              background: ui.color.surface,
+              border: `1.5px solid ${c.saved ? ui.color.success : ui.color.border}`,
+              borderRadius: ui.radius.lg, padding: sp(4),
+              display: "flex", flexDirection: "column", gap: sp(2),
+            }}>
+              {/* رأس البطاقة */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <h3 style={{ margin: 0, fontSize: ui.text.base, fontWeight: 700 }}>{circle.nameAr}</h3>
+                {c.saved && <Badge tone="success">{t("submitted")}</Badge>}
+              </div>
+
+              {/* تحميل */}
+              {c.loadState === "loading" && (
+                <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
+                  {[0, 1, 2].map((i) => <Skeleton key={i} height={36} />)}
+                </div>
               )}
-            </Card>
-          ))}
-        </div>
-      )}
 
-      {!loading && roster.length > 0 && (
-        <Button type="button" onClick={() => void save()} style={{ marginTop: sp(4) }}>
-          {tAttendance("saveBtn")}
-        </Button>
-      )}
+              {/* خطأ */}
+              {c.loadState === "error" && (
+                <p style={{ color: ui.color.danger, fontSize: ui.text.xs, margin: 0 }}>{t("listFailed")}</p>
+              )}
+
+              {/* لا طلاب */}
+              {c.loadState === "ready" && c.roster.length === 0 && (
+                <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>{t("noStudents")}</p>
+              )}
+
+              {/* صفوف الطلاب */}
+              {c.loadState === "ready" && c.roster.map((s) => (
+                <div key={s.studentId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2) }}>
+                  <span style={{ flex: 1, fontSize: "13px", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {s.name}
+                    {s.programKey && (
+                      <span style={{ fontSize: 11, color: ui.color.muted, marginInlineStart: sp(1) }}>{` · ${tHome(`prog${s.programKey}`)}`}</span>
+                    )}
+                  </span>
+                  {isExcused(s.status) ? (
+                    <Badge tone="success">{t("excused")}</Badge>
+                  ) : (
+                    <div style={{ display: "flex", gap: 3 }}>
+                      {STATUSES.map((opt) => {
+                        const active = s.status === opt.value;
+                        const btnColor = opt.color;
+                        return (
+                          <button key={opt.value}
+                            onClick={() => setStatus(circle.id, s.studentId, opt.value)}
+                            aria-label={t(`st${opt.value}`)}
+                            aria-pressed={active}
+                            style={{
+                              width: 32, height: 32,
+                              border: `1.5px solid ${active ? btnColor : ui.color.border}`,
+                              background: active ? `color-mix(in srgb, ${btnColor} 14%, transparent)` : ui.color.bg,
+                              color: active ? btnColor : ui.color.muted,
+                              borderRadius: ui.radius.sm, cursor: "pointer",
+                              fontFamily: ui.font, fontWeight: 700, fontSize: 13,
+                            }}
+                          >{t(`short${opt.value}`)}</button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              {/* تذييل البطاقة */}
+              {c.loadState === "ready" && c.roster.length > 0 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2), borderTop: `1px solid ${ui.color.border}`, paddingTop: sp(2), marginTop: sp(1) }}>
+                  <span style={{ fontSize: ui.text.xs }}>
+                    {c.err && <span style={{ color: ui.color.danger }}>{c.err}</span>}
+                    {!c.err && c.msg && <span style={{ color: c.saved ? ui.color.success : ui.color.muted }}>{c.msg}</span>}
+                    {!c.err && !c.msg && <span style={{ color: ui.color.muted }}>{t("allPresent")}</span>}
+                  </span>
+                  <Button type="button" size="sm" disabled={c.saving} onClick={() => void saveCard(circle.id)}>
+                    {c.saving ? "…" : t("submitCircle")}
+                  </Button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </AppShell>
   );
 }

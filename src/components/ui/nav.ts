@@ -4,6 +4,7 @@
 
 import type { NavKey } from "@/i18n/ar/nav";
 import { navText } from "@/i18n/shell";
+import { ADMIN_HOME, isAdminHome } from "@/lib/home-for";
 import type { Locale } from "@/lib/locale";
 
 export interface NavTab  { label: string; href: string }
@@ -11,7 +12,9 @@ export interface NavItem { label: string; href: string; tabs?: NavTab[] }
 export interface NavSection { key: string; label: string; icon: string; items: NavItem[] }
 
 const itemHrefs = (item: NavItem): string[] => [item.href, ...(item.tabs?.map((x) => x.href) ?? [])];
-const covers = (href: string, path: string): boolean => path === href || (href !== "/" && path.startsWith(href + "/"));
+/** الرئيسيّتان تطابقان مسارهما وحده، وإلّا نشطت «الرئيسية» في كلّ صفحة إدارة. */
+const EXACT = ["/", "/admin"];
+const covers = (href: string, path: string): boolean => path === href || (!EXACT.includes(href) && path.startsWith(href + "/"));
 
 /** أطول رابطٍ يطابق المسار: «/admin/students/import» يغلب «/admin/students». */
 export function bestHref(hrefs: string[], path: string): string | null {
@@ -52,7 +55,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     if (items.length) sections.push({ key, label: L(label), icon, items });
   };
 
-  if (supervises || teacher || reciter || managesUsers) push("home", "grpHome", "home", [{ label: L("home"), href: "/" }]);
+  if (supervises || teacher || reciter || managesUsers) push("home", "grpHome", "home", [{ label: L("home"), href: isAdminHome(roles) ? ADMIN_HOME : "/" }]);
 
   // ── التشغيل ──
   if (teacher || supervises) {
@@ -66,6 +69,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ]),
       ...(supervises ? group("students", [
         tab("tabStudentsList", "/admin/students"),
+        tab("tabStudentsNew", "/admin/students/new"),
         tab("tabIntake", "/admin/applications"),
         tab("tabApprovals", "/admin/approvals"),
         tab("tabEnrollment", "/admin/enrollment"),

@@ -106,6 +106,7 @@ test.describe("تصحيح موضع فردي — النموذج المبسَّط"
     await page.locator("[data-testid='student-row']").first().click();
 
     // افتح نموذج التصحيح
+    await page.getByTestId("student-more").locator("summary").click();
     await page.locator("[data-testid='btn-correct-position']").click();
 
     // تحقّق من ظهور سطر المعاينة
@@ -148,6 +149,7 @@ test.describe("تصحيح موضع فردي — النموذج المبسَّط"
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(1, { timeout: 10_000 });
     await page.locator("[data-testid='student-row']").first().click();
+    await page.getByTestId("student-more").locator("summary").click();
     await page.locator("[data-testid='btn-correct-position']").click();
 
     // تحقّق من وجود SurahSelect (قائمة بأسماء السور)
@@ -175,6 +177,7 @@ test.describe("تصحيح موضع فردي — النموذج المبسَّط"
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(1, { timeout: 10_000 });
     await page.locator("[data-testid='student-row']").first().click();
+    await page.getByTestId("student-more").locator("summary").click();
     await page.locator("[data-testid='btn-correct-position']").click();
 
     await expect(page.locator("[data-testid='correction-preview']")).toContainText("أتمّ جميع محفوظات المسار", { timeout: 5_000 });

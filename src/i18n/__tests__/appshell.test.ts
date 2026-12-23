@@ -13,6 +13,8 @@ describe("appshellAr", () => {
       ctxMuddakir: "مُدَّكِر",
       openMenu: "فتح القائمة",
       account: "الحساب",
+      actions: "إجراءات",
+      close: "إغلاق",
     };
     expect(appshellAr).toEqual(expected);
   });

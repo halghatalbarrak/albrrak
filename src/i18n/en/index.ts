@@ -3,7 +3,7 @@
 // CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationAr as gamification } from "@/i18n/ar/gamification";
-export { attendanceLockAr as attendanceLock } from "@/i18n/ar/attendance-lock";
+export { attendanceLockEn as attendanceLock } from "./attendance-lock";
 export { displayAr as display } from "@/i18n/ar/display";
 export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";
 // admin domains (PR-1b) — fall back to Arabic until translated.
@@ -15,7 +15,6 @@ export { economyAr as economy } from "@/i18n/ar/economy";
 export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
 export { grantPointsAr as grantPoints } from "@/i18n/ar/grant-points";
 export { hasadAr as hasad } from "@/i18n/ar/hasad";
-export { listsAr as lists } from "@/i18n/ar/lists";
 export { marketAr as market } from "@/i18n/ar/market";
 export { programsAr as programs } from "@/i18n/ar/programs";
 export { sessionAr as session } from "@/i18n/ar/session";
@@ -24,7 +23,7 @@ export { studentsAr as students } from "@/i18n/ar/students";
 export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
 export { pwaAr as pwa } from "@/i18n/ar/pwa";
 export { navEn as nav } from "./nav";
-export { unifiedAr as unified } from "@/i18n/ar/unified";
+export { unifiedEn as unified } from "./unified";
 export { meAr as me } from "@/i18n/ar/me";
 export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
 export { programsPageAr as programsPage } from "@/i18n/ar/programs-page";
@@ -42,3 +41,10 @@ export { mushafAr as mushaf } from "@/i18n/ar/mushaf";
 export { messagesAr as messages } from "@/i18n/ar/messages";
 export { setupAr as setup } from "@/i18n/ar/setup";
 export { eventsAr as events } from "@/i18n/ar/events";
+export { adminHomeEn as adminHome } from "./admin-home";
+export { attendanceEn as attendance } from "./attendance";
+export { studentNewEn as studentNew } from "./student-new";
+export { studentsListEn as studentsList } from "./students-list";
+export { circlesListEn as circlesList } from "./circles-list";
+export { usersListEn as usersList } from "./users-list";
+export { listsEn as lists } from "./lists";

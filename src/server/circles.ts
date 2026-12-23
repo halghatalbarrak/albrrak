@@ -1,6 +1,8 @@
 import { Role, type Gender, type PrismaClient, type ProgramKey, type TimeSlot } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getDisabledCircles } from "./circle-disable";
 import { aerr, verr } from "./errors";
+import { getUploadDeadlineSettings } from "./upload-log";
 
 // إدارة الحلقات الأدنى: المدير يُنشئ الحلقات تحت برنامجٍ قائم (لا يُنشئ البرامج).
 // الحلقة كيانٌ عندنا (§٦٫١) — إليها يُسنَد الطالب عند التحديد.
@@ -18,10 +20,12 @@ export interface CircleRow {
   programCounts: { programKey: ProgramKey; n: number }[];
   /** اسم المعلّم الحاليّ — null تعني أنّ الحلقة بلا معلّمٍ مُسنَد. */
   teacherName: string | null;
+  /** معطَّلة: لا تستقبل طلاباً جدداً. */
+  isDisabled: boolean;
 }
 
 export async function listCircles(db: PrismaClient = prisma): Promise<CircleRow[]> {
-  const [rows, grouped, programs, teachers] = await Promise.all([
+  const [rows, grouped, programs, teachers, disabled] = await Promise.all([
     db.circle.findMany({
       where: { deletedAt: null },
       select: { id: true, nameAr: true, timeSlot: true, gender: true, location: true, program: { select: { key: true, nameAr: true } } },
@@ -30,6 +34,7 @@ export async function listCircles(db: PrismaClient = prisma): Promise<CircleRow[
     db.enrollment.groupBy({ by: ["circleId", "programId"], where: { endedAt: null }, _count: { _all: true } }),
     db.program.findMany({ select: { id: true, key: true } }),
     db.circleTeacher.findMany({ where: { endedAt: null }, select: { circleId: true, teacher: { select: { nameAsInId: true } } } }),
+    getDisabledCircles(db),
   ]);
   const keyById = new Map(programs.map((p) => [p.id, p.key]));
   const countsByCircle = new Map<string, { programKey: ProgramKey; n: number }[]>();
@@ -51,6 +56,7 @@ export async function listCircles(db: PrismaClient = prisma): Promise<CircleRow[
     programNameAr: r.program?.nameAr ?? null,
     programCounts: countsByCircle.get(r.id) ?? [],
     teacherName: teacherByCircle.get(r.id) ?? null,
+    isDisabled: disabled.has(r.id),
   }));
 }
 
@@ -157,6 +163,8 @@ export interface CircleEditData {
   location: string | null;
   teacherId: string | null;
   teacherName: string | null;
+  /** نهايةٌ خاصّة بهذه الحلقة HH:MM، أو null فتتبع وقتها. */
+  endTime: string | null;
 }
 
 /** يُرجع بيانات الحلقة لنموذج التعديل (الاسم، الوقت، الجنس، المعلّم الحاليّ). */
@@ -178,6 +186,7 @@ export async function getCircleForEdit(circleId: string, db: PrismaClient = pris
     location: circle.location,
     teacherId: link?.teacherId ?? null,
     teacherName: link?.teacher.nameAsInId ?? null,
+    endTime: (await getUploadDeadlineSettings(db)).circleEnds[circle.id] ?? null,
   };
 }
 

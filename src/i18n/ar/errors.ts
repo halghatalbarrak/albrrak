@@ -52,6 +52,7 @@ export const errorsAr = {
   noDeactivateSelf: "لا تعطّل حسابك.",
   noDeactivateLastTechAdmin: "لا يُعطَّل آخر مدير تقنيّ فعّال.",
   noEditOwnRoles: "لا تعدّل أدوار حسابك.",
+  studentRoleFrom13: "دور الطالب لمن له ملفّ طالب وعمره ١٣ سنة فأكثر.",
   atLeastOneRoleOrStaff: "لا بدّ من دورٍ واحدٍ على الأقلّ (دورٌ عامٌّ أو وظيفة مدّكر).",
   noRemoveLastTechAdmin: "لا يُنزع آخر مدير تقنيّ فعّال.",
   cannotDeleteSelf: "لا تحذف حسابك.",
@@ -92,6 +93,7 @@ export const errorsAr = {
   applicationAlreadyDecided: "الطلب حُسم من قبل.",
   rejectRequiresNote: "الرفض يستلزم سببًا مكتوبًا.",
   circleNotFound: "حلقة غير موجودة.",
+  circleDisabled: "الحلقة معطَّلة، فلا تستقبل طلاباً جدداً.",
   studentAlreadyInThisCircle: "الطالب مُسنَدٌ إلى هذه الحلقة فعلًا.",
   stageNotFound: "مرحلة غير موجودة.",
   stageKindUnexpected: "نوع المرحلة غير متوقّع.",
@@ -511,6 +513,10 @@ export const errorsAr = {
   quickAddNameRequired: "الاسم مطلوب",
   quickAddGuardianPhoneRequired: "جوال ولي الأمر مطلوب",
   quickAddProgramRequired: "البرنامج مطلوب",
+  newStudentIncomplete: "أكمل كلّ الحقول المطلوبة.",
+  idNumberInvalid: "رقم الهوية غير صحيح.",
+  saudiMobileInvalid: "رقم الجوال غير صحيح. اكتبه هكذا: 5XXXXXXXX.",
+  birthDateInvalid: "تاريخ الميلاد غير صحيح.",
 
   // الحذف الناعم — شاشة/موعد/بند/ثمرة/طلب (P4 — سلة المحذوفات)
   displayScreenAlreadyDeleted: "الشاشة محذوفةٌ فعلاً.",

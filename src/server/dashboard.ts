@@ -27,7 +27,7 @@ const IN_MARAQI_STATES: StudentState[] = [
   StudentState.IN_MARAQI,
 ];
 
-const PRESENT_STATUSES: AttendanceStatus[] = [
+export const PRESENT_STATUSES: AttendanceStatus[] = [
   AttendanceStatus.PRESENT,
   AttendanceStatus.LATE,
   AttendanceStatus.LEFT_EARLY,
@@ -199,7 +199,7 @@ async function getActiveCircles(
   }));
 }
 
-interface StudentBase {
+export interface StudentBase {
   studentId: string;
   userId: string;
   name: string;
@@ -209,7 +209,7 @@ interface StudentBase {
   teacherName: string;
 }
 
-async function getActiveStudentsInCircles(
+export async function getActiveStudentsInCircles(
   circleIds: string[] | null,
   db: PrismaClient,
 ): Promise<StudentBase[]> {
@@ -264,7 +264,7 @@ async function getActiveStudentsInCircles(
 
 // ─── القسم ١: يحتاجون متابعة ─────────────────────────────────────────────────
 
-async function buildFollowUp(
+export async function buildFollowUp(
   students: StudentBase[],
   today: Date,
   db: PrismaClient,

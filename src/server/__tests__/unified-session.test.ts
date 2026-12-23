@@ -117,3 +117,22 @@ describe("getUnifiedBoard — اللوحة الموحّدة (م ج)", () => {
     expect(detail.today.tarseekh).toHaveLength(0);
   });
 });
+
+describe("getUnifiedBoard — نقاط اليوم وقيم البنود وموعد الرفع (§١٢)", () => {
+  it("قيم الأزرار من بنود AUTO المفعَّلة، ونقاط اليوم لا تجمع يوماً آخر ولا ما عُكس", async () => {
+    const { circle, teacher, student, manager, program } = await scaffold();
+    await withTrack(program.id, student.id);
+    await bind(manager.id, AutoEventType.ATTENDANCE_PRESENT, 5);
+    await bind(manager.id, AutoEventType.ATTENDANCE_LATE, -2);
+    const mark = (date: string, status: AttendanceStatus) =>
+      markStudentAttendance({ circleId: circle.id, studentId: student.id, status, date, recorderId: teacher.id, now: new Date(`${date}T10:00:00Z`) }, prisma);
+    await mark("2026-05-10", AttendanceStatus.PRESENT);
+    await mark("2026-05-11", AttendanceStatus.PRESENT);
+    await mark("2026-05-11", AttendanceStatus.LATE); // يعكس +٥
+
+    const board = await getUnifiedBoard(teacher.id, circle.id, "2026-05-11", prisma);
+    expect(board.pointValues).toEqual({ ATTENDANCE_PRESENT: 5, ATTENDANCE_LATE: -2 });
+    expect(board.students[0]).toMatchObject({ todayPoints: -2, points: 3, trackName: "صفحة", hifzMastered: null, murajaahDone: null, qaidahResult: null });
+    expect(board.upload?.deadline).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+  });
+});

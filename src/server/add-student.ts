@@ -9,6 +9,7 @@ import { computeAge } from "./age-policy";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 import { placeMaraqiInternal, placeQaidahInternal } from "./placement-actions";
+import { encryptNationalId } from "./national-id";
 import { recordProgramEntry } from "./program-placement";
 import { enrollInMuddakir } from "./muddakir-enrollment";
 
@@ -22,6 +23,11 @@ export interface QuickAddStudentInput {
   maraqi?: { reachedSurah: number; reachedAyah: number };
   qaidah?: { currentLessonId: string };
   muddakir?: { track?: number };
+  /** رقم الهوية صريحاً — يُشفَّر قبل الحفظ (م٥). */
+  nationalId?: string;
+  nationality?: string;
+  schoolStage?: string;
+  studentPhone?: string;
 }
 
 export interface QuickAddResult {
@@ -29,6 +35,8 @@ export interface QuickAddResult {
   userId: string;
   duplicate: boolean;
   setupComplete: boolean;
+  /** وليّ الأمر المربوط، وهل أُنشئ حسابه الآن. لا يعودان عند التكرار. */
+  guardian?: { id: string; isNew: boolean };
 }
 
 /** يتحقّق أنّ المعلّم يدرّس الحلقة، أو أنّ الفاعل مدير. */
@@ -116,6 +124,9 @@ export async function quickAddStudent(
         gender: input.gender,
         roles: [Role.STUDENT],
         authId: null,
+        nationalId: input.nationalId ? encryptNationalId(input.nationalId) : null,
+        nationality: input.nationality ?? null,
+        phone: input.studentPhone ?? null,
       },
     });
 
@@ -123,6 +134,7 @@ export async function quickAddStudent(
       data: {
         userId: user.id,
         state: initState,
+        schoolStage: input.schoolStage ?? null,
       },
     });
 
@@ -191,5 +203,5 @@ export async function quickAddStudent(
     await enrollInMuddakir({ studentId: result.studentId, actorId, track: input.muddakir?.track, circleId }, db);
   }
 
-  return { ...result, setupComplete };
+  return { ...result, setupComplete, guardian };
 }

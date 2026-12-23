@@ -41,8 +41,17 @@ export interface Student {
   yesterday: { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number; mastered: boolean } | null;
   required: { tarseekhCount: number; khums: number } | null;
   noTrack?: boolean;
+  trackName?: string | null;
   points?: number;
+  todayPoints?: number;
+  hifzMastered?: boolean | null;
+  murajaahDone?: boolean | null;
+  qaidahResult?: "MASTERED" | "NOT_MASTERED" | "DEFERRED" | null;
 }
+
+/** قيمة كلّ حدثٍ من بنده التلقائيّ — والغائب لا نقاط له. */
+export type PointValues = Partial<Record<string, number>>;
+export interface UploadInfo { deadline: string; uploadedAt: string | null }
 
 /** تفاصيل البطاقة — محضَرةٌ per-student عند فتح البطاقة فقط، مع cache. */
 export interface PanelDetail {

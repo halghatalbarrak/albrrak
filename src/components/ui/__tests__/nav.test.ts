@@ -38,7 +38,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
   });
 
   it("الطلاب: طلبات القيد باقيةٌ للبتّ فيها؛ والاستيراد للمشرف العام وحده", () => {
-    const base = ["/admin/students", "/admin/applications", "/admin/approvals", "/admin/enrollment"];
+    const base = ["/admin/students", "/admin/students/new", "/admin/applications", "/admin/approvals", "/admin/enrollment"];
     expect(tabsOf(L.students, ["SUPER_ADMIN"])).toEqual([...base, "/admin/students/import"]);
     expect(tabsOf(L.students, ["CIRCLE_MANAGER"])).toEqual(base);
   });

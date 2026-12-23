@@ -77,13 +77,42 @@ test.describe("PR-٢: بطاقات الحلقات", () => {
     await expect(page.getByText(/أحمد المعلّم/).first()).toBeVisible();
   });
 
-  test("قائمة ⋯ تحتوي على تعديل وحذف", async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/admin/circles");
-    await expect(page.getByText("حلقة المسجد الكبير")).toBeVisible({ timeout: 10_000 });
+  test("البطاقة لا تتجاوز ١٤٠، والحذف يعرض التعطيل أوّلاً ويُمنع والحلقة فيها طلاب", async ({ page }) => {
+    const sent: { method: string; body: unknown }[] = [];
+    await page.route("**/api/admin/circles/*", (r) => {
+      sent.push({ method: r.request().method(), body: r.request().postDataJSON() });
+      return r.fulfill({ status: 204 });
+    });
+    for (const width of [390, 1300]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/admin/circles");
+      await expect(page.getByTestId("circle-card")).toHaveCount(3);
+      for (const card of await page.getByTestId("circle-card").all()) expect((await card.boundingBox())!.height).toBeLessThanOrEqual(140);
+    }
+    const menuOf = (name: string) => page.getByTestId("circle-card").filter({ hasText: name }).getByRole("button");
+    await menuOf("حلقة المسجد الكبير").click();
+    await page.getByRole("menuitem", { name: "حذف" }).click();
+    await expect(page.getByRole("button", { name: "احذفها إلى الأرشيف" })).toBeDisabled();
+    await page.getByRole("button", { name: "عطّلها بدل الحذف" }).click();
+    await expect.poll(() => sent).toEqual([{ method: "PATCH", body: { disabled: true } }]);
 
-    await page.locator("button[aria-label='إجراءات الحلقة']").first().click();
-    await expect(page.getByText(new RegExp("تعديل"))).toBeVisible({ timeout: 3_000 });
-    await expect(page.getByText("حذف")).toBeVisible();
+    await menuOf("حلقة المغرب").click();
+    await page.getByRole("menuitem", { name: "حذف" }).click();
+    await page.getByRole("button", { name: "احذفها إلى الأرشيف" }).click();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(sent[1].method).toBe("DELETE");
+  });
+
+  test("نهاية الحلقة الخاصّة تُحفظ من نموذج التعديل", async ({ page }) => {
+    let body: unknown;
+    await page.route("**/api/admin/circles/c-1", (r) => {
+      if (r.request().method() === "GET") return r.fulfill({ json: { circle: { id: "c-1", nameAr: "حلقة تجريبية", timeSlot: "ASR", gender: "MALE", location: null, teacherId: null, teacherName: null, endTime: null } } });
+      body = r.request().postDataJSON();
+      return r.fulfill({ status: 204 });
+    });
+    await page.goto("/admin/circles/c-1/edit");
+    await page.locator("input[name=endTime]").fill("17:15");
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect.poll(() => body).toMatchObject({ endTime: "17:15", nameAr: "حلقة تجريبية" });
   });
 });

@@ -80,7 +80,8 @@ const MOCK_UNIFIED_WITH_LOCK = {
 // ═══════════════════════════════════════════════════════════════
 // إعداد مشترَك: تزوير الجلسة + المسارات + تحميل الصفحة بعرض ٣٩٠
 // ═══════════════════════════════════════════════════════════════
-async function setupPage(page: Page, withLock = false) {
+async function setupPage(page: Page, withLock = false, attendanceStatus: string | null = "PRESENT") {
+  const students = MOCK_STUDENTS.map((s) => ({ ...s, attendanceStatus }));
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.addInitScript((session) => {
@@ -102,7 +103,7 @@ async function setupPage(page: Page, withLock = false) {
   );
   await page.route("**/api/circles/c1/unified**", (r) =>
     r.fulfill({
-      json: withLock ? MOCK_UNIFIED_WITH_LOCK : { students: MOCK_STUDENTS, absentDefault: false },
+      json: withLock ? { ...MOCK_UNIFIED_WITH_LOCK, students } : { students, absentDefault: false },
     }),
   );
   await page.route("**/api/students/**/unified-panel**", (r) =>
@@ -129,7 +130,7 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
   // ── أزرار الحضور الأربعة المباشرة ──────────────────────────────
   test("أزرار الحضور الأربعة تُرسل الحالة الصحيحة للخادم", async ({ page }) => {
     const attReqs: { studentId: string; status: string }[] = [];
-    await setupPage(page);
+    await setupPage(page, false, null);
     await page.route("**/api/circles/c1/mark-attendance", async (r) => {
       attReqs.push(await r.request().postDataJSON() as { studentId: string; status: string });
       await r.fulfill({ json: { ok: true } });
@@ -167,7 +168,7 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
 
     await openFirstStudent(page);
 
-    await page.getByRole("button", { name: "مستأذن" }).click();
+    await page.getByTestId("att-btn-EXCUSED").click();
     await expect.poll(() => excuseReqs.length, { timeout: 5_000 }).toBeGreaterThan(0);
     expect(excuseReqs[0].studentId).toBe("s1");
     expect(excuseReqs[0].kind).toBe("EXCUSE");
@@ -272,24 +273,35 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
   });
 
   // ── الطالب التالي ─────────────────────────────────────────────
-  test("«الطالب التالي ←» ينتقل لبطاقة الطالب الثاني", async ({ page }) => {
+  test("«التالي» ينتقل للطالب الثاني، والرجوع يعيد القائمة", async ({ page }) => {
     await setupPage(page);
     await openFirstStudent(page);
+    const card = page.getByTestId("student-inline-card");
+    await expect(card).toContainText("أحمد الأوّل");
 
-    // ابحث عن زرّ «الطالب التالي»
-    await page.getByRole("button", { name: "الطالب التالي ←" }).click();
+    await page.getByRole("button", { name: "التالي ←" }).click();
+    await expect(card).toContainText("محمد الثاني", { timeout: 6_000 });
+    await expect(card.getByRole("button", { name: "آخر طالب" })).toBeDisabled();
 
-    // يجب أن يظهر اسم الطالب الثاني في inline-card المفتوحة
-    const rows = page.locator("[data-testid='student-row']");
-    // الصفّ الثاني (index 1) يجب أن يفتح بطاقته
-    const secondCard = rows.nth(1).locator("[data-testid='student-inline-card']");
-    await expect(secondCard).toBeVisible({ timeout: 6_000 });
+    await page.getByTestId("panel-back").click();
+    await expect(page.getByTestId("student-row").first()).toBeVisible();
+    await expect(card).toHaveCount(0);
+  });
+
+  test("المهامّ معطّلة حتّى يُختار حاضر أو متأخّر", async ({ page }) => {
+    await setupPage(page, false, null);
+    await page.route("**/api/circles/c1/mark-attendance", (r) => r.fulfill({ json: { ok: true } }));
+    await page.goto("/admin/unified");
+    await page.getByTestId("student-row").first().locator("button").click();
+    await expect(page.getByTestId("hifz-btn-mastered")).toBeDisabled({ timeout: 6_000 });
+    await page.getByTestId("att-btn-PRESENT").click();
+    await expect(page.getByTestId("hifz-btn-mastered")).toBeEnabled();
   });
 
   // ── الكل حاضر ─────────────────────────────────────────────────
-  test("«الكل حاضر» يُرسل طلب جماعي ويُحدِّث الشارات", async ({ page }) => {
+  test("«كلهم حاضرون» يُرسل طلب جماعي ويُحدِّث الشارات", async ({ page }) => {
     const bulkReqs: Record<string, unknown>[] = [];
-    await setupPage(page);
+    await setupPage(page, false, null);
     await page.route("**/api/circles/c1/mark-all-present", async (r) => {
       bulkReqs.push(await r.request().postDataJSON() as Record<string, unknown>);
       await r.fulfill({ json: { ok: true } });
@@ -298,7 +310,7 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(2, { timeout: 10_000 });
 
-    await page.getByRole("button", { name: "الكل حاضر" }).click();
+    await page.getByRole("button", { name: "كلهم حاضرون" }).click();
 
     await expect.poll(() => bulkReqs.length, { timeout: 5_000 }).toBeGreaterThan(0);
     expect((bulkReqs[0].studentIds as string[]).length).toBe(2);
@@ -307,7 +319,7 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
   });
 
   // ── اعتماد حضور اليوم ─────────────────────────────────────────
-  test("«اعتماد حضور اليوم» يُرسل طلب الاعتماد", async ({ page }) => {
+  test("«ارفع يوم الحلقة» يُرسل طلب الاعتماد", async ({ page }) => {
     const approveReqs: Record<string, unknown>[] = [];
     await setupPage(page, true /* withLock */);
     await page.route("**/api/circles/c1/attendance/approve", async (r) => {
@@ -321,7 +333,7 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(2, { timeout: 10_000 });
 
-    await page.getByRole("button", { name: "اعتماد حضور اليوم" }).click();
+    await page.getByRole("button", { name: "ارفع يوم الحلقة" }).click();
     await expect.poll(() => approveReqs.length, { timeout: 5_000 }).toBeGreaterThan(0);
   });
 

@@ -1,7 +1,9 @@
-import { type PrismaClient, type Role } from "@prisma/client";
+import { Prisma, StudentState, type PrismaClient, type ProgramKey, type Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
-import { readNationalId } from "./national-id";
+import { getStudentSetupStatusBatch } from "./student-setup";
+import { hasStudentProfile, listProfileValues, PROFILE_KINDS, type ProfileKind } from "./list-values";
+import { decryptNationalId, maskNationalId, readNationalId } from "./national-id";
 import { aerr, verr } from "./errors";
 
 // عرضٌ آمن للطلاب — **بلا رقم الهوية** (م٥: لا يظهر في تقرير) و**بلا جوال الطوارئ**.
@@ -49,7 +51,12 @@ export interface AdminStudentRow {
   enrollmentId: string | null;
   /** هل الطالب معلَّق؟ (تاريخ التعليق). */
   suspendedAt: Date | null;
+  program: ProgramKey | null;
+  /** ينقصه تسكين: بلا حلقة أو برنامج، أو في مراقي بلا موضعٍ أو مسار. */
+  needsPlacement: boolean;
 }
+
+const SETTLED: readonly StudentState[] = [StudentState.WITHDRAWN, StudentState.COMPLETED, StudentState.GRADUATED, StudentState.REJECTED];
 
 export async function listStudentsForAdmin(
   db: PrismaClient = prisma,
@@ -64,7 +71,7 @@ export async function listStudentsForAdmin(
         user: { select: { nameAsInId: true, birthDate: true, gender: true } },
         enrollments: {
           where: { endedAt: null },
-          select: { id: true, suspendedAt: true, circle: { select: { nameAr: true } } },
+          select: { id: true, suspendedAt: true, circle: { select: { nameAr: true } }, program: { select: { key: true } } },
           take: 1,
         },
         guardians: {
@@ -87,6 +94,7 @@ export async function listStudentsForAdmin(
     }),
   ]);
   const pendingByStudent = new Map(pendings.map((a) => [a.subjectId, a.id]));
+  const setup = await getStudentSetupStatusBatch(rows.map((r) => r.id), db);
   return rows.map((r) => {
     const g = r.guardians[0]?.guardian;
     const activeEnrollment = r.enrollments[0];
@@ -101,6 +109,8 @@ export async function listStudentsForAdmin(
       pendingPlacementId: pendingByStudent.get(r.id) ?? null,
       enrollmentId: activeEnrollment?.id ?? null,
       suspendedAt: activeEnrollment?.suspendedAt ?? null,
+      program: activeEnrollment?.program?.key ?? null,
+      needsPlacement: !SETTLED.includes(r.state) && (!activeEnrollment?.circle || setup.get(r.id)?.isComplete === false),
     };
   });
 }
@@ -130,6 +140,22 @@ export interface StudentEditData {
   emergencyName: string | null;
   emergencyPhone: string | null;
   emergencyRelationId: string | null;
+  /** رقم الهوية محجوباً (آخر ٤ خانات)، أو null إن لم يُسجَّل. */
+  idMasked: string | null;
+  /** قيمه الثلاث، أو null قبل تشغيل ترحيل «student_profile». */
+  profile: Record<ProfileKind, string | null> | null;
+  /** خيارات القوائم المفعَّلة. */
+  options: { schoolStage: string[] } & Record<ProfileKind, string[]>;
+}
+
+/** آخر أربع خانات بأربع نقاط ثابتة: ••••١٢٣٤. مفتاحٌ مفقود أو نصٌّ تالف لا يُسقط الشاشة. */
+function maskStored(stored: string | null): string | null {
+  if (!stored) return null;
+  try {
+    return maskNationalId(decryptNationalId(stored)).replace(/•+/, "••••");
+  } catch {
+    return "••••";
+  }
 }
 
 export async function getStudentForEdit(studentId: string, db: PrismaClient = prisma): Promise<StudentEditData> {
@@ -142,11 +168,22 @@ export async function getStudentForEdit(studentId: string, db: PrismaClient = pr
       emergencyName: true,
       emergencyPhone: true,
       emergencyRelationId: true,
-      user: { select: { nameAsInId: true } },
+      user: { select: { nameAsInId: true, nationalId: true } },
     },
   });
   if (!s) throw verr("studentNotFound");
+  const [stages, lists] = await Promise.all([
+    db.schoolStage.findMany({ where: { isActive: true }, select: { nameAr: true }, orderBy: { ordinal: "asc" } }),
+    listProfileValues(db),
+  ]);
+  const [profile] = lists
+    ? await db.$queryRaw<Record<ProfileKind, string | null>[]>`SELECT "idType", "familyStatus", "entityType" FROM "Student" WHERE "id" = ${studentId}`
+    : [null];
+  const names = (kind: ProfileKind): string[] => (lists?.[kind] ?? []).filter((v) => v.isActive).map((v) => v.nameAr);
   return {
+    idMasked: maskStored(s.user.nationalId),
+    profile: profile ?? null,
+    options: { schoolStage: stages.map((x) => x.nameAr), idType: names("idType"), familyStatus: names("familyStatus"), entityType: names("entityType") },
     id: s.id,
     name: s.user.nameAsInId,
     schoolStage: s.schoolStage ?? null,
@@ -163,6 +200,7 @@ export interface UpdateStudentInput {
   emergencyName?: string | null;
   emergencyPhone?: string | null;
   emergencyRelationId?: string | null;
+  profile?: Partial<Record<ProfileKind, string>>;
 }
 
 export async function updateStudent(
@@ -181,10 +219,13 @@ export async function updateStudent(
   if (input.emergencyPhone !== undefined) data.emergencyPhone = input.emergencyPhone ? input.emergencyPhone.trim() || null : null;
   if (input.emergencyRelationId !== undefined) data.emergencyRelationId = input.emergencyRelationId || null;
 
-  if (Object.keys(data).length === 0) return;
+  // الأعمدة الثلاثة بترحيلٍ لاحق، فتُكتب بـSQL صريح؛ والعمود من قائمةٍ ثابتة لا من المدخل.
+  const values = (await hasStudentProfile(db)) ? PROFILE_KINDS.filter((k) => input.profile?.[k] !== undefined) : [];
+  if (Object.keys(data).length === 0 && values.length === 0) return;
 
   await db.$transaction([
     db.student.update({ where: { id: studentId }, data }),
+    ...values.map((k) => db.$executeRaw`UPDATE "Student" SET ${Prisma.raw(`"${k}"`)} = ${input.profile![k]!.trim() || null} WHERE "id" = ${studentId}`),
     db.auditLog.create({ data: { action: "UPDATE", entity: "Student", entityId: studentId, actorId } }),
   ]);
 }

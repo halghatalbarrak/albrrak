@@ -1,0 +1,25 @@
+import type { ListsKey } from "../ar/lists";
+
+export const listsEn: Record<ListsKey, string> = {
+  title: "Lists",
+  crumbHome: "Home",
+  crumbAdmin: "Administration",
+  intro: "Add a value or disable it. Nothing is deleted, since students may use it.",
+  noPermission: "This screen is for management.",
+  loadFailed: "The lists did not load.",
+  retry: "Try again",
+  failed: "Not done. Try again.",
+  idType: "ID type",
+  nationality: "Nationality",
+  familyStatus: "Family status",
+  schoolStage: "School stage",
+  entityType: "Organisation type",
+  guardianRelation: "Relation to student",
+  newValue: "New value…",
+  add: "Add",
+  disable: "Disable",
+  enable: "Enable",
+  off: "Disabled",
+  empty: "No values yet.",
+  pending: "ID type, family status and organisation type appear here after the student data migration runs.",
+};

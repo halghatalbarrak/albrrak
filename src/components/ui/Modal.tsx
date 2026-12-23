@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 
+import { useT } from "@/i18n/useT";
 import { ui, sp } from "./tokens";
 
 /**
@@ -15,6 +16,7 @@ export function Modal({ open, onClose, title, children, footer }: {
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const t = useT("appshell");
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -25,7 +27,6 @@ export function Modal({ open, onClose, title, children, footer }: {
   if (!open) return null;
   return (
     <div
-      dir="rtl"
       onClick={onClose}
       style={{
         position: "fixed", inset: 0, zIndex: 100,
@@ -47,10 +48,10 @@ export function Modal({ open, onClose, title, children, footer }: {
       >
         <div style={{ padding: `${sp(4)} ${sp(5)}`, borderBottom: `1px solid ${ui.color.border}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(3) }}>
           <h2 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700, color: ui.color.text }}>{title}</h2>
-          <button onClick={onClose} aria-label="إغلاق" style={{ border: "none", background: "transparent", fontSize: ui.text.xl, lineHeight: 1, color: ui.color.muted, cursor: "pointer" }}>×</button>
+          <button onClick={onClose} aria-label={t("close")} style={{ border: "none", background: "transparent", fontSize: ui.text.xl, lineHeight: 1, color: ui.color.muted, cursor: "pointer" }}>×</button>
         </div>
         <div style={{ padding: sp(5), overflowY: "auto" }}>{children}</div>
-        {footer && <div style={{ padding: `${sp(3)} ${sp(5)}`, borderTop: `1px solid ${ui.color.border}`, display: "flex", gap: sp(2), justifyContent: "flex-start" }}>{footer}</div>}
+        {footer && <div style={{ padding: `${sp(3)} ${sp(5)}`, borderTop: `1px solid ${ui.color.border}`, display: "flex", flexWrap: "wrap", gap: sp(2), justifyContent: "flex-start" }}>{footer}</div>}
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ import {
   StudentState,
 } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { assertCircleOpen } from "./circle-disable";
 import { emitEvent } from "./events";
 import { recordProgramEntry } from "./program-placement";
 import { verr } from "./errors";
@@ -70,6 +71,7 @@ export async function proposeReadingTest(
         select: { id: true },
       });
       if (!circle) throw verr("theCircleNotFound");
+      await assertCircleOpen(input.circleId, tx);
       circleId = input.circleId;
     }
     // يجيد نظراً ← لا حلقة الآن (اختبار المقطع يليه).

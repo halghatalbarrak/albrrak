@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { muddakirLanding } from "@/lib/muddakir-landing";
-import { homeFor } from "@/lib/home-for";
+import { ADMIN_HOME, homeFor, isAdminHome } from "@/lib/home-for";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
 import { tHome } from "@/i18n/ar/home";
 
@@ -42,6 +42,8 @@ export default function Home() {
             // صاحب وظيفة المدّكر بلا دورٍ عامّ: يُوجَّه مباشرةً إلى واجهة المدّكر (و١) لا لوحةٍ فارغة.
             const landing = muddakirLanding(meJson.roles, meJson.muddakirStaff ?? []);
             if (landing) { setRedirecting(true); router.replace(landing); return; }
+            // الإدارة: رئيسيّتها صفحةٌ مستقلّة، فلا حاجة إلى الملخّص.
+            if (isAdminHome(meJson.roles)) { setRedirecting(true); router.replace(ADMIN_HOME); return; }
             const sumRes = await fetch("/api/summary", { headers: auth });
             if (sumRes.ok) {
               const sumJson = (await sumRes.json()) as Summary;

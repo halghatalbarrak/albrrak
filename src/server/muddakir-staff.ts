@@ -21,12 +21,16 @@ const isPlatformManager = (roles: readonly Role[]): boolean => roles.some((r) =>
 // لا دورَ عامّاً في المنصّة، ولا وظيفة مدّكرٍ ثانية. وظيفةٌ واحدةٌ فقط. (الحافظ ليس طاقماً فلا تمسّه.)
 export const SINGLE_FUNCTION_MSG = "موظّف المدّكر لا يحمل أدواراً أخرى: لا دورَ عامّاً في المنصّة ولا وظيفة مدّكرٍ ثانية (وظيفةٌ واحدةٌ فقط).";
 
+/** الأدوار التي هي وظائف. وليّ الأمر والطالب صفتا مستفيدٍ لا وظيفة، فلا يمسّهما الحصر. */
+export const jobRoles = <R extends string>(roles: readonly R[]): R[] => roles.filter((r) => r !== "GUARDIAN" && r !== "STUDENT");
+
 /**
  * يتحقّق من الحصر على الحالة النهائيّة: إن كانت هناك وظيفة مدّكرٍ واحدةٌ على الأقلّ فيجب ألّا يصحبها
  * دورٌ عامّ، وألّا تتجاوز الوظائف واحدة. (لا قيدَ على من لا وظيفة مدّكرٍ له — حافظٌ أو كادرٌ عامّ.)
  * استثناء واحد مُصرَّح به: معلّم (TEACHER) مع مدير برنامج المدّكر (MANAGER) — صلاحيّاتٌ منفصلة.
  */
-export function assertMuddakirExclusivity(roles: readonly string[], staff: readonly string[]): void {
+export function assertMuddakirExclusivity(allRoles: readonly string[], staff: readonly string[]): void {
+  const roles = jobRoles(allRoles);
   if (staff.length === 0) return;
   if (staff.length > 1) throw new ValidationError(SINGLE_FUNCTION_MSG, "muddakirSingleFunction");
   if (roles.length === 0) return;
@@ -77,6 +81,10 @@ export async function isExaminerCapable(db: Db, userId: string): Promise<boolean
 
 // ── التعيين والإنهاء (append-only، لا حذف) ──
 
+/** «يُسجَّل كل تغيير» (§٦): سطرٌ في سجلّ التدقيق لكلّ إسنادٍ وإنهاء. */
+const logStaff = (db: PrismaClient, a: { actorUserId: string; targetUserId: string; role: MuddakirStaffRole }, sign: string) =>
+  db.auditLog.create({ data: { action: "UPDATE", entity: "User", entityId: a.targetUserId, actorId: a.actorUserId, label: `MUDDAKIR ${sign}${a.role}` } });
+
 /**
  * يُسند دور مدّكرٍ لمستخدم (§٢): MANAGER لا يُسنده إلا مدير المنصّة؛ وبقيّة الأدوار يُسندها مديرُ
  * المنصّة أو مدير البرنامج. idempotent: إسنادٌ نشطٌ بالدور نفسه لا يُكرَّر. يُسجَّل المُعيِّن.
@@ -100,6 +108,7 @@ export async function assignStaff(args: { actorUserId: string; targetUserId: str
   const currentStaff = await activeStaffRoles(db, args.targetUserId);
   assertMuddakirExclusivity(target.roles, [...new Set([...currentStaff, args.role])]);
   const created = await db.muddakirStaff.create({ data: { userId: args.targetUserId, role: args.role, assignedBy: args.actorUserId }, select: { id: true } });
+  await logStaff(db, args, "+");
   await emitEvent(db, { type: "MUDDAKIR_STAFF_ASSIGNED", subjectType: "User", subjectId: args.targetUserId, actorId: args.actorUserId, payload: { role: args.role } });
   return { id: created.id, already: false };
 }
@@ -116,6 +125,7 @@ export async function endStaff(args: { actorUserId: string; targetUserId: string
     if (!caps.manage) throw aerr("endByManager");
   }
   const r = await db.muddakirStaff.updateMany({ where: { userId: args.targetUserId, role: args.role, endedAt: null }, data: { endedAt: new Date() } });
+  if (r.count) await logStaff(db, args, "−");
   if (r.count) await emitEvent(db, { type: "MUDDAKIR_STAFF_ENDED", subjectType: "User", subjectId: args.targetUserId, actorId: args.actorUserId, payload: { role: args.role } });
   return { ended: r.count };
 }

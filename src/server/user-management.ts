@@ -16,7 +16,7 @@ import { syntheticEmail, normalizeSaudiPhone } from "./account";
 import { emitEvent } from "./events";
 import { verr, aerr, ValidationError } from "./errors";
 import { errorsAr } from "@/i18n/ar/errors";
-import { activeStaffRoles, assertMuddakirExclusivity, assignStaff, endStaff } from "./muddakir-staff";
+import { activeStaffRoles, assertMuddakirExclusivity, assignStaff, endStaff, jobRoles } from "./muddakir-staff";
 
 // ═══════════════ إدارة المستخدمين (المرحلة أ) — ROLES.md ═══════════════
 //
@@ -81,6 +81,24 @@ function activationUrl(token: string): string {
   return `${base}/activate?token=${token}`;
 }
 
+/** رابط تفعيلٍ لمرّةٍ واحدة، صالحٌ ٧ أيام. الصلاحيّة على المستدعي. */
+export async function createActivationLink(
+  db: PrismaClient | Prisma.TransactionClient,
+  args: { userId: string; actorId: string; purpose?: ActivationPurpose },
+): Promise<string> {
+  const token = newToken();
+  await db.activationLink.create({
+    data: {
+      userId: args.userId,
+      token,
+      purpose: args.purpose ?? ActivationPurpose.ACTIVATE,
+      expiresAt: new Date(Date.now() + LINK_TTL_MS),
+      createdByUserId: args.actorId,
+    },
+  });
+  return activationUrl(token);
+}
+
 // ═══════════════ العرض ═══════════════
 
 export interface UserRow {
@@ -106,6 +124,7 @@ export interface UserRow {
 export async function listUsers(actorId: string, db: PrismaClient = prisma): Promise<UserRow[]> {
   await assertUserAdmin(actorId, db);
   const rows = await db.user.findMany({
+    where: { deletedAt: null }, // المحذوف مكانه الأرشيف
     select: {
       id: true, nameAsInId: true, phone: true, email: true, roles: true, isActive: true, birthDate: true,
       student: { select: { id: true } },
@@ -314,14 +333,26 @@ export async function setRoles(
     throw aerr("noRoleAboveYours");
   }
 
-  const target = await db.user.findUnique({ where: { id: userId }, select: { roles: true, isActive: true } });
+  const target = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      roles: true, isActive: true, birthDate: true, student: { select: { id: true } },
+      guardianOf: { where: { status: GuardianLinkStatus.ACTIVE }, select: { id: true }, take: 1 },
+    },
+  });
   if (!target) throw verr("userNotFound");
+  // وليّ الأمر دورٌ يتبع أبناءه: لا يسقط ما دام له ابنٌ مرتبط.
+  if (target.guardianOf.length && target.roles.includes(Role.GUARDIAN) && !next.includes(Role.GUARDIAN)) next.push(Role.GUARDIAN);
+  // والطالب دورٌ مستقلّ يُمنح من ١٣ سنة، ولمن له ملفّ طالب.
+  if (next.includes(Role.STUDENT) && !target.roles.includes(Role.STUDENT)) {
+    if (!target.student || !target.birthDate || computeAge(target.birthDate, new Date()) < 13) throw verr("studentRoleFrom13");
+  }
 
   // حصر الوظائف (و١) مع قاعدة الخلل: إن كانت الحالة الراهنة متعارضةً يُقبَل أيّ تعديلٍ
   // لا يزيد التعارض (يستوي أو يتقلّص). التعارض = عدد الأدوار العامّة حين يوجد طاقم مدّكر.
   const currentStaff = await activeStaffRoles(db, userId);
   const conflictScore = (roles: Role[], staff: MuddakirStaffRole[]) =>
-    staff.length > 0 ? roles.length : 0;
+    staff.length > 0 ? jobRoles(roles).length : 0;
   const prevScore = conflictScore(target.roles, currentStaff);
   const nextScore = conflictScore(next, currentStaff);
   if (nextScore > prevScore) {
@@ -356,6 +387,10 @@ export async function setRoles(
   }
 
   const updated = await db.user.update({ where: { id: userId }, data: { roles: { set: next } } });
+  const sorted = (l: Role[]) => [...l].sort().join("، ");
+  if (sorted(target.roles) !== sorted(next)) {
+    await db.auditLog.create({ data: { action: "UPDATE", entity: "User", entityId: userId, actorId, label: `ROLES ${sorted(target.roles)} → ${sorted(next)}` } });
+  }
   await emitEvent(db, {
     type: "USER_ROLES_CHANGED",
     subjectType: "User",

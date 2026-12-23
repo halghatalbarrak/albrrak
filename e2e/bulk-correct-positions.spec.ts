@@ -137,6 +137,7 @@ test.describe("تصحيح مواضع ٣ طلاب دفعة واحدة", () => {
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(3, { timeout: 10_000 });
 
     // يجب أن يظهر زرّ «تصحيح الموضع الجماعي» للـCIRCLE_MANAGER
+    await page.getByTestId("more-tools").click();
     const bulkBtn = page.locator("[data-testid='bulk-correct-positions-btn']");
     await expect(bulkBtn).toBeVisible({ timeout: 5_000 });
 
@@ -207,7 +208,7 @@ test.describe("تصحيح مواضع ٣ طلاب دفعة واحدة", () => {
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(3, { timeout: 10_000 });
 
     // الزرّ غير موجود للمعلّم
-    await expect(page.locator("[data-testid='bulk-correct-positions-btn']")).not.toBeVisible();
+    await expect(page.locator("[data-testid='bulk-correct-positions-btn']")).toHaveCount(0);
   });
 
   test("dialog يرفض الحفظ بلا سبب ويعرض رسالة خطأ", async ({ page }) => {
@@ -215,6 +216,7 @@ test.describe("تصحيح مواضع ٣ طلاب دفعة واحدة", () => {
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(3, { timeout: 10_000 });
 
+    await page.getByTestId("more-tools").click();
     await page.locator("[data-testid='bulk-correct-positions-btn']").click();
     const dialog = page.locator("[data-testid='bulk-correct-dialog']");
     await expect(dialog).toBeVisible({ timeout: 5_000 });

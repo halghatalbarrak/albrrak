@@ -1,4 +1,4 @@
-import { AttendanceStatus, AutoEventType, ProgramKey, type PrismaClient } from "@prisma/client";
+import { AttendanceStatus, AutoEventType, ProgramKey, type PrismaClient, type QaidahEvalResult } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -10,6 +10,7 @@ import { getQaidahPosition, qaidahBoardRow, type QaidahBoardStudent } from "./qa
 import { getStudentSetupStatusBatch, type StudentSetupStatus } from "./student-setup";
 import { nextUnitForStudent } from "./track-units";
 import { todayTarget, type AyahBound, type TodayTarget } from "./today-target";
+import { getUploadTable } from "./upload-log";
 
 // ═══════════════ الشاشة الموحّدة (م ج) — لوحةٌ واحدة + الزيادة ═══════════════
 //
@@ -41,7 +42,56 @@ export interface UnifiedStudent {
   attendanceStatus: AttendanceStatus | null;
   setupStatus: StudentSetupStatus;
   noTrack: boolean;
+  trackName: string | null;
   points: number;
+  /** نقاط هذا اليوم وحده (تلقائيّةً ويدويّةً، بعد طرح ما عُكس). */
+  todayPoints: number;
+  hifzMastered: boolean | null;
+  murajaahDone: boolean | null;
+  /** نتيجة درس القاعدة المدنية اليوم. */
+  qaidahResult: QaidahEvalResult | null;
+}
+
+/** أحداث النقاط التي تعرض الشاشة الموحّدة قيمتها على الأزرار. */
+const SHOWN_EVENTS = [
+  AutoEventType.ATTENDANCE_PRESENT, AutoEventType.ATTENDANCE_LATE, AutoEventType.ATTENDANCE_ABSENT, AutoEventType.ATTENDANCE_LEFT_NO_PERMISSION,
+  AutoEventType.HIFZ_DONE, AutoEventType.HIFZ_MISSED, AutoEventType.TARSEEKH_DONE, AutoEventType.TARSEEKH_MISSED,
+  AutoEventType.MURAJAAH_DONE, AutoEventType.MURAJAAH_MISSED, AutoEventType.TARSEEKH_EXTRA, AutoEventType.MURAJAAH_EXTRA,
+  AutoEventType.QAIDAH_LESSON_MASTERED, AutoEventType.QAIDAH_LESSON_NOT_MASTERED,
+];
+
+/** قيمة كلّ حدثٍ من بنده التلقائيّ المفعَّل؛ والحدث بلا بندٍ مفعَّل يغيب (لا نقاط له). */
+export async function getAutoPointValues(db: PrismaClient = prisma): Promise<Partial<Record<AutoEventType, number>>> {
+  // التصاعديّ يجعل الأحدث يغلب — كما يختار grantAuto.
+  const rules = await db.autoGrantRule.findMany({
+    where: { active: true, eventType: { in: SHOWN_EVENTS } }, orderBy: { createdAt: "asc" }, select: { eventType: true, pointItemId: true },
+  });
+  const items = await db.pointItem.findMany({ where: { id: { in: rules.map((r) => r.pointItemId) } }, select: { id: true, value: true, active: true } });
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const out: Partial<Record<AutoEventType, number>> = {};
+  for (const r of rules) {
+    const item = byId.get(r.pointItemId);
+    if (item?.active) out[r.eventType] = item.value;
+    else delete out[r.eventType];
+  }
+  return out;
+}
+
+/** مجموع نقاط اليوم لكلّ طالب من سجلّ المنح (مراجعه تبدأ بيومها). */
+async function getDayPoints(studentIds: string[], dk: string, db: PrismaClient): Promise<Map<string, number>> {
+  if (!studentIds.length) return new Map();
+  const grants = await db.autoGrant.findMany({
+    where: {
+      studentId: { in: studentIds }, reversedAt: null,
+      OR: [{ sourceRef: dk }, { sourceRef: { startsWith: `${dk}:` } }, { sourceRef: { startsWith: `manual:${dk}:` } }],
+    },
+    select: { studentId: true, pointTransactionId: true },
+  });
+  const txns = await db.pointTransaction.findMany({ where: { id: { in: grants.map((g) => g.pointTransactionId) } }, select: { id: true, amount: true } });
+  const amount = new Map(txns.map((t) => [t.id, t.amount]));
+  const out = new Map<string, number>();
+  for (const g of grants) out.set(g.studentId, (out.get(g.studentId) ?? 0) + (amount.get(g.pointTransactionId) ?? 0));
+  return out;
 }
 
 export interface UnifiedBoard {
@@ -50,6 +100,9 @@ export interface UnifiedBoard {
   students: UnifiedStudent[];
   absentDefault: boolean;
   dayLock: DayLock;
+  pointValues: Partial<Record<AutoEventType, number>>;
+  /** موعد رفع اليوم ووقت رفعه إن رُفع (ISO). */
+  upload: { deadline: string; uploadedAt: string | null } | null;
 }
 
 // ─── تفاصيل بطاقة الطالب (محضَرةٌ عند الفتح فقط) ───
@@ -134,12 +187,13 @@ export async function getUnifiedBoard(
   const reviewDate = toDateOnly(date);
   const studentIds = board.students.map((s) => s.studentId);
 
-  const [attRows, setupMap, dayLock, trackRows, pointRows] = await Promise.all([
+  const day = dayKey(reviewDate);
+  const [attRows, setupMap, dayLock, trackRows, pointRows, pointValues, dayPoints, sessions, evals, circleRow] = await Promise.all([
     db.attendance.findMany({ where: { circleId, date: reviewDate }, select: { studentId: true, status: true } }),
     getStudentSetupStatusBatch(studentIds, db),
     getAttendanceDayLock(circleId, date, db),
     studentIds.length
-      ? db.trackAssignment.findMany({ where: { studentId: { in: studentIds }, endedAt: null }, select: { studentId: true } })
+      ? db.trackAssignment.findMany({ where: { studentId: { in: studentIds }, endedAt: null }, select: { studentId: true, track: { select: { nameAr: true } } } })
       : Promise.resolve([]),
     studentIds.length
       ? db.pointTransaction.groupBy({
@@ -148,9 +202,17 @@ export async function getUnifiedBoard(
           _sum: { amount: true },
         })
       : Promise.resolve([]),
+    getAutoPointValues(db),
+    getDayPoints(studentIds, day, db),
+    db.dailySession.findMany({ where: { studentId: { in: studentIds }, date: reviewDate }, select: { studentId: true, hifzMastered: true, murajaahDone: true } }),
+    db.qaidahDailyEval.findMany({ where: { studentId: { in: studentIds }, date: reviewDate }, select: { studentId: true, result: true } }),
+    db.circle.findUnique({ where: { id: circleId }, select: { id: true, nameAr: true, timeSlot: true } }),
   ]);
+  const [uploadRow] = circleRow ? await getUploadTable([{ ...circleRow, teacherName: "" }], [day], new Date(), db) : [];
+  const sessionBy = new Map(sessions.map((s) => [s.studentId, s]));
+  const evalBy = new Map(evals.map((e) => [e.studentId, e.result]));
   const statusBy = new Map(attRows.map((r) => [r.studentId, r.status]));
-  const withTrack = new Set(trackRows.map((r) => r.studentId));
+  const withTrack = new Map(trackRows.map((r) => [r.studentId, r.track.nameAr]));
   const balanceMap = new Map(pointRows.map((r) => [r.studentId, r._sum.amount ?? 0]));
 
   const students: UnifiedStudent[] = board.students.map((s) => ({
@@ -170,7 +232,12 @@ export async function getUnifiedBoard(
     attendanceStatus: statusBy.get(s.studentId) ?? null,
     setupStatus: setupMap.get(s.studentId) ?? { studentId: s.studentId, isComplete: true, blockers: [], warnings: [] },
     noTrack: s.program === "MARAQI" && !withTrack.has(s.studentId),
+    trackName: withTrack.get(s.studentId) ?? null,
     points: balanceMap.get(s.studentId) ?? 0,
+    todayPoints: dayPoints.get(s.studentId) ?? 0,
+    hifzMastered: sessionBy.get(s.studentId)?.hifzMastered ?? null,
+    murajaahDone: sessionBy.get(s.studentId)?.murajaahDone ?? null,
+    qaidahResult: evalBy.get(s.studentId) ?? null,
   }));
 
   return {
@@ -179,6 +246,8 @@ export async function getUnifiedBoard(
     students,
     absentDefault: defaultStatusFor(date) === AttendanceStatus.ABSENT_UNEXCUSED,
     dayLock,
+    pointValues,
+    upload: uploadRow ? { deadline: uploadRow.todayDeadline, uploadedAt: uploadRow.cells[0].uploadedAt } : null,
   };
 }
 

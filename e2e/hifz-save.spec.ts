@@ -25,7 +25,7 @@ const ONE_STUDENT = [
     studentId: "s1",
     name: "أحمد محمد",
     program: "MARAQI",
-    attendanceStatus: null,
+    attendanceStatus: "PRESENT",
     todayHifzDone: false,
     tarseekhDone: null,
     stageLabel: "مراقي ١",

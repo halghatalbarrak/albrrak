@@ -137,7 +137,7 @@ test("الأدمن يُزيل TEACHER من مستخدم بلا حلقات → ي
 
   // افتح نافذة الأدوار (الزر داخل قائمة ⋯)
   await page.locator("button[aria-label='إجراءات']").first().click();
-  await page.getByRole("button", { name: /أدوار|roles/i }).first().click();
+  await page.getByRole("menuitem", { name: "الأدوار" }).click();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5_000 });
 
   // احفظ (بأدوار فارغة — الاختبار يتحقّق من الإرسال فقط)

@@ -1,6 +1,6 @@
 import { Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { listStudentsForAdmin, revealStudentNationalId, softDeleteStudent } from "../students";
+import { getStudentForEdit, listStudentsForAdmin, revealStudentNationalId, softDeleteStudent } from "../students";
 import { encryptNationalId } from "../national-id";
 import { AuthorizationError, ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
@@ -45,6 +45,28 @@ describe("قائمة الطلاب للمدير", () => {
     expect(row?.guardian).toContain("0555123456");
     expect(JSON.stringify(rows)).not.toContain("nationalId");
     expect(JSON.stringify(rows)).not.toContain("1099887766");
+  });
+});
+
+describe("بيانات القائمة والتعديل (§٤)", () => {
+  it("مراقي بلا موضعٍ ولا مسار ⟵ بانتظار التسكين، والقاعدة بحلقةٍ وبرنامج ⟵ لا", async () => {
+    const { student } = await acceptedStudent();
+    const qaidah = await prisma.program.upsert({ where: { key: "QAIDAH_MADANIYYAH" }, update: {}, create: { key: "QAIDAH_MADANIYYAH", nameAr: "القاعدة المدنية" } });
+    const maraqi = await prisma.program.upsert({ where: { key: "MARAQI" }, update: {}, create: { key: "MARAQI", nameAr: "مراقي" } });
+    const put = async (programId: string, state: "IN_MARAQI" | "IN_QAIDAH") => {
+      await prisma.enrollment.updateMany({ where: { studentId: student.id }, data: { programId } });
+      await prisma.student.update({ where: { id: student.id }, data: { state } });
+      return (await listStudentsForAdmin(prisma)).find((r) => r.id === student.id);
+    };
+    expect(await put(maraqi.id, "IN_MARAQI")).toMatchObject({ program: "MARAQI", needsPlacement: true });
+    expect(await put(qaidah.id, "IN_QAIDAH")).toMatchObject({ program: "QAIDAH_MADANIYYAH", needsPlacement: false });
+  });
+
+  it("نموذج التعديل يحمل الهوية محجوبةً لا كاملة", async () => {
+    const { student } = await acceptedStudent();
+    const data = await getStudentForEdit(student.id, prisma);
+    expect(data.idMasked).toBe("••••7766");
+    expect(JSON.stringify(data)).not.toContain("1099887766");
   });
 });
 

@@ -1,0 +1,25 @@
+import type { ListsKey } from "../ar/lists";
+
+export const listsRu: Record<ListsKey, string> = {
+  title: "Списки",
+  crumbHome: "Главная",
+  crumbAdmin: "Управление",
+  intro: "Добавляйте или отключайте значения. Удаления нет: они могут использоваться у учеников.",
+  noPermission: "Этот экран для администрации.",
+  loadFailed: "Списки не загрузились.",
+  retry: "Повторить",
+  failed: "Не выполнено. Повторите.",
+  idType: "Тип документа",
+  nationality: "Гражданство",
+  familyStatus: "Семейное положение",
+  schoolStage: "Ступень обучения",
+  entityType: "Тип организации",
+  guardianRelation: "Родство",
+  newValue: "Новое значение…",
+  add: "Добавить",
+  disable: "Отключить",
+  enable: "Включить",
+  off: "Отключено",
+  empty: "Пока нет значений.",
+  pending: "Тип документа, семейное положение и тип организации появятся после миграции данных ученика.",
+};

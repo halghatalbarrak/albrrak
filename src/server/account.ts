@@ -50,7 +50,7 @@ export async function provisionStudentLogin(
 export async function findOrCreateGuardian(
   db: Db,
   args: { guardianPhone: string; guardianGender: Gender },
-): Promise<{ id: string }> {
+): Promise<{ id: string; isNew: boolean }> {
   // المقارنة تقبل الصيغتين (الموحّدة والخام) فيُطابَق الوليّ القائم مهما كانت صيغة جواله المخزّنة.
   const existing = await db.user.findFirst({
     where: { email: { in: emailVariants(args.guardianPhone) } },
@@ -63,7 +63,7 @@ export async function findOrCreateGuardian(
         data: { roles: { set: [...existing.roles, Role.GUARDIAN] } },
       });
     }
-    return { id: existing.id };
+    return { id: existing.id, isNew: false };
   }
   // حسابٌ جديد ⟵ يُكتب بالصيغة الموحّدة (E.164 للسعوديّ).
   const canon = normalizeSaudiPhone(args.guardianPhone);
@@ -77,5 +77,5 @@ export async function findOrCreateGuardian(
     },
     select: { id: true },
   });
-  return created;
+  return { ...created, isNew: true };
 }

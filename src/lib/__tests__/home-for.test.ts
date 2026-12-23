@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 import { homeFor, getContexts } from "../home-for";
 
 describe("homeFor", () => {
-  it("مدير المنصّة → لوحة المدير دائمًا (بغضّ النظر عن المدّكر)", () => {
-    expect(homeFor({ roles: ["SUPER_ADMIN"], muddakirStaff: [] })).toMatchObject({ redirect: null, context: "circles" });
-    expect(homeFor({ roles: ["SUPER_ADMIN"], muddakirStaff: ["MANAGER"] })).toMatchObject({ redirect: null, context: "circles" });
-    expect(homeFor({ roles: ["CIRCLE_MANAGER"], muddakirStaff: [] })).toMatchObject({ redirect: null, context: "circles" });
+  it("مدير المنصّة → رئيسيّة الإدارة دائمًا (بغضّ النظر عن المدّكر)", () => {
+    expect(homeFor({ roles: ["SUPER_ADMIN"], muddakirStaff: [] })).toMatchObject({ redirect: "/admin", context: "circles" });
+    expect(homeFor({ roles: ["SUPER_ADMIN"], muddakirStaff: ["MANAGER"] })).toMatchObject({ redirect: "/admin", context: "circles" });
+    expect(homeFor({ roles: ["CIRCLE_MANAGER"], muddakirStaff: [] })).toMatchObject({ redirect: "/admin", context: "circles" });
   });
 
   it("مدير مُدّكِر فقط (بلا دورٍ عامّ) → مركز المدّكر", () => {

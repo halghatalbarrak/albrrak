@@ -1,89 +1,93 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase-browser";
+import type { AllLists, ListItem, ListKind } from "@/server/list-values";
+import { AppShell, Skeleton } from "@/components/ui";
+import c from "@/components/ui/manage.module.css";
+import { useLocale, useT } from "@/i18n/useT";
+import { apiFetch } from "@/lib/api-fetch";
+import { num } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Button, Input, Badge, Table, ui, sp, type Column } from "@/components/ui";
-import { tLists } from "@/i18n/ar/lists";
 
-interface Item { id: string; nameAr: string; ordinal: number; isActive: boolean }
-interface Lists { nationalities: Item[]; schoolStages: Item[]; guardianRelations: Item[] }
-type Kind = "nationality" | "schoolStage" | "guardianRelation";
-
-async function token(): Promise<string | null> {
-  const { data: { session } } = await supabaseBrowser().auth.getSession();
-  return session?.access_token ?? null;
-}
-
+/** القوائم (§١٠): بطاقةٌ لكلّ قائمة، والإضافة داخلها. بترتيب حقول «إضافة طالب». */
 export default function AdminListsPage() {
   const { me } = useMe();
-  const router = useRouter();
-  const [lists, setLists] = useState<Lists | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [filter, setFilter] = useState("");
+  const t = useT("lists");
+  const locale = useLocale();
+  const [lists, setLists] = useState<AllLists | null>(null);
+  const [failed, setFailed] = useState<"auth" | "load" | null>(null);
 
   const load = useCallback(async () => {
-    const t = await token();
-    if (!t) { window.location.href = "/login"; return; }
-    const res = await fetch("/api/admin/lists", { headers: { authorization: `Bearer ${t}` } });
-    if (res.status === 403) { setErr(tLists("errForbidden")); return; }
-    if (!res.ok) { setErr(tLists("errLoadLists")); return; }
-    const data = (await res.json().catch(() => null)) as Lists | null;
-    setLists(data && Array.isArray(data.nationalities) ? data : { nationalities: [], schoolStages: [], guardianRelations: [] });
+    setFailed(null);
+    const res = await apiFetch("/api/admin/lists").catch(() => null);
+    if (res?.status === 401 || res?.status === 403) { setFailed("auth"); return; }
+    if (!res?.ok) { setFailed("load"); return; }
+    setLists((await res.json()) as AllLists);
   }, []);
-
   useEffect(() => { void load(); }, [load]);
 
-  async function toggle(kind: Kind, item: Item) {
-    const t = await token();
-    if (!t) return;
-    const res = await fetch("/api/admin/lists", {
-      method: "PATCH", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
-      body: JSON.stringify({ kind, id: item.id, isActive: !item.isActive }),
-    });
-    if (res.ok) void load();
-    else setErr(tLists("errChangeState"));
-  }
-
-  const sections: { kind: Kind; title: string; items: Item[] }[] = lists ? [
-    { kind: "nationality", title: tLists("sectionNationalities"), items: lists.nationalities },
-    { kind: "schoolStage", title: tLists("sectionSchoolStages"), items: lists.schoolStages },
-    { kind: "guardianRelation", title: tLists("sectionGuardianRelations"), items: lists.guardianRelations },
+  const sections: [ListKind, ListItem[] | undefined][] = lists ? [
+    ["idType", lists.profile?.idType], ["nationality", lists.nationalities], ["familyStatus", lists.profile?.familyStatus],
+    ["schoolStage", lists.schoolStages], ["entityType", lists.profile?.entityType], ["guardianRelation", lists.guardianRelations],
   ] : [];
 
-  const colsFor = (kind: Kind): Column<Item>[] => [
-    { key: "value", header: tLists("colValue"), cell: (i) => <span style={{ opacity: i.isActive ? 1 : 0.5 }}>{i.nameAr}</span> },
-    { key: "state", header: tLists("colState"), cell: (i) => (i.isActive ? <Badge tone="success">{tLists("stateActive")}</Badge> : <Badge tone="neutral">{tLists("stateInactive")}</Badge>) },
-    { key: "act", header: tLists("colAction"), cell: (i) => <div style={{ display: "flex", justifyContent: "flex-end" }}><Button variant="ghost" size="sm" onClick={() => void toggle(kind, i)}>{i.isActive ? tLists("actDeactivate") : tLists("actActivate")}</Button></div> },
-  ];
-
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/lists"
-      title={tLists("listTitle")} crumbs={[{ label: tLists("crumbHome"), href: "/" }, { label: tLists("crumbAdmin") }, { label: tLists("crumbLists") }]}>
-
-      {err && <p style={{ color: ui.color.danger }}>{err}</p>}
-      {!err && !lists && <p style={{ color: ui.color.muted }}>{tLists("loading")}</p>}
-
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/lists" title={t("title")}
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("title") }]}>
+      {failed === "auth" && <p className={c.error}>{t("noPermission")}</p>}
+      {failed === "load" && <p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}
+      {!lists && !failed && <Skeleton height={320} />}
       {lists && (
-        <>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(3), marginBottom: sp(4) }}>
-            <p style={{ color: ui.color.muted, margin: 0 }}>{tLists("intro")}</p>
-            <Button onClick={() => router.push("/admin/lists/new")}>{tLists("newBtn")}</Button>
+        <div className={c.form}>
+          <p className={c.note}>{t("intro")} {!lists.profile && t("pending")}</p>
+          <div className={c.grid}>
+            {sections.map(([kind, items]) => items && <ListCard key={kind} kind={kind} items={items} count={num(items.length, locale)} onChanged={() => void load()} />)}
           </div>
-          <Input style={{ width: "100%", marginBottom: sp(5) }} placeholder={tLists("filterPlaceholder")} value={filter} onChange={(e) => setFilter(e.target.value)} />
-
-          {sections.map((sec) => {
-            const shown = filter.trim() ? sec.items.filter((i) => i.nameAr.includes(filter.trim())) : sec.items;
-            return (
-              <section key={sec.kind} style={{ marginBottom: sp(7) }}>
-                <h2 style={{ fontSize: ui.text.lg, fontWeight: 700 }}>{sec.title} ({sec.items.length})</h2>
-                <Table columns={colsFor(sec.kind)} rows={shown} empty={tLists("emptyValues")} />
-              </section>
-            );
-          })}
-        </>
+        </div>
       )}
     </AppShell>
+  );
+}
+
+function ListCard({ kind, items, count, onChanged }: { kind: ListKind; items: ListItem[]; count: string; onChanged: () => void }) {
+  const t = useT("lists");
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const send = async (method: "POST" | "PATCH", body: object): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    const res = await apiFetch("/api/admin/lists", { method, body: { kind, ...body } }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) { onChanged(); return true; }
+    const j = (await res?.json().catch(() => null)) as { error?: string } | null | undefined;
+    setError(j?.error ?? t("failed"));
+    return false;
+  };
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (value.trim() && (await send("POST", { nameAr: value.trim() }))) setValue("");
+  };
+
+  return (
+    <section className={c.card} data-testid={`list-${kind}`}>
+      <div className={c.cardTop}><h2>{t(kind)}</h2><span className={c.badge}>{count}</span></div>
+      <form className={c.copy} onSubmit={(e) => void add(e)}>
+        <input value={value} placeholder={t("newValue")} aria-label={`${t("newValue")} ${t(kind)}`} onChange={(e) => setValue(e.target.value)} />
+        <button type="submit" className={c.btn} disabled={busy || !value.trim()}>{t("add")}</button>
+      </form>
+      {error && <p className={c.error} role="alert" style={{ margin: 0 }}>{error}</p>}
+      {items.length === 0 ? <span className={c.sub}>{t("empty")}</span> : (
+        <ul className={c.values}>
+          {items.map((i) => (
+            <li key={i.id}>
+              <span className={i.isActive ? undefined : c.off}>{i.nameAr} {!i.isActive && <span className={c.badge}>{t("off")}</span>}</span>
+              <button type="button" className={c.link} disabled={busy} onClick={() => void send("PATCH", { id: i.id, isActive: !i.isActive })}>{t(i.isActive ? "disable" : "enable")}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
