@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button, sp, ui } from "@/components/ui";
-import { tUnified as tu } from "@/i18n/ar/unified";
-import { token } from "./_types";
+import { useLocale, useT } from "@/i18n/useT";
+import { apiFetch } from "@/lib/api-fetch";
+import { num } from "@/lib/ui-format";
+import c from "./unified.module.css";
 
 type NoteCategory = "BEHAVIOR" | "HIFZ" | "ABSENCE" | "EXCELLENCE" | "OTHER";
 type NoteStatus = "NEW" | "INTERNAL" | "SENT_TO_GUARDIAN";
@@ -16,23 +18,11 @@ interface Note {
   createdAt: string;
 }
 
-const CAT_MAP: Record<NoteCategory, string> = {
-  BEHAVIOR: tu("noteCategoryBehavior"),
-  HIFZ: tu("noteCategoryHifz"),
-  ABSENCE: tu("noteCategoryAbsence"),
-  EXCELLENCE: tu("noteCategoryExcellence"),
-  OTHER: tu("noteCategoryOther"),
-};
-
-const STATUS_MAP: Record<NoteStatus, string> = {
-  NEW: tu("noteStatusNew"),
-  INTERNAL: tu("noteStatusInternal"),
-  SENT_TO_GUARDIAN: tu("noteStatusSentToGuardian"),
-};
-
 const CAT_ORDER: NoteCategory[] = ["BEHAVIOR", "HIFZ", "ABSENCE", "EXCELLENCE", "OTHER"];
 
 export function NotesSection({ studentId, currentUserId }: { studentId: string; currentUserId: string }) {
+  const t = useT("unified");
+  const locale = useLocale();
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState<NoteCategory>("BEHAVIOR");
@@ -45,10 +35,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
 
   const loadNotes = async () => {
     setLoading(true);
-    const t = await token();
-    const r = await fetch(`/api/students/${studentId}/notes`, {
-      headers: t ? { Authorization: `Bearer ${t}` } : {},
-    });
+    const r = await apiFetch(`/api/students/${studentId}/notes`);
     if (r.ok) {
       const j = (await r.json()) as { notes: Note[] };
       setNotes(j.notes);
@@ -64,12 +51,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
   const handleSubmit = async () => {
     if (!body.trim()) return;
     setSubmitting(true);
-    const t = await token();
-    const r = await fetch(`/api/students/${studentId}/notes`, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
-      body: JSON.stringify({ category, body }),
-    });
+    const r = await apiFetch(`/api/students/${studentId}/notes`, { method: "POST", body: { category, body } });
     setSubmitting(false);
     if (r.ok) {
       setBody("");
@@ -81,12 +63,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
 
   const handleEdit = async (noteId: string) => {
     if (!editBody.trim()) return;
-    const t = await token();
-    const r = await fetch(`/api/notes/${noteId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json", ...(t ? { Authorization: `Bearer ${t}` } : {}) },
-      body: JSON.stringify({ body: editBody }),
-    });
+    const r = await apiFetch(`/api/notes/${noteId}`, { method: "PATCH", body: { body: editBody } });
     if (r.ok) {
       setEditingId(null);
       void loadNotes();
@@ -106,35 +83,24 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
 
   return (
     <div>
-      <button
-        style={{ background: "none", border: "none", cursor: "pointer", fontFamily: ui.font, fontSize: ui.text.base, fontWeight: 700, color: ui.color.text, padding: 0, marginBottom: sp(2), display: "flex", alignItems: "center", gap: sp(1) }}
-        onClick={() => setExpanded((p) => !p)}
-        data-testid="notes-section-toggle"
-      >
-        {tu("notesSectionTitle")}
-        {" "}
-        {expanded ? "▲" : "▼"}
-        {notes.length > 0 && !expanded && (
-          <span style={{ fontSize: ui.text.xs, color: ui.color.muted, fontWeight: 400 }}>
-            ({notes.length})
-          </span>
-        )}
+      <button type="button" className={`${c.pr} ${expanded ? c.prOn : ""}`} aria-expanded={expanded} data-testid="notes-section-toggle" onClick={() => setExpanded((p) => !p)}>
+        ✎ {t("notes")}{notes.length > 0 ? ` ${num(notes.length, locale)}` : ""}
       </button>
 
       {expanded && (
-        <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: sp(3), marginTop: sp(2) }}>
           {/* نموذج الإضافة */}
           <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
             <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap" }}>
-              {CAT_ORDER.map((c) => (
+              {CAT_ORDER.map((k) => (
                 <Button
-                  key={c}
+                  key={k}
                   size="sm"
-                  variant={category === c ? "primary" : "ghost"}
-                  onClick={() => setCategory(c)}
-                  data-testid={`note-cat-${c}`}
+                  variant={category === k ? "primary" : "ghost"}
+                  onClick={() => setCategory(k)}
+                  data-testid={`note-cat-${k}`}
                 >
-                  {CAT_MAP[c]}
+                  {t(`note${k}`)}
                 </Button>
               ))}
             </div>
@@ -142,7 +108,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
               data-testid="note-body-input"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder={tu("noteBodyPlaceholder")}
+              placeholder={t("noteBodyPlaceholder")}
               rows={2}
               style={textareaStyle}
             />
@@ -154,11 +120,11 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
                 data-testid="note-submit-btn"
                 onClick={() => void handleSubmit()}
               >
-                {submitting ? tu("noteSubmitting") : tu("noteSubmitBtn")}
+                {submitting ? t("noteSubmitting") : t("noteSubmitBtn")}
               </Button>
               {submitDone && (
                 <span style={{ fontSize: ui.text.xs, color: ui.color.success }}>
-                  {tu("noteSubmitSuccess")}
+                  {t("noteSubmitSuccess")}
                 </span>
               )}
             </div>
@@ -168,7 +134,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
           {loading ? (
             <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>...</p>
           ) : notes.length === 0 ? (
-            <p data-testid="notesEmpty" style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>{tu("notesEmpty")}</p>
+            <p data-testid="notesEmpty" style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>{t("notesEmpty")}</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
               {notes.map((n) => (
@@ -178,8 +144,8 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
                   style={{ padding: `${sp(2)} ${sp(3)}`, background: ui.color.surface, borderRadius: 8, border: `1px solid ${ui.color.border}`, fontSize: ui.text.xs }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: sp(1) }}>
-                    <span style={{ color: ui.color.muted }}>{CAT_MAP[n.category]}</span>
-                    <span style={{ color: ui.color.muted }}>{STATUS_MAP[n.status]}</span>
+                    <span style={{ color: ui.color.muted }}>{t(`note${n.category}`)}</span>
+                    <span style={{ color: ui.color.muted }}>{t(`note${n.status}`)}</span>
                   </div>
                   {editingId === n.id ? (
                     <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
@@ -197,7 +163,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
                           onClick={() => void handleEdit(n.id)}
                           data-testid={`note-edit-save-${n.id}`}
                         >
-                          {tu("noteEditSaveBtn")}
+                          {t("noteEditSaveBtn")}
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
                           {"✕"}
@@ -214,7 +180,7 @@ export function NotesSection({ studentId, currentUserId }: { studentId: string; 
                           data-testid={`note-edit-btn-${n.id}`}
                           onClick={() => { setEditingId(n.id); setEditBody(n.body); }}
                         >
-                          {tu("noteEditBtn")}
+                          {t("noteEditBtn")}
                         </Button>
                       )}
                     </div>

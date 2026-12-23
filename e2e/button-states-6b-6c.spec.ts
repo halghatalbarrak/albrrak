@@ -18,7 +18,7 @@ const ITEM_UNIFORM = { id: "item-uniform", nameAr: "الزي",    value: 5,  gra
 function makeStudent(overrides: Record<string, unknown> = {}) {
   return {
     studentId: "s1", name: "أحمد الأوّل", program: "MARAQI",
-    attendanceStatus: null, todayHifzDone: false, tarseekhDone: null,
+    attendanceStatus: null as string | null, todayHifzDone: false, tarseekhDone: null,
     stageLabel: "الثالث", hizb: 5, weeklyPercent: 70, weeklyComplete: false,
     deferredToday: false, mustRepeat: false, started: true,
     yesterday: null, required: null, noTrack: false, points: 50,
@@ -100,8 +100,13 @@ test.describe("حالات أزرار الحضور", () => {
   });
 
   test("بعد نجاح الخادم: الزرّ المضغوط وحده يصبح data-active='true'", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
-    await page.route("**/api/circles/c1/mark-attendance", (r) => r.fulfill({ json: { ok: true } }));
+    const student = makeStudent();
+    await setupBase(page, [student]);
+    // كالخادم الحقيقيّ: القراءة التالية تعيد ما حُفظ.
+    await page.route("**/api/circles/c1/mark-attendance", (r) => {
+      student.attendanceStatus = (r.request().postDataJSON() as { status: string }).status;
+      return r.fulfill({ json: { ok: true } });
+    });
     await openFirstCard(page);
 
     await page.locator("[data-testid='att-btn-PRESENT']").click();
@@ -113,8 +118,13 @@ test.describe("حالات أزرار الحضور", () => {
   });
 
   test("تغيير الاختيار ينقل data-active إلى الزرّ الجديد", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
-    await page.route("**/api/circles/c1/mark-attendance", (r) => r.fulfill({ json: { ok: true } }));
+    const student = makeStudent();
+    await setupBase(page, [student]);
+    // كالخادم الحقيقيّ: القراءة التالية تعيد ما حُفظ.
+    await page.route("**/api/circles/c1/mark-attendance", (r) => {
+      student.attendanceStatus = (r.request().postDataJSON() as { status: string }).status;
+      return r.fulfill({ json: { ok: true } });
+    });
     await openFirstCard(page);
 
     await page.locator("[data-testid='att-btn-PRESENT']").click();
@@ -143,7 +153,7 @@ test.describe("حالات أزرار الحضور", () => {
 test.describe("حالات أزرار الحفظ (المحاولات وأتقن/لم يتقن)", () => {
 
   test("أزرار أتقن/لم يتقن محايدة افتراضياً (بلا data-saved)", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await openFirstCard(page);
 
     await expect(page.locator("[data-testid='hifz-btn-mastered'][data-saved='true']")).toHaveCount(0);
@@ -151,7 +161,7 @@ test.describe("حالات أزرار الحفظ (المحاولات وأتقن/�
   });
 
   test("«أتقن» يصبح data-saved='true' بعد نجاح الخادم", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await page.route("**/api/students/s1/session", (r) => r.fulfill({ json: { ok: true } }));
     await openFirstCard(page);
 
@@ -161,7 +171,7 @@ test.describe("حالات أزرار الحفظ (المحاولات وأتقن/�
   });
 
   test("«لم يتقن» يصبح data-saved='true' بعد نجاح الخادم", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await page.route("**/api/students/s1/session", (r) => r.fulfill({ json: { ok: true } }));
     await openFirstCard(page);
 
@@ -178,7 +188,7 @@ test.describe("حالات أزرار الحفظ (المحاولات وأتقن/�
 test.describe("حالات أزرار رسّخ", () => {
 
   test("زرّا رسّخ محايدان افتراضياً (بلا data-saved)", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await openFirstCard(page);
 
     // لا يجب أن يكون أيّ زرّ رسّخ محفوظاً في البداية
@@ -187,7 +197,7 @@ test.describe("حالات أزرار رسّخ", () => {
   });
 
   test("«رسّخ تمّ» يصبح data-saved='true' بعد نجاح الخادم", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await page.route("**/api/students/s1/session", (r) => r.fulfill({ json: { ok: true } }));
     await openFirstCard(page);
 
@@ -198,7 +208,7 @@ test.describe("حالات أزرار رسّخ", () => {
   });
 
   test("يستعيد حالة رسّخ المحفوظة من بيانات الخادم", async ({ page }) => {
-    await setupBase(page, [makeStudent({ tarseekhDone: true })]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT", tarseekhDone: true })]);
     await openFirstCard(page);
 
     // يجب أن يظهر زرّ «تمّ» محفوظاً بلا ضغط
@@ -215,14 +225,14 @@ test.describe("حالات أزرار رسّخ", () => {
 test.describe("حالات أزرار راجِع", () => {
 
   test("زرّا راجِع محايدان افتراضياً (بلا data-saved)", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await openFirstCard(page);
 
     await expect(page.locator("[data-testid='consol-btn-done']").nth(1).getAttribute("data-saved")).resolves.toBeNull();
   });
 
   test("«راجِع تمّ» يصبح data-saved='true' بعد نجاح الخادم", async ({ page }) => {
-    await setupBase(page, [makeStudent()]);
+    await setupBase(page, [makeStudent({ attendanceStatus: "PRESENT" })]);
     await page.route("**/api/students/s1/session", (r) => r.fulfill({ json: { ok: true } }));
     await openFirstCard(page);
 
@@ -245,6 +255,7 @@ test.describe("الزي للحاضرين — الإجراء الجماعي", () 
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(1, { timeout: 10_000 });
 
+    await page.getByTestId("more-tools").click();
     await expect(page.locator("[data-testid='grant-uniform-btn']")).toBeVisible({ timeout: 5_000 });
   });
 
@@ -272,6 +283,7 @@ test.describe("الزي للحاضرين — الإجراء الجماعي", () 
     await page.goto("/admin/unified");
     await expect(page.locator("[data-testid='student-row']")).toHaveCount(3, { timeout: 10_000 });
 
+    await page.getByTestId("more-tools").click();
     await page.locator("[data-testid='grant-uniform-btn']").click();
 
     await expect.poll(() => bulkReqs.length, { timeout: 6_000 }).toBeGreaterThan(0);
@@ -296,6 +308,7 @@ test.describe("الزي للحاضرين — الإجراء الجماعي", () 
     });
 
     await page.goto("/admin/unified");
+    await page.getByTestId("more-tools").click();
     await page.locator("[data-testid='grant-uniform-btn']").click();
 
     await expect.poll(() => bulkReqs.length, { timeout: 6_000 }).toBeGreaterThan(0);

@@ -49,3 +49,4 @@ export const attendanceLockAr = {
   loadErr: "تعذّر التحميل.",
   retry: "إعادة",
 } as const;
+export type AttendanceLockKey = keyof typeof attendanceLockAr;

@@ -3,7 +3,7 @@
 // CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationAr as gamification } from "@/i18n/ar/gamification";
-export { attendanceLockAr as attendanceLock } from "@/i18n/ar/attendance-lock";
+export { attendanceLockEn as attendanceLock } from "./attendance-lock";
 export { displayAr as display } from "@/i18n/ar/display";
 export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";
 // admin domains (PR-1b) — fall back to Arabic until translated.
@@ -24,7 +24,7 @@ export { studentsAr as students } from "@/i18n/ar/students";
 export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
 export { pwaAr as pwa } from "@/i18n/ar/pwa";
 export { navEn as nav } from "./nav";
-export { unifiedAr as unified } from "@/i18n/ar/unified";
+export { unifiedEn as unified } from "./unified";
 export { meAr as me } from "@/i18n/ar/me";
 export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
 export { programsPageAr as programsPage } from "@/i18n/ar/programs-page";

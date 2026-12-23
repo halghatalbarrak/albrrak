@@ -1,43 +1,53 @@
 "use client";
 
-import { Badge, Button, sp, ui } from "@/components/ui";
-import { arNum } from "@/lib/format";
-import { tUnified as tu } from "@/i18n/ar/unified";
-import type { Qaidah } from "./_types";
+import { useLocale, useT } from "@/i18n/useT";
+import { fill, num, percent } from "@/lib/ui-format";
+import { TaskCard } from "./_TaskCard";
+import type { PointValues, Qaidah } from "./_types";
+import c from "./unified.module.css";
 
-export function QaidahPanel({ q, onEval, onDefer }: { q: Qaidah; onEval: (mastered: boolean) => void; onDefer: () => void }) {
-  const H3: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` };
-  const row: React.CSSProperties = { display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" };
+/** القاعدة المدنية: الدرس والتطبيق والمراجعة. تقييمٌ واحدٌ لليوم يشمل الثلاثة (كما يسجّله المحرّك). */
+export function QaidahPanel({ q, active, values, onEval, onDefer }: {
+  q: Qaidah; active: boolean; values: PointValues;
+  onEval: (mastered: boolean) => void; onDefer: () => void;
+}) {
+  const t = useT("unified");
+  const locale = useLocale();
+  const n = (x: number) => num(x, locale);
 
-  if (q.graduated || q.locked) {
-    return (
-      <div>
-        <h3 style={H3}>{tu("civilBase")}</h3>
-        <Badge tone="success">{q.locked ? "تخرّج — التقييم مقفل" : "أتمّ القاعدة المدنية ✓"}</Badge>
-      </div>
-    );
-  }
+  if (q.graduated || q.locked) return <p className={c.notice}>{t(q.locked ? "qGraduatedLocked" : "qGraduated")}</p>;
 
-  const resultLabel = q.todayResult === "MASTERED" ? "متقن"
-    : q.todayResult === "NOT_MASTERED" ? "غير متقن"
-    : q.todayResult === "DEFERRED" ? "مؤجَّل" : null;
+  const idx = q.lessonIndexInChapter ?? 0;
+  const lesson = q.lessonName ?? "—";
+  const hint = [
+    q.chapterName,
+    idx && q.lessonsInChapter ? fill(t("qLessonNo"), { n: n(idx), t: n(q.lessonsInChapter) }) : null,
+    percent(q.percent, locale),
+    q.consecutiveDeferrals > 0 ? fill(t("qDeferrals"), { n: n(q.consecutiveDeferrals) }) : null,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <div>
-      <h3 style={H3}>{tu("qaidahCurrentLesson")}</h3>
-      <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: `0 0 ${sp(2)}` }}>
-        {q.chapterName ? <>{tu("chapterPrefix")}<strong style={{ color: ui.color.text }}>{q.chapterName}</strong>{" · "}</> : null}
-        {"الدرس: "}<strong style={{ color: ui.color.text }}>{q.lessonName ?? "—"}</strong>
-        {q.lessonIndexInChapter && q.lessonsInChapter ? ` (${arNum(q.lessonIndexInChapter)}/${arNum(q.lessonsInChapter)})` : ""}
-        {" · "}{arNum(q.percent)}{"٪"}
-        {q.consecutiveDeferrals > 0 ? <>{" · "}<Badge tone="bronze">{"تأجيلات متتالية: "}{arNum(q.consecutiveDeferrals)}</Badge></> : null}
-        {resultLabel ? <>{tu("todayPrefix")}<strong style={{ color: ui.color.text }}>{resultLabel}</strong></> : null}
-      </p>
-      <div style={row}>
-        <Button size="sm" variant="primary" onClick={() => onEval(true)}>{tu("qaidahMastered")}</Button>
-        <Button size="sm" variant="danger" onClick={() => onEval(false)}>{tu("qaidahNotMastered")}</Button>
-        <Button size="sm" variant="ghost" onClick={onDefer} title="حاضرٌ لم يُقيَّم لضيق الوقت — لا ينقل الموضع">{tu("qaidahDeferred")}</Button>
-      </div>
-    </div>
+    <>
+      <TaskCard
+        title={t("qLesson")} range={lesson} hint={hint} active={active}
+        result={q.todayResult === "MASTERED" ? true : q.todayResult === "NOT_MASTERED" ? false : null}
+        answers={{
+          yes: t("mastered"), no: t("notMastered"), yesId: "qaidah-btn-mastered", noId: "qaidah-btn-not-mastered",
+          yesPoints: values.QAIDAH_LESSON_MASTERED, noPoints: values.QAIDAH_LESSON_NOT_MASTERED, onSet: onEval,
+        }}
+        actions={
+          <button type="button" className={c.plus} disabled={!active} title={t("qDeferHint")} onClick={onDefer}>
+            {q.todayResult === "DEFERRED" ? "✓ " : ""}{t("defer")}
+          </button>
+        }
+      />
+      <TaskCard title={t("qPractice")} range={lesson} hint={t("qWithLesson")} active={active} />
+      {idx > 1 && (
+        <TaskCard
+          title={t("qReview")} active={active} hint={t("qWithLesson")}
+          range={idx === 2 ? fill(t("qReviewOne"), { n: n(1) }) : fill(t("qReviewRange"), { a: n(1), b: n(idx - 1) })}
+        />
+      )}
+    </>
   );
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { sp, ui } from "@/components/ui";
-import { arNum } from "@/lib/format";
+import { useLocale } from "@/i18n/useT";
+import { fmtNum } from "@/lib/format";
 import { SURAH_AYAH_COUNTS_TANZIL, SURAH_NAMES } from "@/lib/surah-names";
 
 // ═══════════════════════════════════════════════════════════════
 // مكوّنات مشتركة: اختيار السورة والآية — تُستخدم في النموذج الفردي
-// والتصحيح الجماعي. الأرقام مشرقية (arNum).
+// والتصحيح الجماعي. الأرقام بحسب اللغة، وأسماء السور عربيّةٌ دائماً.
 // ═══════════════════════════════════════════════════════════════
 
 const MAX_SURAH = 114;
@@ -39,6 +40,7 @@ export function SurahSelect({
   onChange: (v: number) => void;
   id?: string;
 }) {
+  const locale = useLocale();
   return (
     <select
       id={id}
@@ -49,7 +51,7 @@ export function SurahSelect({
     >
       {surahOptions.map((s) => (
         <option key={s.num} value={s.num}>
-          {arNum(s.num)}. {s.name}
+          {fmtNum(s.num, locale)}. {s.name}
         </option>
       ))}
     </select>
@@ -65,6 +67,7 @@ export function AyahSelect({
   value: number;
   onChange: (v: number) => void;
 }) {
+  const locale = useLocale();
   const max = maxAyah(surah);
   const opts = Array.from({ length: max }, (_, i) => i + 1);
   return (
@@ -76,7 +79,7 @@ export function AyahSelect({
     >
       {opts.map((n) => (
         <option key={n} value={n}>
-          {arNum(n)}
+          {fmtNum(n, locale)}
         </option>
       ))}
     </select>

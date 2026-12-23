@@ -3,7 +3,7 @@
 // Стражи CI (glossary-guards.test.ts): без транслитерации названия азбуки и без торговых терминов в экономике.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationAr as gamification } from "@/i18n/ar/gamification";
-export { attendanceLockAr as attendanceLock } from "@/i18n/ar/attendance-lock";
+export { attendanceLockRu as attendanceLock } from "./attendance-lock";
 export { displayAr as display } from "@/i18n/ar/display";
 export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";
 // домены admin (PR-1b) — откат к арабскому до перевода.
@@ -24,7 +24,7 @@ export { studentsAr as students } from "@/i18n/ar/students";
 export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
 export { pwaAr as pwa } from "@/i18n/ar/pwa";
 export { navRu as nav } from "./nav";
-export { unifiedAr as unified } from "@/i18n/ar/unified";
+export { unifiedRu as unified } from "./unified";
 export { meAr as me } from "@/i18n/ar/me";
 export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
 export { programsPageAr as programsPage } from "@/i18n/ar/programs-page";

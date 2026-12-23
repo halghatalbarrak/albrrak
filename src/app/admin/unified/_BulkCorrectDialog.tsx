@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Button, sp, ui } from "@/components/ui";
 import type { Student } from "./_types";
-import { token } from "./_types";
-import { tUnified as tu } from "@/i18n/ar/unified";
+import { apiFetch } from "@/lib/api-fetch";
+import { fill, num } from "@/lib/ui-format";
+import { useLocale, useT } from "@/i18n/useT";
 import { AyahSelect, SurahSelect } from "./_SurahAyahSelect";
 
 // ═══════════════════════════════════════════════════════════════
@@ -32,6 +33,8 @@ export function BulkCorrectDialog({
   onDone: () => void;
   onClose: () => void;
 }) {
+  const t = useT("unified");
+  const locale = useLocale();
   const [rows, setRows] = useState<CorrRow[]>(() =>
     students.map((s) => ({
       studentId: s.studentId,
@@ -60,57 +63,43 @@ export function BulkCorrectDialog({
 
   async function handleSave() {
     if (!reason) {
-      setMsg({ text: tu("bulkCorrectErrorRequired"), kind: "err" });
+      setMsg({ text: t("reasonPickError"), kind: "err" });
       return;
     }
     if (reason === "OTHER" && !reasonNote.trim()) {
-      setMsg({ text: tu("bulkCorrectErrorNoteRequired"), kind: "err" });
+      setMsg({ text: t("fixNoteRequired"), kind: "err" });
       return;
     }
     setSaving(true);
     setMsg(null);
-    const tok = await token();
-    if (!tok) {
-      setMsg({ text: tu("bulkCorrectSessionEnded"), kind: "err" });
-      setSaving(false);
-      return;
-    }
     try {
-      const res = await fetch(
-        `/api/circles/${circleId}/bulk-correct-positions`,
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            authorization: `Bearer ${tok}`,
-          },
-          body: JSON.stringify({
-            corrections: rows,
-            reason,
-            reasonNote: reasonNote.trim() || undefined,
-          }),
-        },
-      );
+      const res = await apiFetch(`/api/circles/${circleId}/bulk-correct-positions`, {
+        method: "POST",
+        body: { corrections: rows, reason, reasonNote: reasonNote.trim() || undefined },
+      });
+      if (res.status === 401) { setMsg({ text: t("needLogin"), kind: "err" }); setSaving(false); return; }
       const j = (await res.json()) as {
+        error?: string;
         corrected?: number;
         errors?: { studentId: string; error: string }[];
         request?: boolean;
       };
+      if (!res.ok) { setMsg({ text: j.error ?? t("saveFailed"), kind: "err" }); setSaving(false); return; }
       if (j.request) {
-        setMsg({ text: tu("bulkCorrectSuccess"), kind: "ok" });
+        setMsg({ text: t("fixDone"), kind: "ok" });
         setTimeout(() => { onDone(); onClose(); }, 1200);
         return;
       }
       const ok = j.corrected ?? 0;
       const fail = (j.errors ?? []).length;
       if (fail === 0) {
-        setMsg({ text: `${tu("bulkCorrectSuccess")} (${ok})`, kind: "ok" });
+        setMsg({ text: `${t("fixDone")} (${num(ok, locale)})`, kind: "ok" });
         setTimeout(() => { onDone(); onClose(); }, 900);
       } else {
-        setMsg({ text: `${tu("bulkCorrectPartial")} ✓${ok} ✗${fail}`, kind: fail > 0 && ok === 0 ? "err" : "ok" });
+        setMsg({ text: fill(t("bulkFixPartial"), { ok: num(ok, locale), bad: num(fail, locale) }), kind: fail > 0 && ok === 0 ? "err" : "ok" });
       }
     } catch {
-      setMsg({ text: tu("bulkCorrectNetworkError"), kind: "err" });
+      setMsg({ text: t("noNetwork"), kind: "err" });
     }
     setSaving(false);
   }
@@ -119,7 +108,7 @@ export function BulkCorrectDialog({
   const overlay: React.CSSProperties = {
     position: "fixed",
     inset: 0,
-    background: "rgba(0,0,0,0.45)",
+    background: ui.color.overlay,
     zIndex: 1000,
     display: "flex",
     alignItems: "flex-start",
@@ -161,15 +150,15 @@ export function BulkCorrectDialog({
   return (
     <div style={overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div style={dialog} role="dialog" aria-modal="true" data-testid="bulk-correct-dialog">
-        <h2 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{tu("bulkCorrectTitle")}</h2>
+        <h2 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{t("bulkFixTitle")}</h2>
 
         <div style={{ overflowX: "auto" }}>
           <table style={tableStyle}>
             <thead>
               <tr>
-                <th style={thStyle}>{tu("bulkCorrectColName")}</th>
-                <th style={{ ...thStyle, minWidth: 240 }}>{tu("bulkCorrectColFrom")}</th>
-                <th style={{ ...thStyle, minWidth: 240 }}>{tu("bulkCorrectColTo")}</th>
+                <th style={thStyle}>{t("student")}</th>
+                <th style={{ ...thStyle, minWidth: 240 }}>{t("bulkFixFrom")}</th>
+                <th style={{ ...thStyle, minWidth: 240 }}>{t("bulkFixTo")}</th>
               </tr>
             </thead>
             <tbody>
@@ -216,7 +205,7 @@ export function BulkCorrectDialog({
         {/* السبب */}
         <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "flex-start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
-            <label style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tu("bulkCorrectReasonLabel")}</label>
+            <label style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("reason")}</label>
             <select
               data-testid="bulk-correct-reason-select"
               value={reason}
@@ -232,21 +221,21 @@ export function BulkCorrectDialog({
                 minWidth: 160,
               }}
             >
-              <option value="">{tu("bulkCorrectChooseReason")}</option>
-              <option value="INPUT_ERROR">{tu("bulkCorrectReasonInputError")}</option>
-              <option value="LEVEL_TEST">{tu("bulkCorrectReasonLevelTest")}</option>
-              <option value="OTHER">{tu("bulkCorrectReasonOther")}</option>
+              <option value="">{t("reasonPick")}</option>
+              <option value="INPUT_ERROR">{t("reasonINPUT_ERROR")}</option>
+              <option value="LEVEL_TEST">{t("reasonLEVEL_TEST")}</option>
+              <option value="OTHER">{t("reasonOTHER")}</option>
             </select>
           </div>
 
           {reason === "OTHER" && (
             <div style={{ display: "flex", flexDirection: "column", gap: sp(1), flex: "1 1 220px" }}>
-              <label style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tu("bulkCorrectReasonNote")}</label>
+              <label style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("reasonNote")}</label>
               <input
                 type="text"
                 value={reasonNote}
                 onChange={(e) => setReasonNote(e.target.value)}
-                placeholder="اكتب ملاحظة..."
+                placeholder={t("reasonNote")}
                 style={{
                   fontFamily: ui.font,
                   fontSize: ui.text.base,
@@ -279,7 +268,7 @@ export function BulkCorrectDialog({
         {/* أزرار الحفظ والإلغاء */}
         <div style={{ display: "flex", gap: sp(2), justifyContent: "flex-end" }}>
           <Button size="sm" variant="ghost" onClick={onClose} disabled={saving}>
-            {tu("bulkCorrectCancel")}
+            {t("cancel")}
           </Button>
           <Button
             size="sm"
@@ -288,7 +277,7 @@ export function BulkCorrectDialog({
             disabled={saving}
             data-testid="bulk-correct-save-btn"
           >
-            {saving ? tu("bulkCorrectSaving") : tu("bulkCorrectSave")}
+            {saving ? t("saving") : t("bulkFixSave")}
           </Button>
         </div>
       </div>

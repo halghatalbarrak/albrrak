@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// بيانات وهمية: عشرة طلاب لاختبار الأكورديون
+// بيانات وهمية: عشرة طلاب لاختبار الجوال
 const MOCK_STUDENTS = Array.from({ length: 10 }, (_, i) => ({
   studentId: `student-${i + 1}`,
   name: `الطالب ${i + 1}`,
@@ -40,7 +40,7 @@ const FAKE_SESSION = JSON.stringify({
   user: { id: "user-1", email: "test@example.com", role: "authenticated" },
 });
 
-test.describe("الشاشة الموحّدة — أكورديون بعرض 390px", () => {
+test.describe("الشاشة الموحّدة — الجوال: القائمة ثمّ لوحة الطالب بملء الشاشة", () => {
   test.beforeEach(async ({ page }) => {
     // حقن الجلسة الوهمية في localStorage لأي مفتاح Supabase
     await page.addInitScript((session) => {
@@ -72,35 +72,20 @@ test.describe("الشاشة الموحّدة — أكورديون بعرض 390px
     await page.route("**supabase**", (route) => route.fulfill({ json: {} }));
   });
 
-  test("الضغط على الطالب السادس يُظهر بطاقته مباشرة تحت اسمه لا بعد آخر طالب", async ({ page }) => {
+  test("الضغط على الطالب السادس يفتح لوحته ويُخفي القائمة، وزرّ الرجوع في المتصفّح يعيدها", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/unified");
 
-    // انتظر ظهور قائمة الطلاب
     const rows = page.locator("[data-testid='student-row']");
     await expect(rows).toHaveCount(10, { timeout: 10_000 });
-
-    // انقر على الطالب السادس (الفهرس 5)
     await rows.nth(5).locator("button").first().click();
 
-    // تأكّد أن البطاقة المضمَّنة ظهرت
-    const inlineCard = page.locator("[data-testid='student-inline-card']");
-    await expect(inlineCard).toBeVisible({ timeout: 5_000 });
+    const card = page.locator("[data-testid='student-inline-card']");
+    await expect(card).toContainText("الطالب 6", { timeout: 5_000 });
+    await expect(rows.first()).toBeHidden();
 
-    // البطاقة يجب أن تظهر داخل صفّ الطالب السادس (data-testid=student-row)، لا بعده
-    const sixthRow = rows.nth(5);
-    const sixthRowBox = await sixthRow.boundingBox();
-    const cardBox = await inlineCard.boundingBox();
-    const seventhRow = rows.nth(6);
-    const seventhRowBox = await seventhRow.boundingBox();
-
-    // البطاقة تبدأ بعد زرّ الاسم (أسفل من رأس الصفّ)
-    expect(cardBox!.y).toBeGreaterThan(sixthRowBox!.y);
-
-    // الطالب السابع يبدأ بعد البطاقة (أي البطاقة ليست في آخر الصفحة)
-    expect(seventhRowBox!.y).toBeGreaterThan(cardBox!.y + cardBox!.height - 60);
-
-    // البطاقة تبدأ قبل الطالب السابع (وليس في نهاية القائمة)
-    expect(cardBox!.y).toBeLessThan(seventhRowBox!.y);
+    await page.goBack();
+    await expect(rows.first()).toBeVisible({ timeout: 5_000 });
+    await expect(card).toHaveCount(0);
   });
 });

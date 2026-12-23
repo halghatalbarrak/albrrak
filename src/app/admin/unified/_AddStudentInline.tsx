@@ -2,9 +2,34 @@
 
 import { useEffect, useState } from "react";
 import { Button, Card, sp, ui } from "@/components/ui";
-import { tUnified as tu } from "@/i18n/ar/unified";
 import { token } from "./_types";
 import { SurahSelect, AyahSelect } from "./_SurahAyahSelect";
+
+const TEXT: Record<string, string> = {
+  addStudentBirthDate: "تاريخ الميلاد",
+  addStudentBtn: "+ إضافة طالب",
+  addStudentCircleLabel: "الحلقة",
+  addStudentCirclePlaceholder: "اختر الحلقة…",
+  addStudentDobDay: "يوم",
+  addStudentDobMonth: "شهر",
+  addStudentDobYear: "سنة",
+  addStudentGender: "الجنس",
+  addStudentGuardianName: "اسم ولي الأمر (اختياريّ)",
+  addStudentGuardianPhone: "جوال ولي الأمر",
+  addStudentMaraqiPosition: "آخر ما أتقنه (سورة:آية)",
+  addStudentMaraqiTrackNote: "سيُعيَّن المسار تلقائيًّا بحسب الموضع",
+  addStudentMuddakirNote: "يبدأ من الفاتحة",
+  addStudentMuddakirTrack: "أوجه/يوم",
+  addStudentMuddakirTrack1: "وجه/يوم",
+  addStudentMuddakirTrack2: "وجهان/يوم",
+  addStudentMuddakirTrack3: "ثلاثة أوجه/يوم",
+  addStudentName: "الاسم",
+  addStudentProgram: "البرنامج",
+  addStudentQaidahLesson: "الدرس الحاليّ",
+  addStudentQaidahLessonsLoading: "جارٍ تحميل الدروس…",
+  cancelBtn: "إلغاء",
+};
+const tu = (key: string): string => TEXT[key];
 
 interface Program { id: string; key: string; nameAr: string }
 interface Lesson { id: string; nameAr: string; chapterName: string | null }
