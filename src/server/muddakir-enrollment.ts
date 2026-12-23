@@ -15,7 +15,7 @@ import { emitEvent } from "./events";
 import { isSupervisorCapable } from "./muddakir-staff";
 import { verr, aerr } from "./errors";
 import { closeProgramHistory, recordProgramEntry } from "./program-placement";
-import { ensureMuddakirProfile, muddakirProgramId } from "./muddakir-profile";
+import { enrolledHafizIds, ensureMuddakirProfile, muddakirProgramId } from "./muddakir-profile";
 import { getProgramSetting } from "./settings";
 
 // ═══════════════ المُدَّكِر — الإلحاق والإسناد (المرحلة ٣) ═══════════════
@@ -248,6 +248,7 @@ async function namesByUserId(db: PrismaClient, ids: string[]): Promise<Map<strin
 /** قائمة حفّاظ المُدَّكِر: الاسم والمرحلة والمشرف النشط ونمط اللقاء والمسار والوضع ومُعين التسميع. */
 export async function listMuddakirHafiz(db: PrismaClient = prisma): Promise<HafizRow[]> {
   const profiles = await db.muddakirProfile.findMany({
+    where: { studentId: { in: [...(await enrolledHafizIds(db))] } },
     select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true },
   });
   const studentIds = profiles.map((p) => p.studentId);
@@ -315,27 +316,14 @@ export async function listSupervisorsWithLoad(db: PrismaClient = prisma): Promis
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 
-/** الحفّاظ المتاحون للإلحاق: من له قيدٌ نشطٌ ببرنامجٍ غير المُدَّكِر (فله حلقةٌ تُعاد). */
-export async function listEnrollableStudents(db: PrismaClient = prisma): Promise<{ studentId: string; name: string }[]> {
-  const programId = await muddakirProgramId(db);
-  const active = await db.enrollment.findMany({
-    where: { endedAt: null, programId: { not: programId } },
-    select: { studentId: true },
-  });
-  const ids = [...new Set(active.map((e) => e.studentId))];
-  const names = await namesByStudentId(db, ids);
-  return ids
-    .map((id) => ({ studentId: id, name: names.get(id) ?? "—" }))
-    .sort((a, b) => a.name.localeCompare(b.name, "ar"));
-}
-
 /** حفّاظ مشرفٍ معيّن (للقراءة فقط في عرض المشرف). */
 export async function listHafizForSupervisor(supervisorId: string, db: PrismaClient = prisma): Promise<HafizRow[]> {
   const sups = await db.muddakirSupervision.findMany({
     where: { supervisorId, endedAt: null },
     select: { studentId: true },
   });
-  const studentIds = sups.map((s) => s.studentId);
+  const enrolled = await enrolledHafizIds(db);
+  const studentIds = sups.map((s) => s.studentId).filter((id) => enrolled.has(id));
   if (!studentIds.length) return [];
   const profiles = await db.muddakirProfile.findMany({
     where: { studentId: { in: studentIds } },

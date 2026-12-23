@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Table, EmptyState, ui, sp, type Column } from "@/components/ui";
 import { tMuddakir, stageLabel, supervisorLoadLabel } from "@/i18n/ar/muddakir";
+import { EnrollSearch } from "./EnrollSearch";
 
 // شاشة إدارة المُدَّكِر (المرحلة ٣): المدير (SUPER_ADMIN/CIRCLE_MANAGER) يُلحق ويُسند؛ المشرف
 // (ARIF) يرى حفّاظه للقراءة فقط. كل نصٍّ من قاموس i18n/ar/muddakir. الصلاحيّة مفروضةٌ في الخادم.
@@ -22,8 +23,7 @@ interface Hafiz {
   tilawaEnabled: boolean;
 }
 interface Supervisor { id: string; name: string; load: number; max: number; full: boolean }
-interface Enrollable { studentId: string; name: string }
-interface Payload { canManage: boolean; hafiz: Hafiz[]; supervisors: Supervisor[]; enrollable: Enrollable[] }
+interface Payload { canManage: boolean; hafiz: Hafiz[]; supervisors: Supervisor[] }
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -172,12 +172,9 @@ export default function MuddakirAdminPage() {
         canManage ? (
           <>
             {/* الإلحاق */}
-            <h2 style={sectionTitle}>{tMuddakir("enrollHafiz")}</h2>
+            <h2 style={sectionTitle}>{tMuddakir("enrollFromCircles")}</h2>
             <Card style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", padding: sp(3), marginBottom: sp(4) }}>
-              <Select value={enrollId} onChange={(e) => setEnrollId(e.target.value)} style={{ width: "auto", minWidth: 200 }} aria-label={tMuddakir("selectHafiz")}>
-                <option value="">— {tMuddakir("selectHafiz")} —</option>
-                {data.enrollable.map((s) => <option key={s.studentId} value={s.studentId}>{s.name}</option>)}
-              </Select>
+              <EnrollSearch studentId={enrollId} onSelect={setEnrollId} />
               <Select value={String(enrollTrack)} onChange={(e) => setEnrollTrack(Number(e.target.value) as 1 | 2 | 3)} style={{ width: "auto" }} aria-label={tMuddakir("track")}>
                 <option value="1">{tMuddakir("track1")}</option>
                 <option value="2">{tMuddakir("track2")}</option>
@@ -220,7 +217,6 @@ export default function MuddakirAdminPage() {
                 }}>
                 {tMuddakir("enroll")}
               </Button>
-              {data.enrollable.length === 0 && <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir("noEnrollable")}</span>}
             </Card>
 
             {/* قائمة الحفّاظ */}

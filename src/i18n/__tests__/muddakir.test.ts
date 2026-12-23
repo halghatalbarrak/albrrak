@@ -19,7 +19,10 @@ describe("قاموس المُدَّكِر (العربيّة)", () => {
   });
 
   it("لا تظهر «طالب» ولا «عريف» في أي نصٍّ للمستخدم (§٠٫٥)", () => {
-    const all = Object.values(muddakirAr).join(" | ");
+    // عنوان البحث وحده مستثنى بطلب محمد: من في الحلقات طالبٌ لم يصر حافظاً بعد.
+    const { enrollFromCircles, ...rest } = muddakirAr;
+    expect(enrollFromCircles).toBe("إلحاق طالب من الحلقات");
+    const all = Object.values(rest).join(" | ");
     expect(all).not.toMatch(/طالب/);
     expect(all).not.toMatch(/عريف/);
   });

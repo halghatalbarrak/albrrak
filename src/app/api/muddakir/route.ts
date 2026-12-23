@@ -3,7 +3,6 @@ import { MuddakirDeliveryMode, MuddakirMode, MuddakirRequestType } from "@prisma
 import {
   assignSupervisor,
   enrollInMuddakir,
-  listEnrollableStudents,
   listHafizForSupervisor,
   listMuddakirHafiz,
   listSupervisorsWithLoad,
@@ -18,22 +17,21 @@ import { createRequest, performOrRequest } from "@/server/muddakir-requests";
 import { errorResponse } from "@/server/http";
 import { verr, aerr } from "@/server/errors";
 
-// GET /api/muddakir — المدير (منصّةٌ أو برنامجٌ): الحفّاظ + المشرفون + المتاحون للإلحاق. المشرف:
+// GET /api/muddakir — المدير (منصّةٌ أو برنامجٌ): الحفّاظ + المشرفون. المشرف:
 // حفّاظه فقط للقراءة. (يقبل أدوار المدّكر المُحصَّرة كما الأدوار العامّة.)
 export async function GET(req: Request) {
   try {
     const actor = await requireMuddakir(req, "view");
     // الإداريّ يأخذ لوحة المدير نفسها باطّلاعٍ كامل (و١/§٢)؛ لكن canManage=false فإجراؤه يصير طلباً.
     if (actor.caps.manage || actor.caps.admin) {
-      const [hafiz, supervisors, enrollable] = await Promise.all([
+      const [hafiz, supervisors] = await Promise.all([
         listMuddakirHafiz(),
         listSupervisorsWithLoad(),
-        listEnrollableStudents(),
       ]);
-      return Response.json({ canManage: actor.caps.manage, hafiz, supervisors, enrollable });
+      return Response.json({ canManage: actor.caps.manage, hafiz, supervisors });
     }
     const hafiz = await listHafizForSupervisor(actor.id);
-    return Response.json({ canManage: false, hafiz, supervisors: [], enrollable: [] });
+    return Response.json({ canManage: false, hafiz, supervisors: [] });
   } catch (e) {
     return errorResponse(e);
   }

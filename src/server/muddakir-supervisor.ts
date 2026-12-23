@@ -18,7 +18,7 @@ import { emitEvent } from "./events";
 import { grantAuto } from "./economy";
 import { verr, aerr } from "./errors";
 import { getProgramSetting } from "./settings";
-import { muddakirProgramId } from "./muddakir-profile";
+import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 import {
   applyDueTrackChange,
   dateVal,
@@ -85,12 +85,13 @@ async function hafizIdsFor(db: Db, actorUserId: string): Promise<{ ids: string[]
   if (!actor) throw aerr("userNotFound");
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
   if (!caps.view) throw aerr("notAuthorizedViewMuddakir");
+  const enrolled = await enrolledHafizIds(db);
   if (caps.manage || caps.admin) {
-    const profiles = await db.muddakirProfile.findMany({ select: { studentId: true } });
+    const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...enrolled] } }, select: { studentId: true } });
     return { ids: profiles.map((p) => p.studentId), manager: caps.manage };
   }
   const sups = await db.muddakirSupervision.findMany({ where: { supervisorId: actorUserId, endedAt: null }, select: { studentId: true } });
-  return { ids: sups.map((s) => s.studentId), manager: false };
+  return { ids: sups.map((s) => s.studentId).filter((id) => enrolled.has(id)), manager: false };
 }
 
 // ── نافذة اللقاء الأسبوعيّ (§٦): الأسبوع ينتهي بآخر يوم لقاءٍ ≤ اليوم، ويمتدّ ٧ أيّام إلى الوراء ──

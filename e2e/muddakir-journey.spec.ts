@@ -34,7 +34,7 @@ const HAFIZ_SESSION = makeSession("hafiz-1", "hafiz@test.com");
 
 const SUPERVISOR_ROW = { id: "sup-1", name: "المشرف أحمد", load: 0, max: 4, full: false };
 
-const HAFIZ_ENROLLABLE = { studentId: "s1", name: "الحافظ محمد" };
+const HAFIZ_ENROLLABLE = { studentId: "s1", name: "الحافظ محمد", circleName: "حلقة تجريبية" };
 
 // تاريخ اليوم بتوقيت مكّة — يطابق تاريخ الأحداث المُنشأة بـbrowserDeps.now()
 function makkahToday() {
@@ -157,13 +157,18 @@ test("المدير يُلحق حافظاً باختيار المسار والم�
   );
 
   let callCount = 0;
+  const searches: object[] = [];
+  await page.route("**/api/muddakir/enrollable", (r) => {
+    searches.push(r.request().postDataJSON() as object);
+    return r.fulfill({ json: { results: [HAFIZ_ENROLLABLE], more: false } });
+  });
   let postedBody: Record<string, unknown> | null = null;
   await page.route("**/api/muddakir", async (r) => {
     if (r.request().method() === "GET") {
       callCount++;
       // بعد الإلحاق يعود الحافظ في القائمة
       const hafiz = callCount > 1 ? [HAFIZ_IN_LIST] : [];
-      return r.fulfill({ json: { canManage: true, hafiz, supervisors: [SUPERVISOR_ROW], enrollable: [HAFIZ_ENROLLABLE] } });
+      return r.fulfill({ json: { canManage: true, hafiz, supervisors: [SUPERVISOR_ROW] } });
     }
     // POST — سجِّل الجسم وأجب بـ201
     postedBody = JSON.parse(r.request().postData() ?? "{}") as Record<string, unknown>;
@@ -171,10 +176,18 @@ test("المدير يُلحق حافظاً باختيار المسار والم�
   });
 
   await page.goto("/admin/muddakir");
-  await expect(page.getByLabel("اختر حافظًا")).toBeVisible({ timeout: 15_000 });
+  const search = page.getByLabel("إلحاق طالب من الحلقات");
+  await expect(search).toBeVisible({ timeout: 15_000 });
 
-  // اختر الحافظ
-  await page.getByLabel("اختر حافظًا").selectOption({ value: "s1" });
+  // حرفان: لا طلب ولا اسم. وثلاثة: يظهر الاسم فيُختار.
+  await search.fill("مح");
+  await page.waitForTimeout(500);
+  expect(searches).toEqual([]);
+  await expect(page.getByTestId("enroll-results").getByRole("button")).toHaveCount(0);
+  await search.fill("محمد");
+  await page.getByTestId("enroll-results").getByRole("button", { name: /الحافظ محمد/ }).click();
+  expect(searches).toEqual([{ q: "محمد" }]);
+  await expect(page.getByTestId("enroll-selected")).toContainText("الحافظ محمد");
 
   // اختر المسار ١
   await page.getByLabel("المسار").selectOption({ value: "1" });
@@ -206,7 +219,7 @@ test("المشرف يرى حافظه في جدول القراءة", async ({ pag
     r.fulfill({ status: 403, json: { error: "forbidden" } }),
   );
   await page.route("**/api/muddakir", (r) =>
-    r.fulfill({ json: { canManage: false, hafiz: [HAFIZ_IN_LIST], supervisors: [], enrollable: [] } }),
+    r.fulfill({ json: { canManage: false, hafiz: [HAFIZ_IN_LIST], supervisors: [] } }),
   );
 
   await page.goto("/admin/muddakir");
@@ -345,7 +358,7 @@ test("المدير ينقر «نقل» ويُسند الحافظ لمشرفٍ ج
   let postedBody: Record<string, unknown> | null = null;
   await page.route("**/api/muddakir", async (r) => {
     if (r.request().method() === "GET")
-      return r.fulfill({ json: { canManage: true, hafiz: [HAFIZ_IN_LIST], supervisors: [SUPERVISOR_ROW, SUPERVISOR_ROW_B], enrollable: [] } });
+      return r.fulfill({ json: { canManage: true, hafiz: [HAFIZ_IN_LIST], supervisors: [SUPERVISOR_ROW, SUPERVISOR_ROW_B] } });
     postedBody = JSON.parse(r.request().postData() ?? "{}") as Record<string, unknown>;
     return r.fulfill({ status: 201, json: { executed: true } });
   });
@@ -429,9 +442,13 @@ test("زرّ فتح نموذج الإلحاق يملأ الحقول مسبقاً
     r.fulfill({ json: { canManage: true, pending: [{ id: "req-1", type: "ENROLL", payload: { studentId: "s1", track: 2, supervisorId: "sup-1" }, studentId: "s1", requestedBy: "admin-1", requestedAt: "2026-11-17T10:00:00Z", status: "PENDING", decisionReason: null }], mine: [] } }),
   );
   await page.route("**/api/muddakir", (r) =>
-    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [SUPERVISOR_ROW], enrollable: [HAFIZ_ENROLLABLE] } }),
+    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [SUPERVISOR_ROW] } }),
   );
 
+  await page.route("**/api/muddakir/enrollable", (r) => {
+    expect(r.request().postDataJSON()).toEqual({ studentId: "s1" });
+    return r.fulfill({ json: { results: [HAFIZ_ENROLLABLE], more: false } });
+  });
   await page.goto("/admin/muddakir/requests");
 
   // يظهر زرّ فتح نموذج الإلحاق
@@ -446,6 +463,10 @@ test("زرّ فتح نموذج الإلحاق يملأ الحقول مسبقاً
   // تأكّد أنّ الـURL يحمل prefill_track=2
   expect(page.url()).toContain("prefill_track=2");
   expect(page.url()).toContain("prefill_supervisorId=sup-1");
+
+  // الطالب محدّدٌ باسمه، والإلحاق جاهز.
+  await expect(page.getByTestId("enroll-selected")).toContainText("الحافظ محمد");
+  await expect(page.getByRole("button", { name: "إلحاق", exact: true })).toBeEnabled();
 });
 
 // ─── ٩) زرّ «إلحاق بمُدّكِر» يفتح نموذجاً inline بلا تغيير حالة الطلب ────────
@@ -465,7 +486,7 @@ test("إلحاق بمُدّكِر يفتح نموذجاً inline بلا قبول
     r.fulfill({ status: 403, json: { error: "forbidden" } }),
   );
   await page.route("**/api/muddakir", (r) =>
-    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [SUPERVISOR_ROW], enrollable: [] } }),
+    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [SUPERVISOR_ROW] } }),
   );
   await page.route("**/api/admin/circles", (r) =>
     r.fulfill({ json: { circles: [{ id: "c-1", nameAr: "حلقة الفجر", timeSlot: "FAJR", gender: "MALE" }], programs: [], teachers: [] } }),
@@ -506,7 +527,7 @@ test("فتح نموذج الإلحاق بالمُدّكِر ثم إلغاؤه ي
     r.fulfill({ status: 403, json: { error: "forbidden" } }),
   );
   await page.route("**/api/muddakir", (r) =>
-    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [], enrollable: [] } }),
+    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [] } }),
   );
   await page.route("**/api/admin/circles", (r) =>
     r.fulfill({ json: { circles: [{ id: "c-1", nameAr: "حلقة الفجر", timeSlot: "FAJR", gender: "MALE" }], programs: [], teachers: [] } }),
@@ -548,7 +569,7 @@ test("إلحاق بمُدّكِر بلا حلقة ينجح", async ({ page }) =>
     r.fulfill({ status: 403, json: { error: "forbidden" } }),
   );
   await page.route("**/api/muddakir", (r) =>
-    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [SUPERVISOR_ROW], enrollable: [] } }),
+    r.fulfill({ json: { canManage: true, hafiz: [], supervisors: [SUPERVISOR_ROW] } }),
   );
   // قائمة حلقات فارغة — الحلقة اختيارية بلا خيارات
   await page.route("**/api/admin/circles", (r) =>

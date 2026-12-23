@@ -60,7 +60,7 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
   );
 
   // mock بيانات مركز المدّكر — بلا canManage لتجنّب الجدول، ويمنع unauth
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { canManage: false, hafiz: [], supervisors: [], enrollable: [] } }));
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { canManage: false, hafiz: [], supervisors: [] } }));
   await page.goto("/");
 
   // يجب أن يصل إلى /admin/muddakir (رئيسيّة المدّكر)

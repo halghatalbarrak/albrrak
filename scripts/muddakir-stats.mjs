@@ -2,11 +2,12 @@
 // ١) التسكينات حسب الوضع (ACTIVE/REVIEW_ONLY)
 // ٢) الطاقم النشط حسب الدور (MANAGER/ADMIN/SUPERVISOR/EXAMINER)
 // ٣) عدد الإسنادات النشطة (حافظ ← مشرف)
+// ٤) ملفّات حفّاظٍ بلا قيدٍ نشطٍ في المُدَّكِر (لا تظهر في صفحاته)
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 try {
-  const [modes, staff, sups] = await Promise.all([
+  const [modes, staff, sups, outside] = await Promise.all([
     prisma.$queryRaw`
       SELECT mode, COUNT(*)::int AS cnt
       FROM "MuddakirProfile"
@@ -24,6 +25,13 @@ try {
       SELECT COUNT(*)::int AS cnt
       FROM "MuddakirSupervision"
       WHERE "endedAt" IS NULL
+    `,
+    prisma.$queryRaw`
+      SELECT COUNT(*) FILTER (WHERE e.id IS NOT NULL)::int AS other, COUNT(*) FILTER (WHERE e.id IS NULL)::int AS none
+      FROM "MuddakirProfile" p
+      LEFT JOIN "Enrollment" e ON e."studentId" = p."studentId" AND e."endedAt" IS NULL
+      LEFT JOIN "Program" g ON g.id = e."programId"
+      WHERE g.key IS DISTINCT FROM 'MUDDAKIR'
     `,
   ]);
 
@@ -49,6 +57,7 @@ try {
 
   const supCnt = sups[0]?.cnt ?? 0;
   console.log(`\n٣) الإسنادات النشطة (حافظ ← مشرف): ${supCnt}`);
+  console.log(`٤) ملفّات بلا قيدٍ نشطٍ في مُدَّكِر: في برنامجٍ آخر ${outside[0].other} · بلا أيّ قيد ${outside[0].none}`);
 
 } catch (e) {
   console.error("❌ خطأ:", e?.message);
