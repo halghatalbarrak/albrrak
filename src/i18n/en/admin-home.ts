@@ -45,6 +45,8 @@ export const adminHomeEn: Record<AdminHomeKey, string> = {
   upNone: "Day not counted",
   upLateMark: "L",
   upAt: "Submitted at: {time}",
+  upOnBehalf: "Submitted by a substitute",
+  upBySub: "On behalf: {name}",
   upDue: "Due: {time}",
   upHint: "Tap any cell to see its details.",
   upEmpty: "No circles yet.",

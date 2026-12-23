@@ -45,6 +45,8 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   upNone: "День не учитывается",
   upLateMark: "О",
   upAt: "Время сдачи: {time}",
+  upOnBehalf: "Сдано замещающим",
+  upBySub: "Замещал(а): {name}",
   upDue: "Срок: {time}",
   upHint: "Нажмите на ячейку, чтобы увидеть подробности.",
   upEmpty: "Кружков пока нет.",

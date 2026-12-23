@@ -39,6 +39,7 @@ export const navAr = {
   tabCircles: "الحلقات",
   tabAttendance: "الحضور والغياب",
   tabArifs: "العرفاء",
+  tabSubstitutes: "المعلّم البديل",
 
   // ── تبويبات الطلاب ──
   tabStudentsList: "القائمة",

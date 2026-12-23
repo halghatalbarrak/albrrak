@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMe } from "@/lib/useMe";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
-import { fill, num } from "@/lib/ui-format";
+import { bothCalendars, fill, num } from "@/lib/ui-format";
 import { AppShell, EmptyState, Skeleton } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 
@@ -17,6 +17,7 @@ import { BulkCorrectDialog } from "./_BulkCorrectDialog";
 import { StudentList, type KhatmEntry } from "./_List";
 import { isHere, signed } from "./_lib";
 import { StudentPanel } from "./_StudentPanel";
+import { SubstituteNotices } from "@/components/SubstituteNotices";
 import { Summary } from "./_Summary";
 import c from "./unified.module.css";
 
@@ -30,11 +31,13 @@ interface Board {
 type Tone = "ok" | "err";
 
 const NO_VALUES: PointValues = {};
+const NO_ITEMS: GrantItem[] = [];
 
 /** الشاشة الموحّدة (§١٢): قائمة الطلاب · لوحة الطالب · ملخّص الحلقة. عرضٌ فقط فوق المحرّكات. */
 export default function UnifiedPage() {
   const { me } = useMe();
   const t = useT("unified");
+  const ts = useT("substitutes");
   const locale = useLocale();
   const router = useRouter();
   const date = useMemo(() => makkahDayDate(new Date()), []);
@@ -242,7 +245,10 @@ export default function UnifiedPage() {
   if (status === "error") {
     return shell(<p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => { if (circleId) void load(circleId); else window.location.reload(); }}>{t("retry")}</button></p>);
   }
-  if (!circles.length) return shell(<EmptyState title={t("noCircles")} />);
+  if (!circles.length) return shell(<><SubstituteNotices /><EmptyState title={t("noCircles")} /></>);
+
+  // بالإنابة: الحضور والتسميع والرفع وحدها. والخادم يرفض ما عداها.
+  const behalf = circles.find((x) => x.id === circleId)?.substitute;
 
   const uniform = items.filter((i) => i.requiresPresent).map((i) => i.id);
   const presentIds = (students ?? []).filter(isHere).map((s) => s.studentId);
@@ -257,18 +263,19 @@ export default function UnifiedPage() {
 
   return shell(
     <div className={`${c.wrap} ${narrow && cur ? c.open : ""}`}>
+      <SubstituteNotices />
       <div className={c.top}>
         <div className={c.tabs}>
           {circles.map((x) => (
             <button key={x.id} type="button" aria-pressed={x.id === circleId} className={`${c.tab} ${x.id === circleId ? c.tabOn : ""}`}
-              onClick={() => { if (x.id === circleId) return; setBoard(null); setChecked(null); setKhatm(null); setCircleId(x.id); select(null); }}>{x.nameAr}</button>
+              onClick={() => { if (x.id === circleId) return; setBoard(null); setChecked(null); setKhatm(null); setCircleId(x.id); select(null); }}>{x.nameAr}{x.substitute && <small> · {ts("onBehalf")}</small>}</button>
           ))}
         </div>
         <div className={c.acts}>
-          <Link className={c.btn} data-testid="add-student-btn" href={`/admin/students/new?circle=${circleId}`}>{t("addStudentBtn")}</Link>
-          <Link className={c.btn} href={`/admin/circles/${circleId}/weakness`}>{t("weaknessCircle")}</Link>
+          {!behalf && <Link className={c.btn} data-testid="add-student-btn" href={`/admin/students/new?circle=${circleId}`}>{t("addStudentBtn")}</Link>}
+          {!behalf && <Link className={c.btn} href={`/admin/circles/${circleId}/weakness`}>{t("weaknessCircle")}</Link>}
           <button type="button" className={c.btn} disabled={!students?.some((s) => s.attendanceStatus == null)} onClick={() => void markAllPresent()}>{t("allPresent")}</button>
-          <details className={c.more} ref={menu}>
+          {!behalf && <details className={c.more} ref={menu}>
             <summary className={c.btn} data-testid="more-tools">{t("moreTools")}</summary>
             <div className={c.menu}>
               {tool(t(checked ? "bulkCancel" : "bulkSelect"), () => { setChecked(checked ? null : new Set()); setBulkItem(""); }, { pressed: !!checked })}
@@ -276,12 +283,17 @@ export default function UnifiedPage() {
               {tool(t("khatmSort"), () => void toggleKhatm(), { pressed: !!khatm, testId: "khatm-sort-btn" })}
               {isAdmin && !!students?.length && tool(t("bulkFixTitle"), () => setShowBulkCorrect(true), { testId: "bulk-correct-positions-btn" })}
             </div>
-          </details>
+          </details>}
         </div>
       </div>
 
+      {behalf && (
+        <p className={c.notice} data-testid="substitute-bar" style={{ marginBottom: 12 }}>
+          {fill(ts("onBehalfBar"), { teacher: behalf.teacherName, from: bothCalendars(behalf.startsOn, locale), to: bothCalendars(behalf.endsOn, locale) })}
+        </p>
+      )}
       <div className={c.hideOpen}>
-        <AutoAssignMissingBtn students={students} circleId={circleId} onDone={() => void load(circleId)} />
+        {!behalf && <AutoAssignMissingBtn students={students} circleId={circleId} onDone={() => void load(circleId)} />}
         {checked && (
           <div className={c.bulk}>
             <span>{fill(t("bulkCount"), { n: num(checked.size, locale) })}</span>
@@ -307,7 +319,7 @@ export default function UnifiedPage() {
           <section className={c.panelBox}>
             {cur ? (
               <StudentPanel
-                key={cur.studentId} s={cur} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={items}
+                key={cur.studentId} s={cur} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
                 values={board?.pointValues ?? NO_VALUES} absentDefault={!!board?.absentDefault} post={post}
                 detail={details.get(cur.studentId) ?? null} detailLoading={detailLoading.has(cur.studentId)}
                 markAtt={markAtt} isPending={pending.has(cur.studentId)} grantManual={grantManual}
@@ -316,7 +328,7 @@ export default function UnifiedPage() {
               />
             ) : <div className={`${c.card} ${c.empty}`}>{t(sorted.length ? "pickStudent" : "noStudents")}</div>}
           </section>
-          <Summary students={sorted} details={details} date={date} lock={board?.dayLock ?? null} upload={board?.upload ?? null} circleId={circleId} post={post} />
+          <Summary students={sorted} details={details} date={date} lock={board?.dayLock ?? null} upload={board?.upload ?? null} circleId={circleId} post={post} behalf={!!behalf} />
         </div>
       )}
 

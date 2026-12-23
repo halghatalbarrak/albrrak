@@ -46,3 +46,4 @@ export { studentsListAr as studentsList } from "./students-list";
 export { circlesListAr as circlesList } from "./circles-list";
 export { usersListAr as usersList } from "./users-list";
 export { listsAr as lists } from "./lists";
+export { substitutesAr as substitutes } from "./substitutes";

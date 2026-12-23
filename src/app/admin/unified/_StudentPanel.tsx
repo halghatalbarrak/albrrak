@@ -27,8 +27,10 @@ const EXCUSED = ["PRE_EXCUSED", "ABSENT_EXCUSED"];
 const BLOCKED = ["hifzStudentStateBlocked", "hifzForMaraqiStudent"];
 
 /** لوحة الطالب: ١ الحضور · ٢ وجهة اليوم · ٣ التقدير · السابق والتالي. تُركَّب من جديد لكلّ طالب (key). */
-export function StudentPanel({ s, circleName, date, items, values, absentDefault, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
+export function StudentPanel({ s, circleName, date, items, values, absentDefault, behalf, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
   s: Student; circleName: string; date: string; items: GrantItem[]; values: PointValues; absentDefault: boolean;
+  /** يرصد بالإنابة: بلا تحفيزٍ ولا ملاحظاتٍ ولا تعيين مسار. */
+  behalf?: boolean;
   post: PostFn;
   detail: PanelDetail | null;
   detailLoading: boolean;
@@ -131,7 +133,7 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
     return (
       <>
         {newHifz?.kind === "COMPLETED" && <p className={c.notice}>{t("trackCompleted")}</p>}
-        {newHifz?.kind === "NO_TRACK" && <TrackAssignInline studentId={sid} post={post} />}
+        {newHifz?.kind === "NO_TRACK" && !behalf && <TrackAssignInline studentId={sid} post={post} />}
         {newHifz?.bound && (newHifz.kind === "NEW" || newHifz.kind === "REPEAT") && (
           <HifzCard
             bound={newHifz.bound} repeat={newHifz.kind === "REPEAT"} active={here} result={hifz} saving={hifzSaving} values={values}
@@ -226,7 +228,7 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
         {tasks}
       </section>
 
-      <section className={c.sec}>
+      {!behalf && <section className={c.sec}>
         <h3><span>{t("secPraise")}</span><span>{t("optional")}</span></h3>
         {rewards.length > 0 && <div className={c.praise}>{rewards.map(grantButton)}</div>}
         {earned.length > 0 && (
@@ -235,7 +237,7 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
           </p>
         )}
         <div style={{ marginTop: 8 }}><NotesSection studentId={sid} currentUserId={currentUserId} /></div>
-      </section>
+      </section>}
 
       {(deductions.length > 0 || canCorrectPosition || s.program === "MARAQI") && (
         <details className={c.fold} data-testid="student-more">
@@ -246,7 +248,7 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
               <div className={c.praise}>
                 <button type="button" className={c.btn} disabled={!here} title={t("deferHint")}
                   onClick={() => void post(`/api/students/${sid}/session`, { kind: "defer", date }, t("deferSaved"), sid)}>{t("defer")}</button>
-                <Link className={c.btn} href={`/admin/students/${sid}/weakness`}>{t("weaknessStudent")}</Link>
+                {!behalf && <Link className={c.btn} href={`/admin/students/${sid}/weakness`}>{t("weaknessStudent")}</Link>}
               </div>
             )}
             {canCorrectPosition && <CorrectPosition studentId={sid} post={post} />}

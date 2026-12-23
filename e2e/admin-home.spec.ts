@@ -90,3 +90,15 @@ for (const locale of ["ar", "en", "ru"]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
   });
 }
+
+test("يومٌ رفعه البديل: علامةٌ في الجدول واسمه في وصفه", async ({ page }) => {
+  await open(page, "/login", ["SUPER_ADMIN"]);
+  await page.unroute("**/api/admin/home");
+  const [row] = HOME.uploads;
+  const cells = row.cells.map((x, i) => (i ? x : { ...x, onBehalf: "بديل تجريبي" }));
+  await page.route("**/api/admin/home", (r) => r.fulfill({ json: { ...HOME, uploads: [{ ...row, cells }] } }));
+  await page.goto("/admin");
+  const table = page.getByTestId("upload-table");
+  await expect(table.getByRole("button", { name: /بالإنابة: بديل تجريبي/ })).toHaveCount(1, { timeout: 10_000 });
+  await expect(table.getByText("رفعه البديل")).toBeVisible();
+});
