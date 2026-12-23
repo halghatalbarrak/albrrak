@@ -271,6 +271,15 @@ export const errorsAr = {
   hasadUnknownErrorType: "نوع خطأٍ غير معروف.",
   hasadInvalidFaceNo: "رقم وجهٍ غير صالح للتردّد.",
   hasadHizbFacesMaraqiSubOnly: "أوجه الحزب لمرحلةٍ فرعيّة في مراقي فقط.",
+  hasadDecisionRequired: "اختر قرار ما بعد الحصاد أولاً.",
+  hasadRestartFromRequired: "اختر من أين يبدأ الطالب.",
+  hasadRestartNoErrors: "لا أخطاء مسجَّلة، فلا يُعرف الحزب الأكثر أخطاءً.",
+  hasadRestartPointMissing: "تعذّر تحديد نقطة البداية.",
+  hasadErrorNeedsAyah: "اختر الآية التي وقع فيها الخطأ.",
+  drawNoStudents: "لا أحد في هذه الحلقة له محفوظٌ يُحصد.",
+  drawCircleNotYours: "هذه الحلقة ليست من حلقاتك.",
+  drawLotNotFound: "هذه القرعة غير موجودة.",
+  drawLotClosed: "حُصد هذا الطالب في هذه القرعة أو أُعيد.",
   hasadFaceOutOfRange: "وجهٌ خارج نطاق الحصاد (لا ينتمي للحزب المُختبَر).",
 
   // الشاشة التحفيزيّة (display/*.ts · api/admin/display)
@@ -428,7 +437,6 @@ export const errorsAr = {
   startDateRequired: "تاريخ البدء مطلوب.",
   hizbListRequired: "قائمة الأحزاب مطلوبة.",
   hizbWithoutStage: "حزبٌ بلا مرحلة.",
-  hizbErrorsListRequired: "قائمة أخطاء الحزب مطلوبة.",
   fieldRequiredGeneric: "حقلٌ مطلوب.",
 
   // بقيّة الخادم + رسائل ديناميّة مُثبَّتة (1e)

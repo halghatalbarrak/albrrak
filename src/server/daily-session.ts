@@ -18,6 +18,8 @@ import { applyDueTransition } from "./program-placement";
 import { displayBoundary } from "./maraqi";
 import { getConsolidation, getWeeklyReview, type ConsolidationView, type WeeklyReview } from "./tarseekh";
 import { maybeStartStageExamLeave } from "./stage-exam-leave";
+import { maybeScheduleHasad } from "./hasad-auto";
+import { lastRestart } from "./maraqi-phase";
 import { maybeAutoAdvanceTrack } from "./maraqi-track-ladder";
 import { deferredStudentIdsForDate } from "./session-deferral";
 import { emitEvent } from "./events";
@@ -137,10 +139,12 @@ export async function getStudentPosition(
   const sc = await activeCircle(studentId, db);
 
   if (sc.programKey === ProgramKey.MARAQI) {
+    const restart = await lastRestart(db, studentId); // §١٤: ما قبل الإعادة لا يُحتسب في الموضع
     const sessions = await db.dailySession.findMany({
-      where: { studentId, hifzFromSurah: { not: null } },
+      where: { studentId, hifzFromSurah: { not: null }, ...(restart ? { date: { gte: restart.since } } : {}) },
       select: { hifzFromSurah: true, hifzFromAyah: true },
     });
+    if (restart) sessions.push({ hifzFromSurah: restart.startSurah, hifzFromAyah: restart.startAyah });
     if (sessions.length === 0) return { program: sc.programKey, started: false, current: null };
 
     // جبهة الحفظ = أدنى (سورة، آية) بدايةً (مراقي ينزل من الناس إلى البقرة).
@@ -245,11 +249,14 @@ async function priorUnmasteredRange(
     where: { studentId, hifzFromSurah: { not: null }, date: { lt: date } },
     orderBy: { date: "desc" },
     select: {
-      hifzMastered: true,
+      date: true, hifzMastered: true,
       hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true,
     },
   });
   if (!prior || prior.hifzMastered === true) return null;
+  // §١٤: من أُعيد بعد الحصاد يبدأ من نقطة الإعادة، لا من مقطعٍ رسب فيه قبلها.
+  const restart = await lastRestart(db, studentId);
+  if (restart && prior.date < restart.since) return null;
   return {
     fromSurah: prior.hifzFromSurah as number, fromAyah: prior.hifzFromAyah as number,
     toSurah: prior.hifzToSurah as number, toAyah: prior.hifzToAyah as number,
@@ -321,6 +328,8 @@ export async function recordHifz(input: HifzInput, db: PrismaClient = prisma): P
     const hifzEvt = input.mastered ? AutoEventType.HIFZ_DONE : AutoEventType.HIFZ_MISSED;
     await reverseConflictingAutoGrants(tx, { studentId: input.studentId, dayKey: dayKey(date), group: HIFZ_EVENT_GROUP, keepEvent: hifzEvt, actorId: input.teacherId });
     await grantAuto(tx, hifzEvt, input.studentId, dayKey(date));
+    // §١٤: إتمام حزبٍ بهذا الحفظ يجدول حصاده تلقائيّاً (الحدث ⚙).
+    if (input.mastered) await maybeScheduleHasad(tx, { studentId: input.studentId, actorId: input.teacherId, range: input });
     // مراقي ٢ (القرار أ): إن بلغت الجبهة حدَّ سورة مرحلةٍ ببلوغ هذا الحفظ ⟵ تبدأ إجازةُ اختبارها.
     await maybeStartStageExamLeave(tx, { studentId: input.studentId, actorId: input.teacherId });
     // مراقي ٢ (القرار ب): الانتقال الآليّ في السلّم عند النبأ/المجادلة (الحدود غير المبوَّبة).

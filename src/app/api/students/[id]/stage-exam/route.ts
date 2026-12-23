@@ -1,59 +1,34 @@
 import { Role } from "@prisma/client";
+import { RESTART_OPTIONS } from "@/lib/hasad-rating";
 import { recordStageExam, type HizbExamInput } from "@/server/stage-exam";
 import { assertReadyForStageExam } from "@/server/stage-exam-leave";
-import type { HasadErrorInput, HasadHesitationInput } from "@/server/hasad";
+import { parseDecision, parseFindings } from "@/server/hasad";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
 
-// POST /api/students/[id]/stage-exam — المختبِر المحايد يسجّل اختبار المرحلة على كامل المحفوظ
-// (حزبًا حزبًا: أخطاء + ترددات). البوّابة المطلقة (assertReadyForStageExam) قبل recordStageExam
-// (لا اختبار قبل انقضاء الإجازة، ولا لمن له اقتراح معلّق). الحياد داخل recordStageExam. المختبِر
-// = هويّة الفاعل (لا من الجسم). أدوار: المُسمِّع/المدير/المشرف.
+// POST /api/students/[id]/stage-exam — المختبِر المحايد يسجّل حصاد المرحلة على كامل المحفوظ
+// (حزبًا حزبًا: أخطاء + ترددات) بالقرار الإلزاميّ (§١٤). البوّابة المطلقة (assertReadyForStageExam)
+// قبل recordStageExam (لا اختبار قبل انقضاء الإجازة، ولا لمن له اقتراح معلّق). الحياد داخله.
+// المختبِر = هويّة الفاعل (لا من الجسم). أدوار: المُسمِّع/المدير/المشرف.
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const actor = await requireRoles(req, [Role.RECITER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN]);
     const { id } = await ctx.params;
-    const b = (await req.json()) as { mainStageId?: unknown; startedOn?: unknown; hizbs?: unknown };
+    const b = (await req.json()) as Record<string, unknown>;
     if (typeof b.mainStageId !== "string") throw verr("parentStageRequired");
     if (typeof b.startedOn !== "string") throw verr("startDateRequired");
     if (!Array.isArray(b.hizbs) || b.hizbs.length === 0) throw verr("hizbListRequired");
-
-    const hizbs: HizbExamInput[] = b.hizbs.map((rawHizb) => {
-      const h = rawHizb as { stageId?: unknown; errors?: unknown; hesitations?: unknown };
+    const hizbs: HizbExamInput[] = b.hizbs.map((raw) => {
+      const h = raw as Record<string, unknown>;
       if (typeof h.stageId !== "string") throw verr("hizbWithoutStage");
-      if (!Array.isArray(h.errors)) throw verr("hizbErrorsListRequired");
-      const errors: HasadErrorInput[] = h.errors.map((raw) => {
-        const e = raw as { pageNo?: unknown; errorType?: unknown; surah?: unknown; ayah?: unknown };
-        if (typeof e.pageNo !== "number" || typeof e.errorType !== "string") {
-          throw verr("invalidErrorNeedsPageType");
-        }
-        return {
-          pageNo: e.pageNo,
-          errorType: e.errorType as HasadErrorInput["errorType"],
-          ...(typeof e.surah === "number" ? { surah: e.surah } : {}),
-          ...(typeof e.ayah === "number" ? { ayah: e.ayah } : {}),
-        };
-      });
-      const hesitations: HasadHesitationInput[] = Array.isArray(h.hesitations)
-        ? h.hesitations.map((raw) => {
-            const x = raw as { faceNo?: unknown };
-            if (typeof x.faceNo !== "number") throw verr("invalidHesitationNeedsFace");
-            return { faceNo: x.faceNo };
-          })
-        : [];
-      return { stageId: h.stageId, errors, hesitations };
+      return { stageId: h.stageId, ...parseFindings(h) };
     });
+    const decision = parseDecision(b, RESTART_OPTIONS.STAGE);
 
-    // البوّابة المطلقة قبل التسجيل — recordStageExam لا يُعدَّل.
     await assertReadyForStageExam({ studentId: id, mainStageId: b.mainStageId });
-
     const outcome = await recordStageExam({
-      studentId: id,
-      mainStageId: b.mainStageId,
-      examinerId: actor.id,
-      startedOn: b.startedOn,
-      hizbs,
+      studentId: id, mainStageId: b.mainStageId, examinerId: actor.id, startedOn: b.startedOn, hizbs, decision,
     });
     return Response.json(outcome, { status: 201 });
   } catch (e) {

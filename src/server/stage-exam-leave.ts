@@ -233,6 +233,9 @@ export async function listReadyForStageExam(
   const out: ReadyStageExamStudent[] = [];
   for (const lv of leaves) {
     if (await hasPendingStageTransition(lv.studentId, db)) continue;
+    // المرحلة المعتمَدة لا تُختبر ثانيةً (كان الطالب يبقى «جاهزاً» بعد اعتماد انتقاله).
+    const passed = await db.stageProgress.findFirst({ where: { studentId: lv.studentId, stageId: lv.mainStageId, state: ProgressState.COMPLETED }, select: { id: true } });
+    if (passed) continue;
     if (!(await canExamine({ examinerUserId: examinerId, studentId: lv.studentId }, db))) continue;
     const student = await db.student.findUnique({
       where: { id: lv.studentId },

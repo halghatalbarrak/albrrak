@@ -104,7 +104,6 @@ export const navAr = {
   arifs: "العرفاء",
   applications: "الطلبات",
   studentsImport: "استيراد الطلاب",
-  stageExam: "اختبار المرحلة",
   economy: "الاقتصاد",
   market: "السوق",
   events: "الأحداث",
