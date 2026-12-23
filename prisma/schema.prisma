@@ -184,6 +184,9 @@ model Student {
   schoolStage        String? // المرحلة الدراسية — للجهة
   priorHifzAmount    String? // مقدار الحفظ — للجهة (الصيغة؟)
   priorHifzLocations Json? // مواضع الحفظ — لاختيار المقطع
+  idType             String? // §٧: نوع الهوية — قيمة من ReferenceValue
+  familyStatus       String? // §٧: الحالة الأسرية — قيمة من ReferenceValue
+  entityType         String? // §٧: نوع الجهة — قيمة من ReferenceValue
 
   // ق٥: انتقالٌ برنامجيٌّ مؤجَّلٌ بالتاريخ (كسولٌ يُطبَّق أوّل قراءةٍ في يومٍ ≥ pendingFrom).
   // يُخزَّن عند تخرّج القاعدة؛ يُطبَّقه المحلّل الواحد (resolveStudentProgram) بأمانٍ من السباق.
@@ -2025,4 +2028,15 @@ model DonorCircle {
 
   @@index([donorId])
   @@index([circleId])
+}
+
+// §١٠: قوائم الإعدادات (نوع الهوية، الحالة الأسرية، نوع الجهة) — تعطيلٌ لا حذف.
+model ReferenceValue {
+  id       String  @id @default(cuid())
+  kind     String // idType | familyStatus | entityType
+  nameAr   String
+  ordinal  Int     @default(0)
+  isActive Boolean @default(true)
+
+  @@unique([kind, nameAr])
 }
