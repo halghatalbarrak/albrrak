@@ -3,7 +3,7 @@
 // بالمفاتيح نفسها). المصطلحات مُلزَمةٌ بـ§٠٫٥: الحافظ/المشرف/المختبِر/المدير — لا «طالب» ولا «عريف».
 // لا تُكتب الأرقام هنا؛ العرض الرقميّ بـarNum في طبقة العرض.
 
-import { arNum } from "@/lib/format";
+import { arNum, count } from "@/lib/format";
 
 export const muddakirAr = {
   // اسم البرنامج والأدوار (§٢)
@@ -105,13 +105,19 @@ export const muddakirAr = {
   online: "متّصل",
   offlineSaved: "بلا إنترنت — محفوظ على جهازك",
   syncing: "جارٍ الإرسال…",
-  meetingReminder: "تذكير: لقاء الأربعاء",
-  facesToReadWord: "وجهًا ستقرؤها على مشرفك",
+  meetingReminder: "لقاء الأربعاء",
+  meetingWillRead: "ستقرأ {faces} على مشرفك.",
+  meetingYourFaces: "أوجهك",
   makeupTitle: "قضاء الأمس",
-  makeupDeadline: "مهلةٌ حتى منتصف الليل",
-  stepListen: "السماع (موصى به)",
-  stepMemorize: "الحفظ",
-  stepRecord: "التسجيل (اختياريّ)",
+  makeupDeadline: "لك مهلة حتى منتصف الليل",
+  makeupOpen: "اقضِه الآن",
+  makeupWhat: "أتمّ ما فاتك أمس: الحفظ الجديد والربط والمراجعة.",
+  makeupNewFaces: "الجديد الفائت",
+  makeupFinish: "أتممت القضاء",
+  makeupDone: "تمّ قضاء الأمس",
+  stepListen: "اسمع",
+  stepMemorize: "احفظ",
+  stepRecord: "سجّل (إن شئت)",
   erred: "أخطأت",
   undo: "تراجع",
   repErrorsLabel: "أخطاء التكرار",
@@ -124,8 +130,8 @@ export const muddakirAr = {
   done: "تمّ",
   markDone: "إتمام",
   completeDay: "إتمام اليوم",
-  dayCompleted: "اكتمل اليوم ✓",
-  excuseBtn: "تسجيل عذر",
+  dayCompleted: "اكتمل اليوم",
+  excuseBtn: "عندي عذر",
   noNewToday: "لا حفظ جديد اليوم",
   reviewOnlyNote: "وضع المراجعة: لا حفظ جديد",
   save: "حفظ",
@@ -133,7 +139,33 @@ export const muddakirAr = {
   // الآية الرابطة (§٤٫١)
   hifzPortion: "حصّة الحفظ",
   linkingAyah: "الآية الرابطة",
-  linkingAyahNote: "تُحفظ كاملةً ذيلاً للوجه، ويُكرَّر معها العدّاد.",
+  linkingAyahDo: "احفظها وكرّرها مع الوجه.",
+
+  // إعادة تصميم شاشة الحافظ
+  stepsTitle: "خطواتك اليوم",
+  facesWord: "الأوجه",
+  openErrorsCount: "مواضع للعلاج",
+  streakDays: "أيام متتالية",
+  badgesWord: "الأوسمة",
+  journeyGo: "رحلتي",
+  meetingWard: "موعدك مع مشرفك.",
+  newTitle: "الحفظ الجديد",
+  yesterdaySub: "كرّر حفظ أمس قبل الجديد",
+  ribatSub: "اقرأ ما حفظته قريباً",
+  noRibatToday: "لا ربط اليوم",
+  noReviewToday: "لا مراجعة اليوم",
+  noErrorsNow: "لا أخطاء الآن",
+  finishRibat: "أتممت الربط",
+  finishReview: "أتممت المراجعة",
+  startReps: "ابدأ التكرار {times}",
+  continueReps: "أكمل التكرار: {value} من {total}",
+  repsDone: "أتممت التكرار {times}",
+  countStart: "ابدأ",
+  countHow: "اقرأ ثم اضغط الدائرة",
+  countComplete: "أتممت التكرار",
+  countFirstClean: "أول {times} يجب أن تكون صحيحة",
+  countBack: "رجوع إلى خطواتك",
+  excusedNote: "سُجّل عذرك: لا حفظ جديد اليوم",
 
   // تغيير المسار — طرف الحافظ (§٤٫١، المرحلة ٦)
   trackChangeTitle: "تغيير المسار",
@@ -200,7 +232,7 @@ export const muddakirAr = {
   wardJuzRange: "الأجزاء",
   wardCumulative: "ختماتك",
   completeWard: "إتمام الورد",
-  wardDone: "تمّ ✓",
+  wardDone: "تمّ",
   wardMissed: "فائتُ الأمس",
   wardNone: "لا ورد اليوم",
   finishedLadderNote: "أتممتَ درجات التثبيت — بانتظار السرد الختاميّ",
@@ -394,9 +426,9 @@ export const muddakirAr = {
   tilawaOff:              "معطَّل",
 
   // §١٣ — ودجة عدّاد التسميع (شاشة الحافظ اليوميّة، PR2)
-  tilawaStartBtn:         "▶ ابدأ التسميع",
+  tilawaStartBtn:         "ابدأ التسميع",
   tilawaRecording:        "جارٍ التسميع…",
-  tilawaStopBtn:          "⏹ إيقاف",
+  tilawaStopBtn:          "إيقاف",
   tilawaProposalClean:    "تلاوة كاملة — تأكيد +١؟",
   tilawaProposalError:    "خطأ مؤكَّد — تأكيد «أخطأت»؟",
   tilawaConfirm:          "تأكيد",
@@ -404,7 +436,7 @@ export const muddakirAr = {
   tilawaStartError:       "فشل بدء التسميع — تحقّق من الإذن والاتصال.",
 
   // §١٣ — مُحدِّد الخطأ للربط والمراجعة (PR3)
-  tilawaLocatorErrorLabel: "⚠ خطأ مؤكَّد",
+  tilawaLocatorErrorLabel: "خطأ مؤكَّد",
   tilawaLocatorRecord:     "تسجيل في قائمة الأخطاء",
   tilawaLocatorNoErrors:   "لا أخطاء مؤكَّدة",
 
@@ -455,3 +487,8 @@ export function stageLabel(stage: number): string {
 export function supervisorLoadLabel(load: number, max: number): string {
   return `${arNum(load)} ${tMuddakir("loadWord")} ${arNum(max)}`;
 }
+
+/** «وجهاً» · «وجهين» · «٣ أوجه» · «١٥ وجهاً». */
+export const faceCount = (n: number): string => count(n, "وجهاً", "وجهين", "أوجه", "وجهاً");
+/** «مرة» · «مرتين» · «١٠ مرات» · «٣٠ مرة». */
+export const timesCount = (n: number): string => count(n, "مرة", "مرتين", "مرات", "مرة");

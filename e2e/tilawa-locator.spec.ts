@@ -103,15 +103,12 @@ test("يظهر زرّ التسميع في قسم الربط والمراجعة �
   await page.goto("/muddakir");
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
 
-  // على الأقل زرّان من المُعين: قسمُ تكرار الأمس (PR2) + ربط + مراجعة = ٣+
-  const btns = page.getByRole("button", { name: /ابدأ التسميع/ });
-  await expect(btns.first()).toBeVisible();
-  // تحقّق أن القسمَين ٣ و٤ يحتويان زرّ التسميع (بالتمرير للقسم)
-  const sections = page.locator("h2");
-  const ribatHeader = sections.filter({ hasText: /الربط/ });
-  await expect(ribatHeader).toBeVisible();
-  const reviewHeader = sections.filter({ hasText: /المراجعة/ });
-  await expect(reviewHeader).toBeVisible();
+  // الربط والمراجعة: كلٌّ يُفتح بالضغط وفيه زرّ التسميع
+  for (const name of ["ribat", "review"]) {
+    const step = page.getByTestId(`step-${name}`);
+    await step.getByRole("button").first().click();
+    await expect(step.getByRole("button", { name: /ابدأ التسميع/ })).toBeVisible();
+  }
 });
 
 test("لا يظهر زرّ التسميع في الربط/المراجعة عند tilawaEnabled=false", async ({ page }) => {
@@ -145,6 +142,7 @@ test("خطأ REVIEW مُحمَّل من الخادم يظهر في قائمة ع
   await page.goto("/muddakir");
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
   // ص٥٠ · سطر ١٥ يظهر في القسم ٥ (علاج الأخطاء)
+  await page.getByTestId("step-errors").getByRole("button").first().click();
   await expect(page.getByText(/٥٠.*١٥|١٥.*٥٠/)).toBeVisible();
 });
 
@@ -164,6 +162,7 @@ test("زرّ «تسجيل موضع خطأ» اليدويّ في الربط يف�
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
 
   // افتح نافذة تسجيل الخطأ اليدويّ من قسم الربط (النصّ: «سجّل موضع خطأ»)
+  await page.getByTestId("step-ribat").getByRole("button").first().click();
   await page.getByRole("button", { name: /سجّل موضع/ }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 5_000 });
 

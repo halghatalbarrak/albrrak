@@ -1,0 +1,106 @@
+/* شاشة الحافظ: لوحةٌ خضراء ذهبيّة تخصّ هذه الصفحة. تُبدَّل قيَم متغيّرات الهوية هنا وحدها، فتتبعها
+   المكوّنات المشتركة (النوافذ والأزرار) بلا تعديلها. */
+.theme {
+  --hero:#0F4C41; --hero-tile:rgba(255,255,255,.09); --hero-line:rgba(255,255,255,.22);
+  --on-hero:#FFFDF6; --on-hero-soft:#D9E6E1; --hero-gold:#F2CF84;
+  --color-bg:#F5F0E3; --color-surface:#FFFEFA; --color-soft:#F0E8D8; --color-border:#E6DCC6;
+  --color-text:#241F1A; --color-muted:#665D51; --color-ghost-text:#241F1A;
+  --color-primary:#0F4C41; --color-primary-hover:#0B3A32; --color-on-primary:#FFFDF6;
+  --color-bronze:#7A5A1E; --color-on-bronze:#FFFDF6;
+  --color-success:#1B7350; --color-danger:#B0342B;
+  --color-header-bg:rgba(245,240,227,.94);
+}
+:global([data-theme="dark"]) .theme {
+  --hero:#1A5749;
+  --color-bg:#0E1A17; --color-surface:#172622; --color-soft:#20332E; --color-border:#2C403A;
+  --color-text:#F4F0E6; --color-muted:#AEBBB5; --color-ghost-text:#F4F0E6;
+  --color-primary:#F2CF84; --color-primary-hover:#F7DDA6; --color-on-primary:#1D1A10;
+  --color-bronze:#F2CF84; --color-on-bronze:#1D1A10;
+  --color-success:#66C79A; --color-danger:#F09A92;
+  --color-header-bg:rgba(14,26,23,.94);
+}
+.theme :global(.appshell-main)::before { display:none; }
+.theme :global(.appshell-menubtn) { align-items:center; justify-content:center; padding:0 !important; }
+.theme :global(.appshell-aside:not(.open)) { box-shadow:none; }
+.theme :global(.appshell-header) { border-bottom-color:transparent !important; }
+.theme :global(.appshell-main) button, .theme :global(.appshell-main) select, .theme :global(.appshell-main) input { min-height:44px; min-width:44px; }
+
+.page { max-width:480px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+.online { display:inline-flex; align-items:center; gap:8px; font-size:14px; color:var(--color-muted); }
+.dot { width:8px; height:8px; border-radius:999px; background:var(--color-muted); flex-shrink:0; }
+.dotOn { background:var(--color-success); }
+
+/* البطاقة الخضراء */
+.hero { background:var(--hero); color:var(--on-hero); border-radius:20px; padding:20px 18px 6px; }
+.heroTop { display:flex; align-items:center; gap:18px; padding-bottom:16px; }
+.heroTitle { margin:0 0 4px; font-size:20px; font-weight:700; line-height:1.4; }
+.heroLine { margin:0; font-size:15px; line-height:1.6; }
+.heroNote { margin:0 0 14px; padding:10px 14px; border-radius:12px; background:var(--hero-tile); color:var(--hero-gold); font-size:14px; font-weight:700; text-align:center; }
+.journey { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; border-top:1px solid var(--hero-line); color:var(--on-hero); text-decoration:none; font-size:14px; }
+.journey b { color:var(--hero-gold); font-weight:700; }
+.journeyGo { color:var(--hero-gold); font-weight:700; white-space:nowrap; }
+.ring { position:relative; flex-shrink:0; display:grid; place-items:center; }
+.ring svg { position:absolute; inset:0; width:100%; height:100%; }
+.ringText { position:relative; font-size:19px; font-weight:700; }
+
+/* البطاقات */
+.card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; padding:14px; }
+.between { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.title { margin:0; font-size:16px; font-weight:700; line-height:1.5; }
+.sub { margin:0; font-size:14px; color:var(--color-muted); line-height:1.6; }
+.heading { margin:6px 0 0; font-size:17px; font-weight:700; }
+.strip { background:var(--color-soft); border-radius:14px; padding:10px 14px; font-size:14px; line-height:1.6; margin:0; }
+
+/* الخطوات */
+.steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+.step { background:var(--color-surface); border:1px solid var(--color-border); border-radius:18px; }
+.current { border:2px solid var(--color-primary); }
+.stepHead { width:100%; min-height:60px; display:flex; align-items:center; gap:12px; padding:12px 14px; background:none; border:0; border-radius:18px; color:var(--color-text); font:inherit; text-align:start; cursor:pointer; }
+.num { width:38px; height:38px; flex-shrink:0; border-radius:999px; display:grid; place-items:center; background:var(--color-soft); font-size:17px; font-weight:700; }
+.current .num, .doneNum { background:var(--color-primary); color:var(--color-on-primary); }
+.stepText { flex:1; min-width:0; }
+.stepText h3 { margin:0; font-size:17px; font-weight:700; line-height:1.5; }
+.chev { flex-shrink:0; color:var(--color-muted); transition:transform .15s; }
+.chevOpen { transform:rotate(-90deg); }
+.body { padding:0 14px 16px; display:flex; flex-direction:column; gap:12px; }
+.body[hidden] { display:none; }
+.chips { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0; padding:0; list-style:none; }
+.chips li { background:var(--color-soft); border-radius:10px; padding:8px 4px; text-align:center; font-size:14px; line-height:1.4; }
+.face { display:flex; flex-direction:column; gap:8px; }
+.face + .face { border-top:1px solid var(--color-border); padding-top:12px; }
+
+/* الأزرار */
+.btn { min-height:48px; padding:10px 18px; border-radius:14px; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text); font:inherit; font-size:16px; font-weight:600; cursor:pointer; }
+.main { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); font-weight:700; }
+.big { min-height:56px; width:100%; font-size:18px; border-radius:16px; }
+.outline { border-color:var(--color-primary); }
+.quiet { background:var(--color-soft); border-color:var(--color-soft); color:var(--color-text); }
+.btn:disabled { cursor:default; opacity:.75; }
+.link { align-self:center; min-height:44px; padding:0 16px; border:0; background:none; color:var(--color-muted); font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
+.actions { display:grid; grid-template-columns:1fr 2fr; gap:10px; }
+.theme button:focus-visible, .theme a:focus-visible, .count button:focus-visible { outline:3px solid var(--hero-gold); outline-offset:2px; }
+
+/* شاشة التكرار */
+.count { position:fixed; inset:0; z-index:90; overflow-y:auto; background:#0F4C41; color:var(--on-hero); font-family:inherit; }
+.countIn { min-height:100%; max-width:480px; margin:0 auto; padding:16px 20px calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:stretch; gap:14px; }
+.countHead { display:flex; align-items:center; gap:12px; }
+.countHead h2 { margin:0; font-size:18px; font-weight:700; }
+.back { width:46px; height:46px; flex-shrink:0; border:0; border-radius:14px; background:var(--hero-tile); color:var(--on-hero); display:grid; place-items:center; cursor:pointer; }
+.countRange { margin:0; text-align:center; font-size:15px; color:var(--on-hero-soft); }
+.circle { align-self:center; width:min(270px,72vw,44dvh); aspect-ratio:1; margin:14px 0; border:0; border-radius:999px; padding:0; background:var(--hero-tile); color:var(--on-hero); font:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; }
+.circle:active { background:rgba(255,255,255,.16); }
+.circleNum { position:relative; display:flex; flex-direction:column; align-items:center; line-height:1.25; }
+.circleNum strong { font-size:64px; font-weight:700; }
+.circleNum span { font-size:17px; color:var(--hero-gold); }
+.hint { margin:0; text-align:center; font-size:18px; font-weight:700; }
+.hintSub { margin:0; min-height:22px; text-align:center; font-size:14px; color:var(--on-hero-soft); }
+.push { flex:1; }
+.tile { background:var(--hero-tile); border-radius:14px; padding:10px 16px; font-size:14px; line-height:1.7; }
+.tile b { display:block; color:var(--hero-gold); }
+.tilawa { background:var(--color-surface); color:var(--color-text); border-radius:14px; padding:4px 14px 12px; }
+.tilawa button { min-height:44px; }
+.countActions { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+.wrong { min-height:56px; border:0; border-radius:16px; background:#B0342B; color:#fff; font:inherit; font-size:18px; font-weight:700; cursor:pointer; touch-action:manipulation; }
+.undo { min-height:56px; border:1px solid var(--hero-line); border-radius:16px; background:none; color:var(--on-hero); font:inherit; font-size:16px; cursor:pointer; }
+.finish { min-height:56px; border:0; border-radius:16px; background:var(--hero-gold); color:#1D1A10; font:inherit; font-size:18px; font-weight:700; cursor:pointer; }
+@media (max-height:640px) { .circle { margin:4px 0; } .circleNum strong { font-size:48px; } }

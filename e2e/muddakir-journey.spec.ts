@@ -249,7 +249,7 @@ test("الحافظ يرى خطّة يومه في شاشة المُدَّكِر",
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
 
   // يظهر ركن الجديد
-  await expect(page.getByText("الجديد")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "الحفظ الجديد" })).toBeVisible();
 });
 
 // ─── ٤) الحافظ يُتمّ اليوم — الزرّ يتغيّر لـ «اكتمل اليوم ✓» ───────────────
@@ -270,7 +270,7 @@ test("الحافظ ينقر «إتمام اليوم» والزرّ يتغيّر"
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
 
   // بعد الإتمام يتغيّر نصّ الزرّ ويصبح معطَّلاً
-  await expect(page.getByText("اكتمل اليوم ✓")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText("اكتمل اليوم")).toBeVisible({ timeout: 5_000 });
 });
 
 // ─── ٥) المشرف يفتح ملف الحافظ ويؤكّد الأسبوع ──────────────────────────────
@@ -335,8 +335,8 @@ test("بعد الأسبوع المؤكَّد تظهر بطاقة النقاط ف
 
   await page.goto("/muddakir");
 
-  // بطاقة النقاط تظهر مع السلسلة (🔥 ٣)
-  await expect(page.getByText("🔥")).toBeVisible({ timeout: 15_000 });
+  // البطاقة الخضراء تظهر الأيّام المتتالية
+  await expect(page.getByTestId("hafiz-hero")).toContainText("أيام متتالية: ٣", { timeout: 15_000 });
   // الوسام الأخير
   await expect(page.getByText("أوّل أسبوع")).toBeVisible();
 });
