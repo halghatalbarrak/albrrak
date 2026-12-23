@@ -84,6 +84,7 @@
   --color-sidebar-gradient:linear-gradient(180deg,#2E1E10 0%,#231509 100%);
   --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
   --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);
+  --color-header-bg:rgba(30,21,16,.92);
   --login-bg-from:#2A1F18;  --login-bg-to:#1E1510;
 }
 /* صور المصحف أحاديّةُ اللون على أبيض — لا تُقلَب ولا تُظلَم في الوضع الداكن (قرار محمد). */
