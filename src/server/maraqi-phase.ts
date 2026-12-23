@@ -39,13 +39,33 @@ export async function loadMaraqiPhases(db: Db = prisma): Promise<MaraqiPhase[]> 
     }));
 }
 
-/** جبهة الطالب = أبعد موضعٍ حفظه بترتيب مراقي (أقصى نهاية جلسة حفظ)، أو null إن لم يبدأ. */
+/** حدث إعادة الطالب بعد الحصاد (§١٤). ما قبله من جلسات الحفظ لا يُحتسب في موضعه. */
+export const HASAD_RESTARTED = "HASAD_RESTARTED";
+export interface LastRestart { since: Date; startSurah: number; startAyah: number }
+
+/** آخر إعادةٍ للطالب، أو null. */
+export async function lastRestart(db: Db, studentId: string): Promise<LastRestart | null> {
+  const e = await db.event.findFirst({
+    where: { subjectType: "Student", subjectId: studentId, type: HASAD_RESTARTED },
+    orderBy: { createdAt: "desc" },
+    select: { payload: true },
+  });
+  if (!e) return null;
+  const p = e.payload as { since: string; startSurah: number; startAyah: number };
+  return { since: new Date(p.since), startSurah: p.startSurah, startAyah: p.startAyah };
+}
+
+/**
+ * جبهة الطالب = أبعد موضعٍ حفظه بترتيب مراقي (أقصى نهاية جلسة حفظ)، أو null إن لم يبدأ.
+ * ومن أُعيد بعد حصادٍ فجبهته ما قبل نقطة البداية، ثمّ ما حفظه بعدها.
+ */
 export async function maraqiFrontierKey(db: Db, studentId: string): Promise<number | null> {
+  const restart = await lastRestart(db, studentId);
   const sessions = await db.dailySession.findMany({
-    where: { studentId, hifzToSurah: { not: null } },
+    where: { studentId, hifzToSurah: { not: null }, ...(restart ? { date: { gte: restart.since } } : {}) },
     select: { hifzToSurah: true, hifzToAyah: true },
   });
-  let best: number | null = null;
+  let best: number | null = restart ? maraqiKey(restart.startSurah, restart.startAyah) - 1 : null;
   for (const s of sessions) {
     if (s.hifzToSurah == null) continue;
     const k = maraqiKey(s.hifzToSurah, s.hifzToAyah ?? 1);

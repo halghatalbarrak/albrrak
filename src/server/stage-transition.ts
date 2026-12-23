@@ -14,6 +14,8 @@ import { prisma } from "@/lib/prisma";
 import { grantAuto } from "./economy";
 import { advanceTrackAfterPhaseExam } from "./maraqi-track-ladder";
 import { emitEvent } from "./events";
+import { applyRestart } from "./hasad-restart";
+import type { RestartFrom } from "@/lib/hasad-rating";
 import { verr } from "./errors";
 
 // ═══════════════ اعتماد المدير + الانتقال (الحكم ٧، المرحلة ٧) ═══════════════
@@ -26,6 +28,11 @@ interface StageTransitionPayload {
   studentId: string;
   mainStageId: string;
   finalRank?: string;
+  // §١٤: «يبدأ من البداية» — الاعتماد يُرجع الطالب إلى نقطة البداية بدل الانتقال.
+  decision?: "RESTART";
+  restartFrom?: RestartFrom;
+  startSurah?: number;
+  startAyah?: number;
 }
 
 export interface DecideStageTransitionArgs {
@@ -84,7 +91,12 @@ export async function decideStageTransition(
     });
 
     let transitioned = false;
-    if (args.decision === "APPROVED" && payload.studentId && payload.mainStageId) {
+    if (args.decision === "APPROVED" && payload.decision === "RESTART") {
+      await applyRestart(tx, {
+        studentId: payload.studentId, actorId: args.decidedBy, from: payload.restartFrom!,
+        start: { surah: payload.startSurah!, ayah: payload.startAyah! },
+      });
+    } else if (args.decision === "APPROVED" && payload.studentId && payload.mainStageId) {
       // الانتقال: إتمام المرحلة الأصلية (COMPLETED) — لا يقع إلا بهذا الاعتماد.
       await tx.stageProgress.upsert({
         where: { studentId_stageId: { studentId: payload.studentId, stageId: payload.mainStageId } },
@@ -173,6 +185,8 @@ export interface PendingStageTransition {
   mainStageId: string;
   mainStageLabel: string;
   finalRank: string | null;
+  /** نقطة بداية الإعادة إن كان القرار «يبدأ من البداية». */
+  restartAt: { surah: number; ayah: number } | null;
   proposedAt: string;
 }
 
@@ -201,6 +215,7 @@ export async function listPendingStageTransitions(
       mainStageId: p.mainStageId,
       mainStageLabel: stage?.nameAr ?? "—",
       finalRank: p.finalRank ?? null,
+      restartAt: p.decision === "RESTART" ? { surah: p.startSurah!, ayah: p.startAyah! } : null,
       proposedAt: r.proposedAt.toISOString(),
     });
   }

@@ -1,219 +1,199 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- صورة الوجه أصلٌ ثابتٌ من CDN (WebP دقّة منخفضة)؛ لا يحتاج تحسين next/image. */
 
 import { useCallback, useEffect, useState } from "react";
-
-import { supabaseBrowser } from "@/lib/supabase-browser";
-import { gradeHizbHarvest } from "@/server/hasad-grading";
+import { RESTART_OPTIONS, type HasadKind } from "@/lib/hasad-rating";
+import type { HasadAutoRow, HasadOverview, HasadStageRow } from "@/server/hasad-overview";
+import { AppShell, SectionBanner, Skeleton } from "@/components/ui";
+import c from "@/components/ui/manage.module.css";
+import { useLocale, useT } from "@/i18n/useT";
+import { apiFetch } from "@/lib/api-fetch";
+import { makkahDayDate } from "@/lib/makkah-day";
+import { fill, hijriDayMonth, num } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, EmptyState, ui, sp } from "@/components/ui";
-import { tHasad as t } from "@/i18n/ar/hasad";
+import { AutoEventSelect, SettingsDialog } from "./_Settings";
+import { Draw } from "./_Draw";
+import { Session, type SessionFace, type SessionResult } from "./_Session";
+import s from "./hasad.module.css";
 
-// شاشة الحصاد الكاملة (الحكم ٧ — نموذج محمد): صورة الوجه + تظليل الآية من المضلّعات،
-// زرّا «خطأ/تردّد»، عدّاد أخطاءٍ تراكميّ على الحزب، عدّاد تردّدٍ على الوجه (يُصفَّر بالانتقال)،
-// زرّ «الوجه التالي»، والمرتبة لحظةً بلحظة (النظام يحكم). خطأ ⟵ قائمة آيات الوجه فيُختار.
+const MODES: { key: HasadKind; icon: string }[] = [{ key: "AUTO", icon: "⟳" }, { key: "STAGE", icon: "◆" }, { key: "DRAW", icon: "◎" }];
 
-interface Ready { studentId: string; name: string; stageId: string; stageLabel: string; hizb: number | null }
-interface Ayah { surah: number; ayah: number }
-interface FaceData { page: number; imageUrl: string; ayahs: Ayah[]; polygonsUrl: string; polygonViewBox: { width: number; height: number } }
-interface Polygon { surahNumber: number; ayahNumber: number; polygon: string }
-interface Err { pageNo: number; errorType: "WORD" | "LETTER" | "FORGOTTEN_AYAH"; surah: number; ayah: number }
+interface Open { kind: HasadKind; name: string; scope: string; faces: SessionFace[]; submit: (r: SessionResult) => Promise<Response> }
 
-const RANK: Record<string, string> = { EXCELLENT: t("rankExcellent"), PASS: t("rankPass"), FAIL: t("rankFail") };
-const RANK_BG: Record<string, string> = { EXCELLENT: ui.color.success, PASS: ui.color.bronzeHover, FAIL: ui.color.danger };
-const ETYPE: { v: Err["errorType"]; l: string }[] = [
-  { v: "WORD", l: t("etypeWord") }, { v: "LETTER", l: t("etypeLetter") }, { v: "FORGOTTEN_AYAH", l: t("etypeForgottenAyah") },
-];
+const plain = (e: SessionResult["errors"][number]) => ({ pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah });
 
-async function token(): Promise<string | null> {
-  const { data: { session } } = await supabaseBrowser().auth.getSession();
-  return session?.access_token ?? null;
-}
-
-const column: React.CSSProperties = { maxWidth: 520, margin: "0 auto" };
-const chip: React.CSSProperties = { padding: "0.25rem 0.6rem", borderRadius: ui.radius.full, fontSize: ui.text.xs, color: ui.color.onPrimary, fontWeight: 700 };
-const CRUMBS = [{ label: t("crumbHome"), href: "/" }, { label: t("crumbHasad") }];
-
+/** الحصاد (§١٤): ثلاثة أوضاع، وشاشة جلسةٍ واحدة، وقرارٌ إلزاميّ. */
 export default function HasadPage() {
   const { me } = useMe();
-  const [ready, setReady] = useState<Ready[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error" | "unauth">("loading");
-  const [pick, setPick] = useState<Ready | null>(null);
-  const [pages, setPages] = useState<number[]>([]);
-  const [faceIdx, setFaceIdx] = useState(0);
-  const [face, setFace] = useState<FaceData | null>(null);
-  const [polys, setPolys] = useState<Polygon[]>([]);
-  const [errors, setErrors] = useState<Err[]>([]);
-  const [hesitations, setHesitations] = useState<{ faceNo: number }[]>([]);
-  const [picking, setPicking] = useState(false);
-  const [etype, setEtype] = useState<Err["errorType"]>("WORD");
-  const [outcome, setOutcome] = useState<{ rank: string; totalErrors: number } | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const t = useT("hasad");
+  const locale = useLocale();
+  const n = (x: number) => num(x, locale);
+  const [data, setData] = useState<HasadOverview | null>(null);
+  const [failed, setFailed] = useState<"auth" | "load" | null>(null);
+  const [mode, setMode] = useState<HasadKind>("AUTO");
+  const [open, setOpen] = useState<Open | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const tok = await token();
-      if (!tok) { setStatus("unauth"); return; }
-      const res = await fetch("/api/hasad/ready", { headers: { authorization: `Bearer ${tok}` } });
-      if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
-      if (!res.ok) { setStatus("error"); return; }
-      setReady(((await res.json()) as { students?: Ready[] }).students ?? []);
-      setStatus("ready");
-    } catch { setStatus("error"); }
+    const res = await apiFetch("/api/hasad/overview").catch(() => null);
+    if (res?.status === 401 || res?.status === 403) { setFailed("auth"); return; }
+    if (!res?.ok) { setFailed("load"); return; }
+    setFailed(null);
+    setData((await res.json()) as HasadOverview);
   }, []);
   useEffect(() => { void load(); }, [load]);
-
-  const loadFace = useCallback(async (page: number) => {
-    setFace(null); setPolys([]); setPicking(false);
-    const tok = await token(); if (!tok) { setStatus("unauth"); return; }
-    const res = await fetch(`/api/mushaf/faces/${page}`, { headers: { authorization: `Bearer ${tok}` } });
-    if (!res.ok) { setMsg(t("errLoadFace")); return; }
-    const fd = (await res.json()) as FaceData;
-    setFace(fd);
-    try { setPolys((await (await fetch(fd.polygonsUrl)).json()) as Polygon[]); } catch { setPolys([]); }
+  useEffect(() => {
+    const m = MODES.find((x) => x.key === new URLSearchParams(window.location.search).get("mode"));
+    if (m) setMode(m.key);
   }, []);
 
-  async function choose(r: Ready) {
-    setMsg(null); setOutcome(null); setErrors([]); setHesitations([]); setFaceIdx(0); setPick(r);
-    const tok = await token(); if (!tok) { setStatus("unauth"); return; }
-    const res = await fetch(`/api/hasad/faces/${r.stageId}`, { headers: { authorization: `Bearer ${tok}` } });
-    if (!res.ok) { setMsg(t("errLoadHizbFaces")); setPick(null); return; }
-    const hf = (await res.json()) as { pages: number[] };
-    setPages(hf.pages);
-    if (hf.pages.length) await loadFace(hf.pages[0]);
-  }
+  const message = async (res: Response | null) => ((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? t("failed");
 
-  function reset() { setPick(null); setPages([]); setFace(null); setPolys([]); setErrors([]); setHesitations([]); setOutcome(null); setPicking(false); }
+  /** يفتح الجلسة بعد جلب أوجهها. */
+  const begin = async (url: string, toFaces: (body: unknown) => SessionFace[], rest: Omit<Open, "faces">) => {
+    setBusy(true); setError(null); setSaved(null);
+    const res = await apiFetch(url).catch(() => null);
+    setBusy(false);
+    if (!res?.ok) { setError(await message(res)); return; }
+    const faces = toFaces(await res.json());
+    if (faces.length === 0) { setError(t("noFaces")); return; }
+    setOpen({ ...rest, faces });
+    window.scrollTo({ top: 0 });
+  };
+  const single = (b: unknown) => (b as { pages: number[] }).pages.map((page) => ({ page, group: 0, label: "" }));
+  const body = (r: SessionResult) => ({ errors: r.errors.map(plain), hesitations: r.hesitations.map((h) => ({ faceNo: h.faceNo })), decision: r.decision, restartFrom: r.restartFrom });
 
-  const page = pages[faceIdx];
-  const grade = gradeHizbHarvest({
-    errors: errors.map((e) => ({ faceNo: e.pageNo, surah: e.surah, ayah: e.ayah, errorType: e.errorType })),
-    hesitations,
+  const startAuto = (r: HasadAutoRow) => void begin(`/api/hasad/faces/${r.stageId}`, single, {
+    kind: "AUTO", name: r.name, scope: `${r.circle} · ${r.stageLabel}`,
+    submit: (x) => apiFetch(`/api/students/${r.studentId}/hasad`, { method: "POST", body: { stageId: r.stageId, ...body(x) } }),
   });
-  const faceHes = hesitations.filter((h) => h.faceNo === page).length;
-  const shaded = new Set(errors.filter((e) => e.pageNo === page).map((e) => `${e.surah}:${e.ayah}`));
 
-  function addError(a: Ayah) {
-    setErrors((es) => [...es, { pageNo: page, errorType: etype, surah: a.surah, ayah: a.ayah }]);
-    setPicking(false);
-  }
-  function addHesitation() { setHesitations((hs) => [...hs, { faceNo: page }]); }
-
-  async function next() {
-    if (faceIdx < pages.length - 1) { const i = faceIdx + 1; setFaceIdx(i); await loadFace(pages[i]); }
-    else await submit();
-  }
-  async function submit() {
-    if (!pick) return;
-    const tok = await token(); if (!tok) { setStatus("unauth"); return; }
-    const res = await fetch(`/api/students/${pick.studentId}/hasad`, {
-      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
-      body: JSON.stringify({ stageId: pick.stageId, errors, hesitations }),
+  const startStage = (r: HasadStageRow) => {
+    let ids: string[] = [];
+    void begin(`/api/stage-exams/faces?studentId=${r.studentId}&mainStageId=${r.mainStageId}`, (b) => {
+      const { hizbs } = b as { hizbs: { stageId: string; label: string; pages: number[] }[] };
+      ids = hizbs.map((h) => h.stageId);
+      return hizbs.flatMap((h, group) => h.pages.map((page) => ({ page, group, label: h.label })));
+    }, {
+      kind: "STAGE", name: r.name, scope: `${r.circle} · ${r.label}`,
+      submit: (x) => apiFetch(`/api/students/${r.studentId}/stage-exam`, {
+        method: "POST",
+        body: {
+          mainStageId: r.mainStageId, startedOn: makkahDayDate(new Date()), decision: x.decision, restartFrom: x.restartFrom,
+          hizbs: ids.map((stageId, g) => ({
+            stageId, errors: x.errors.filter((e) => e.group === g).map(plain),
+            hesitations: x.hesitations.filter((h) => h.group === g).map((h) => ({ faceNo: h.faceNo })),
+          })),
+        },
+      }),
     });
-    if (res.ok) { const o = await res.json() as { rank: string; totalErrors: number }; setOutcome(o); await load(); }
-    else { const j = await res.json() as { error?: string }; setMsg(j.error ?? t("errSubmit")); }
-  }
+  };
 
-  const Shell = ({ children }: { children: React.ReactNode }) => (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/hasad" title={t("pageTitle")} crumbs={CRUMBS}>
-      <div style={column}>{children}</div>
-    </AppShell>
-  );
+  const startDraw = (lotId: string, name: string, circle: string) => void begin(`/api/hasad/draw/${lotId}`, single, {
+    kind: "DRAW", name, scope: circle, submit: (x) => apiFetch(`/api/hasad/draw/${lotId}`, { method: "POST", body: body(x) }),
+  });
 
-  if (status === "unauth")
-    return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
-        <p>{t("unauthNeedLogin")}</p>
-        <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("loginLink")}</a>
-      </main>
-    );
-  if (status === "loading") return <Shell><p style={{ color: ui.color.muted }}>{t("loading")}</p></Shell>;
-  if (status === "error") return <Shell><p style={{ color: ui.color.danger }}>{t("loadFailed")} <Button variant="ghost" size="sm" type="button" onClick={() => void load()}>{t("retry")}</Button></p></Shell>;
+  const defer = async (r: HasadStageRow) => {
+    setBusy(true); setError(null);
+    const res = await apiFetch("/api/stage-exams/defer", { method: "POST", body: { studentId: r.studentId, mainStageId: r.mainStageId } }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) await load(); else setError(await message(res));
+  };
 
-  // final outcome
-  if (outcome) return (
-    <Shell>
-      <Card style={{ background: RANK_BG[outcome.rank], color: ui.color.onPrimary, marginBottom: sp(3) }}>
-        {t("rankLabel")} <strong>{RANK[outcome.rank]}</strong> · {t("totalErrors")} {outcome.totalErrors}
-      </Card>
-      <Button type="button" onClick={reset}>{t("newHasad")}</Button>
-    </Shell>
-  );
+  const today = makkahDayDate(new Date());
+  const waited = (iso: string) => Math.round((Date.parse(today) - Date.parse(makkahDayDate(new Date(iso)))) / 86_400_000);
+  const count: Record<HasadKind, number> = { AUTO: data?.auto.length ?? 0, STAGE: data?.stage.filter((r) => r.state === "READY").length ?? 0, DRAW: 0 };
 
-  // student picker
-  if (!pick) return (
-    <Shell>
-      {msg && <p style={{ color: ui.color.danger }}>{msg}</p>}
-      {ready.length === 0 && <EmptyState title={t("noReady")} />}
-      {ready.map((r) => (
-        <Card key={`${r.studentId}-${r.stageId}`} style={{ marginBottom: sp(2), display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(3), flexWrap: "wrap" }}>
-          <span><strong>{r.name}</strong> — {r.stageLabel}{r.hizb != null ? `${t("hizbPrefixDot")}${r.hizb}` : ""}</span>
-          <Button size="sm" type="button" onClick={() => void choose(r)}>{t("start")}</Button>
-        </Card>
-      ))}
-    </Shell>
-  );
-
-  // شاشة الحصاد
-  const vb = face?.polygonViewBox ?? { width: 345, height: 550 };
   return (
-    <Shell>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sp(2), flexWrap: "wrap", gap: 6 }}>
-        <div><strong>{pick.name}</strong> · {pick.stageLabel}{pick.hizb != null ? `${t("hizbPrefixDotShort")}${pick.hizb}` : ""}</div>
-        <span style={{ ...chip, background: RANK_BG[grade.rank] }}>{RANK[grade.rank]}</span>
-      </div>
-      <Card style={{ display: "flex", gap: sp(4), fontSize: ui.text.xs, marginBottom: sp(3), flexWrap: "wrap", padding: `${sp(2)} ${sp(4)}` }}>
-        <span>{t("faceWord")} <strong>{faceIdx + 1}</strong> {t("ofWord")} {pages.length}{page != null ? `${t("pageParenPrefix")}${page})` : ""}</span>
-        <span>{t("hizbErrors")} <strong style={{ color: ui.color.danger }}>{grade.totalErrors}</strong></span>
-        <span>{t("faceHesitation")} <strong>{faceHes}</strong>{faceHes >= 3 ? t("countsAsError") : ""}</span>
-      </Card>
-      {msg && <p style={{ color: ui.color.danger }}>{msg}</p>}
-
-      {/* صورة الوجه + طبقة تظليل الآيات */}
-      <div style={{ position: "relative", width: "min(92vw, 400px)", margin: "0 auto", border: `1px solid ${ui.color.border}`, background: ui.color.surface }}>
-        {face
-          ? <img src={face.imageUrl} alt={`${t("faceAlt")} ${page}`} style={{ width: "100%", display: "block" }} />
-          : <div style={{ padding: "3rem", textAlign: "center", color: ui.color.muted }}>{t("loadingFace")}</div>}
-        {face && (
-          <svg viewBox={`0 0 ${vb.width} ${vb.height}`} preserveAspectRatio="none"
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
-            {polys.filter((p) => shaded.has(`${p.surahNumber}:${p.ayahNumber}`)).map((p, i) => (
-              <path key={i} d={p.polygon} fill={ui.color.errorFill} stroke={ui.color.errorStroke} strokeWidth={0.6} />
-            ))}
-          </svg>
-        )}
-      </div>
-
-      {/* قائمة آيات الوجه عند «خطأ» */}
-      {picking && face && (
-        <Card style={{ marginTop: sp(2) }}>
-          <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, marginBottom: sp(2) }}>{t("errorTypeThenAyah")}</div>
-          <div style={{ display: "flex", gap: sp(2), marginBottom: sp(3), flexWrap: "wrap" }}>
-            {ETYPE.map((et) => (
-              <Button key={et.v} size="sm" variant={etype === et.v ? "bronze" : "ghost"} type="button" onClick={() => setEtype(et.v)}>{et.l}</Button>
-            ))}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: sp(2) }}>
-            {face.ayahs.map((a) => (
-              <Button key={`${a.surah}:${a.ayah}`} size="sm" variant="ghost" type="button" onClick={() => addError(a)}>
-                {a.surah}:{a.ayah}
-              </Button>
-            ))}
-          </div>
-          <Button size="sm" variant="ghost" type="button" style={{ marginTop: sp(3) }} onClick={() => setPicking(false)}>{t("cancel")}</Button>
-        </Card>
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/hasad" title={t("title")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("title") }]}>
+      {failed === "auth" && <p className={c.error}>{t("noPermission")}</p>}
+      {failed === "load" && <p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}
+      {!data && !failed && <Skeleton height={320} />}
+      {data && open && (
+        <Session {...open} settings={data.settings} restartOptions={RESTART_OPTIONS[open.kind]} onClose={() => setOpen(null)}
+          onSaved={() => { setSaved(fill(t("saved"), { name: open.name })); setOpen(null); void load(); }} />
       )}
+      {data && !open && (
+        <>
+          <SectionBanner section="hasad" title={t("title")} description={t("intro")} />
+          {error && <p className={c.error} role="alert">{error}</p>}
+          {saved && <p className={c.note} role="status" style={{ marginBottom: 12 }}>{saved}</p>}
+          <div className={s.modes}>
+            {MODES.map((m) => (
+              <button key={m.key} type="button" className={s.mode} aria-pressed={mode === m.key} onClick={() => setMode(m.key)}>
+                <i aria-hidden>{m.icon}</i>
+                <span><b>{t(`mode${m.key}`)}{count[m.key] > 0 && <em>{n(count[m.key])}</em>}</b><small>{t(`mode${m.key}hint`)}</small></span>
+              </button>
+            ))}
+          </div>
 
-      {/* الأزرار */}
-      <div style={{ display: "flex", gap: sp(2), marginTop: sp(3), flexWrap: "wrap", alignItems: "center" }}>
-        <Button variant="danger" type="button" onClick={() => setPicking((v) => !v)} disabled={!face}>{t("errorBtn")}</Button>
-        <Button variant="bronze" type="button" onClick={addHesitation} disabled={!face}>{t("hesitationBtn")}</Button>
-        <Button type="button" style={{ marginInlineStart: "auto" }} onClick={() => void next()} disabled={!face}>
-          {faceIdx < pages.length - 1 ? t("nextFace") : t("finishHasad")}
-        </Button>
-      </div>
-      <Button variant="ghost" size="sm" type="button" style={{ marginTop: sp(3) }} onClick={reset}>{t("cancelHasad")}</Button>
-    </Shell>
+          {mode === "AUTO" && (
+            <section className={s.card}>
+              <div className={s.top}>
+                <h2>{t("autoTitle")}</h2>
+                <div className={s.inline}>
+                  <span className={s.note}>{t("autoWhen")}</span>
+                  <AutoEventSelect settings={data.settings} editable={data.isManager} onSaved={(x) => setData({ ...data, settings: x })} />
+                  {data.isManager && <button type="button" className={c.btn} onClick={() => setSettings(true)}>⚙ {t("settings")}</button>}
+                </div>
+              </div>
+              <p className={s.note}>{t("autoNote")}</p>
+              {data.auto.length === 0 && <p className={c.empty}>{t("autoEmpty")}</p>}
+              {data.auto.map((r) => {
+                const days = waited(r.readyAt);
+                return (
+                  <div key={`${r.studentId}-${r.stageId}`} className={s.row}>
+                    <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
+                    <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: r.stageLabel })}</small></div>
+                    <span className={`${s.pill} ${days > 0 ? s.wait : s.good}`}>{days > 0 ? fill(t("dueSince"), { n: n(days) }) : t("dueToday")}</span>
+                    {r.canStart
+                      ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => startAuto(r)}>{t("start")}</button>
+                      : <span className={s.note}>{t("neutralOnly")}</span>}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {mode === "STAGE" && (
+            <section className={s.card}>
+              <div className={s.top}><h2>{t("stageTitle")}</h2></div>
+              <p className={s.note}>{t("stageNote")}</p>
+              {data.stage.length === 0 && <p className={c.empty}>{t("stageEmpty")}</p>}
+              {data.stage.map((r) => (
+                <div key={`${r.studentId}-${r.mainStageId}`} className={s.row}>
+                  <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
+                  <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: r.label })}</small></div>
+                  <span className={`${s.pill} ${r.state === "READY" ? s.good : s.wait}`}>{fill(t(`state${r.state}`), { date: r.endsOn ? hijriDayMonth(r.endsOn, locale) : "" })}</span>
+                  {r.canStart ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => startStage(r)}>{t("startStage")}</button>
+                    : r.canDefer ? <button type="button" className={c.btn} disabled={busy} onClick={() => void defer(r)}>{t("defer")}</button>
+                    : <span className={s.note}>{t("notYet")}</span>}
+                </div>
+              ))}
+            </section>
+          )}
+
+          {mode === "DRAW" && <Draw circles={data.circles} isManager={data.isManager} busy={busy} onStart={startDraw} />}
+
+          {mode !== "DRAW" && (
+            <section className={s.card}>
+              <div className={s.top}><h2>{t("recentTitle")}</h2></div>
+              {data.recent.length === 0 && <p className={s.note}>{t("recentEmpty")}</p>}
+              {data.recent.map((r) => (
+                <div key={r.id} className={s.row} data-testid="recent">
+                  <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
+                  <div><b>{r.name}</b><small>{r.circle} · {r.label} · {hijriDayMonth(makkahDayDate(new Date(r.at)), locale)}</small></div>
+                  <span className={`${s.pill} ${r.rank === "FAIL" ? s.bad : s.good}`}>{t(`g${r.rank}`)}</span>
+                  <span className={s.note}>{r.decision && t(`d${r.decision}`)}</span>
+                </div>
+              ))}
+            </section>
+          )}
+          <SettingsDialog open={settings} settings={data.settings} onClose={() => setSettings(false)} onSaved={(x) => { setData({ ...data, settings: x }); setSettings(false); }} />
+        </>
+      )}
+    </AppShell>
   );
 }

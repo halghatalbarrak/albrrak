@@ -18,7 +18,8 @@ import { facePagesInRange } from "./mushaf";
 import { propose } from "./approval";
 import { emitEvent } from "./events";
 import { verr } from "./errors";
-import type { HasadErrorInput, HasadHesitationInput } from "./hasad";
+import { saveHasad, type HasadDecisionInput, type HasadErrorInput, type HasadHesitationInput } from "./hasad";
+import { resolveRestartStart } from "./hasad-restart";
 
 // ═══════════════ اختبار المرحلة الأصلية (الحكم ٧) ═══════════════
 //
@@ -66,6 +67,11 @@ export interface StageExamArgs {
   hizbs: HizbExamInput[]; // كامل المحفوظ (كل الأحزاب المكتملة)
   /** اقتراح STAGE_TRANSITION تلقائيًّا عند النجاح (افتراضي). جولات التخرّج تعطّله. */
   autoPropose?: boolean;
+  /**
+   * قرار ما بعد الحصاد (§١٤) — إلزاميٌّ في المسار. ومعه تُحفظ الأخطاء في سجلّ الحصاد فتظهر في
+   * خريطة الضعف. و«يبدأ من البداية» لا يُنفَّذ هنا: يُرفع مع النتيجة لاعتماد المدير.
+   */
+  decision?: HasadDecisionInput;
 }
 
 export interface StageExamOutcome {
@@ -110,6 +116,7 @@ export async function recordStageExam(
   }
 
   const ranks: HizbRank[] = [];
+  let totalErrors = 0;
   for (const h of args.hizbs) {
     const stage = memById.get(h.stageId);
     if (!stage || stage.fromSurah == null || stage.fromAyah == null || stage.toSurah == null || stage.toAyah == null) {
@@ -130,11 +137,18 @@ export async function recordStageExam(
       hesitations: hesitations.map((x) => ({ faceNo: x.faceNo })),
     });
     ranks.push(grade.rank);
+    totalErrors += grade.totalErrors;
   }
 
   const hizbCount = args.hizbs.length;
   const plannedSessions = sessionsForHizbCount(hizbCount);
   const { status, finalRank } = aggregateExamRanks(ranks);
+
+  const errors = args.hizbs.flatMap((h) => h.errors);
+  const restartFrom = args.decision?.decision === "RESTART" ? args.decision.restartFrom : undefined;
+  const start = restartFrom
+    ? await resolveRestartStart({ studentId: args.studentId, from: restartFrom, stageId: args.mainStageId, errors }, db)
+    : null;
 
   const examId = await db.$transaction(async (tx) => {
     const e = await tx.stageExam.create({
@@ -157,6 +171,16 @@ export async function recordStageExam(
       actorId: args.examinerId,
       payload: { mainStageId: args.mainStageId, status, finalRank, hizbCount, plannedSessions },
     });
+    if (args.decision) {
+      const spans = memorized.map((m) => m.stage).filter((s) => s.fromSurah != null && s.toSurah != null);
+      const first = spans.reduce((a, b) => (b.fromSurah! < a.fromSurah! || (b.fromSurah === a.fromSurah && b.fromAyah! < a.fromAyah!) ? b : a));
+      const last = spans.reduce((a, b) => (b.toSurah! > a.toSurah! || (b.toSurah === a.toSurah && b.toAyah! > a.toAyah!) ? b : a));
+      await saveHasad(tx, {
+        studentId: args.studentId, stageId: args.mainStageId, reciterId: args.examinerId, kind: "STAGE",
+        range: { fromSurah: first.fromSurah!, fromAyah: first.fromAyah!, toSurah: last.toSurah!, toAyah: last.toAyah! },
+        rank: finalRank, totalErrors, errors, hesitations: args.hizbs.flatMap((h) => h.hesitations ?? []), decision: args.decision,
+      });
+    }
     // منح تلقائيّ لاجتياز اختبار المرحلة (م٦أ-٢) — النجاح فقط، المرجع = سجلّ الاختبار.
     if (status !== "FAILED") {
       await grantAuto(tx, AutoEventType.STAGE_EXAM_PASS, args.studentId, e.id);
@@ -165,15 +189,19 @@ export async function recordStageExam(
   });
 
   // نجاح ⟵ اقتراح انتقالٍ تلقائيّ على المحرّك القائم (الحكم ٧): لا انتقال إلا باعتماد المدير.
+  // وقرار «يبدأ من البداية» يُرفع بالمحرّك نفسه، نجح أو رسب: اعتماده إعادةٌ لا انتقال (§١٤).
   let approvalId: string | null = null;
-  if (status === "PASSED" && (args.autoPropose ?? true)) {
+  if ((status === "PASSED" || start) && (args.autoPropose ?? true)) {
     const approval = await propose(
       {
         kind: ApprovalKind.STAGE_TRANSITION,
         subjectType: "StageExam",
         subjectId: examId,
         proposedBy: args.examinerId,
-        payload: { studentId: args.studentId, mainStageId: args.mainStageId, finalRank },
+        payload: {
+          studentId: args.studentId, mainStageId: args.mainStageId, finalRank,
+          ...(start ? { decision: "RESTART", restartFrom, startSurah: start.surah, startAyah: start.ayah } : {}),
+        },
       },
       db,
     );

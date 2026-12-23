@@ -80,7 +80,6 @@ export const navEn: Record<NavKey, string> = {
   arifs: "Arifs",
   applications: "Applications",
   studentsImport: "Import students",
-  stageExam: "Stage exam",
   economy: "Points",
   market: "Al-Baydar",
   events: "Events",

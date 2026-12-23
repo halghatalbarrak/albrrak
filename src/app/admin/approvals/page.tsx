@@ -5,11 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Button, Input, Badge, EmptyState, Table, ui, sp, type Column } from "@/components/ui";
+import { arNum } from "@/lib/format";
+import { surahName } from "@/lib/surah-names";
 import { tApprovals as tr } from "@/i18n/ar/approvals";
 
 // لوحة اعتماد المدير (الحكم ٧): اقتراحات انتقال المرحلة والتخرّج المعلَّقة — اعتماد/رفض.
 
-interface Transition { approvalId: string; studentName: string; mainStageLabel: string; finalRank: string | null }
+interface Transition { approvalId: string; studentName: string; mainStageLabel: string; finalRank: string | null; restartAt: { surah: number; ayah: number } | null }
 interface Graduation { approvalId: string; studentName: string }
 const RANK: Record<string, string> = { EXCELLENT: tr("rankExcellent"), PASS: tr("rankPass"), FAIL: tr("rankFail") };
 
@@ -76,6 +78,7 @@ export default function ApprovalsPage() {
     { key: "name", header: tr("colStudent"), cell: (it) => <strong>{it.studentName}</strong> },
     { key: "stage", header: tr("colStage"), cell: (it) => it.mainStageLabel },
     { key: "rank", header: tr("colRank"), cell: (it) => (it.finalRank ? RANK[it.finalRank] ?? it.finalRank : "—") },
+    { key: "decision", header: tr("colDecision"), cell: (it) => (it.restartAt ? `${tr("decisionRestart")} ${surahName(it.restartAt.surah)}، ${tr("ayahWord")} ${arNum(it.restartAt.ayah)}` : tr("decisionMove")) },
     { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
     { key: "act", header: tr("colActions"), cell: (it) => actionCell("/api/approvals/stage-transitions", it.approvalId) },
   ];

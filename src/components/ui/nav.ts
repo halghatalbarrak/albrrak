@@ -78,11 +78,11 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     ]);
   }
 
-  // ── المتابعة ── (اختبار المرحلة تبويبٌ إلى أن يحلّ محلّه «حصاد المرحلة» §١٤)
+  // ── المتابعة ──
   if (teacher || supervises || reciter) {
     push("follow", "grpFollow", "chart", [
       ...(teacher || supervises ? group("reports", [tab("tabDailyReport", "/admin/report"), tab("tabAnalytics", "/admin/analytics")]) : []),
-      ...group("hasad", [tab("hasad", "/admin/hasad"), tab("stageExam", "/admin/stage-exam")]),
+      { label: L("hasad"), href: "/admin/hasad" },
       ...group("curricula", [tab("tabMaraqi", "/programs/maraqi"), tab("tabCivilBase", "/programs/civil-base")]),
     ]);
   }

@@ -118,6 +118,6 @@ describe("createNewStudent", () => {
     await expect(createNewStudent(actor, other.input(), prisma, provider())).rejects.toThrow();
     const form = await getNewStudentForm(actor.id, prisma);
     expect(form.circles.map((c) => c.id)).toEqual([circle.id]);
-    expect(form.profile).toBeNull(); // قبل ترحيل «student_profile»
+    expect(form.profile).toEqual({ idType: [], familyStatus: [], entityType: [] }); // القوائم فارغة حتى يملأها المدير
   });
 });

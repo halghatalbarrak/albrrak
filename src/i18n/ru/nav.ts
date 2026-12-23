@@ -80,7 +80,6 @@ export const navRu: Record<NavKey, string> = {
   arifs: "Арифы",
   applications: "Заявки",
   studentsImport: "Импорт учеников",
-  stageExam: "Экзамен этапа",
   economy: "Баллы",
   market: "Аль-Байдар",
   events: "Мероприятия",

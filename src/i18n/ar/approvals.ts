@@ -26,6 +26,10 @@ export const approvalsAr = {
   colStudent: "الطالب",
   colStage: "المرحلة",
   colRank: "المرتبة",
+  colDecision: "القرار",
+  decisionMove: "ينتقل إلى المرحلة التالية",
+  decisionRestart: "يبدأ من سورة",
+  ayahWord: "الآية",
   colRejectReason: "سبب الرفض",
   colActions: "إجراءات",
 

@@ -17,7 +17,6 @@ export { hasadAr as hasad } from "./hasad";
 export { marketAr as market } from "./market";
 export { programsAr as programs } from "./programs";
 export { sessionAr as session } from "./session";
-export { stageExamAr as stageExam } from "./stage-exam";
 export { studentsAr as students } from "./students";
 export { studentImportAr as studentImport } from "./student-import";
 export { pwaAr as pwa } from "./pwa";

@@ -3,6 +3,7 @@ import {
   ProgramKey,
   ProgressState,
   StageKind,
+  type Prisma,
   type PrismaClient,
 } from "@prisma/client";
 
@@ -16,6 +17,8 @@ import { gradeHizbHarvest } from "./hasad-grading";
 import { facePagesInRange } from "./mushaf";
 import { emitEvent } from "./events";
 import { verr } from "./errors";
+import { applyRestart, resolveRestartStart } from "./hasad-restart";
+import type { HasadDecisionKey, HasadKind, RestartFrom } from "@/lib/hasad-rating";
 
 // ═══════════════ الحصاد (م٤ج + الحكم ٧ — DESIGN §٨٫٧–٨٫٩) ═══════════════
 //
@@ -34,6 +37,49 @@ export interface HasadErrorInput {
 /** تردّدٌ منسوبٌ لوجهٍ (صفحة). */
 export interface HasadHesitationInput {
   faceNo: number;
+}
+
+/** القرار الإلزاميّ بعد الحصاد (§١٤). */
+export interface HasadDecisionInput {
+  decision: HasadDecisionKey;
+  restartFrom?: RestartFrom; // مع RESTART
+}
+
+/** يقرأ القرار من جسم الطلب، ويرفض غيابه أو نقصه أو خياراً لا يصلح لهذا الوضع. */
+export function parseDecision(b: { decision?: unknown; restartFrom?: unknown }, allowed: readonly RestartFrom[]): HasadDecisionInput {
+  if (b.decision === "CONTINUE") return { decision: "CONTINUE" };
+  if (b.decision !== "RESTART") throw verr("hasadDecisionRequired");
+  const restartFrom = allowed.find((r) => r === b.restartFrom);
+  if (!restartFrom) throw verr("hasadRestartFromRequired");
+  return { decision: "RESTART", restartFrom };
+}
+
+/** يقرأ الأخطاء والتردّدات من جسم الطلب. كلّ خطأٍ بآيته (MARAQI_RULES «شاشة الحصاد»). */
+export function parseFindings(b: { errors?: unknown; hesitations?: unknown }): { errors: HasadErrorInput[]; hesitations: HasadHesitationInput[] } {
+  if (!Array.isArray(b.errors)) throw verr("hasadErrorsListRequired");
+  const errors = (b.errors as Partial<HasadErrorInput>[]).map((e) => {
+    if (typeof e?.pageNo !== "number" || typeof e.errorType !== "string") throw verr("invalidErrorNeedsPageType");
+    if (!Number.isInteger(e.surah) || !Number.isInteger(e.ayah)) throw verr("hasadErrorNeedsAyah");
+    return { pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah };
+  });
+  const hesitations = (Array.isArray(b.hesitations) ? (b.hesitations as Partial<HasadHesitationInput>[]) : []).map((h) => {
+    if (typeof h?.faceNo !== "number") throw verr("invalidHesitationNeedsFace");
+    return { faceNo: h.faceNo };
+  });
+  return { errors, hesitations };
+}
+
+function validateFindings(errors: HasadErrorInput[], hesitations: HasadHesitationInput[]): void {
+  if (!Array.isArray(errors)) throw verr("hasadErrorsListRequired");
+  for (const e of errors) {
+    if (!Number.isInteger(e.pageNo) || e.pageNo < 1) throw verr("hasadInvalidPageNo");
+    if (!["WORD", "LETTER", "FORGOTTEN_AYAH"].includes(e.errorType)) {
+      throw verr("hasadUnknownErrorType");
+    }
+  }
+  for (const h of hesitations) {
+    if (!Number.isInteger(h.faceNo) || h.faceNo < 1) throw verr("hasadInvalidFaceNo");
+  }
 }
 
 function pointLE(s1: number, a1: number, s2: number, a2: number): boolean {
@@ -141,6 +187,7 @@ export interface RecordHasadArgs {
   reciterId: string; // المُسمِّع — ليس معلمه (م١، يُتحقَّق في الخادم)
   errors: HasadErrorInput[];
   hesitations?: HasadHesitationInput[]; // التردّد المنسوب للأوجه (الحكم ٧)
+  decision?: HasadDecisionInput; // إلزاميٌّ في المسار (§١٤)
 }
 
 export interface HasadOutcome {
@@ -156,7 +203,8 @@ export interface HasadOutcome {
  * المُسمِّع يسجّل الحصاد (أخطاءً عند آياتٍ وتردّداتٍ للأوجه)، فتُقدَّر المرتبة بالمحرّك النقيّ
  * (الحكم ٧): عدٌّ تراكميٌّ على الحزب + مراتب، والتردّد ٣/وجه = خطأ. **قاعدة مطلقة:** المُسمِّع
  * ليس معلم الطالب (م١)، وتُشترط جاهزيةٌ معلَنة (AWAITING_HASAD). ينتقل الحزب تلقائيًّا عند
- * النجاح (تميّز/اجتياز — الحكم ٧)؛ الرسوب لا ينقل (أثره — الترميم — مؤجَّل).
+ * النجاح (تميّز/اجتياز — الحكم ٧)؛ الرسوب لا ينقل (أثره — الترميم — مؤجَّل). وقرار «يبدأ من
+ * البداية» (§١٤) لا ينقل أيضاً، ويُرجع الطالب إلى نقطة البداية.
  */
 export async function recordHasad(
   args: RecordHasadArgs,
@@ -173,17 +221,8 @@ export async function recordHasad(
   if (progress?.state !== ProgressState.AWAITING_HASAD) {
     throw verr("hasadReadinessNotDeclared");
   }
-  if (!Array.isArray(args.errors)) throw verr("hasadErrorsListRequired");
-  for (const e of args.errors) {
-    if (!Number.isInteger(e.pageNo) || e.pageNo < 1) throw verr("hasadInvalidPageNo");
-    if (!["WORD", "LETTER", "FORGOTTEN_AYAH"].includes(e.errorType)) {
-      throw verr("hasadUnknownErrorType");
-    }
-  }
   const hesitations = args.hesitations ?? [];
-  for (const h of hesitations) {
-    if (!Number.isInteger(h.faceNo) || h.faceNo < 1) throw verr("hasadInvalidFaceNo");
-  }
+  validateFindings(args.errors, hesitations);
 
   const range = await subStageHarvestRange(args.stageId, db);
   // تحقّقٌ إلزاميّ (الحكم ٧): كل تردّدٍ يجب أن يقع في وجهٍ ينتمي فعلًا لنطاق الحصاد
@@ -200,56 +239,29 @@ export async function recordHasad(
     errors: args.errors.map((e) => ({ faceNo: e.pageNo, surah: e.surah, ayah: e.ayah, errorType: e.errorType })),
     hesitations: hesitations.map((h) => ({ faceNo: h.faceNo })),
   });
-  const priorCount = await db.hasad.count({
-    where: { studentId: args.studentId, stageId: args.stageId },
-  });
-  const attemptNo = priorCount + 1;
+  const restartFrom = args.decision?.decision === "RESTART" ? args.decision.restartFrom : undefined;
+  const start = restartFrom
+    ? await resolveRestartStart({ studentId: args.studentId, from: restartFrom, stageId: args.stageId, errors: args.errors }, db)
+    : null;
 
-  const hasadId = await db.$transaction(async (tx) => {
-    const hasad = await tx.hasad.create({
-      data: {
-        studentId: args.studentId,
-        stageId: args.stageId,
-        reciterId: args.reciterId,
-        conductedAt: new Date(),
-        fromSurah: range.fromSurah, fromAyah: range.fromAyah,
-        toSurah: range.toSurah, toAyah: range.toAyah,
-        result: grade.rank,
-        attemptNo,
-        pageErrors: {
-          create: args.errors.map((e) => ({
-            pageNo: e.pageNo,
-            errorType: e.errorType,
-            ...(e.surah !== undefined ? { surah: e.surah } : {}),
-            ...(e.ayah !== undefined ? { ayah: e.ayah } : {}),
-          })),
-        },
-      },
-      select: { id: true },
-    });
-    if (hesitations.length > 0) {
-      await tx.hasadHesitation.createMany({
-        data: hesitations.map((h) => ({ hasadId: hasad.id, faceNo: h.faceNo })),
-      });
-    }
-    await emitEvent(tx, {
-      type: "HASAD_RECORDED",
-      subjectType: "Student",
-      subjectId: args.studentId,
-      actorId: args.reciterId,
-      payload: { stageId: args.stageId, rank: grade.rank, totalErrors: grade.totalErrors, attemptNo },
+  const { hasadId, attemptNo } = await db.$transaction(async (tx) => {
+    const saved = await saveHasad(tx, {
+      studentId: args.studentId, stageId: args.stageId, reciterId: args.reciterId, kind: "AUTO",
+      range, rank: grade.rank, totalErrors: grade.totalErrors, errors: args.errors, hesitations, decision: args.decision,
     });
     // منح تلقائيّ لإتمام الحصاد اليوميّ (م٦أ-٢) — المرجع = سجلّ الحصاد، فلكلّ حصادٍ منحٌ واحد.
-    await grantAuto(tx, AutoEventType.DAILY_HARVEST, args.studentId, hasad.id);
-    // انتقال الحزب التلقائيّ بعد نجاحه (تميّز/اجتياز — الحكم ٧) بلا اعتماد. الرسوب لا ينقل.
-    if (grade.rank !== "FAIL") {
+    await grantAuto(tx, AutoEventType.DAILY_HARVEST, args.studentId, saved.hasadId);
+    if (restartFrom && start) {
+      await applyRestart(tx, { studentId: args.studentId, actorId: args.reciterId, from: restartFrom, start });
+    } else if (grade.rank !== "FAIL") {
+      // انتقال الحزب التلقائيّ بعد نجاحه (تميّز/اجتياز — الحكم ٧) بلا اعتماد. الرسوب لا ينقل.
       await autoTransitionSubStage(tx, {
         studentId: args.studentId,
         stageId: args.stageId,
         actorId: args.reciterId,
       });
     }
-    return hasad.id;
+    return saved;
   });
 
   return {
@@ -262,6 +274,54 @@ export async function recordHasad(
   };
 }
 
+export interface SaveHasadArgs {
+  studentId: string;
+  stageId: string;
+  reciterId: string;
+  kind: HasadKind;
+  range: HarvestRange;
+  rank: "EXCELLENT" | "PASS" | "FAIL";
+  totalErrors: number;
+  errors: HasadErrorInput[];
+  hesitations: HasadHesitationInput[];
+  decision?: HasadDecisionInput;
+  lotId?: string; // حصاد القرعة
+}
+
+/** يكتب سجلّ الحصاد بأخطائه وتردّداته وقراره وحدثه. مشتركٌ بين الأوضاع الثلاثة. */
+export async function saveHasad(tx: Prisma.TransactionClient, a: SaveHasadArgs): Promise<{ hasadId: string; attemptNo: number }> {
+  const attemptNo = (await tx.hasad.count({ where: { studentId: a.studentId, stageId: a.stageId } })) + 1;
+  const hasad = await tx.hasad.create({
+    data: {
+      studentId: a.studentId,
+      stageId: a.stageId,
+      reciterId: a.reciterId,
+      conductedAt: new Date(),
+      ...a.range,
+      result: a.rank,
+      attemptNo,
+      decision: a.decision?.decision,
+      restartFrom: a.decision?.restartFrom,
+      pageErrors: { create: a.errors.map((e) => ({ pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah })) },
+    },
+    select: { id: true },
+  });
+  if (a.hesitations.length > 0) {
+    await tx.hasadHesitation.createMany({ data: a.hesitations.map((h) => ({ hasadId: hasad.id, faceNo: h.faceNo })) });
+  }
+  await emitEvent(tx, {
+    type: "HASAD_RECORDED",
+    subjectType: "Student",
+    subjectId: a.studentId,
+    actorId: a.reciterId,
+    payload: {
+      stageId: a.stageId, rank: a.rank, totalErrors: a.totalErrors, attemptNo, kind: a.kind, hasadId: hasad.id,
+      ...(a.decision ?? {}), ...(a.lotId ? { lotId: a.lotId } : {}),
+    },
+  });
+  return { hasadId: hasad.id, attemptNo };
+}
+
 // ═══════════════ القائمة للمُسمِّع ═══════════════
 
 export interface ReadyStudent {
@@ -270,6 +330,7 @@ export interface ReadyStudent {
   stageId: string;
   stageLabel: string;
   hizb: number | null;
+  readyAt: string; // يومُ الاستحقاق
 }
 
 /**
@@ -287,7 +348,7 @@ export async function listReadyForHasad(
       stage: { kind: StageKind.SUB_STAGE, program: { key: ProgramKey.MARAQI } },
     },
     select: {
-      studentId: true,
+      studentId: true, readyDeclaredAt: true,
       stage: { select: { id: true, nameAr: true, hizbNumber: true } },
       student: { select: { user: { select: { nameAsInId: true } } } },
     },
@@ -301,6 +362,7 @@ export async function listReadyForHasad(
         stageId: r.stage.id,
         stageLabel: r.stage.nameAr,
         hizb: r.stage.hizbNumber,
+        readyAt: r.readyDeclaredAt!.toISOString(),
       });
     }
   }
