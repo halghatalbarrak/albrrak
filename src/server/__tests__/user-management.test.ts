@@ -15,7 +15,7 @@ import {
 import { AuthorizationError, ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
 import { fakeAuthProvider } from "../testing/auth";
-import { createUser } from "../testing/factories";
+import { createStudent, createUser } from "../testing/factories";
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
@@ -291,3 +291,40 @@ describe("إصلاح تعارض الأدوار في setRoles", () => {
   });
 });
 
+describe("نافذة الأدوار (§٦)", () => {
+  it("وليّ الأمر لا يسقط دوره بحفظ أدوار الكادر، وكلّ تغييرٍ في سجلّ التدقيق", async () => {
+    const t = await tech();
+    const user = await createUser(prisma, { roles: [Role.GUARDIAN] });
+    const { student } = await createStudent(prisma);
+    await prisma.guardianLink.create({ data: { guardianId: user.id, studentId: student.id, status: "ACTIVE" } });
+
+    const res = await setRoles(t.id, user.id, [Role.TEACHER], prisma);
+    expect(new Set(res.roles)).toEqual(new Set([Role.TEACHER, Role.GUARDIAN]));
+    await setRoles(t.id, user.id, [Role.TEACHER, Role.GUARDIAN], prisma); // بلا تغيير ⟵ بلا سطر
+    const log = await prisma.auditLog.findMany({ where: { entity: "User", entityId: user.id } });
+    expect(log).toHaveLength(1);
+    expect(log[0].actorId).toBe(t.id);
+  });
+
+  it("دور الطالب يُمنع دون ١٣ ويُمنح بعدها", async () => {
+    const t = await tech();
+    const { student } = await createStudent(prisma);
+    const { userId } = await prisma.student.findUniqueOrThrow({ where: { id: student.id } });
+    const born = async (years: number) => {
+      const d = new Date();
+      d.setUTCFullYear(d.getUTCFullYear() - years);
+      await prisma.user.update({ where: { id: userId }, data: { birthDate: d, roles: { set: [] } } });
+    };
+    await born(10);
+    await expect(setRoles(t.id, userId, [Role.STUDENT], prisma)).rejects.toMatchObject({ key: "studentRoleFrom13" });
+    await born(15);
+    expect((await setRoles(t.id, userId, [Role.STUDENT], prisma)).roles).toEqual([Role.STUDENT]);
+  });
+
+  it("المحذوف لا يظهر في القائمة", async () => {
+    const t = await tech();
+    const user = await createUser(prisma, { roles: [Role.TEACHER] });
+    await prisma.user.update({ where: { id: user.id }, data: { deletedAt: new Date() } });
+    expect((await listUsers(t.id, prisma)).some((r) => r.id === user.id)).toBe(false);
+  });
+});

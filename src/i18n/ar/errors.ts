@@ -52,6 +52,7 @@ export const errorsAr = {
   noDeactivateSelf: "لا تعطّل حسابك.",
   noDeactivateLastTechAdmin: "لا يُعطَّل آخر مدير تقنيّ فعّال.",
   noEditOwnRoles: "لا تعدّل أدوار حسابك.",
+  studentRoleFrom13: "دور الطالب لمن له ملفّ طالب وعمره ١٣ سنة فأكثر.",
   atLeastOneRoleOrStaff: "لا بدّ من دورٍ واحدٍ على الأقلّ (دورٌ عامٌّ أو وظيفة مدّكر).",
   noRemoveLastTechAdmin: "لا يُنزع آخر مدير تقنيّ فعّال.",
   cannotDeleteSelf: "لا تحذف حسابك.",

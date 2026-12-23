@@ -51,7 +51,7 @@ export function Modal({ open, onClose, title, children, footer }: {
           <button onClick={onClose} aria-label={t("close")} style={{ border: "none", background: "transparent", fontSize: ui.text.xl, lineHeight: 1, color: ui.color.muted, cursor: "pointer" }}>×</button>
         </div>
         <div style={{ padding: sp(5), overflowY: "auto" }}>{children}</div>
-        {footer && <div style={{ padding: `${sp(3)} ${sp(5)}`, borderTop: `1px solid ${ui.color.border}`, display: "flex", gap: sp(2), justifyContent: "flex-start" }}>{footer}</div>}
+        {footer && <div style={{ padding: `${sp(3)} ${sp(5)}`, borderTop: `1px solid ${ui.color.border}`, display: "flex", flexWrap: "wrap", gap: sp(2), justifyContent: "flex-start" }}>{footer}</div>}
       </div>
     </div>
   );

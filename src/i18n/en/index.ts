@@ -47,3 +47,4 @@ export { attendanceEn as attendance } from "./attendance";
 export { studentNewEn as studentNew } from "./student-new";
 export { studentsListEn as studentsList } from "./students-list";
 export { circlesListEn as circlesList } from "./circles-list";
+export { usersListEn as usersList } from "./users-list";

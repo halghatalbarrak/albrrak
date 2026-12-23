@@ -10,6 +10,7 @@ import { apiFetch } from "@/lib/api-fetch";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 import { fill, num } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
+import { useNarrow } from "@/lib/use-narrow";
 import { StudentDialog, type DialogKind } from "./_Dialogs";
 
 export type Row = Omit<AdminStudentRow, "suspendedAt"> & { suspendedAt: string | null };
@@ -174,18 +175,8 @@ export default function AdminStudentsPage() {
 
 type Cell = (r: Row) => React.ReactNode;
 
-/** واحدٌ من الشكلين يُركَّب لا كلاهما، فلا تُفتح قائمتان لطالبٍ واحد. */
 function Rows({ rows, head, noCircle, age, badges, menu }: { rows: Row[]; head: string[]; noCircle: string; age: Cell; badges: Cell; menu: Cell }) {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 899px)");
-    const read = () => setNarrow(mq.matches);
-    read();
-    mq.addEventListener("change", read);
-    return () => mq.removeEventListener("change", read);
-  }, []);
-
-  if (narrow) {
+  if (useNarrow()) {
     return (
       <div className={c.grid}>
         {rows.map((r) => (
