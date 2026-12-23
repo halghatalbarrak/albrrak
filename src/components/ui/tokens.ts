@@ -18,6 +18,8 @@ export const ui = {
     sidebar: "var(--color-sidebar)", sidebarText: "var(--color-sidebar-text)",
     sidebarMuted: "var(--color-sidebar-muted)", sidebarAccent: "var(--color-sidebar-accent)",
     sidebarActiveBg: "var(--color-sidebar-active-bg)",
+    sidebarTint: "var(--color-sidebar-tint)", // ذهبيٌّ شفّاف للعنصر النشط
+    headerBg: "var(--color-header-bg)",       // الترويسة اللاصقة شبه الشفّافة
     sidebarDivider: "var(--color-sidebar-divider)", // فاصلٌ خافتٌ
     // دلاليّةٌ جديدة
     onPrimary: "var(--color-on-primary)",          // نصٌّ على primary/danger/rank (يتكيّف مع الوضع)

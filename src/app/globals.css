@@ -22,7 +22,7 @@
   --color-sidebar:#3B2A1E;
   --color-sidebar-gradient:linear-gradient(180deg,#3E2C1F 0%,#33241A 100%);
   --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
-  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);
+  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);  --color-sidebar-tint:rgba(194,154,111,.20);  --color-header-bg:rgba(251,248,242,.92);
   /* خلفيّة الدخول */
   --login-bg-from:#FBF8F2;  --login-bg-to:#F7F1E7;
   /* تباعد (أساس ٤px) */
@@ -123,7 +123,7 @@
   --gold-line:#C4A472;
   --color-teal:#5FB3B3;
   --color-sidebar:#2A1A0E;  --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
-  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);
+  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);  --color-sidebar-tint:rgba(194,154,111,.20);  --color-header-bg:rgba(30,21,16,.92);
   --color-sidebar-divider:rgba(255,255,255,.12);
   --login-bg-from:#2A1F18;  --login-bg-to:#1E1510;
   --shadow-card:0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.25);
@@ -152,6 +152,8 @@ html, body { overflow-x: hidden; }
 .appshell-backdrop { display:none; }
 .appshell-searchbtn-icon { display:none; }
 
+.appshell-account { display:none; }
+
 /* التبويبات (§١٣) */
 .appshell-tabs::-webkit-scrollbar { display:none; }
 .appshell-tabs { scrollbar-width:none; }
@@ -159,6 +161,7 @@ html, body { overflow-x: hidden; }
 /* الجوّال: إخفاء اللغة والوضع الداكن واسم المستخدم — تنتقل لقائمة الحساب (§١) */
 @media (max-width:760px) {
   .appshell-header-actions { display:none !important; }
+  .appshell-account { display:flex !important; }
 }
 
 /* الدرج: < 1280px يتحوّل الشريط الجانبيّ إلى درج */

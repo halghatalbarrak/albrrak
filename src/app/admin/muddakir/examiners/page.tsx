@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Select, Badge, EmptyState, Tabs, muddakirTabs, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Select, Badge, EmptyState, ui, sp } from "@/components/ui";
 import { tMuddakir } from "@/i18n/ar/muddakir";
 
 type StaffRole = "MANAGER" | "ADMIN" | "SUPERVISOR" | "EXAMINER";
@@ -65,7 +65,6 @@ export default function MuddakirExaminersPage() {
       activeHref="/admin/muddakir/examiners"
       title={tMuddakir("staffExaminer")}
       crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: tMuddakir("staffExaminer") }]}>
-      {(me?.roles ?? []).some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER") && <Tabs items={muddakirTabs} />}
 
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
       {status === "loading" && <p style={{ color: ui.color.muted }}>{tMuddakir("loading")}</p>}

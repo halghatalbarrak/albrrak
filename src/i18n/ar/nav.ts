@@ -137,6 +137,7 @@ export const navAr = {
   session: "الجلسة",
   grantPoints: "منح النقاط",
   tabApplications: "الطلبات",
+  tabIntake: "طلبات القيد",
   tabApprovals: "الاعتمادات",
   tabEnrollment: "القيد",
   tabAttendanceDaily: "الحضور",

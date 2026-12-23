@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
-import { AppShell, Card, Button, Badge, EmptyState, Tabs, muddakirTabs, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Badge, EmptyState, ui, sp } from "@/components/ui";
 import { tMuddakir, stageLabel } from "@/i18n/ar/muddakir";
 
 interface Hafiz {
@@ -70,7 +70,6 @@ export default function MuddakirOverviewPage() {
       activeHref="/admin/muddakir/overview"
       title="مركز إعداد مُدَّكِر"
       crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: "مركز إعداد مُدَّكِر" }]}>
-      {(me?.roles ?? []).some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER") && <Tabs items={muddakirTabs} />}
 
       {status === "loading" && <p style={{ color: ui.color.muted }}>{tMuddakir("loading")}</p>}
       {status === "error" && <p style={{ color: ui.color.danger }}>{tMuddakir("loadFailed")} <Button variant="ghost" size="sm" onClick={() => void load()}>{tMuddakir("retry")}</Button></p>}

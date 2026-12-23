@@ -8,6 +8,8 @@ export const appshellAr = {
   searchHint: "اكتب حرفين فأكثر. جرّب: اسم طالب، أو «حزب ٦٠»، أو «١١٤:١».",
   ctxCircles: "الحلقات",
   ctxMuddakir: "مُدَّكِر",
+  openMenu: "فتح القائمة",
+  account: "الحساب",
 } as const;
 
 export type AppshellKey = keyof typeof appshellAr;

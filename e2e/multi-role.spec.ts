@@ -81,7 +81,7 @@ test("١ — معلّم بحلقة → اللوحة الرئيسية، لا تح
 
   const sidebar = page.locator(".appshell-aside");
   await expect(sidebar).toBeVisible();
-  await expect(sidebar.getByText("الحلقات والحضور")).toBeVisible();
+  await expect(sidebar.getByText("التشغيل")).toBeVisible();
 });
 
 test("٢ — معلّم بلا حلقة + مدير مُدّكِر → تحويل إلى مركز المدّكر", async ({ page }) => {
@@ -118,7 +118,7 @@ test("٤ — مبدّل «مُدّكِر» يُظهر قسمه في الشريط
   await page.getByTestId("role-switcher").getByText("مُدَّكِر").click();
 
   const sidebar = page.locator(".appshell-aside");
-  await expect(sidebar.getByText("مركز مُدَّكِر")).toBeVisible();
+  await expect(sidebar.getByText("إدارة المُدَّكِر")).toBeVisible();
 });
 
 test("٥ — لا قيمة «•» في أيّ بطاقة ملخّص (معلّم بلا حلقة)", async ({ page }) => {

@@ -8,7 +8,6 @@ export { Field, inputStyle } from "./Field";
 export { Input } from "./Input";
 export { PasswordInput, type PasswordInputProps } from "./PasswordInput";
 export { Tabs, type TabItem } from "./Tabs";
-export { intakeTabs, attendanceTabs, muddakirTabs } from "./page-tabs";
 export { Select } from "./Select";
 export { EmptyState } from "./EmptyState";
 export { EmptyAction } from "./EmptyAction";

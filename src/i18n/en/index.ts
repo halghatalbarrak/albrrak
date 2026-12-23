@@ -1,6 +1,6 @@
 // English UI dictionaries — placeholder that re-exports the Arabic dictionaries until PR-2
 // populates real translations. Reference: docs/I18N_GLOSSARY.md.
-// CI guards forbid "qaida"/"каида" anywhere here, and commerce terms in the economy domain.
+// CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationAr as gamification } from "@/i18n/ar/gamification";
 export { attendanceLockAr as attendanceLock } from "@/i18n/ar/attendance-lock";
@@ -23,7 +23,7 @@ export { stageExamAr as stageExam } from "@/i18n/ar/stage-exam";
 export { studentsAr as students } from "@/i18n/ar/students";
 export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
 export { pwaAr as pwa } from "@/i18n/ar/pwa";
-export { navAr as nav } from "@/i18n/ar/nav";
+export { navEn as nav } from "./nav";
 export { unifiedAr as unified } from "@/i18n/ar/unified";
 export { meAr as me } from "@/i18n/ar/me";
 export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
@@ -37,7 +37,7 @@ export { applyAr as apply } from "@/i18n/ar/apply";
 export { activateAr as activate } from "@/i18n/ar/activate";
 // server error messages (PR-1e) — fall back to Arabic until translated.
 export { errorsAr as errors } from "@/i18n/ar/errors";
-export { appshellAr as appshell } from "@/i18n/ar/appshell";
+export { appshellEn as appshell } from "./appshell";
 export { mushafAr as mushaf } from "@/i18n/ar/mushaf";
 export { messagesAr as messages } from "@/i18n/ar/messages";
 export { setupAr as setup } from "@/i18n/ar/setup";

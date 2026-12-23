@@ -15,15 +15,6 @@ const nextConfig = {
   // §١٣ — مُعين التسميع: Cross-Origin Isolation مقيَّدة بمسار الأداة فقط.
   // إن أمكن تشغيل onnxruntime-web بـnumThreads=1 بلا worker فهذه الترويسات لا لزوم لها؛
   // تُضاف هنا احتياطاً لدعم WebGPU/multi-thread لاحقاً بلا تغيير على بقيّة الموقع.
-  // تحويلات §١٣: /admin/applications → /admin/students, /me → /me/journey, /admin/stage-exam → /admin/hasad
-  async redirects() {
-    return [
-      { source: "/admin/applications", destination: "/admin/students", permanent: true },
-      { source: "/admin/applications/:path*", destination: "/admin/students", permanent: true },
-      { source: "/me", destination: "/me/journey", permanent: false },
-      { source: "/admin/stage-exam", destination: "/admin/hasad", permanent: true },
-    ];
-  },
   async headers() {
     return [
       {

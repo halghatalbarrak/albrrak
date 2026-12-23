@@ -5,7 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { tAppshell } from "@/i18n/ar/appshell";
+import { shellText } from "@/i18n/shell";
+import type { AppshellKey } from "@/i18n/ar/appshell";
+import { getContexts, type UserContext } from "@/lib/home-for";
+import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
+import { arNum } from "@/lib/format";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { Skeleton } from "./Skeleton";
@@ -15,6 +19,7 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NameCompletionPrompt } from "./NameCompletionPrompt";
 
 const BRAND = "حلقات الشيخ محمد البراك";
+const STAFF_ROLES = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "RECITER", "REGISTRAR"];
 
 // أيقونات خطّية لأقسام القائمة (§١٣)
 function SectionIcon({ name, size = 14 }: { name: string; size?: number }) {
@@ -54,19 +59,38 @@ export interface AppShellProps {
 /**
  * هيكل اللوحة — إعادة التصميم ٢٠٢٦ (§١٣):
  * شريط جانبيّ بأقسام + أيقونات + تبويبات أعلى الصفحة.
+ * لغة الواجهة تُقرأ بعد التركيب من lang الصفحة، فلا يختلف رسم الخادم عن المتصفّح.
+ * مبدّل الأدوار لمن له سياقان (الحلقات + مُدّكِر): يحفظ الاختيار ويفتح قسمه.
  */
 export function AppShell({
   roles, muddakirStaff, isHafiz, userName, activeHref,
   title, crumbs, children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const activePath = activeHref ?? pathname ?? "/";
-  const sections = navSections(roles, muddakirStaff ?? [], { isHafiz });
+  const [locale, setLocale] = useState<Locale>("ar");
+  useEffect(() => { setLocale(coerceLocale(document.documentElement.lang)); }, []);
+  const tAppshell = (key: AppshellKey) => shellText(locale, key);
+  const sections = navSections(roles, muddakirStaff ?? [], { isHafiz, locale });
+  const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
 
   const [drawer, setDrawer] = useState(false);
 
-  const activeEntry = findActiveItem(sections, activePath);
-  const activeKey = activeEntry?.section.key ?? sections[0]?.key;
+  const contexts = getContexts(roles, muddakirStaff ?? []);
+  const [activeCtx, setActiveCtx] = useState<UserContext>("circles");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("albrrak.active-ctx") as UserContext | null;
+      if (saved && contexts.includes(saved)) setActiveCtx(saved);
+      else if (contexts.length) setActiveCtx(contexts[0]);
+    } catch { /* لا بأس */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contexts.join()]);
+
+  const activeEntry = (pathname ? findActiveItem(sections, pathname) : null) ?? (activeHref ? findActiveItem(sections, activeHref) : null);
+  const ctxFirstKey = activeCtx === "muddakir"
+    ? (sections.find((s) => s.key === "muddakirAdmin")?.key ?? sections[0]?.key)
+    : sections[0]?.key;
+  const activeKey = activeEntry?.section.key ?? ctxFirstKey;
 
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -83,12 +107,24 @@ export function AppShell({
       return next;
     });
 
+  const switchCtx = (ctx: UserContext) => {
+    setActiveCtx(ctx);
+    const targetKey = sections.find((s) => (ctx === "muddakir" ? ["muddakirAdmin", "muddakir"] : ["operate"]).includes(s.key))?.key;
+    try { localStorage.setItem("albrrak.active-ctx", ctx); } catch { /* لا بأس */ }
+    if (!targetKey) return;
+    setOverrides((p) => {
+      const next = { ...p, [targetKey]: true };
+      try { localStorage.setItem("albrrak.nav.open", JSON.stringify(next)); } catch { /* لا بأس */ }
+      return next;
+    });
+  };
+
   const activeTabs = activeEntry?.item.tabs ?? null;
 
   const aside = (
     <aside className={`appshell-aside${drawer ? " open" : ""}`}>
       {/* شعار */}
-      <div style={{ padding: `${sp(3)} ${sp(4)}`, borderBottom: "1px solid rgba(255,255,255,.08)", display: "flex", alignItems: "center", gap: sp(2) }}>
+      <div style={{ padding: `${sp(3)} ${sp(4)}`, borderBottom: `1px solid ${ui.color.sidebarDivider}`, display: "flex", alignItems: "center", gap: sp(2) }}>
         <Link href="/" aria-label={BRAND} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
           <Image src="/png/logo.png" alt={BRAND} height={40} width={56} style={{ width: "auto", height: 40 }} priority />
           <span style={{ fontWeight: 700, fontSize: "15px", color: ui.color.sidebarText, lineHeight: 1.3 }}>
@@ -107,7 +143,7 @@ export function AppShell({
         {sections.map((s) => {
           const open = isOpen(s.key);
           const hasActive = s.key === activeKey;
-          const isFlat = s.label === "الرئيسية";
+          const isFlat = s.key === "home";
           return (
             <div key={s.key} style={{ marginBottom: 2 }}>
               {/* رأس القسم — يُخفى للقسم المسطّح (الرئيسية) */}
@@ -127,7 +163,7 @@ export function AppShell({
                   <span style={{
                     display: "flex", alignItems: "center", justifyContent: "center",
                     width: 24, height: 24, borderRadius: "6px",
-                    background: hasActive ? "rgba(194,154,111,.18)" : "rgba(255,255,255,.06)",
+                    background: hasActive ? ui.color.sidebarTint : ui.color.sidebarActiveBg,
                     color: hasActive ? ui.color.sidebarAccent : ui.color.sidebarMuted,
                     flexShrink: 0,
                   }}>
@@ -142,9 +178,7 @@ export function AppShell({
               {(open || isFlat) && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingBottom: isFlat ? 0 : sp(1) }}>
                   {s.items.map((it) => {
-                    const itActive = it === activeEntry?.item ||
-                      (it.tabs ?? [{ href: it.href }]).some((t) =>
-                        activePath === t.href || (t.href !== "/" && activePath.startsWith(t.href + "/")));
+                    const itActive = it === activeEntry?.item;
                     const tabCount = it.tabs?.length ?? 0;
                     return (
                       <Link
@@ -155,12 +189,12 @@ export function AppShell({
                         style={{
                           display: "flex", alignItems: "center", justifyContent: "space-between",
                           textDecoration: "none", fontSize: "14px", fontWeight: itActive ? 700 : 500,
-                          color: itActive ? "#fff" : ui.color.sidebarText,
-                          background: itActive ? "rgba(194,154,111,.20)" : "transparent",
+                          color: ui.color.sidebarText,
+                          background: itActive ? ui.color.sidebarTint : "transparent",
                           padding: `${sp(2)} ${sp(3)}`,
                           marginInlineStart: isFlat ? 0 : sp(2),
                           borderInlineStart: `2px solid ${itActive ? ui.color.sidebarAccent : "transparent"}`,
-                          borderRadius: `0 ${ui.radius.md} ${ui.radius.md} 0`,
+                          borderStartEndRadius: ui.radius.md, borderEndEndRadius: ui.radius.md,
                           transition: "background .12s",
                         }}
                       >
@@ -169,11 +203,11 @@ export function AppShell({
                           <span style={{
                             fontSize: 11, fontWeight: 600, minWidth: 18, height: 18, padding: "0 5px",
                             borderRadius: ui.radius.full,
-                            background: itActive ? ui.color.sidebarAccent : "rgba(255,255,255,.12)",
-                            color: itActive ? "#2a1a0a" : ui.color.sidebarMuted,
+                            background: itActive ? ui.color.sidebarAccent : ui.color.sidebarActiveBg,
+                            color: itActive ? ui.color.onBronze : ui.color.sidebarMuted,
                             display: "flex", alignItems: "center", justifyContent: "center",
                           }}>
-                            {tabCount}
+                            {locale === "ar" ? arNum(tabCount) : tabCount}
                           </span>
                         )}
                       </Link>
@@ -186,6 +220,13 @@ export function AppShell({
         })}
       </nav>
 
+      {/* الحساب على الجوّال (§١): اللغة والوضع الداكن والاسم بدل الترويسة */}
+      <div className="appshell-account" role="group" aria-label={tAppshell("account")} style={{ padding: sp(3), borderTop: `1px solid ${ui.color.sidebarDivider}`, alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
+        {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.sidebarText, width: "100%" }}>{userName}</span>}
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+
       {/* قبّة المسجد */}
       <div style={{ padding: sp(3), display: "flex", justifyContent: "center", opacity: 0.5 }}>
         <img src="/brand/sidebar-mosque.webp" alt="" aria-hidden="true" loading="lazy"
@@ -196,7 +237,7 @@ export function AppShell({
   );
 
   return (
-    <div dir="rtl" className="appshell" style={{ background: ui.color.bg, fontFamily: ui.font, color: ui.color.text }}>
+    <div dir={dirFor(locale)} className="appshell" style={{ background: ui.color.bg, fontFamily: ui.font, color: ui.color.text }}>
       {aside}
       {drawer && <div className="appshell-backdrop open" onClick={() => setDrawer(false)} />}
 
@@ -204,7 +245,7 @@ export function AppShell({
         {/* الترويسة اللاصقة (§١) */}
         <div className="appshell-header" style={{
           position: "sticky", top: 0, zIndex: 30,
-          background: "rgba(251,248,242,.92)", backdropFilter: "blur(6px)",
+          background: ui.color.headerBg, backdropFilter: "blur(6px)",
           borderBottom: `1px solid ${ui.color.border}`,
           padding: `${sp(3)} clamp(12px,2.4vw,28px)`,
           display: "flex", alignItems: "center", gap: sp(3),
@@ -212,9 +253,9 @@ export function AppShell({
           <button
             className="appshell-menubtn"
             onClick={() => setDrawer(true)}
-            aria-label="فتح القائمة"
+            aria-label={tAppshell("openMenu")}
             style={{
-              border: `1px solid ${ui.color.border}`, background: "white",
+              border: `1px solid ${ui.color.border}`, background: ui.color.surface,
               borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2.5)}`,
               cursor: "pointer", fontSize: ui.text.lg, lineHeight: 1, color: ui.color.primary,
             }}
@@ -241,19 +282,44 @@ export function AppShell({
             }}>{title}</h1>
           </div>
 
+          {contexts.length > 1 && (
+            <div style={{ display: "flex", gap: sp(1) }} data-testid="role-switcher">
+              {contexts.map((ctx) => {
+                const on = ctx === activeCtx;
+                return (
+                  <button
+                    key={ctx}
+                    onClick={() => switchCtx(ctx)}
+                    aria-pressed={on}
+                    style={{
+                      padding: `${sp(1)} ${sp(2.5)}`, borderRadius: ui.radius.md, cursor: "pointer",
+                      border: `1px solid ${on ? ui.color.primary : ui.color.border}`,
+                      background: on ? ui.color.soft : ui.color.surface,
+                      color: on ? ui.color.primary : ui.color.muted,
+                      fontFamily: ui.font, fontSize: ui.text.xs, fontWeight: on ? 700 : 400, whiteSpace: "nowrap",
+                    }}
+                  >
+                    {ctx === "circles" ? tAppshell("ctxCircles") : tAppshell("ctxMuddakir")}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="appshell-header-actions" style={{ display: "flex", alignItems: "center", gap: sp(2) }}>
             <ThemeToggle />
             <LanguageSwitcher />
             {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.muted, whiteSpace: "nowrap" }}>{userName}</span>}
           </div>
 
+          {isStaff && (
           <button
             className="appshell-searchbtn"
             onClick={() => window.dispatchEvent(new Event("albrrak:search"))}
-            aria-label="بحث"
+            aria-label={tAppshell("search").trim()}
             style={{
               display: "flex", alignItems: "center", gap: sp(2),
-              border: `1px solid ${ui.color.border}`, background: "white",
+              border: `1px solid ${ui.color.border}`, background: ui.color.surface,
               borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(3)}`,
               cursor: "pointer", color: ui.color.muted, fontFamily: ui.font,
               fontSize: ui.text.xs, whiteSpace: "nowrap",
@@ -265,23 +331,26 @@ export function AppShell({
             </svg>
             <kbd className="appshell-searchbtn-text" style={{ border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.sm, padding: "0 4px", fontSize: 12 }}>Ctrl K</kbd>
           </button>
+          )}
         </div>
 
         {/* شريط التبويبات — يظهر إن كان المدخل النشط له تبويبات (§١٣) */}
         {activeTabs && activeTabs.length > 1 && (
-          <div className="appshell-tabs" style={{
+          <div className="appshell-tabs" role="tablist" style={{
             borderBottom: `1px solid ${ui.color.border}`,
             padding: `0 clamp(12px,2.4vw,28px)`,
             background: ui.color.surface,
             display: "flex", gap: 0, overflowX: "auto",
           }}>
             {activeTabs.map((tab) => {
-              const tabActive = activePath === tab.href ||
-                (tab.href !== "/" && activePath.startsWith(tab.href + "/"));
+              const tabActive = tab.href === activeEntry?.href;
               return (
                 <Link
                   key={tab.href}
                   href={tab.href}
+                  prefetch={false}
+                  role="tab"
+                  aria-selected={tabActive}
                   style={{
                     padding: `${sp(3)} ${sp(4)}`,
                     fontSize: "14px", fontWeight: tabActive ? 700 : 500,
@@ -305,7 +374,7 @@ export function AppShell({
         </div>
       </main>
 
-      <CommandPalette />
+      {isStaff && <CommandPalette />}
       {userName !== undefined && <NameCompletionPrompt currentName={userName ?? ""} />}
     </div>
   );

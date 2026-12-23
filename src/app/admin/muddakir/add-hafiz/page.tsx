@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Select, Tabs, muddakirTabs, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Select, ui, sp } from "@/components/ui";
 import { tMuddakir, stageLabel } from "@/i18n/ar/muddakir";
 
 // صفحة إضافة حافظ جديد مباشرةً (ج-١٧ب) — المدير فقط. ثلاث مراحل: نموذج → معاينة → نجاح.
@@ -115,9 +115,6 @@ export default function AddHafizPage() {
 
   const supName = supervisors.find((s) => s.id === supervisorId)?.name ?? "—";
   const trackLabel = track === "1" ? tMuddakir("track1") : track === "2" ? tMuddakir("track2") : tMuddakir("track3");
-  const canManage =
-    (me?.roles ?? []).some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER") ||
-    (me?.muddakirStaff ?? []).includes("MANAGER" as never);
 
   return (
     <AppShell
@@ -131,7 +128,6 @@ export default function AddHafizPage() {
         { label: tMuddakir("addHafizTitle") },
       ]}
     >
-      {canManage && <Tabs items={muddakirTabs} />}
 
       {step === "form" && (
         <Card style={{ padding: sp(4), display: "flex", flexDirection: "column", gap: sp(3), maxWidth: 480 }}>
