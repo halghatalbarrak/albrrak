@@ -17,11 +17,13 @@ let pg: InstanceType<typeof EmbeddedPostgres> | undefined;
 let dataDir: string | undefined;
 
 export default async function () {
-  // embedded-postgres يضيف مستمعاً لـbeforeExit يُنهي العمليّة برمز ٠، فكان الفحص يظهر ناجحاً ولو
-  // سقطت اختبارات. نزيل ما أضافه وحده؛ والإطفاء يتولّاه teardown أدناه.
-  const before = new Set(process.listeners("beforeExit"));
+  // embedded-postgres يضيف مستمعَين يفسدان رمز الخروج: beforeExit يُنهي العمليّة برمز ٠ فيظهر الفحص
+  // ناجحاً ولو سقطت اختبارات، وexit يرمي خطأً (done is not a function) فيفشل ولو نجحت كلّها.
+  // نزيل ما أضافه وحده؛ والإطفاء يتولّاه teardown أدناه.
+  const events = ["beforeExit", "exit"] as const;
+  const before = new Set(events.flatMap((e) => process.listeners(e as "exit")));
   const { default: Postgres } = await import("embedded-postgres");
-  for (const l of process.listeners("beforeExit")) if (!before.has(l)) process.off("beforeExit", l);
+  for (const e of events) for (const l of process.listeners(e as "exit")) if (!before.has(l)) process.off(e, l);
 
   dataDir = mkdtempSync(path.join(tmpdir(), "albrrak-pg-"));
   pg = new Postgres({
