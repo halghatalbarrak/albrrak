@@ -13,7 +13,7 @@ interface Hafiz {
   supervisorId: string | null; supervisorName: string | null;
 }
 interface Supervisor { id: string; name: string; load: number; max: number; full: boolean }
-interface Payload { canManage: boolean; hafiz: Hafiz[]; supervisors: Supervisor[]; enrollable: { studentId: string; name: string }[] }
+interface Payload { canManage: boolean; hafiz: Hafiz[]; supervisors: Supervisor[] }
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -82,7 +82,6 @@ export default function MuddakirOverviewPage() {
             {statCard("بلا مشرف", withoutSupervisor, withoutSupervisor > 0 ? "danger" : undefined)}
             {statCard("مشرفون", totalSupervisors)}
             {statCard("مشرفون ممتلئون", fullSupervisors, fullSupervisors > 0 ? "bronze" : undefined)}
-            {statCard("قابلون للالتحاق", data.enrollable.length)}
           </div>
 
           {/* توزيع الحفّاظ على المراحل */}

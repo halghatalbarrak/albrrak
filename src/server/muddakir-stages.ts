@@ -28,7 +28,7 @@ import { isExaminerCapable } from "./muddakir-staff";
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
 import { verr, aerr } from "./errors";
 import { getProgramSetting } from "./settings";
-import { muddakirProgramId } from "./muddakir-profile";
+import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 import { dateVal } from "./muddakir-day";
 
 // ═══════════════ المُدَّكِر — ختام المرحلة والسرد والتخرّج (المرحلة ٧، §١/§٢/§٧) ═══════════════
@@ -231,7 +231,7 @@ export interface RecitationCandidate { studentId: string; name: string; stage: n
 export async function listRecitationCandidates(examinerUserId: string, db: PrismaClient = prisma): Promise<RecitationCandidate[]> {
   const examiner = await db.user.findUnique({ where: { id: examinerUserId }, select: { id: true } });
   if (!examiner || !(await isExaminerCapable(db, examinerUserId))) throw aerr("screenForExaminer");
-  const profiles = await db.muddakirProfile.findMany({ select: { studentId: true, phase: true } });
+  const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...(await enrolledHafizIds(db))] } }, select: { studentId: true, phase: true } });
   const out: Omit<RecitationCandidate, "name">[] = [];
   for (const p of profiles) {
     let kind: MuddakirRecitationKind | null = null;

@@ -18,6 +18,12 @@ export async function muddakirProgramId(db: Db): Promise<string> {
   return p.id;
 }
 
+/** الملحقون الآن = من قيدُه النشط بالمُدَّكِر. ملفّ الحافظ يبقى بعد خروجه، فلا يكفي وجوده لعرض اسمه. */
+export async function enrolledHafizIds(db: Db): Promise<Set<string>> {
+  const rows = await db.enrollment.findMany({ where: { endedAt: null, programId: await muddakirProgramId(db) }, select: { studentId: true } });
+  return new Set(rows.map((r) => r.studentId));
+}
+
 /** مسار البداية للحافظ الجديد = أدنى المسارات المتاحة من Setting (افتراضيّ ١) — لا قيمة مكتوبة. */
 async function startingTrack(db: Db, programId: string): Promise<number> {
   const v = await getProgramSetting(programId, "tracks", db as PrismaClient);

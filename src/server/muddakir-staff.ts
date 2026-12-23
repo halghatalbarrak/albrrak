@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, type Actor } from "./auth";
 import { emitEvent } from "./events";
 import { ValidationError, verr, aerr } from "./errors";
+import { enrolledHafizIds } from "./muddakir-profile";
 
 // ═══════════════ أدوار المدّكر المُحصَّرة وصلاحيّاتها (§٢، و١) ═══════════════
 //
@@ -154,7 +155,8 @@ export interface SupervisorCandidate { userId: string; name: string; memorizedFa
  */
 export async function listSupervisorCandidates(db: PrismaClient = prisma): Promise<SupervisorCandidate[]> {
   const grouped = await db.muddakirFace.groupBy({ by: ["studentId"], where: { state: { not: MuddakirFaceState.NEW } }, _count: { _all: true } });
-  const qualified = grouped.filter((g) => g._count._all >= HALF_QURAN_FACES);
+  const enrolled = await enrolledHafizIds(db);
+  const qualified = grouped.filter((g) => g._count._all >= HALF_QURAN_FACES && enrolled.has(g.studentId));
   if (!qualified.length) return [];
   const faceBy = new Map(qualified.map((g) => [g.studentId, g._count._all]));
   const students = await db.student.findMany({ where: { id: { in: qualified.map((g) => g.studentId) } }, select: { id: true, userId: true, user: { select: { nameAsInId: true } } } });
@@ -165,10 +167,12 @@ export async function listSupervisorCandidates(db: PrismaClient = prisma): Promi
 
 export interface AssignableUser { id: string; name: string }
 
-/** مستخدمون نشطون لإسناد أدوار المدّكر (لغير الإشراف يختار المدير أيّ مستخدم). */
+/** مستخدمون نشطون لإسناد أدوار المدّكر — إلا طالباً لا وظيفة له وليس ملحقاً بالبرنامج. */
 export async function listAssignableUsers(db: PrismaClient = prisma): Promise<AssignableUser[]> {
-  const users = await db.user.findMany({ where: { isActive: true }, select: { id: true, nameAsInId: true } });
-  return users.map((u) => ({ id: u.id, name: u.nameAsInId })).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  const users = await db.user.findMany({ where: { isActive: true }, select: { id: true, nameAsInId: true, roles: true, student: { select: { id: true } } } });
+  const enrolled = await enrolledHafizIds(db);
+  const shown = users.filter((u) => !(u.student || u.roles.includes(Role.STUDENT)) || jobRoles(u.roles).length > 0 || (!!u.student && enrolled.has(u.student.id)));
+  return shown.map((u) => ({ id: u.id, name: u.nameAsInId })).sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 
 /** هل الفاعل مدير منصّة (يحقّ له تعيين «مدير البرنامج»)؟ */

@@ -79,10 +79,14 @@ export const muddakirAr = {
   colSupervisor: "المشرف",
   colDelivery: "نمط اللقاء",
   enroll: "إلحاق",
-  enrollHafiz: "إلحاق حافظ",
+  enrollFromCircles: "إلحاق طالب من الحلقات",
+  enrollSearchHint: "٣ أحرف من الاسم أو رقم الجوال كاملاً",
+  enrollNoMatch: "لا نتائج. اكتب ٣ أحرف من الاسم أو رقم الجوال كاملاً.",
+  enrollMore: "النتائج أكثر من المعروض. أكمل الاسم.",
+  enrollChange: "تغيير",
+  enrollNameUnknown: "طالب غير موجود",
   assign: "إسناد",
   reassign: "إعادة إسناد",
-  selectHafiz: "اختر حافظًا",
   selectSupervisor: "اختر مشرفًا",
   noSupervisor: "بلا مشرف",
   supervisorFull: "ممتلئ",
@@ -90,8 +94,9 @@ export const muddakirAr = {
   readOnlyView: "عرضٌ للقراءة فقط",
   noHafizYet: "لا حفّاظ بعد.",
   noSupervisors: "لا مشرفون متاحون.",
-  noEnrollable: "لا حفّاظ متاحون للإلحاق.",
   loadWord: "من", // لِـ«٢ من ٤»
+
+  formerHafiz: "حافظ سابق",
 
   // شاشة الحافظ (المرحلة ٥)
   juzRange: "الأجزاء",

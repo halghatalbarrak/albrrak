@@ -51,7 +51,6 @@ async function setupManagerPage(page: Page) {
         supervisors: [
           { id: "sup-1", name: "مشرف الاختبار", load: 2, max: 4, full: false },
         ],
-        enrollable: [],
       },
     }),
   );

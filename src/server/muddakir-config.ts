@@ -1,10 +1,11 @@
 import { AutoEventType, PointGrantSource, type Prisma, type PrismaClient } from "@prisma/client";
 
+import { tMuddakir } from "@/i18n/ar/muddakir";
 import { prisma } from "@/lib/prisma";
 import { emitEvent } from "./events";
 import { verr } from "./errors";
 import { getProgramSetting, setProgramSetting } from "./settings";
-import { muddakirProgramId } from "./muddakir-profile";
+import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 
 // ═══════════════ إعدادات المدّكر الإداريّة (و٣، §٩/§١٢) ═══════════════
 //
@@ -113,7 +114,8 @@ export async function listDegreeRaises(db: PrismaClient = prisma): Promise<Raise
   const byIds = [...new Set(rows.map((r) => r.bySupervisorId))];
   const students = studentIds.length ? await db.student.findMany({ where: { id: { in: studentIds } }, select: { id: true, user: { select: { nameAsInId: true } } } }) : [];
   const users = byIds.length ? await db.user.findMany({ where: { id: { in: byIds } }, select: { id: true, nameAsInId: true } }) : [];
-  const sName = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
+  const enrolled = await enrolledHafizIds(db); // السجلّ باقٍ، واسم من خرج من البرنامج لا يُعرض
+  const sName = new Map(students.map((s) => [s.id, enrolled.has(s.id) ? s.user.nameAsInId : tMuddakir("formerHafiz")]));
   const uName = new Map(users.map((u) => [u.id, u.nameAsInId]));
   return rows.map((r) => ({ id: r.id, studentName: sName.get(r.studentId) ?? "—", fromDegree: r.fromDegree, toDegree: r.toDegree, atKhatma: r.atKhatma, by: uName.get(r.bySupervisorId) ?? "—", createdAt: r.createdAt }));
 }
