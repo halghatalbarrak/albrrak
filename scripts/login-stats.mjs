@@ -24,7 +24,13 @@ function report(title, users, owners, auth, activated) {
     if (!u.isActive) { add("حسابه معطّل"); continue; }
     if (!u.phone) { add(u.authId ? "له حساب، وجواله غير مسجّل" : "لا حساب: بلا جوال"); continue; }
     if (canon(u.phone).length !== 12 || !canon(u.phone).startsWith("9665")) add("• منهم: جواله ليس جوالاً سعوديّاً سليماً");
-    if ((owners.get(emailOf(u.phone)) ?? new Set([u.id])).size > 1 || !(owners.get(emailOf(u.phone)) ?? new Set([u.id])).has(u.id)) add("• منهم: جواله مسجّل لحسابٍ آخر أيضاً");
+    if ((owners.get(emailOf(u.phone)) ?? new Set([u.id])).size > 1 || !(owners.get(emailOf(u.phone)) ?? new Set([u.id])).has(u.id)) {
+      add("• منهم: جواله مسجّل لحسابٍ آخر أيضاً");
+      for (const id of owners.get(emailOf(u.phone)) ?? []) {
+        const o = users.all.get(id);
+        if (id !== u.id) add(`• الآخر: ${o.roles.join("+") || "بلا دور"} · ${o.authId ? "له حساب دخول" : "بلا حساب"} · ${o.email === emailOf(u.phone) ? "بريد الدخول محجوز له" : "بريد الدخول ليس له"} · ${o.birthDate ? (age(o.birthDate) < 13 ? "دون ١٣" : "١٣ فأكثر") : "بلا ميلاد"}${o.guardianOf.some((g) => g.studentId === u.student?.id) || u.guardianOf.some((g) => g.studentId === o.student?.id) ? " · وليٌّ وابنه" : ""}`);
+      }
+    }
     if (!u.authId) { add("لا حساب: أُضيف بلا حساب دخول"); continue; }
     const a = auth?.get(u.authId);
     if (auth && !a) { add("حسابه غير موجود في خدمة الدخول"); continue; }
@@ -44,7 +50,7 @@ try {
     const users = await tx.user.findMany({
       where: { deletedAt: null },
       select: {
-        id: true, authId: true, phone: true, email: true, birthDate: true, isActive: true,
+        id: true, authId: true, phone: true, email: true, birthDate: true, isActive: true, roles: true,
         student: { select: { id: true, deletedAt: true } },
         guardianOf: { where: { status: "ACTIVE", student: { deletedAt: null } }, select: { studentId: true } },
       },
@@ -63,8 +69,10 @@ try {
       console.log(`خدمة الدخول: ${rows.length} حساباً، منها بلا مستخدمٍ في المنصّة: ${rows.filter((r) => !linked.has(r.id)).length}`);
     } else console.log("خدمة الدخول: لا إذن بقراءة جدولها.");
 
-    report("حفّاظ المُدَّكِر", users.filter((u) => u.student && !u.student.deletedAt && enrolled.has(u.student.id)), owners, auth, activated);
-    report("أولياء الأمور", users.filter((u) => u.guardianOf.length > 0), owners, auth, activated);
+    const all = new Map(users.map((u) => [u.id, u]));
+    const pick = (fn) => Object.assign(users.filter(fn), { all });
+    report("حفّاظ المُدَّكِر", pick((u) => u.student && !u.student.deletedAt && enrolled.has(u.student.id)), owners, auth, activated);
+    report("أولياء الأمور", pick((u) => u.guardianOf.length > 0), owners, auth, activated);
   }, { timeout: 60_000, maxWait: 20_000 });
 } catch (e) {
   // الرمز وحده: نصّ الخطأ قد يحمل رابط الاتّصال.
