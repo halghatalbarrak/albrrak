@@ -511,6 +511,10 @@ export const errorsAr = {
   quickAddNameRequired: "الاسم مطلوب",
   quickAddGuardianPhoneRequired: "جوال ولي الأمر مطلوب",
   quickAddProgramRequired: "البرنامج مطلوب",
+  newStudentIncomplete: "أكمل كلّ الحقول المطلوبة.",
+  idNumberInvalid: "رقم الهوية غير صحيح.",
+  saudiMobileInvalid: "رقم الجوال غير صحيح. اكتبه هكذا: 5XXXXXXXX.",
+  birthDateInvalid: "تاريخ الميلاد غير صحيح.",
 
   // الحذف الناعم — شاشة/موعد/بند/ثمرة/طلب (P4 — سلة المحذوفات)
   displayScreenAlreadyDeleted: "الشاشة محذوفةٌ فعلاً.",

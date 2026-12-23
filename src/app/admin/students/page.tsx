@@ -7,7 +7,6 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Badge, EmptyState, EmptyAction, Skeleton, Modal, Field, inputStyle, Table, ListToolbar, ui, sp, type Column } from "@/components/ui";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 import { tStudents as t } from "@/i18n/ar/students";
-import { AddStudentInline } from "@/app/admin/unified/_AddStudentInline";
 
 
 const stMenuItem: React.CSSProperties = {
@@ -251,7 +250,6 @@ export default function AdminStudentsPage() {
   const [editEmergencyPhone, setEditEmergencyPhone] = useState("");
   const [editErr, setEditErr] = useState<string | null>(null);
   const [editSaving, setEditSaving] = useState(false);
-  const [showAddStudent, setShowAddStudent] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -474,11 +472,9 @@ export default function AdminStudentsPage() {
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("crumbStudents") }]}>
 
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
-      {canRecord && (
+      {canAct && (
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: sp(3) }}>
-          <Button data-testid="open-add-student" size="sm" onClick={() => setShowAddStudent(true)}>
-            {t("addStudentOpenBtn")}
-          </Button>
+          <Link data-testid="open-add-student" href="/admin/students/new" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("addStudentOpenBtn")}</Link>
         </div>
       )}
       {!err && !rows && (
@@ -532,17 +528,6 @@ export default function AdminStudentsPage() {
           onDone={() => void load()}
         />
       )}
-
-      {/* نافذة إضافة طالب */}
-      <Modal open={showAddStudent} onClose={() => setShowAddStudent(false)} title="إضافة طالب جديد">
-        {showAddStudent && (
-          <AddStudentInline
-            circles={circles}
-            onDone={() => { setShowAddStudent(false); void load(); }}
-            onCancel={() => setShowAddStudent(false)}
-          />
-        )}
-      </Modal>
 
       {/* نافذة تعديل بيانات الطالب */}
       <Modal open={editStudent !== null} onClose={() => setEditStudent(null)}

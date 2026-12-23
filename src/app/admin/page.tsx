@@ -76,6 +76,7 @@ function Hero({ data, name }: { data: AdminHomeData; name: string }) {
       <nav className={s.quick} aria-label={t("title")}>
         <Link className={s.btnPrimary} href="/admin/unified">{t("qaUnified")}</Link>
         <Link className={s.btn} href="/admin/attendance">{t("qaAttendance")}</Link>
+        <Link className={s.btn} href="/admin/students/new">{t("qaAddStudent")}</Link>
         <Link className={s.btn} href="/admin/report">{t("qaReport")}</Link>
       </nav>
     </div>

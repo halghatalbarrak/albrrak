@@ -81,6 +81,24 @@ function activationUrl(token: string): string {
   return `${base}/activate?token=${token}`;
 }
 
+/** رابط تفعيلٍ لمرّةٍ واحدة، صالحٌ ٧ أيام. الصلاحيّة على المستدعي. */
+export async function createActivationLink(
+  db: PrismaClient | Prisma.TransactionClient,
+  args: { userId: string; actorId: string; purpose?: ActivationPurpose },
+): Promise<string> {
+  const token = newToken();
+  await db.activationLink.create({
+    data: {
+      userId: args.userId,
+      token,
+      purpose: args.purpose ?? ActivationPurpose.ACTIVATE,
+      expiresAt: new Date(Date.now() + LINK_TTL_MS),
+      createdByUserId: args.actorId,
+    },
+  });
+  return activationUrl(token);
+}
+
 // ═══════════════ العرض ═══════════════
 
 export interface UserRow {

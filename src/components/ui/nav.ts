@@ -69,6 +69,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ]),
       ...(supervises ? group("students", [
         tab("tabStudentsList", "/admin/students"),
+        tab("tabStudentsNew", "/admin/students/new"),
         tab("tabIntake", "/admin/applications"),
         tab("tabApprovals", "/admin/approvals"),
         tab("tabEnrollment", "/admin/enrollment"),

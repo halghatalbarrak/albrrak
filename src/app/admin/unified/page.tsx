@@ -12,7 +12,6 @@ import { AppShell, EmptyState, Skeleton } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 
 import type { Circle, DayLock, GrantItem, MarkAttFn, PanelDetail, PointValues, PostFn, Student, UploadInfo } from "./_types";
-import { AddStudentInline } from "./_AddStudentInline";
 import { AutoAssignMissingBtn } from "./_AutoAssignMissingBtn";
 import { BulkCorrectDialog } from "./_BulkCorrectDialog";
 import { StudentList, type KhatmEntry } from "./_List";
@@ -54,7 +53,6 @@ export default function UnifiedPage() {
   const [checked, setChecked] = useState<ReadonlySet<string> | null>(null);
   const [bulkItem, setBulkItem] = useState("");
   const [khatm, setKhatm] = useState<ReadonlyMap<string, KhatmEntry> | null>(null);
-  const [showAdd, setShowAdd] = useState(false);
   const [showBulkCorrect, setShowBulkCorrect] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   // رقم آخر تأشير حضور: ردُّ قراءةٍ بدأت قبله قديمٌ فلا يمحو ما أشّره المعلّم بعدها.
@@ -267,7 +265,7 @@ export default function UnifiedPage() {
           ))}
         </div>
         <div className={c.acts}>
-          <button type="button" className={c.btn} data-testid="add-student-btn" aria-expanded={showAdd} onClick={() => setShowAdd((v) => !v)}>{t("addStudentBtn")}</button>
+          <Link className={c.btn} data-testid="add-student-btn" href={`/admin/students/new?circle=${circleId}`}>{t("addStudentBtn")}</Link>
           <Link className={c.btn} href={`/admin/circles/${circleId}/weakness`}>{t("weaknessCircle")}</Link>
           <button type="button" className={c.btn} disabled={!students?.some((s) => s.attendanceStatus == null)} onClick={() => void markAllPresent()}>{t("allPresent")}</button>
           <details className={c.more} ref={menu}>
@@ -284,18 +282,6 @@ export default function UnifiedPage() {
 
       <div className={c.hideOpen}>
         <AutoAssignMissingBtn students={students} circleId={circleId} onDone={() => void load(circleId)} />
-        {showAdd && (
-          <AddStudentInline
-            circleId={circleId}
-            onDone={(studentId, duplicate, setupComplete) => {
-              setShowAdd(false);
-              void load(circleId);
-              say(t(duplicate ? "addDuplicate" : setupComplete ? "addDone" : "addAwaiting"));
-              select(studentId);
-            }}
-            onCancel={() => setShowAdd(false)}
-          />
-        )}
         {checked && (
           <div className={c.bulk}>
             <span>{fill(t("bulkCount"), { n: num(checked.size, locale) })}</span>
