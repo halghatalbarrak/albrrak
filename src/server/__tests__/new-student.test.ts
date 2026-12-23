@@ -59,7 +59,7 @@ describe("createNewStudent", () => {
   const years = (n: number) => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - n); return d; };
 
   async function scaffold(role: Role = Role.CIRCLE_MANAGER) {
-    const program = await createProgram(prisma, ProgramKey.MARAQI);
+    const program = (await prisma.program.findUnique({ where: { key: ProgramKey.MARAQI } })) ?? (await createProgram(prisma, ProgramKey.MARAQI));
     const circle = await createCircle(prisma, program.id);
     const actor = await createUser(prisma, { roles: [role] });
     if (role === Role.TEACHER) await prisma.circleTeacher.create({ data: { circleId: circle.id, teacherId: actor.id } });
@@ -108,7 +108,7 @@ describe("createNewStudent", () => {
 
     const t = await scaffold(Role.TEACHER);
     await createUser(prisma, { roles: [Role.GUARDIAN], email: "u966500000003@albrrak.app" });
-    const r2 = await createNewStudent(t.actor, t.input({ guardianPhone: "+966500000003" }), prisma, provider());
+    const r2 = await createNewStudent(t.actor, t.input({ guardianPhone: "+966500000003", nameAsInId: "طالب تجريبي ثانٍ", nationalId: "1000000001" }), prisma, provider());
     expect(r2.links[0]).toMatchObject({ state: "HAS_ACCOUNT", url: null });
   });
 

@@ -63,4 +63,8 @@
 .section:first-child { border-top:0; padding-top:0; }
 .section h3 { margin:0 0 8px; font-size:15px; }
 .copy { display:flex; gap:8px; }
-.copy input { flex:1; min-width:0; height:42px; box-sizing:border-box; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); padding:0 12px; font:14px var(--font-mono, monospace); }
+.copy input { flex:1; min-width:0; height:42px; box-sizing:border-box; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); padding:0 12px; font:14px var(--font-sans); }
+.values { list-style:none; margin:0; padding:0; max-height:300px; overflow-y:auto; }
+.values li { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:38px; border-top:1px solid var(--color-border); font-size:14px; }
+.values li:first-child { border-top:0; }
+.card h2 { margin:0; font-size:17px; }
