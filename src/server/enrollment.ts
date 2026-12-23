@@ -2,6 +2,7 @@ import { StudentState, ProgramHistoryReason, type ProgramKey, type PrismaClient 
 
 import { prisma } from "@/lib/prisma";
 
+import { assertCircleOpen } from "./circle-disable";
 import { emitEvent } from "./events";
 import { recordProgramEntry, closeProgramHistory, resolveStudentProgram } from "./program-placement";
 import { verr } from "./errors";
@@ -101,6 +102,7 @@ export async function enrollStudent(
     select: { id: true, nameAr: true, programId: true },
   });
   if (!circle) throw verr("circleNotFound");
+  await assertCircleOpen(args.circleId, db);
   // البرنامج صفةٌ في القيد: المُختار صراحةً، وإلا برنامج الحلقة الافتراضيّ (للحلقات القديمة).
   const programId = args.programId ?? circle.programId;
   if (!programId) throw verr("programRequired");
@@ -257,6 +259,7 @@ export async function transferStudent(
   ]);
   if (!student) throw verr("studentNotFound");
   if (!circle) throw verr("circleNotFound");
+  await assertCircleOpen(circleId, db);
 
   const active = await db.enrollment.findFirst({
     where: { studentId, endedAt: null },

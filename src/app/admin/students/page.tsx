@@ -13,7 +13,7 @@ import { useMe } from "@/lib/useMe";
 import { StudentDialog, type DialogKind } from "./_Dialogs";
 
 export type Row = Omit<AdminStudentRow, "suspendedAt"> & { suspendedAt: string | null };
-export interface CircleOption { id: string; nameAr: string; gender?: string }
+export interface CircleOption { id: string; nameAr: string; gender?: string; isDisabled?: boolean }
 
 const CHIPS = {
   all: (r: Row) => r.state !== "WITHDRAWN",

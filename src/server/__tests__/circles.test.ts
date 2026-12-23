@@ -1,9 +1,11 @@
-import { Gender, ProgramKey, TimeSlot } from "@prisma/client";
+import { Gender, ProgramKey, Role, TimeSlot } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createCircle, listCircles, listPrograms, normalizeCircleName, updateCircle } from "../circles";
+import { setCircleDisabled } from "../circle-disable";
+import { enrollStudent } from "../enrollment";
 import { ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
-import { createProgram, createUser } from "../testing/factories";
+import { createProgram, createStudent, createUser } from "../testing/factories";
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
@@ -101,5 +103,24 @@ describe("listCircles — بلا محذوفات", () => {
     await prisma.circle.update({ where: { id: c.id }, data: { deletedAt: new Date() } });
     const circles = await listCircles(prisma);
     expect(circles.find((x) => x.id === c.id)).toBeUndefined();
+  });
+});
+
+describe("تعطيل الحلقة (§٣)", () => {
+  it("لا تستقبل طالباً جديداً وهي معطَّلة، وتعود بالتفعيل، وكلٌّ يُسجَّل", async () => {
+    const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
+    const program = await createProgram(prisma);
+    const circle = await prisma.circle.create({ data: { nameAr: "حلقة تجريبية", timeSlot: "ASR", gender: "MALE" } });
+    const { student } = await createStudent(prisma);
+    const enroll = () => enrollStudent({ studentId: student.id, circleId: circle.id, programId: program.id, actorId: manager.id }, prisma);
+
+    await setCircleDisabled(manager.id, circle.id, true, prisma);
+    expect((await listCircles(prisma))[0].isDisabled).toBe(true);
+    await expect(enroll()).rejects.toMatchObject({ key: "circleDisabled" });
+
+    await setCircleDisabled(manager.id, circle.id, false, prisma);
+    expect((await listCircles(prisma))[0].isDisabled).toBe(false);
+    await enroll();
+    expect(await prisma.auditLog.count({ where: { entity: "Circle", entityId: circle.id } })).toBe(2);
   });
 });

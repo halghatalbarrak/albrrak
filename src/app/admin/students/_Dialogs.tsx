@@ -73,7 +73,7 @@ function ActionDialog({ kind, row, circles, onClose, onDone }: Props & { kind: "
         <label className={c.field}>{t("toCircle")}
           <select value={circleId} onChange={(e) => setCircleId(e.target.value)}>
             <option value="">{t("choose")}</option>
-            {circles.filter((x) => x.nameAr !== row.circle && (!x.gender || x.gender === row.gender)).map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}
+            {circles.filter((x) => !x.isDisabled && x.nameAr !== row.circle && (!x.gender || x.gender === row.gender)).map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}
           </select>
         </label>
       )}
@@ -102,7 +102,7 @@ function ReadingDialog({ row, circles, onClose, onDone }: Props) {
         <label className={c.field}>{t("primerCircle")}
           <select value={circleId} onChange={(e) => setCircleId(e.target.value)}>
             <option value="">{t("choose")}</option>
-            {circles.map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}
+            {circles.filter((x) => !x.isDisabled).map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}
           </select>
         </label>
       )}

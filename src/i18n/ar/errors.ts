@@ -92,6 +92,7 @@ export const errorsAr = {
   applicationAlreadyDecided: "الطلب حُسم من قبل.",
   rejectRequiresNote: "الرفض يستلزم سببًا مكتوبًا.",
   circleNotFound: "حلقة غير موجودة.",
+  circleDisabled: "الحلقة معطَّلة، فلا تستقبل طلاباً جدداً.",
   studentAlreadyInThisCircle: "الطالب مُسنَدٌ إلى هذه الحلقة فعلًا.",
   stageNotFound: "مرحلة غير موجودة.",
   stageKindUnexpected: "نوع المرحلة غير متوقّع.",

@@ -45,3 +45,4 @@ export { adminHomeAr as adminHome } from "./admin-home";
 export { attendanceAr as attendance } from "./attendance";
 export { studentNewAr as studentNew } from "./student-new";
 export { studentsListAr as studentsList } from "./students-list";
+export { circlesListAr as circlesList } from "./circles-list";

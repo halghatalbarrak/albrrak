@@ -3,6 +3,7 @@ import { Gender, ProgramKey, Role, type PrismaClient, type TimeSlot } from "@pri
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { emailVariants, normalizeSaudiPhone } from "@/lib/phone";
+import { assertCircleOpen, getDisabledCircles } from "./circle-disable";
 import { provisionStudentLogin } from "./account";
 import { assertCanAddToCircle, quickAddStudent, type QuickAddStudentInput } from "./add-student";
 import { computeAge } from "./age-policy";
@@ -47,7 +48,7 @@ export async function getNewStudentForm(actorId: string, db: PrismaClient = pris
     listProfileValues(db),
   ]);
   const circles = await db.circle.findMany({
-    where: { id: { in: mine.map((c) => c.id) }, deletedAt: null },
+    where: { id: { in: mine.map((c) => c.id), notIn: [...(await getDisabledCircles(db))] }, deletedAt: null },
     select: { id: true, nameAr: true, timeSlot: true, teachers: { where: { endedAt: null }, select: { teacher: { select: { nameAsInId: true } } } } },
     orderBy: { nameAr: "asc" },
   });
@@ -149,6 +150,7 @@ export async function createNewStudent(
   provider: AuthProvider = defaultAuthProvider,
 ): Promise<NewStudentResult> {
   await assertCanAddToCircle(actor.id, actor.roles, input.circleId, db);
+  await assertCircleOpen(input.circleId, db);
 
   const age = computeAge(input.birthDate, new Date());
   const ownLogin = age >= 13 && !!input.studentPhone;

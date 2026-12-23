@@ -46,3 +46,4 @@ export { adminHomeRu as adminHome } from "./admin-home";
 export { attendanceRu as attendance } from "./attendance";
 export { studentNewRu as studentNew } from "./student-new";
 export { studentsListRu as studentsList } from "./students-list";
+export { circlesListRu as circlesList } from "./circles-list";

@@ -1,6 +1,7 @@
 import { Gender, Role, TimeSlot } from "@prisma/client";
 import { createCircle, listCircles, listPrograms, listTeachers } from "@/server/circles";
 import { requireRoles } from "@/server/auth";
+import { setUploadDeadlineSettings } from "@/server/upload-log";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
 
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
 // POST /api/admin/circles — إنشاء حلقة { nameAr, timeSlot, gender, programId, location? }.
 export async function POST(req: Request) {
   try {
-    await requireRoles(req, MANAGER);
+    const actor = await requireRoles(req, MANAGER);
     const b = (await req.json()) as Record<string, unknown>;
     if (b.timeSlot !== TimeSlot.ASR && b.timeSlot !== TimeSlot.MAGHRIB && b.timeSlot !== TimeSlot.ISHA) {
       throw verr("circleTimeSlotInvalid");
@@ -37,7 +38,9 @@ export async function POST(req: Request) {
       timeSlot: b.timeSlot as import("@prisma/client").TimeSlot,
       gender: b.gender as import("@prisma/client").Gender,
       teacherId,
+      location: typeof b.location === "string" ? b.location : null,
     });
+    if (typeof b.endTime === "string" && b.endTime) await setUploadDeadlineSettings(actor.id, { circleEnds: { [circle.id]: b.endTime } });
     return Response.json(circle, { status: 201 });
   } catch (e) {
     return errorResponse(e);

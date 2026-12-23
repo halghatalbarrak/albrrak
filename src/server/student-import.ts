@@ -1,6 +1,7 @@
 import { type Gender, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { assertCircleOpen } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { submitApplication, acceptApplication } from "./application";
 import { enrollStudent } from "./enrollment";
@@ -456,6 +457,7 @@ export async function commitImport(
 ): Promise<CommitReport> {
   const circle = await db.circle.findUnique({ where: { id: args.circleId }, select: { id: true } });
   if (!circle) throw verr("circleNotFound");
+  await assertCircleOpen(args.circleId, db);
 
   const outcomes: CommitRowOutcome[] = [];
   for (const row of args.rows) {

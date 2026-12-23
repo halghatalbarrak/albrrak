@@ -23,6 +23,7 @@ import { hijriMonthDays, addDays } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate, makkahDayStart, dayDiff } from "@/lib/makkah-day";
 import { maraqiKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
+import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
 import { estimateKhatmDate } from "./estimate-khatm";
@@ -106,6 +107,7 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
     id: c.id, nameAr: c.nameAr, timeSlot: c.timeSlot,
     programKey: c.program?.key ?? null, teacherName: c.teachers[0]?.teacher.nameAsInId ?? "—",
   }));
+  const disabled = await getDisabledCircles(db);
   const students = await getActiveStudentsInCircles(circles.map((c) => c.id), db);
   const ids = students.map((s) => s.studentId);
   const byId = new Map(students.map((s) => [s.studentId, s]));
@@ -116,7 +118,7 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
     applications, purchaseRequests, deliveries, approvals, muddakirRequests,
     notes, exams, event, soldOut,
   ] = await Promise.all([
-    getUploadTable(circles, monthDays, now, db),
+    getUploadTable(circles.filter((c) => !disabled.has(c.id)), monthDays, now, db),
     getUploadDeadlineSettings(db),
     db.attendance.findMany({ where: { studentId: { in: ids }, date: todayDate }, select: { studentId: true, status: true } }),
     db.dailySession.findMany({
