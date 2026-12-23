@@ -15,6 +15,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 
+import { emailVariants, phoneVariants } from "@/lib/phone";
+import { ensureLogin } from "./login-account";
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
 
@@ -1017,10 +1019,11 @@ export async function resolvePhoneInvite(
   const derivedEmail = `p${sanitized}@phoneauth.albrrak.local`;
 
   // ١) ابحث عن مستخدم DB بالجوال أو البريد المشتقّ
-  let dbUser = await db.user.findFirst({
-    where: { OR: [{ phone }, { email: derivedEmail }] },
-    select: { id: true, roles: true, authId: true },
-  });
+  // هويّة الدخول أوّلاً، ثمّ وليّ أمرٍ بالجوال نفسه. ولا يُؤخذ الابن الذي يحمل رقم وليّه.
+  const select = { id: true, roles: true, authId: true, email: true } as const;
+  let dbUser =
+    (await db.user.findFirst({ where: { email: { in: [derivedEmail, ...emailVariants(phone)] } }, select })) ??
+    (await db.user.findFirst({ where: { deletedAt: null, phone: { in: phoneVariants(phone) }, student: null }, select }));
 
   if (!dbUser) {
     // ٢) أنشئ مستخدمًا في Supabase
@@ -1035,7 +1038,7 @@ export async function resolvePhoneInvite(
         gender: "MALE",
         roles: [Role.GUARDIAN],
       },
-      select: { id: true, roles: true, authId: true },
+      select,
     });
     await db.auditLog.create({
       data: {
@@ -1084,6 +1087,8 @@ export async function resolvePhoneInvite(
 
   // ٦) توليد رابط الدخول السحريّ
   const redirectTo = `${appOrigin}/guardian/events?eventMetaId=${invite.eventMetaId}`;
-  const { actionLink } = await auth.generateMagicLink({ email: derivedEmail, redirectTo });
+  // لحسابه هو: وليٌّ مسجّلٌ من قبل بريده غير المشتقّ أعلاه، وقد لا يكون له حساب دخولٍ بعد.
+  const email = dbUser.authId && dbUser.email ? dbUser.email : await ensureLogin(dbUser.id, db, auth);
+  const { actionLink } = await auth.generateMagicLink({ email, redirectTo });
   return { actionLink };
 }

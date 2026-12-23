@@ -5,7 +5,8 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { canonicalEmail, legacyEmail } from "@/lib/phone";
+import { landingAfterLogin } from "@/lib/home-for";
+import { emailVariants } from "@/lib/phone";
 import { Button, Card, Field, inputStyle, NabawiBackdrop, PasswordInput, ui, sp } from "@/components/ui";
 import { tLogin as t } from "@/i18n/ar/login";
 
@@ -22,16 +23,16 @@ export default function LoginPage() {
     setErr(null);
     setBusy(true);
     try {
-      // تُجرَّب الصيغة الموحّدة أوّلاً (الحسابات الجديدة)، ثمّ الخام (القديمة) — فتقبل الصيغتين.
+      // الصيغة الموحّدة أوّلاً (الحسابات الجديدة)، ثمّ القديمة — فيُقبل الرقم كيفما كُتب.
       const sb = supabaseBrowser();
-      const emails = [...new Set([canonicalEmail(phone), legacyEmail(phone)])];
-      let ok = false;
-      for (const email of emails) {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (!error) { ok = true; break; }
+      let token: string | null = null;
+      for (const email of emailVariants(phone)) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (!error && data.session) { token = data.session.access_token; break; }
       }
-      if (ok) {
-        window.location.href = "/me";
+      if (token) {
+        const res = await fetch("/api/me", { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
+        window.location.href = res?.ok ? landingAfterLogin(await res.json()) : "/me";
       } else {
         setErr(t("errSignIn"));
       }

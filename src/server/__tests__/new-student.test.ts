@@ -17,6 +17,8 @@ const provider = (): AuthProvider => ({
   createAuthUser: vi.fn(async () => ({ authId: `auth-${++seq}` })),
   setPassword: async () => {},
   deleteAuthUser: async () => {},
+  updateEmail: async () => {},
+  findAuthUser: async () => ({ authId: "" }),
   generateMagicLink: async () => ({ actionLink: "" }),
 });
 

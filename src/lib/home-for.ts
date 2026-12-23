@@ -60,6 +60,16 @@ export function homeFor(input: HomeForInput): { redirect: string | null; context
 }
 
 /**
+ * أوّل صفحةٍ بعد الدخول: الحافظ إلى يومه، ووليّ الأمر إلى أبنائه، ومن له عملٌ آخر إلى /me كما كان.
+ */
+export function landingAfterLogin(me: { roles: readonly string[]; muddakirStaff?: readonly string[]; isMuddakirHafiz?: boolean }): string {
+  const works = !!me.muddakirStaff?.length || me.roles.some((r) => r !== "STUDENT" && r !== "GUARDIAN");
+  if (works) return "/me";
+  if (me.isMuddakirHafiz) return "/muddakir";
+  return me.roles.includes("GUARDIAN") ? "/guardian" : "/me";
+}
+
+/**
  * سياقات الدور المتاحة للمبدّل في الشريط العلوي.
  * المستخدم ذو السياق الواحد لا يرى المبدّل.
  */
