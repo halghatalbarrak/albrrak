@@ -10,7 +10,7 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   retry: "Повторить",
   qaUnified: "Единый экран",
   qaAttendance: "Посещаемость",
-  qaReport: "Ежедневный отчёт",
+  qaReport: "Путь ученика",
   qaAddStudent: "+ Добавить ученика",
   kStudents: "Зачисленные ученики",
   kStudentsSub: "Новых за месяц: {new} · Кружков: {circles}",

@@ -81,7 +81,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   // ── المتابعة ──
   if (teacher || supervises || reciter) {
     push("follow", "grpFollow", "chart", [
-      ...(teacher || supervises ? group("reports", [tab("tabDailyReport", "/admin/report"), tab("tabAnalytics", "/admin/analytics")]) : []),
+      ...(teacher || supervises ? group("reports", [tab("tabJourney", "/admin/report"), tab("tabAnalytics", "/admin/analytics")]) : []),
       { label: L("hasad"), href: "/admin/hasad" },
       ...group("curricula", [tab("tabMaraqi", "/programs/maraqi"), tab("tabCivilBase", "/programs/civil-base")]),
     ]);

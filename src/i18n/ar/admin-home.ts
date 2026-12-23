@@ -9,7 +9,7 @@ export const adminHomeAr = {
   retry: "أعد المحاولة",
   qaUnified: "الشاشة الموحّدة",
   qaAttendance: "الحضور",
-  qaReport: "التقرير اليومي",
+  qaReport: "مسيرة الطالب",
   qaAddStudent: "+ إضافة طالب",
   kStudents: "الطلاب المقبولون",
   kStudentsSub: "جُدد هذا الشهر: {new} · الحلقات: {circles}",
