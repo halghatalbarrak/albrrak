@@ -1,6 +1,7 @@
 import { QaidahEvalResult, Role } from "@prisma/client";
 
 import { recordQaidahSession, getQaidahPosition } from "@/server/qaidah-session";
+import { assertTeachesStudent } from "@/server/daily-session";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
@@ -10,8 +11,9 @@ const ROLES = [Role.TEACHER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
 // GET /api/students/[id]/qaidah-session — موضع الطالب في القاعدة (الباب + الدرس الحاليّان).
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    await requireRoles(req, ROLES);
+    const actor = await requireRoles(req, ROLES);
     const { id } = await ctx.params;
+    await assertTeachesStudent(actor.id, id);
     return Response.json(await getQaidahPosition(id));
   } catch (e) {
     return errorResponse(e);

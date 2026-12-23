@@ -1,4 +1,5 @@
 import { autoAssignMissingTracks, getMissingTrackStudents } from "@/server/track-assignment";
+import { assertCircleAccess } from "@/server/weakness-map";
 import { requireAuth } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 
@@ -8,6 +9,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   try {
     const actor = await requireAuth(req);
     const { id: circleId } = await ctx.params;
+    await assertCircleAccess(actor.id, circleId);
     const result = await autoAssignMissingTracks(circleId, actor.id);
     return Response.json(result, { status: result.failed > 0 ? 207 : 200 });
   } catch (e) {
@@ -19,8 +21,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 // يُعيد عدد الطلاب المراقييّن بلا مسار + أسماؤهم (لعرض الشارة).
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    await requireAuth(req);
+    const actor = await requireAuth(req);
     const { id: circleId } = await ctx.params;
+    await assertCircleAccess(actor.id, circleId);
     return Response.json(await getMissingTrackStudents(circleId));
   } catch (e) {
     return errorResponse(e);
