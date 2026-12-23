@@ -8,7 +8,7 @@ import { AppShell, Button, Card, Stat, Badge, Skeleton, TodayTargetView, type TT
 import { arNum, hijri } from "@/lib/format";
 import { CodeSection } from "./CodeSection";
 
-interface MyPage { userId: string; name: string; roles: string[]; student: { id: string; state: string } | null }
+interface MyPage { userId: string; name: string; roles: string[]; isMuddakirHafiz?: boolean; student: { id: string; state: string } | null }
 interface MySession {
   hasStudent: boolean; program: string | null; state: string | null; started: boolean;
   positionLabel: string | null; raasikhCount: number | null;
@@ -93,7 +93,7 @@ export default function MePage() {
   };
 
   return (
-    <AppShell roles={me.roles} userName={me.name} activeHref="/me"
+    <AppShell roles={me.roles} isHafiz={me.isMuddakirHafiz} userName={me.name} activeHref="/me"
       title={`مرحبًا، ${me.name}`} crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التعلّم" }, { label: "صفحتي" }]}>
 
       <CodeSection hasOwnStudent={me.student != null} />

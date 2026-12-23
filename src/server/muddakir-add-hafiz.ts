@@ -5,6 +5,9 @@ import { enrollInMuddakir } from "./muddakir-enrollment";
 import { setHafizStartStage } from "./muddakir-stages";
 import { assertMinAge13, checkPhoneUnique, setLegacyPosition } from "./muddakir-legacy";
 import { verr } from "./errors";
+import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
+import { ensureLogin } from "./login-account";
+import { createActivationLink } from "./user-management";
 
 export interface AddHafizInput {
   name?: string;
@@ -21,13 +24,20 @@ export interface AddHafizInput {
 export interface AddHafizResult {
   studentId: string;
   userId: string;
+  login: HafizLogin;
 }
+
+/** رابط تفعيل الحافظ، أو سبب عدم إنشائه. الإضافة لا تسقط بسببه. */
+export type HafizLogin =
+  | { state: "CREATED"; name: string; phone: string; url: string }
+  | { state: "NO_PHONE" | "NO_BIRTHDATE" | "FAILED" };
 
 /** ينشئ حافظاً جديداً مع ملفّ مُدّكِر — المدير فقط. */
 export async function addHafizToMuddakir(
   actorId: string,
   input: AddHafizInput,
   db: PrismaClient = prisma,
+  provider: AuthProvider = defaultAuthProvider,
 ): Promise<AddHafizResult> {
   const name = (input.name ?? "").trim();
   if (!name) throw verr("quickAddNameRequired");
@@ -66,7 +76,7 @@ export async function addHafizToMuddakir(
         nameAsInId: name,
         birthDate: birthDate ?? null,
         gender,
-        phone: phone ?? null,
+        phone: phone ? `+${phone}` : null, // الصيغة الموحّدة، كبقيّة المنصّة
         roles: [Role.STUDENT],
         authId: null,
       },
@@ -83,5 +93,23 @@ export async function addHafizToMuddakir(
   if (isLegacy && stage > 1) await setHafizStartStage({ studentId, stage, actorId }, db);
   if (isLegacy && startPage) await setLegacyPosition({ studentId, page: startPage, actorId }, db);
 
-  return { studentId, userId };
+  return { studentId, userId, login: await hafizLogin(actorId, userId, { name, phone, birthDate }, db, provider) };
+}
+
+async function hafizLogin(
+  actorId: string,
+  userId: string,
+  h: { name: string; phone?: string; birthDate?: Date },
+  db: PrismaClient,
+  provider: AuthProvider,
+): Promise<HafizLogin> {
+  if (!h.phone) return { state: "NO_PHONE" };
+  if (!h.birthDate) return { state: "NO_BIRTHDATE" }; // م٤: لا حساب قبل التحقّق من ١٣
+  try {
+    await ensureLogin(userId, db, provider);
+    return { state: "CREATED", name: h.name, phone: `+${h.phone}`, url: await createActivationLink(db, { userId, actorId }) };
+  } catch (e) {
+    console.error(`[add-hafiz] تعذّر رابط الحافظ: ${e instanceof Error ? e.name : "unknown"}`);
+    return { state: "FAILED" };
+  }
 }

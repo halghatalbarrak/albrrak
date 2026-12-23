@@ -406,8 +406,8 @@ export const muddakirAr = {
   // نموذج «إضافة حافظ» (ج-١٧ب)
   addHafizTitle:        "إضافة حافظ",
   addHafizName:         "الاسم الكامل",
-  addHafizPhone:        "رقم الجوال (اختياريّ)",
-  addHafizBirthDate:    "تاريخ الميلاد (اختياريّ)",
+  addHafizPhone:        "رقم الجوال (لازمٌ ليدخل)",
+  addHafizBirthDate:    "تاريخ الميلاد (لازمٌ ليدخل)",
   addHafizGender:       "الجنس",
   addHafizGenderMale:   "ذكر",
   addHafizGenderFemale: "أنثى",
@@ -421,6 +421,15 @@ export const muddakirAr = {
   addHafizPreviewTitle: "معاينة البيانات",
   addHafizSaveBtn:      "حفظ الحافظ",
   addHafizSuccess:      "أُضيف الحافظ بنجاح",
+  hafizLinkTitle:       "رابط دخوله",
+  hafizLinkHint:        "يختار به كلمة سرّه. يصلح لمرّةٍ واحدة، وينتهي بعد ٧ أيام.",
+  hafizLinkWhatsapp:    "واتساب",
+  hafizLinkCopy:        "نسخ الرابط",
+  hafizLinkCopied:      "نُسخ",
+  hafizLinkMessage:     "السلام عليكم {name}. هذا رابط تفعيل حسابك في المُدَّكِر، تختار به كلمة سرّك، ثم تدخل برقم جوالك {phone}: {url}",
+  hafizLinkNO_PHONE:    "لا يستطيع الدخول بعد: لم يُسجَّل جواله.",
+  hafizLinkNO_BIRTHDATE: "لا يستطيع الدخول بعد: لم يُسجَّل تاريخ ميلاده، ولا حساب لمن دون ١٣.",
+  hafizLinkFAILED:      "أُضيف الحافظ، وتعذّر إنشاء رابط دخوله. أعِد المحاولة من «المستخدمون» ← إعادة تعيين كلمة السرّ.",
   addHafizBack:         "رجوع",
 } as const;
 

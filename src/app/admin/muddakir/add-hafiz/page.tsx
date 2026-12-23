@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, ui, sp } from "@/components/ui";
+import type { HafizLogin } from "@/server/muddakir-add-hafiz";
+import { fill } from "@/lib/ui-format";
 import { tMuddakir, stageLabel } from "@/i18n/ar/muddakir";
 
 // صفحة إضافة حافظ جديد مباشرةً (ج-١٧ب) — المدير فقط. ثلاث مراحل: نموذج → معاينة → نجاح.
@@ -47,6 +49,8 @@ export default function AddHafizPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [login, setLogin] = useState<HafizLogin | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     void (async () => {
@@ -97,7 +101,8 @@ export default function AddHafizPage() {
       }),
     });
     if (res.ok) {
-      const data = (await res.json()) as { studentId: string };
+      const data = (await res.json()) as { studentId: string; login?: HafizLogin };
+      setLogin(data.login ?? null);
       setSavedId(data.studentId);
       setStep("done");
     } else {
@@ -110,7 +115,7 @@ export default function AddHafizPage() {
   function resetForm() {
     setName(""); setPhone(""); setBirthDate(""); setGender("MALE");
     setSupervisorId(""); setTrack("1"); setIsLegacy(false); setStage("1"); setStartPage("");
-    setError(null); setSavedId(null); setStep("form");
+    setError(null); setSavedId(null); setLogin(null); setCopied(false); setStep("form");
   }
 
   const supName = supervisors.find((s) => s.id === supervisorId)?.name ?? "—";
@@ -251,6 +256,22 @@ export default function AddHafizPage() {
         <Card style={{ padding: sp(4), display: "flex", flexDirection: "column", gap: sp(3), maxWidth: 480 }}>
           <p style={{ color: ui.color.success, margin: 0, fontWeight: 600 }}>{tMuddakir("addHafizSuccess")}</p>
           {savedId && <p style={{ margin: 0, fontSize: ui.text.xs, color: ui.color.muted }}>ID: {savedId.slice(0, 8)}</p>}
+          {login?.state === "CREATED" && (
+            <div data-testid="hafiz-link" style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
+              <strong>{tMuddakir("hafizLinkTitle")}</strong>
+              <bdi dir="ltr" style={{ overflowWrap: "anywhere", fontSize: ui.text.xs }}>{login.url}</bdi>
+              <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir("hafizLinkHint")}</span>
+              <div style={{ display: "flex", gap: sp(2) }}>
+                <a target="_blank" rel="noreferrer" href={`https://wa.me/${login.phone.replace(/\D/g, "")}?text=${encodeURIComponent(fill(tMuddakir("hafizLinkMessage"), { name: login.name, phone: login.phone, url: login.url }))}`}>
+                  <Button type="button" size="sm">{tMuddakir("hafizLinkWhatsapp")}</Button>
+                </a>
+                <Button type="button" size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(login.url).then(() => setCopied(true))}>
+                  {tMuddakir(copied ? "hafizLinkCopied" : "hafizLinkCopy")}
+                </Button>
+              </div>
+            </div>
+          )}
+          {login && login.state !== "CREATED" && <p style={{ margin: 0, color: ui.color.danger, fontSize: ui.text.xs }}>{tMuddakir(`hafizLink${login.state}`)}</p>}
           <div style={{ display: "flex", gap: sp(2) }}>
             <Button type="button" size="sm" onClick={resetForm}>
               {tMuddakir("addHafizTitle")} آخر

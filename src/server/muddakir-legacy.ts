@@ -3,6 +3,7 @@ import { MuddakirRecitationKind, type Prisma, type PrismaClient } from "@prisma/
 export interface MushafFaceRow { page: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
 
 import { prisma } from "@/lib/prisma";
+import { emailVariants, phoneVariants } from "@/lib/phone";
 import { verr } from "./errors";
 import { makkahDayDate } from "@/lib/muddakir";
 
@@ -16,10 +17,13 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 /** يجد معرّف الطالب من رقم الجوال (للاستيراد). يُرجع null إن لم يوجد. */
 export async function findStudentIdByPhone(phone: string, db: PrismaClient = prisma): Promise<string | null> {
-  const user = await db.user.findFirst({ where: { phone, deletedAt: null }, select: { id: true } });
-  if (!user) return null;
-  const student = await db.student.findUnique({ where: { userId: user.id }, select: { id: true } });
-  return student?.id ?? null;
+  // بكلّ صيغ الرقم، وللطالب وحده: قد يحمل وليّه الرقم نفسه. وصاحب حساب الدخول أوّلاً.
+  const students = await db.student.findMany({
+    where: { deletedAt: null, user: { phone: { in: phoneVariants(phone) }, deletedAt: null } },
+    select: { id: true, user: { select: { authId: true } } },
+    orderBy: { id: "asc" },
+  });
+  return (students.find((s) => s.user.authId) ?? students[0])?.id ?? null;
 }
 
 /** يتحقّق من أنّ للمشرف سعةٌ لحافظٍ إضافيّ (< maxHafizPerSupervisor). يُرجع null إن كانت السعة كافية، ورسالةً إن امتلأت. */
@@ -29,9 +33,9 @@ export async function checkSupervisorCapacity(supervisorId: string, db: PrismaCl
   return null;
 }
 
-/** يتحقّق من عدم تكرار الجوال في قاعدة البيانات. */
+/** يتحقّق من عدم تكرار الجوال في قاعدة البيانات، بأيّ صيغةٍ خُزّن (‎+966… أو 966… أو 05…). */
 export async function checkPhoneUnique(phone: string, db: PrismaClient = prisma): Promise<boolean> {
-  const count = await db.user.count({ where: { phone, deletedAt: null } });
+  const count = await db.user.count({ where: { deletedAt: null, OR: [{ phone: { in: phoneVariants(phone) } }, { email: { in: emailVariants(phone) } }] } });
   return count === 0;
 }
 
