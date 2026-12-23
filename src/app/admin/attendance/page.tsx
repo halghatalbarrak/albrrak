@@ -6,14 +6,9 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Badge, Input, EmptyState, Skeleton, ui, sp } from "@/components/ui";
 import { attendanceLockAr as tLock } from "@/i18n/ar/attendance-lock";
-import { navAr } from "@/i18n/ar/nav";
+import { useT, useLocale } from "@/i18n/useT";
+import { fill, num } from "@/lib/ui-format";
 
-const PROGRAM_AR: Record<string, string> = {
-  QAIDAH_MADANIYYAH: navAr.civilBase,
-  MARAQI: navAr.maraqi,
-  MUDDAKIR: navAr.grpMuddakir,
-  WEEKLY: navAr.weekly,
-};
 
 interface Circle { id: string; nameAr: string; }
 interface RosterRow { studentId: string; name: string; status: string; note: string | null; programKey: string | null; }
@@ -27,19 +22,13 @@ interface CardData {
   msg: string | null;
 }
 
-// ح/غ/ت/س = حاضر/غائب/تأخّر/خرج بدون إذن
-const BTN_OPTS: { label: string; value: string; ariaLabel: string }[] = [
-  { label: "ح", value: "PRESENT",           ariaLabel: "حاضر" },
-  { label: "غ", value: "ABSENT_UNEXCUSED",  ariaLabel: "غائب" },
-  { label: "ت", value: "LATE",              ariaLabel: "متأخر" },
-  { label: "س", value: "LEFT_NO_PERMISSION", ariaLabel: "خرج بدون إذن" },
+/** الحالات الأربع: حرفها ووصفها من القاموس، ولونها من الهويّة. */
+const STATUSES: { value: string; color: string }[] = [
+  { value: "PRESENT", color: ui.color.success },
+  { value: "ABSENT_UNEXCUSED", color: ui.color.danger },
+  { value: "LATE", color: ui.color.warning },
+  { value: "LEFT_NO_PERMISSION", color: ui.color.muted },
 ];
-const BTN_COLOR: Record<string, string> = {
-  PRESENT: "#16a34a",
-  ABSENT_UNEXCUSED: "#dc2626",
-  LATE: "#d97706",
-  LEFT_NO_PERMISSION: "#6b7280",
-};
 
 const QUEUE_KEY = "albrrak.attendance.queue";
 
@@ -58,6 +47,10 @@ const isExcused = (s: string) => s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED";
 
 export default function AttendancePage() {
   const { me } = useMe();
+  const t = useT("attendance");
+  const tHome = useT("adminHome");
+  const locale = useLocale();
+  const n = (x: number) => num(x, locale);
   const [date, setDate] = useState(todayISO());
   const [circles, setCircles] = useState<Circle[]>([]);
   const [cardData, setCardData] = useState<Record<string, CardData>>({});
@@ -79,13 +72,13 @@ export default function AttendancePage() {
   const flush = useCallback(async () => {
     const q = readQueue();
     if (!q.length) return;
-    const t = await tok();
-    if (!t) return;
+    const token = await tok();
+    if (!token) return;
     const remain: QueuedSession[] = [];
     for (const s of q) {
       try {
         const res = await fetch(`/api/circles/${s.circleId}/attendance`, {
-          method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+          method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
           body: JSON.stringify({ date: s.date, exceptions: s.exceptions }),
         });
         if (!res.ok) {
@@ -97,23 +90,23 @@ export default function AttendancePage() {
     }
     writeQueue(remain);
     refreshPending();
-    if (!remain.length && q.length) setPendingMsg("تمّت مزامنة الرصد المؤجَّل.");
-  }, [refreshPending, markLocked]);
+    if (!remain.length && q.length) setPendingMsg(t("synced"));
+  }, [refreshPending, markLocked, t]);
 
   // تحميل الحلقات مرّةً واحدة
   useEffect(() => {
     void (async () => {
-      const t = await tok();
-      if (!t) { setPageErr("تحتاج دخولاً."); setPageReady(true); return; }
-      const res = await fetch("/api/attendance/circles", { headers: { authorization: `Bearer ${t}` } });
-      if (!res.ok) { setPageErr("تعذّر تحميل الحلقات."); setPageReady(true); return; }
+      const token = await tok();
+      if (!token) { setPageErr(t("needLogin")); setPageReady(true); return; }
+      const res = await fetch("/api/attendance/circles", { headers: { authorization: `Bearer ${token}` } });
+      if (!res.ok) { setPageErr(t("circlesFailed")); setPageReady(true); return; }
       const j = (await res.json()) as { circles?: Circle[] };
       setCircles(j.circles ?? []);
       setPageReady(true);
       refreshPending();
       void flush();
     })();
-  }, [flush, refreshPending]);
+  }, [flush, refreshPending, t]);
 
   // تحميل قوائم كل الحلقات عند تغيير التاريخ أو الحلقات
   useEffect(() => {
@@ -124,12 +117,12 @@ export default function AttendancePage() {
       return next;
     });
     void (async () => {
-      const t = await tok();
-      if (!t) return;
+      const token = await tok();
+      if (!token) return;
       await Promise.all(circles.map(async (circle) => {
         try {
           const res = await fetch(`/api/circles/${circle.id}/attendance?date=${encodeURIComponent(date)}`, {
-            headers: { authorization: `Bearer ${t}` },
+            headers: { authorization: `Bearer ${token}` },
           });
           if (res.ok) {
             const j = (await res.json()) as { roster?: RosterRow[] };
@@ -162,19 +155,19 @@ export default function AttendancePage() {
     if (!c) return;
     updateCard(circleId, { saving: true, err: null, msg: null });
     const exceptions = c.roster.filter((s) => s.status !== "PRESENT").map((s) => ({ studentId: s.studentId, status: s.status }));
-    const t = await tok();
-    if (!t) { updateCard(circleId, { saving: false, err: "تحتاج دخولاً." }); return; }
+    const token = await tok();
+    if (!token) { updateCard(circleId, { saving: false, err: t("needLogin") }); return; }
     try {
       const res = await fetch(`/api/circles/${circleId}/attendance`, {
-        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({ date, exceptions }),
       });
       if (res.ok) {
         const j = (await res.json()) as { present: number; absent: number };
-        updateCard(circleId, { saving: false, saved: true, msg: `حاضر ${j.present}، غائب/مستثنى ${j.absent}` });
+        updateCard(circleId, { saving: false, saved: true, msg: fill(t("savedMsg"), { p: n(j.present), a: n(j.absent) }) });
       } else {
         const j = (await res.json().catch(() => ({}))) as { error?: string; key?: string };
-        updateCard(circleId, { saving: false, err: j.error ?? "تعذّر الحفظ." });
+        updateCard(circleId, { saving: false, err: j.error ?? t("saveFailed") });
         if (isLockError(j.key)) {
           const q = readQueue(); q.push({ circleId, date, exceptions }); writeQueue(q); refreshPending();
           markLocked(circleId, date);
@@ -182,20 +175,20 @@ export default function AttendancePage() {
       }
     } catch {
       const q = readQueue(); q.push({ circleId, date, exceptions }); writeQueue(q); refreshPending();
-      updateCard(circleId, { saving: false, msg: "لا اتصال — حُفظ محليّاً وسيُزامن عند عودة الشبكة." });
+      updateCard(circleId, { saving: false, msg: t("offlineSaved") });
     }
   }
 
   async function requestUnlock(cid: string, d: string) {
     const reason = window.prompt(tLock.unlockReasonPrompt);
     if (!reason?.trim()) return;
-    const t = await tok(); if (!t) return;
+    const token = await tok(); if (!token) return;
     const res = await fetch(`/api/circles/${cid}/attendance/unlock-request`, {
-      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: JSON.stringify({ date: d, reason }),
     });
     if (res.ok) setPendingMsg(tLock.unlockRequested);
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setPendingMsg(j.error ?? "تعذّر الطلب."); }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setPendingMsg(j.error ?? t("requestFailed")); }
   }
 
   // ملخّص الصفحة
@@ -206,15 +199,15 @@ export default function AttendancePage() {
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-      activeHref="/admin/attendance" title="رصد الحضور"
-      crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التشغيل" }, { label: "الحضور" }]}>
+      activeHref="/admin/attendance" title={t("title")}
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbOperate") }, { label: t("crumbSelf") }]}>
 
       {/* شريط التحكّم: التاريخ + مزامنة المؤجَّل */}
       <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "center", marginBottom: sp(4) }}>
-        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
+        <Input type="date" aria-label={t("date")} value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
         {pending > 0 && (
           <Button variant="bronze" size="sm" type="button" onClick={() => void flush()}>
-            مزامنة ({pending}) مؤجَّل
+            {fill(t("syncPending"), { n: n(pending) })}
           </Button>
         )}
       </div>
@@ -237,16 +230,16 @@ export default function AttendancePage() {
       {readyCircles.length > 0 && (
         <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", marginBottom: sp(4) }}>
           <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "baseline" }}>
-            <span style={{ fontSize: 24, fontWeight: 700, color: "#16a34a" }}>{totalPresent}</span>
-            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>حاضرون</span>
+            <span style={{ fontSize: 24, fontWeight: 700, color: ui.color.success }}>{n(totalPresent)}</span>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("sumPresent")}</span>
           </div>
           <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "baseline" }}>
-            <span style={{ fontSize: 24, fontWeight: 700, color: "#dc2626" }}>{totalAbsent}</span>
-            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>غائبون</span>
+            <span style={{ fontSize: 24, fontWeight: 700, color: ui.color.danger }}>{n(totalAbsent)}</span>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("sumAbsent")}</span>
           </div>
           <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "center" }}>
             <span style={{ fontSize: ui.text.xs, color: ui.color.primary, fontWeight: 700 }}>
-              مرفوعة {submittedCount}/{circles.length}
+              {fill(t("sumSubmitted"), { n: n(submittedCount), t: n(circles.length) })}
             </span>
           </div>
         </div>
@@ -254,7 +247,7 @@ export default function AttendancePage() {
 
       {/* لا حلقات */}
       {pageReady && !pageErr && circles.length === 0 && (
-        <EmptyState title="لا حلقات تَرصدها" description="لم تُسنَد إليك حلقةٌ للرصد بعد." />
+        <EmptyState title={t("emptyTitle")} description={t("emptyHint")} />
       )}
 
       {/* شبكة البطاقات (١–٣ أعمدة) */}
@@ -264,14 +257,14 @@ export default function AttendancePage() {
           return (
             <div key={circle.id} style={{
               background: ui.color.surface,
-              border: `1.5px solid ${c.saved ? "#16a34a" : ui.color.border}`,
+              border: `1.5px solid ${c.saved ? ui.color.success : ui.color.border}`,
               borderRadius: ui.radius.lg, padding: sp(4),
               display: "flex", flexDirection: "column", gap: sp(2),
             }}>
               {/* رأس البطاقة */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <h3 style={{ margin: 0, fontSize: ui.text.base, fontWeight: 700 }}>{circle.nameAr}</h3>
-                {c.saved && <Badge tone="success">مرفوع ✓</Badge>}
+                {c.saved && <Badge tone="success">{t("submitted")}</Badge>}
               </div>
 
               {/* تحميل */}
@@ -283,12 +276,12 @@ export default function AttendancePage() {
 
               {/* خطأ */}
               {c.loadState === "error" && (
-                <p style={{ color: ui.color.danger, fontSize: ui.text.xs, margin: 0 }}>تعذّر تحميل القائمة.</p>
+                <p style={{ color: ui.color.danger, fontSize: ui.text.xs, margin: 0 }}>{t("listFailed")}</p>
               )}
 
               {/* لا طلاب */}
               {c.loadState === "ready" && c.roster.length === 0 && (
-                <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>لا طلاب في هذه الحلقة.</p>
+                <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>{t("noStudents")}</p>
               )}
 
               {/* صفوف الطلاب */}
@@ -296,31 +289,31 @@ export default function AttendancePage() {
                 <div key={s.studentId} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2) }}>
                   <span style={{ flex: 1, fontSize: "13px", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {s.name}
-                    {s.programKey && PROGRAM_AR[s.programKey] && (
-                      <span style={{ fontSize: 11, color: ui.color.muted, marginRight: sp(1) }}> · {PROGRAM_AR[s.programKey]}</span>
+                    {s.programKey && (
+                      <span style={{ fontSize: 11, color: ui.color.muted, marginInlineStart: sp(1) }}>{` · ${tHome(`prog${s.programKey}`)}`}</span>
                     )}
                   </span>
                   {isExcused(s.status) ? (
-                    <Badge tone="success">معتمَد</Badge>
+                    <Badge tone="success">{t("excused")}</Badge>
                   ) : (
                     <div style={{ display: "flex", gap: 3 }}>
-                      {BTN_OPTS.map((opt) => {
+                      {STATUSES.map((opt) => {
                         const active = s.status === opt.value;
-                        const btnColor = BTN_COLOR[opt.value] ?? ui.color.muted;
+                        const btnColor = opt.color;
                         return (
                           <button key={opt.value}
                             onClick={() => setStatus(circle.id, s.studentId, opt.value)}
-                            aria-label={opt.ariaLabel}
+                            aria-label={t(`st${opt.value}`)}
                             aria-pressed={active}
                             style={{
                               width: 32, height: 32,
                               border: `1.5px solid ${active ? btnColor : ui.color.border}`,
-                              background: active ? `${btnColor}20` : ui.color.bg,
+                              background: active ? `color-mix(in srgb, ${btnColor} 14%, transparent)` : ui.color.bg,
                               color: active ? btnColor : ui.color.muted,
                               borderRadius: ui.radius.sm, cursor: "pointer",
                               fontFamily: ui.font, fontWeight: 700, fontSize: 13,
                             }}
-                          >{opt.label}</button>
+                          >{t(`short${opt.value}`)}</button>
                         );
                       })}
                     </div>
@@ -333,11 +326,11 @@ export default function AttendancePage() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2), borderTop: `1px solid ${ui.color.border}`, paddingTop: sp(2), marginTop: sp(1) }}>
                   <span style={{ fontSize: ui.text.xs }}>
                     {c.err && <span style={{ color: ui.color.danger }}>{c.err}</span>}
-                    {!c.err && c.msg && <span style={{ color: c.saved ? "#16a34a" : ui.color.muted }}>{c.msg}</span>}
-                    {!c.err && !c.msg && <span style={{ color: ui.color.muted }}>الجميع حاضرون افتراضًا</span>}
+                    {!c.err && c.msg && <span style={{ color: c.saved ? ui.color.success : ui.color.muted }}>{c.msg}</span>}
+                    {!c.err && !c.msg && <span style={{ color: ui.color.muted }}>{t("allPresent")}</span>}
                   </span>
                   <Button type="button" size="sm" disabled={c.saving} onClick={() => void saveCard(circle.id)}>
-                    {c.saving ? "…" : "ارفع حضور الحلقة"}
+                    {c.saving ? "…" : t("submitCircle")}
                   </Button>
                 </div>
               )}

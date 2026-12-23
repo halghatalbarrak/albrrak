@@ -18,6 +18,10 @@ export interface HomeForInput {
 }
 
 const CIRCLE_ADMIN = ["SUPER_ADMIN", "CIRCLE_MANAGER"] as const;
+/** رئيسيّة الإدارة (§٢): للأدمن والمشرف العام ومدير الحلقات. */
+export const ADMIN_HOME = "/admin";
+export const isAdminHome = (roles: readonly string[]): boolean =>
+  roles.some((r) => r === "TECH_ADMIN" || (CIRCLE_ADMIN as readonly string[]).includes(r));
 /** طاقم مُدّكِر يُعاد توجيهه إلى مركز المدّكر: مدير + إداريّ + مشرف. */
 const MUDDAKIR_REDIRECT = ["MANAGER", "ADMIN", "SUPERVISOR"] as const;
 
@@ -28,14 +32,13 @@ const MUDDAKIR_REDIRECT = ["MANAGER", "ADMIN", "SUPERVISOR"] as const;
  */
 export function homeFor(input: HomeForInput): { redirect: string | null; context: UserContext } {
   const { roles, muddakirStaff } = input;
-  const supervises = roles.some((r) => (CIRCLE_ADMIN as readonly string[]).includes(r));
   const isTeacher = roles.includes("TEACHER");
   const isMuddakirAny = muddakirStaff.some((r) => (MUDDAKIR_REDIRECT as readonly string[]).includes(r));
   const isGuardian = roles.includes("GUARDIAN");
   const isReciter = roles.includes("RECITER");
 
-  // ١. مدير المنصّة → لوحة المدير دائمًا (أعلى أولوية)
-  if (supervises) return { redirect: null, context: "circles" };
+  // ١. مدير المنصّة → رئيسيّة الإدارة دائمًا (أعلى أولوية)
+  if (isAdminHome(roles)) return { redirect: ADMIN_HOME, context: "circles" };
 
   // ٢. طاقم مُدّكِر: معلّم + له حلقاتٌ → يبقى على اللوحة + يرى مبدّل الأدوار؛ وإلا → مركز المدّكر.
   if (isMuddakirAny) {

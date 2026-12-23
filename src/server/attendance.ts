@@ -19,6 +19,7 @@ import { decide } from "./approval";
 import { grantAuto, reverseConflictingAutoGrants, ATTENDANCE_EVENT_GROUP } from "./economy";
 import { emitEvent } from "./events";
 import { notifyAbsence } from "./guardian-messages";
+import { stampUploadedAt } from "./upload-log";
 import { verr, aerr } from "./errors";
 
 // ═══════════════ الحضور والقياس (م٢ — DESIGN §١٠ و§١١) ═══════════════
@@ -207,6 +208,7 @@ async function upsertAttendance(
     update: base,
     create: { studentId: args.studentId, date: args.date, ...base },
   });
+  if (!existing) await stampUploadedAt(tx, args.studentId, args.date);
 
   const prevCounted = existing ? isCounted(existing.status) : false;
   const nextCounted = isCounted(args.status);

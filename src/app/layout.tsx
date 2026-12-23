@@ -6,6 +6,7 @@ import "./legacy.css";
 import { ImpersonationBar } from "@/components/ImpersonationBar";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { InstallButton } from "@/components/pwa/InstallButton";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { LOCALE_COOKIE, resolveLocale, dirFor } from "@/lib/locale";
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
@@ -40,9 +41,11 @@ export default async function RootLayout({
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <RegisterSW />
-        <ImpersonationBar />
-        {children}
-        <InstallButton />
+        <LocaleProvider locale={locale}>
+          <ImpersonationBar />
+          {children}
+          <InstallButton />
+        </LocaleProvider>
       </body>
     </html>
   );

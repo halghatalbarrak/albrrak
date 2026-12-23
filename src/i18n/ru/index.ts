@@ -42,3 +42,5 @@ export { mushafAr as mushaf } from "@/i18n/ar/mushaf";
 export { messagesAr as messages } from "@/i18n/ar/messages";
 export { setupAr as setup } from "@/i18n/ar/setup";
 export { eventsAr as events } from "@/i18n/ar/events";
+export { adminHomeRu as adminHome } from "./admin-home";
+export { attendanceRu as attendance } from "./attendance";
