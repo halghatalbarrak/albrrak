@@ -43,8 +43,6 @@ export const unifiedEn: Record<UnifiedKey, string> = {
   task0: "First task",
   task1: "Second task",
   task2: "Third task",
-  khatmComplete: "Completed ✓",
-  khatmInsufficient: "Under two weeks of data",
   attPRESENT: "Present",
   attEXCUSED: "Excused",
   attLATE: "Late",

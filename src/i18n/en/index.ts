@@ -47,4 +47,6 @@ export { studentsListEn as studentsList } from "./students-list";
 export { circlesListEn as circlesList } from "./circles-list";
 export { usersListEn as usersList } from "./users-list";
 export { listsEn as lists } from "./lists";
+export { khatmEn as khatm } from "./khatm";
+export { holidaysEn as holidays } from "./holidays";
 export { loginLinksEn as loginLinks } from "./login-links";

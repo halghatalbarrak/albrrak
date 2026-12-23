@@ -1,7 +1,8 @@
 import { AttendanceStatus, Role, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { estimateKhatmDate } from "../estimate-khatm";
+import { hijriParts } from "@/lib/hijri-month";
+import { estimateKhatmDate, estimateKhatmDates } from "../estimate-khatm";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
 
@@ -119,7 +120,7 @@ describe("estimateKhatmDate", () => {
     if (result.kind !== "DATE") return;
     expect(result.regularityPct).toBe(100);
     expect(result.remainingUnits).toBeGreaterThan(0);
-    expect(result.date.getTime()).toBeGreaterThan(NOW.getTime());
+    expect(result.date > "2026-06-01").toBe(true);
   });
 
   it("يحسب التقدير بحضور ٥٠٪ — التاريخ المقدَّر أبعد", async () => {
@@ -145,7 +146,7 @@ describe("estimateKhatmDate", () => {
     if (result100.kind !== "DATE") return;
 
     // ٥٠٪ حضور → تاريخ أبعد
-    expect(result50.date.getTime()).toBeGreaterThan(result100.date.getTime());
+    expect(result50.date > result100.date).toBe(true);
   });
 
   it("يرجع INSUFFICIENT_DATA إن كان الحضور صفرًا", async () => {
@@ -205,12 +206,81 @@ describe("estimateKhatmDate", () => {
       await addAttendance(student.id, circle.id, teacher.id, 20, 20, BASE_DATE);
       const result = await estimateKhatmDate(student.id, NOW, prisma);
       if (result.kind !== "DATE") throw new Error(`المسار ${track.ordinal} لم يُعطِ تاريخاً`);
-      dates.push(result.date.getTime());
+      dates.push(Date.parse(result.date));
     }
 
     // كل مسار أعلى يمتلك وحدات بمعدّل أسرع → تاريخ أقرب (أقل أو مساوٍ)
     for (let i = 1; i < dates.length; i++) {
       expect(dates[i]).toBeLessThanOrEqual(dates[i - 1]);
     }
+  });
+});
+
+describe("تاريخ الختمة بأيّام الحلقة الفعليّة", () => {
+  /** طالبٌ منتظمٌ ١٠٠٪ بقيت له `left` وحداتٍ، كلٌّ منها يوم حلقة. */
+  async function withUnitsLeft(left: number, now: Date) {
+    const program = await createProgram(prisma);
+    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "م", linesPerDay: 15, ordinal: 1 } });
+    await prisma.trackUnit.createMany({ data: Array.from({ length: left }, (_, i) => ({ trackId: track.id, unitNo: i + 1, startSurah: 2, startAyah: i + 1, endSurah: 2, endAyah: i + 1 })) });
+    const { student, circle, teacher } = await scaffoldStudent(program.id);
+    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: track.id, reason: "PACE_TEST" } });
+    await addAttendance(student.id, circle.id, teacher.id, 12, 12, new Date(now.getTime() - 20 * 86_400_000));
+    return student.id;
+  }
+  const holiday = (nameAr: string, startsOn: string, endsOn: string) =>
+    prisma.annualHoliday.create({ data: { nameAr, startsOn: new Date(startsOn), endsOn: new Date(endsOn), createdBy: "x" } });
+
+  it("ختمةٌ تعبر إجازة: أيّامها لا تُحسب، والمحذوفة لا أثر لها", async () => {
+    const id = await withUnitsLeft(5, NOW); // الاثنين 2026-06-01
+    expect(await estimateKhatmDate(id, NOW, prisma)).toMatchObject({ kind: "DATE", date: "2026-06-08", remainingUnits: 5, holidaysThrough: null });
+    const h = await holiday("إجازة تجريبية", "2026-06-03", "2026-06-13");
+    expect(await estimateKhatmDate(id, NOW, prisma)).toMatchObject({ date: "2026-06-17", holidaysThrough: "2026-06-13" });
+    await prisma.annualHoliday.update({ where: { id: h.id }, data: { deletedAt: new Date() } });
+    expect(await estimateKhatmDate(id, NOW, prisma)).toMatchObject({ date: "2026-06-08", holidaysThrough: null });
+  });
+
+  it("إجازاتٌ مضت كلّها ⟵ كأنّها لم تُدخل", async () => {
+    const id = await withUnitsLeft(5, NOW);
+    await holiday("إجازة ماضية", "2026-01-01", "2026-01-10");
+    expect(await estimateKhatmDate(id, NOW, prisma)).toMatchObject({ holidaysThrough: null });
+  });
+
+  it("ختمةٌ تعبر سنةً هجريّة: من ذي الحجّة ١٤٤٧ إلى المحرّم ١٤٤٨", async () => {
+    const now = new Date("2026-06-15T10:00:00Z");
+    const id = await withUnitsLeft(5, now);
+    const r = await estimateKhatmDate(id, now, prisma);
+    if (r.kind !== "DATE") throw new Error(r.kind);
+    expect(r.date).toBe("2026-06-22");
+    expect([hijriParts("2026-06-15").year, hijriParts(r.date).year]).toEqual([1447, 1448]);
+  });
+
+  it("قبيل منتصف الليل بتوقيت مكّة وبعده: اليوم يوم مكّة", async () => {
+    const id = await withUnitsLeft(1, NOW);
+    expect(await estimateKhatmDate(id, new Date("2026-06-01T20:59:00Z"), prisma)).toMatchObject({ date: "2026-06-02" });
+    expect(await estimateKhatmDate(id, new Date("2026-06-01T21:01:00Z"), prisma)).toMatchObject({ date: "2026-06-03" });
+  });
+
+  it("وحدات المسار الأعلى لا تُعَدّ إلا بعد نهاية الذي قبله، والتسكين موضعٌ معتبر", async () => {
+    const program = await createProgram(prisma);
+    const mk = async (ordinal: number, units: number[][]) => {
+      const t = await prisma.track.create({ data: { programId: program.id, nameAr: `م${ordinal}`, linesPerDay: ordinal, ordinal } });
+      await prisma.trackUnit.createMany({ data: units.map(([a, b, x, y], i) => ({ trackId: t.id, unitNo: i + 1, startSurah: a, startAyah: b, endSurah: x, endAyah: y })) });
+      return t;
+    };
+    const t1 = await mk(1, [[114, 1, 100, 11], [99, 1, 78, 40]]);
+    await mk(2, [[114, 1, 78, 40], [77, 1, 58, 22]]); // يبدأ من أوّل الحفظ كمسارات المنصّة
+    const { student, circle, teacher } = await scaffoldStudent(program.id);
+    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t1.id, reason: "PACE_TEST" } });
+    await addAttendance(student.id, circle.id, teacher.id, 12, 12, new Date(NOW.getTime() - 20 * 86_400_000));
+    expect(await estimateKhatmDate(student.id, NOW, prisma)).toMatchObject({ remainingUnits: 3 });
+    await prisma.maraqiPlacement.create({ data: { studentId: student.id, reachedSurah: 100, reachedAyah: 11, outOfOrder: [] } });
+    expect(await estimateKhatmDate(student.id, NOW, prisma)).toMatchObject({ remainingUnits: 2 });
+  });
+
+  it("الحساب نفسه في الإحصاءات والرئيسيّة", async () => {
+    const id = await withUnitsLeft(5, new Date());
+    const one = await estimateKhatmDate(id, new Date(), prisma);
+    expect(one.kind).toBe("DATE");
+    expect((await estimateKhatmDates([id], new Date(), prisma)).get(id)).toEqual(one);
   });
 });

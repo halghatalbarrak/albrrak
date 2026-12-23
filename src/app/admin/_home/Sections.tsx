@@ -8,6 +8,7 @@ import { fmtDate } from "@/lib/format";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { apiFetch } from "@/lib/api-fetch";
 import { useT, useLocale } from "@/i18n/useT";
+import { KhatmDate } from "@/components/KhatmDate";
 import s from "./home.module.css";
 
 type P = { data: AdminHomeData };
@@ -215,7 +216,7 @@ export function MuddakirToday({ data }: P) {
 }
 
 export function NearestKhatmah({ data }: P) {
-  const { t, n, pc, f, day } = useHome();
+  const { t, n, pc, f } = useHome();
   const [first, ...rest] = data.khatmah;
   return (
     <Card span={s.s3} title={t("hTitle")}>
@@ -226,7 +227,7 @@ export function NearestKhatmah({ data }: P) {
           <b style={{ display: "block", marginTop: 8 }}>{first.name}</b>
           <div className={s.muted}>{first.circleName}</div>
           <div className={s.muted}>{f("hRemaining", { n: n(first.remainingFaces) })}</div>
-          {first.expectedOn && <div className={s.muted}>{f("hExpected", { date: day(first.expectedOn) })}</div>}
+          {first.khatm && <div style={{ marginTop: 8 }}><span className={s.muted}>{t("hExpected")}</span><br /><KhatmDate khatm={first.khatm} /></div>}
           {rest.length > 0 && (
             <div className={s.hbars} style={{ marginTop: 12 }}>
               {rest.map((r) => [<span key={`${r.studentId}n`}>{r.name}</span>, <Bar key={`${r.studentId}b`} pct={r.memorizedPct} gold />, <span key={`${r.studentId}p`}>{pc(r.memorizedPct)}</span>])}

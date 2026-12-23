@@ -4,7 +4,7 @@ import * as en from "../en";
 import * as ru from "../ru";
 
 /** النطاقات المترجَمة كاملةً. أضف النطاق هنا حين يُترجَم. */
-const DOMAINS = ["adminHome", "attendance", "attendanceLock", "studentNew", "studentsList", "circlesList", "usersList", "lists", "unified", "loginLinks"] as const;
+const DOMAINS = ["adminHome", "attendance", "attendanceLock", "studentNew", "studentsList", "circlesList", "usersList", "lists", "unified", "khatm", "holidays", "loginLinks"] as const;
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe.each(DOMAINS)("نطاق %s بثلاث لغات", (domain) => {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { KhatmDate } from "@/components/KhatmDate";
+import type { KhatmResult } from "@/server/estimate-khatm";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { tMe as tm } from "@/i18n/ar/me";
 import { tMarket } from "@/i18n/ar/market";
@@ -17,7 +19,7 @@ interface MySession {
   suggestions: { memorize: string; review: string } | null;
   target: TTData | null;
 }
-interface Forecast { hasPace: boolean; pacePerDay: number | null; hizbDoneDate: string | null; graduationDate: string | null; note: string }
+interface Forecast { hasPace: boolean; pacePerDay: number | null; hizbDoneDate: string | null; khatm: KhatmResult; note: string }
 interface LedgerRow { id: string; itemName: string; amount: number; grantedByName: string | null; note: string | null; createdAt: string }
 interface Ledger { balance: number; transactions: LedgerRow[] }
 interface BidderItem { id: string; nameAr: string; imageUrl: string | null; pricePoints: number; stock: number | null }
@@ -278,8 +280,14 @@ export default function MePage() {
               <div style={{ fontSize: ui.text.base }}>
                 على وتيرتك الحاليّة (~{arNum(forecast.pacePerDay ?? 0)} آية في يوم الحلقة):
                 {forecast.hizbDoneDate && <>{tm("finishBetween")}<strong>{hijri(forecast.hizbDoneDate)}</strong>{tm("semicolon")}</>}
-                {forecast.graduationDate && <>{tm("finishMaraqi")}<strong>{hijri(forecast.graduationDate)}</strong>.</>}
               </div>
+            </Card>
+          )}
+
+          {forecast && forecast.khatm.kind !== "NO_TRACK" && (
+            <Card style={{ marginBottom: sp(6), borderInlineStart: `4px solid ${ui.color.bronze}` }}>
+              <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, marginBottom: sp(2) }}>{tm("khatmTitle")}</div>
+              <KhatmDate khatm={forecast.khatm} />
             </Card>
           )}
 

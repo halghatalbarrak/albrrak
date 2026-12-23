@@ -91,6 +91,18 @@ for (const locale of ["ar", "en", "ru"]) {
   });
 }
 
+test("تاريخ الختمة في الرئيسيّة: هجريٌّ وميلاديٌّ كاملان مع التنبيه", async ({ page }) => {
+  await open(page, "/login", ["SUPER_ADMIN"]);
+  await page.unroute("**/api/admin/home");
+  const khatm = { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null };
+  await page.route("**/api/admin/home", (r) => r.fulfill({ json: { ...HOME, khatmah: [{ studentId: "s1", name: "طالب تجريبي", circleName: "حلقة تجريبية", teacherName: "معلّم تجريبي", trackName: "مسار", juz: 20, remainingFaces: 200, khatm }] } }));
+  await page.goto("/admin");
+  const date = page.getByTestId("khatm-date");
+  await expect(date).toContainText("الأربعاء ٢٩ ذو الحجة ١٤٤٩هـ", { timeout: 10_000 });
+  await expect(date).toContainText("٢٤ مايو ٢٠٢٨م");
+  await expect(date).toContainText("لم تُحسب الإجازات السنوية");
+});
+
 // ── «طلبات تنتظرك» ──
 const waiting = (requests: Partial<typeof HOME.kpis.requests>, rows: object[] = []) =>
   ({ ...HOME, kpis: { ...HOME.kpis, requests: { ...HOME.kpis.requests, ...requests } }, requests: rows });

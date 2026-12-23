@@ -111,7 +111,7 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   mEmpty: "В программе пока нет хафизов.",
   hTitle: "Ближе всех к завершению",
   hRemaining: "Осталось {n} стр.",
-  hExpected: "Ожидается: {date}",
+  hExpected: "Ожидается",
   hEmpty: "Заучивание ещё не отмечено.",
   pTitle: "Ученики по программам",
   pStudents: "Учеников: {n}",

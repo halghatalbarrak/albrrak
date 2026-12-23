@@ -111,7 +111,7 @@ export const adminHomeEn: Record<AdminHomeKey, string> = {
   mEmpty: "No Hafiz in the program yet.",
   hTitle: "Closest to completing",
   hRemaining: "{n} pages left",
-  hExpected: "Expected: {date}",
+  hExpected: "Expected",
   hEmpty: "No memorization recorded yet.",
   pTitle: "Students by program",
   pStudents: "Students: {n}",
