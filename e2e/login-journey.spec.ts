@@ -4,7 +4,7 @@
  */
 import type { Server } from "node:http";
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mint, startFakeAuth } from "./support/fake-auth";
 
 test.describe.configure({ mode: "serial" });
@@ -53,6 +53,69 @@ test("الحافظ: يُضاف ← رابط ← كلمة سرّ ← دخول ←
   const link = new URL(login.url);
   await page.goto(link.pathname + link.search);
   await expect(page.getByText("هذا الرابط استُعمِل من قبل.")).toBeVisible();
+});
+
+/** متصفّحٌ دخله مديرٌ تجريبيّ. */
+async function pageAs(browser: Browser, baseURL: string | undefined, authId: string): Promise<Page> {
+  const context = await browser.newContext({ baseURL });
+  const session = { access_token: await mint(authId), refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: authId, role: "authenticated" } };
+  await context.addInitScript((v: string) => {
+    const orig = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      return key.startsWith("sb-") && key.endsWith("-auth-token") ? v : orig.call(this, key);
+    };
+  }, JSON.stringify(session));
+  await context.route("https://wa.me/**", (r) => r.fulfill({ body: "ok" }));
+  return context.newPage();
+}
+
+/** يضغط «واتساب» أمام الاسم، ويعيد الرابط الذي في الرسالة. */
+async function linkFromWhatsapp(page: Page, name: string, phone: string): Promise<string> {
+  const row = page.getByTestId("login-row").filter({ hasText: name });
+  await expect(row).toContainText("لم يُرسل");
+  const popup = page.waitForEvent("popup");
+  await row.getByRole("button", { name: "واتساب" }).click();
+  const wa = await popup;
+  await wa.waitForURL(/wa\.me/);
+  const url = new URL(wa.url());
+  expect(url.pathname).toBe(`/966${phone}`);
+  const message = url.searchParams.get("text")!;
+  expect(message).toContain(name);
+  expect(message).toContain(`0${phone}`);
+  await expect(row).toContainText("أُرسل");
+  return message.match(/https?:\S+\/activate\?token=\w+/)![0];
+}
+
+test("صفحة الإرسال — مدير المُدَّكِر: حفّاظه وحدهم ← واتساب ← كلمة سرّ ← دخول ← يومه", async ({ browser, baseURL }) => {
+  const phone = `53${run}`, name = `حافظ ${run}`;
+  await db.user.upsert({ where: { id: "journey-manager" }, update: {}, create: { id: "journey-manager", authId: "journey-manager-auth", nameAsInId: "مدير البرنامج التجريبي", gender: "MALE" } });
+  if (!(await db.muddakirStaff.count({ where: { userId: "journey-manager", endedAt: null } }))) await db.muddakirStaff.create({ data: { userId: "journey-manager", role: "MANAGER", assignedBy: "test" } });
+  const program = await db.program.findUniqueOrThrow({ where: { key: "MUDDAKIR" } });
+  await db.user.create({ data: { nameAsInId: name, gender: "MALE", roles: ["STUDENT"], phone: `+966${phone}`, birthDate: new Date("2000-01-01"), student: { create: { enrollments: { create: { programId: program.id } } } } } });
+
+  const page = await pageAs(browser, baseURL, "journey-manager-auth");
+  await page.goto("/admin/login-links");
+  const url = await linkFromWhatsapp(page, name, phone);
+  await expect(page.getByRole("tab", { name: "أولياء الأمور" })).toHaveCount(0); // لا تبويب للأولياء
+  const visitor = await (await browser.newContext({ baseURL })).newPage();
+  await activateAndLogin(visitor, url, phone);
+  await expect(visitor).toHaveURL(/\/muddakir$/, { timeout: 15_000 });
+});
+
+test("صفحة الإرسال — المدير العام: وليّ أمرٍ ← واتساب ← كلمة سرّ ← دخول ← أبناؤه", async ({ browser, baseURL }) => {
+  const phone = `54${run}`, name = `وليّ ${run}`;
+  await db.user.upsert({ where: { id: "journey-tech" }, update: {}, create: { id: "journey-tech", authId: "journey-tech-auth", nameAsInId: "المدير العام التجريبي", gender: "MALE", roles: ["TECH_ADMIN"] } });
+  const son = await db.user.create({ data: { nameAsInId: `ابن ${run}`, gender: "MALE", roles: ["STUDENT"], birthDate: new Date("2018-01-01"), student: { create: {} } }, include: { student: true } });
+  await db.user.create({ data: { nameAsInId: name, gender: "MALE", roles: ["GUARDIAN"], phone: `+966${phone}`, guardianOf: { create: { studentId: son.student!.id } } } });
+
+  const page = await pageAs(browser, baseURL, "journey-tech-auth");
+  await page.goto("/admin/login-links");
+  await page.getByRole("tab", { name: "أولياء الأمور" }).click();
+  const url = await linkFromWhatsapp(page, name, phone);
+  const visitor = await (await browser.newContext({ baseURL })).newPage();
+  await activateAndLogin(visitor, url, phone);
+  await expect(visitor).toHaveURL(/\/guardian$/, { timeout: 15_000 });
+  await expect(visitor.getByText(`ابن ${run}`).first()).toBeVisible({ timeout: 15_000 });
 });
 
 test("وليّ الأمر: مسجّلٌ بلا حساب ← رابط من المدير ← كلمة سرّ ← دخول ← أبناؤه", async ({ browser, baseURL }) => {

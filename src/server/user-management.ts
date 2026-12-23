@@ -77,7 +77,7 @@ function newToken(): string {
   return randomBytes(32).toString("hex"); // ٦٤ محرفاً — لا يُخمَّن
 }
 
-function activationUrl(token: string): string {
+export function activationUrl(token: string): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://halaqat-albarrak.com").replace(/\/$/, "");
   return `${base}/activate?token=${token}`;
 }
@@ -452,11 +452,23 @@ export async function updateUser(
   provider: AuthProvider = defaultAuthProvider,
 ): Promise<void> {
   await assertUserAdmin(actorId, db);
+  await updateUserData(actorId, userId, data, db, provider);
+}
+
+/** جسم التعديل بلا فحص صلاحيّة — الصلاحيّة على المستدعي. */
+export async function updateUserData(
+  actorId: string,
+  userId: string,
+  data: UpdateUserArgs & { birthDate?: Date },
+  db: PrismaClient = prisma,
+  provider: AuthProvider = defaultAuthProvider,
+): Promise<void> {
   const target = await db.user.findUnique({ where: { id: userId }, select: { authId: true, email: true, deletedAt: true } });
   if (!target) throw verr("userNotFound");
   if (target.deletedAt) throw verr("userAlreadyDeleted");
 
-  const patch: Partial<{ nameAsInId: string; phone: string; email: string }> = {};
+  const patch: Partial<{ nameAsInId: string; phone: string; email: string; birthDate: Date }> = {};
+  if (data.birthDate) patch.birthDate = data.birthDate;
 
   if (data.name !== undefined) {
     const name = data.name.trim();
@@ -473,7 +485,8 @@ export async function updateUser(
     const clash = await db.user.findFirst({
       where: {
         id: { not: userId },
-        OR: [{ email }, { phone: { in: phoneVariants } }],
+        // الابن بلا حسابٍ يحمل رقم وليّه عادةً، فلا يمنع تصحيح رقم وليّه.
+        OR: [{ email }, { phone: { in: phoneVariants }, NOT: { authId: null, student: { is: { guardians: { some: { guardianId: userId } } } } } }],
       },
       select: { id: true },
     });
