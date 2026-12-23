@@ -84,7 +84,7 @@ export const muddakirAr = {
   enrollNoMatch: "لا نتائج. اكتب ٣ أحرف من الاسم أو رقم الجوال كاملاً.",
   enrollMore: "النتائج أكثر من المعروض. أكمل الاسم.",
   enrollChange: "تغيير",
-  enrollNameUnknown: "طالب غير موجود",
+  enrollNameUnknown: "الاسم غير موجود",
   assign: "إسناد",
   reassign: "إعادة إسناد",
   selectSupervisor: "اختر مشرفًا",
