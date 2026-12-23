@@ -9,7 +9,7 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 const NOW = new Date("2026-06-01T12:00:00Z");
-const BASE_DATE = new Date("2026-04-01T00:00:00Z"); // قبل ٨ أسابيع
+const BASE_DATE = new Date("2026-04-10T00:00:00Z"); // داخل نافذة آخر ٨ أسابيع (تبدأ ٠٤-٠٦)
 
 /** ينشئ ٥ مسارات في برنامج مراقي بوحداتٍ تعطي نهايات السلّم. */
 async function scaffoldTracks(programId: string) {

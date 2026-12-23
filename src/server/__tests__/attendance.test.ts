@@ -6,7 +6,7 @@ import {
   Role,
   StageKind,
 } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   computeMedian,
@@ -18,10 +18,10 @@ import {
   requestPreExcuse,
 } from "../attendance";
 import { AuthorizationError, ValidationError } from "../errors";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 // سقّالة: برنامج + باب (مرحلة) + حلقة + معلمها + طالبٌ منتسبٌ له تقدّمٌ جارٍ في الباب.
@@ -226,6 +226,8 @@ describe("مستأذن مسبقًا (§١٠٫٢) — يتحوّل حالةً ع�
 });
 
 describe("مفتاح يوم الحضور = يوم مكّة لا UTC", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
   it("رصدٌ الساعة ٢٢:٣٠ UTC (٠١:٣٠ بمكّة) يُنسب إلى يوم مكّة التالي", async () => {
     const { circle, teacher, student } = await scaffold();
     await recordSession(
@@ -249,6 +251,8 @@ describe("مفتاح يوم الحضور = يوم مكّة لا UTC", () => {
   it("الاستئذان المسبق المعتمَد يتحوّل عند الرصد في يوم مكّة الصحيح", async () => {
     const { circle, teacher, student } = await scaffold();
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
+    // «الآن» ٠٥-١٠ ظهراً: الاستئذان المسبق لا يُقبل إلا ليومٍ لم يمضِ.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-05-10T12:00:00Z") });
     // الاستئذان ليوم مكّة ٠٥-١١ (= لحظة ٢٢:٣٠ UTC من ٠٥-١٠).
     const approval = await requestPreExcuse(
       { studentId: student.id, date: "2026-05-11", reason: "موعد", requestedBy: student.userId },

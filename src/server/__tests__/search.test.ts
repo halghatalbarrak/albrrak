@@ -52,11 +52,11 @@ describe("searchAll (الفكرة ٨) — طلاب/حلقات/مصحف", () => {
     await prisma.circleTeacher.create({ data: { circleId: myCircle.id, teacherId: teacherUser.id } });
 
     const { student: mine } = await createStudent(prisma);
-    await prisma.enrollment.updateMany({ where: { studentId: mine.id, endedAt: null }, data: { circleId: myCircle.id } });
+    await prisma.enrollment.create({ data: { studentId: mine.id, circleId: myCircle.id, programId: program.id } });
     await prisma.user.update({ where: { id: (await prisma.student.findUniqueOrThrow({ where: { id: mine.id }, select: { userId: true } })).userId }, data: { nameAsInId: "طالبٌ في حلقتي" } });
 
     const { student: other } = await createStudent(prisma);
-    await prisma.enrollment.updateMany({ where: { studentId: other.id, endedAt: null }, data: { circleId: otherCircle.id } });
+    await prisma.enrollment.create({ data: { studentId: other.id, circleId: otherCircle.id, programId: program.id } });
     await prisma.user.update({ where: { id: (await prisma.student.findUniqueOrThrow({ where: { id: other.id }, select: { userId: true } })).userId }, data: { nameAsInId: "طالبٌ في حلقةٍ أخرى" } });
 
     const teacherActor = { id: teacherUser.id, roles: [Role.TEACHER] };

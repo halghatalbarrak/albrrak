@@ -24,8 +24,8 @@ describe("findLineForAyah — أوّل سطر وآخره", () => {
     expect(findLineForAyah(MAP_P300, 18, 54)).toEqual({ page: 300, lineNo: 1 });
   });
 
-  it("آخر سطر في الصفحة (١٨:٦١) → سطر ١٥", () => {
-    expect(findLineForAyah(MAP_P300, 18, 61)).toEqual({ page: 300, lineNo: 15 });
+  it("آخر آية في الصفحة (١٨:٦١) تمتدّ على ١٤–١٥ → أوّل سطريها (١٤)", () => {
+    expect(findLineForAyah(MAP_P300, 18, 61)).toEqual({ page: 300, lineNo: 14 });
   });
 
   it("آية في وسط الصفحة (١٨:٥٧) → سطر ٧", () => {
