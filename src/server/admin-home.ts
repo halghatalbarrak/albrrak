@@ -3,8 +3,6 @@
  * لا نصوص هنا: يرجع أرقاماً ورموزاً، والواجهة تترجمها.
  */
 import {
-  ApplicationStatus,
-  ApprovalStatus,
   ConsentDecision,
   MarketItemApproval,
   MarketItemType,
@@ -27,6 +25,7 @@ import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
 import { estimateKhatmDate } from "./estimate-khatm";
+import { listPendingFor, type PendingViewer } from "./pending";
 import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings, type UploadRow } from "./upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
 
@@ -61,7 +60,8 @@ export interface AdminHomeData {
     mastered: number; hifzFaces: number; reviewFaces: number;
     notUploaded: { circleName: string; timeSlot: TimeSlot; overdue: boolean }[];
     muddakir: { done: number; total: number; shortfall: number; excused: number };
-    requests: { applications: number; purchases: number; approvals: number; muddakir: number };
+    /** أطوال القوائم نفسها التي تعرضها صفحاتها (src/server/pending.ts). */
+    requests: { applications: number; deliveries: number; gifts: number; approvals: number; muddakir: number };
     points: number; pointsSpent: number;
   };
   monthDays: string[];
@@ -80,13 +80,13 @@ export interface AdminHomeData {
     supervisors: number; consentDeadline: string; approved: number; total: number;
     circles: { name: string; approved: number; total: number }[];
   };
-  requests: { kind: "application" | "purchase" | "approval" | "muddakir"; id: string; label: string | null; sub: string | null; points: number | null; at: string; blockedByGuardian: boolean }[];
+  requests: { kind: "application" | "purchase" | "gift" | "approval" | "muddakir"; id: string; label: string | null; sub: string | null; points: number | null; at: string }[];
   notes: { id: string; studentName: string; authorName: string; category: NoteCategory; body: string }[];
   week: { kind: "event" | "stageExam" | "lateDelivery"; date: string | null; title: string | null; count: number | null }[];
   market: { toDeliver: number; awaitingGuardian: number; spentThisWeek: number; soldOut: number };
 }
 
-export async function getAdminHome(now: Date = new Date(), db: PrismaClient = prisma): Promise<AdminHomeData> {
+export async function getAdminHome(viewer: PendingViewer, now: Date = new Date(), db: PrismaClient = prisma): Promise<AdminHomeData> {
   const today = makkahDayDate(now);
   const todayDate = makkahDayStart(now);
   const { start: dayStart, end: dayEnd } = makkahDayBounds(today);
@@ -115,7 +115,7 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
   const [
     uploads, deadline, attendance, sessions, qaidah, tracks, points, spent, newThisMonth, recentAttendance,
     follow, awaiting, frontierSessions, placements, faces, people,
-    applications, purchaseRequests, deliveries, approvals, muddakirRequests,
+    pending, purchaseRequests,
     notes, exams, event, soldOut,
   ] = await Promise.all([
     getUploadTable(circles.filter((c) => !disabled.has(c.id)), monthDays, now, db),
@@ -152,11 +152,8 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
         guardians: { where: { status: "ACTIVE" }, select: { guardian: { select: { phone: true } } } },
       },
     }),
-    db.application.findMany({ where: { status: ApplicationStatus.PENDING, deletedAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, nameAsInId: true, createdAt: true } }),
-    db.purchaseRequest.findMany({ where: { status: PurchaseRequestStatus.PENDING_GUARDIAN }, orderBy: { requestedAt: "asc" }, select: { id: true, studentId: true, marketItemId: true, pricePaid: true, requestedAt: true } }),
-    db.purchase.findMany({ where: { deliveredAt: null }, orderBy: { createdAt: "asc" }, select: { id: true, studentId: true, marketItemId: true, pricePaid: true, createdAt: true } }),
-    db.approval.findMany({ where: { status: ApprovalStatus.PENDING }, orderBy: { proposedAt: "asc" }, select: { id: true, kind: true, proposedAt: true } }),
-    db.muddakirAdminRequest.findMany({ where: { status: "PENDING" }, orderBy: { requestedAt: "asc" }, select: { id: true, type: true, requestedAt: true } }),
+    listPendingFor(viewer, db),
+    db.purchaseRequest.count({ where: { status: PurchaseRequestStatus.PENDING_GUARDIAN } }),
     db.studentNote.findMany({
       where: { status: NoteStatus.NEW }, orderBy: { createdAt: "desc" }, take: LIST_MAX,
       select: { id: true, body: true, category: true, student: { select: { user: { select: { nameAsInId: true } } } }, author: { select: { nameAsInId: true } } },
@@ -267,11 +264,11 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
 
   // ── أسماءٌ تلزم الأقسام الباقية ──
   const starIds = [...pointsWeek].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
-  const nameIds = [...new Set([...behind.map(([id]) => id), ...starIds, ...purchaseRequests.map((p) => p.studentId), ...deliveries.map((p) => p.studentId)])];
+  const nameIds = [...new Set([...behind.map(([id]) => id), ...starIds])];
   const [names, supervisions, items, consents] = await Promise.all([
     db.student.findMany({ where: { id: { in: nameIds } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
     db.muddakirSupervision.findMany({ where: { studentId: { in: behind.map(([id]) => id) }, endedAt: null }, select: { studentId: true, supervisorId: true } }),
-    db.marketItem.findMany({ where: { id: { in: [...purchaseRequests, ...deliveries].map((p) => p.marketItemId).concat(event?.marketItemId ?? []) } }, select: { id: true, nameAr: true } }),
+    event ? db.marketItem.findMany({ where: { id: event.marketItemId }, select: { id: true, nameAr: true } }) : [],
     event ? db.eventConsent.findMany({ where: { eventMetaId: event.id, decision: ConsentDecision.APPROVED }, select: { studentId: true } }) : [],
   ]);
   const supervisors = await db.user.findMany({ where: { id: { in: supervisions.map((s) => s.supervisorId) } }, select: { id: true, nameAsInId: true } });
@@ -287,15 +284,20 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
       }))
     : [];
 
-  const purchaseRow = (p: { id: string; studentId: string; marketItemId: string; pricePaid: number }, at: Date, blockedByGuardian: boolean) => ({
-    kind: "purchase" as const, id: p.id, label: itemName.get(p.marketItemId) ?? null, sub: nameOf.get(p.studentId) ?? null, points: p.pricePaid, at: at.toISOString(), blockedByGuardian,
-  });
+  // ── ما ينتظر هذا المدير: الأقدم من كلّ نوع، والعدد كاملاً في المؤشّر ──
+  const { applications, deliveries, gifts, approvals, muddakir: muddakirRequests } = pending;
+  const oldest = <T,>(rows: T[], at: (r: T) => Date) => rows.reduce((a, b) => (at(b) < at(a) ? b : a), rows[0]);
+  const approvalRows = [
+    ...approvals.transitions.map((a) => ({ ...a, kind: "STAGE_TRANSITION", name: a.studentName })),
+    ...approvals.graduations.map((a) => ({ ...a, kind: "GRADUATION", name: a.studentName })),
+    ...approvals.others,
+  ].sort((a, b) => a.proposedAt.localeCompare(b.proposedAt));
   const requests: AdminHomeData["requests"] = [
-    ...applications.slice(0, 2).map((a) => ({ kind: "application" as const, id: a.id, label: a.nameAsInId, sub: null, points: null, at: a.createdAt.toISOString(), blockedByGuardian: false })),
-    ...approvals.slice(0, 2).map((a) => ({ kind: "approval" as const, id: a.id, label: null, sub: a.kind as string, points: null, at: a.proposedAt.toISOString(), blockedByGuardian: false })),
-    ...muddakirRequests.slice(0, 1).map((r) => ({ kind: "muddakir" as const, id: r.id, label: null, sub: null, points: null, at: r.requestedAt.toISOString(), blockedByGuardian: false })),
-    ...deliveries.slice(0, 1).map((p) => purchaseRow(p, p.createdAt, false)),
-    ...purchaseRequests.slice(0, 1).map((p) => purchaseRow(p, p.requestedAt, true)),
+    ...applications.slice(0, 2).map((a) => ({ kind: "application" as const, id: a.id, label: a.name, sub: null, points: null, at: new Date(a.createdAt).toISOString() })),
+    ...approvalRows.slice(0, 2).map((a) => ({ kind: "approval" as const, id: a.approvalId, label: a.name, sub: a.kind, points: null, at: a.proposedAt })),
+    ...muddakirRequests.slice(0, 1).map((r) => ({ kind: "muddakir" as const, id: r.id, label: null, sub: null, points: null, at: r.requestedAt.toISOString() })),
+    ...(deliveries.length ? [oldest(deliveries, (d) => d.createdAt)] : []).map((p) => ({ kind: "purchase" as const, id: p.id, label: p.itemName, sub: p.studentName, points: p.pricePaid, at: p.createdAt.toISOString() })),
+    ...gifts.slice(0, 1).map((g) => ({ kind: "gift" as const, id: g.id, label: g.nameAr, sub: null, points: g.proposedPricePoints, at: g.createdAt.toISOString() })),
   ];
 
   const lateDeliveries = deliveries.filter((d) => dayDiff(today, makkahDayDate(d.createdAt)) > 7).length;
@@ -320,7 +322,7 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
       reviewFaces: reviewFacesOf(sessionsToday),
       notUploaded: homeCircles.filter((c) => c.upload === "today").map((c) => ({ circleName: c.name, timeSlot: c.timeSlot, overdue: c.overdue })),
       muddakir: { done: md.done + md.madeUp, total: profiles.length, shortfall: md.shortfall, excused: md.excused },
-      requests: { applications: applications.length, purchases: purchaseRequests.length + deliveries.length, approvals: approvals.length, muddakir: muddakirRequests.length },
+      requests: { applications: applications.length, deliveries: deliveries.length, gifts: gifts.length, approvals: approvalRows.length, muddakir: muddakirRequests.length },
       points: sum([...pointsToday.values()]),
       pointsSpent: sum(spent.filter((p) => p.createdAt >= dayStart).map((p) => p.pricePaid)),
     },
@@ -356,6 +358,6 @@ export async function getAdminHome(now: Date = new Date(), db: PrismaClient = pr
     requests,
     notes: notes.map((n) => ({ id: n.id, body: n.body, category: n.category, studentName: n.student.user.nameAsInId, authorName: n.author.nameAsInId })),
     week,
-    market: { toDeliver: deliveries.length, awaitingGuardian: purchaseRequests.length, spentThisWeek: sum(spent.map((p) => p.pricePaid)), soldOut },
+    market: { toDeliver: deliveries.length, awaitingGuardian: purchaseRequests, spentThisWeek: sum(spent.map((p) => p.pricePaid)), soldOut },
   };
 }

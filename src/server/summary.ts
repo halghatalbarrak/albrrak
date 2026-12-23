@@ -1,15 +1,15 @@
 import {
   type PrismaClient,
   Role,
-  ApprovalStatus,
-  ApplicationStatus,
   StudentState,
 } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart } from "@/lib/makkah-day";
 import { type Actor } from "./auth";
+import { countPendingApplications } from "./application";
 import { listReadyForHasad } from "./hasad";
+import { listPendingApprovals } from "./pending";
 
 // ملخّص الصفحة الرئيسة (المرحلة ٥): أرقامٌ قليلةٌ حسب الدور، وكلٌّ منها بابٌ لإجراء،
 // مع «خطوةٍ تالية» واحدةٍ يقترحها النظام — لا يعرض أرقامًا فقط، ولا يترك الشاشة فارغة.
@@ -85,11 +85,11 @@ export async function getSummary(actor: Pick<Actor, "id" | "roles">, db: PrismaC
 }
 
 async function managerSummary(db: PrismaClient, today: Date): Promise<Summary> {
-  const [students, circlesTotal, pendingApps, pendingApprovals, recordedRows] = await Promise.all([
+  const [students, circlesTotal, { pending: pendingApps }, pendingApprovals, recordedRows] = await Promise.all([
     db.student.count({ where: { deletedAt: null, state: { in: ACTIVE_STUDENT_STATES } } }),
     db.circle.count({ where: { deletedAt: null } }),
-    db.application.count({ where: { status: ApplicationStatus.PENDING } }),
-    db.approval.count({ where: { status: ApprovalStatus.PENDING } }),
+    countPendingApplications(db),
+    listPendingApprovals(db).then((a) => a.transitions.length + a.graduations.length + a.others.length),
     db.attendance.findMany({ where: { date: today }, select: { circleId: true }, distinct: ["circleId"] }),
   ]);
   const recorded = recordedRows.length;
@@ -99,7 +99,7 @@ async function managerSummary(db: PrismaClient, today: Date): Promise<Summary> {
     { key: "students", label: "الطلاب", value: ar(students), hint: "في مسار التعلّم", tone: "primary", href: "/admin/students" },
     { key: "circles", label: "الحلقات", value: ar(circlesTotal), tone: "bronze", href: "/admin/circles" },
     { key: "apps", label: "طلبات معلّقة", value: ar(pendingApps), hint: pendingApps ? "بانتظار القبول" : "لا جديد", tone: pendingApps ? "danger" : "success", href: "/admin/applications" },
-    { key: "approvals", label: "اعتمادات معلّقة", value: ar(pendingApprovals), hint: pendingApprovals ? "انتقال/تخرّج" : "لا جديد", tone: pendingApprovals ? "danger" : "success", href: "/admin/approvals" },
+    { key: "approvals", label: "اعتمادات معلّقة", value: ar(pendingApprovals), hint: pendingApprovals ? "بانتظار قرارك" : "لا جديد", tone: pendingApprovals ? "danger" : "success", href: "/admin/approvals" },
     { key: "attendance", label: "حضور اليوم", value: frac(recorded, circlesTotal), hint: "حلقاتٌ رُصدت", tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
   ];
 
@@ -107,7 +107,7 @@ async function managerSummary(db: PrismaClient, today: Date): Promise<Summary> {
   if (pendingApps > 0) {
     nextStep = { title: `لديك ${ar(pendingApps)} طلبَ قيدٍ بانتظار المراجعة`, cta: "راجِع الطلبات", href: "/admin/applications", tone: "primary" };
   } else if (pendingApprovals > 0) {
-    nextStep = { title: `لديك ${ar(pendingApprovals)} اعتمادًا معلّقًا (انتقال/تخرّج)`, cta: "افتح الاعتمادات", href: "/admin/approvals", tone: "primary" };
+    nextStep = { title: `لديك ${ar(pendingApprovals)} اعتمادًا معلّقًا`, cta: "افتح الاعتمادات", href: "/admin/approvals", tone: "primary" };
   } else if (circlesTotal > 0 && missing > 0) {
     nextStep = { title: `${ar(missing)} من ${ar(circlesTotal)} حلقةٍ لم يُرصد حضورها اليوم`, cta: "أكمِل رصد الحضور", href: "/admin/attendance", tone: "bronze" };
   } else {

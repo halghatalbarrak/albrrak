@@ -14,6 +14,7 @@ afterAll(() => prisma.$disconnect());
 
 const DAY = "2026-05-10"; // الأحد
 const NEXT = "2026-05-11";
+const VIEWER = { id: "viewer", roles: [Role.TECH_ADMIN] };
 const NOON = new Date(`${DAY}T10:00:00Z`);
 
 async function scaffold() {
@@ -63,16 +64,16 @@ describe("جدول رفع المعلّمين", () => {
 
 describe("رئيسيّة الإدارة", () => {
   it("تعمل على قاعدةٍ فارغة", async () => {
-    const home = await getAdminHome(NOON, prisma);
+    const home = await getAdminHome(VIEWER, NOON, prisma);
     expect(home.kpis).toMatchObject({ students: 0, attendancePct: null });
     expect(home.uploads).toEqual([]);
   });
 
   it("تعدّ الحاضر، والحلقات التي لم ترفع", async () => {
     const { circle, teacher, student } = await scaffold();
-    expect((await getAdminHome(NOON, prisma)).kpis.notUploaded).toHaveLength(1);
+    expect((await getAdminHome(VIEWER, NOON, prisma)).kpis.notUploaded).toHaveLength(1);
     await recordSession({ circleId: circle.id, date: DAY, exceptions: [], recorderId: teacher.id, now: NOON }, prisma);
-    const home = await getAdminHome(NOON, prisma);
+    const home = await getAdminHome(VIEWER, NOON, prisma);
     expect(home.kpis).toMatchObject({ students: 1, present: 1, attendancePct: 100, notUploaded: [] });
     expect(home.circles[0]).toMatchObject({ id: circle.id, present: 1, total: 1 });
     expect(home.followUp.map((f) => f.studentId)).toContain(student.id);

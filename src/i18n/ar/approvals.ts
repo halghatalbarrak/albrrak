@@ -48,7 +48,14 @@ export const approvalsAr = {
 
   // الحالة الفارغة
   emptyTitle: "لا اعتمادات معلّقة",
-  emptyDescription: "لا اقتراحات انتقالٍ أو تخرّجٍ بانتظارك الآن.",
+  emptyDescription: "لا شيء ينتظر قرارك الآن.",
+
+  // بقيّة الأنواع: عذر غياب، فتح يوم حضور، قرار تسكين
+  otherSectionTitle: "أعذار وطلبات",
+  colKind: "النوع",
+  colAbout: "الطالب أو الحلقة",
+  colDate: "اليوم",
+  colReason: "السبب",
 
   // أقسام الصفحة
   stageSectionTitle: "انتقال المرحلة",
