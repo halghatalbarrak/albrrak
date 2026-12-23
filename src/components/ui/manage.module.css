@@ -1,0 +1,60 @@
+/* صفحات القوائم الإداريّة: الطلاب والحلقات والمستخدمون. */
+.head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.head input[type="search"] { flex:1 1 220px; min-width:0; }
+.head input[type="search"], .head select, .field input, .field select, .field textarea { height:42px; box-sizing:border-box; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); padding:0 12px; font:15px var(--font-sans); }
+.head select { flex:0 1 auto; max-width:220px; }
+.btn, .btnPrimary, .btnDanger { min-height:42px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; padding:0 14px; border-radius:10px; font:600 14px var(--font-sans); cursor:pointer; text-decoration:none; white-space:nowrap; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text); }
+.btnPrimary { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }
+.btnDanger { background:var(--color-danger); border-color:var(--color-danger); color:var(--color-surface); }
+.btn:disabled, .btnPrimary:disabled, .btnDanger:disabled { opacity:.5; cursor:default; }
+.chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.chip { min-height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-muted); font:600 14px var(--font-sans); cursor:pointer; }
+.chip[aria-pressed="true"] { background:var(--color-primary); border-color:var(--color-primary); color:var(--color-on-primary); }
+.chip b { margin-inline-start:4px; }
+
+.wrap { overflow-x:auto; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); }
+.table { width:100%; border-collapse:collapse; font-size:14px; }
+.table th { background:var(--color-soft); text-align:start; padding:10px 12px; font-weight:700; white-space:nowrap; }
+.table td { padding:7px 12px; border-top:1px solid var(--color-border); vertical-align:middle; }
+.table td:last-child, .table th:last-child { width:1%; text-align:end; }
+.name { font-weight:700; }
+.sub { color:var(--color-muted); font-size:13px; }
+.off { opacity:.55; }
+.badges { display:inline-flex; gap:4px; flex-wrap:wrap; align-items:center; }
+.badge { display:inline-block; font-size:12.5px; font-weight:600; line-height:20px; padding:1px 9px; border-radius:999px; white-space:nowrap; background:var(--color-soft); color:var(--color-muted); }
+.ok { background:var(--color-ok-bg); color:var(--color-success); }
+.warn { background:var(--color-warn-bg); color:var(--color-text); }
+.no { background:color-mix(in srgb, var(--color-danger) 12%, transparent); color:var(--color-danger); }
+.link { color:var(--color-bronze-hover); font-weight:600; font-size:14px; text-decoration:underline; white-space:nowrap; background:none; border:0; padding:0; cursor:pointer; font-family:var(--font-sans); }
+.dots { width:36px; height:32px; border:0; border-radius:8px; background:none; color:var(--color-muted); font-size:20px; line-height:1; cursor:pointer; flex:none; }
+.dots:hover, .dots[aria-expanded="true"] { background:var(--color-soft); color:var(--color-text); }
+.menu { position:fixed; z-index:60; min-width:180px; max-width:calc(100vw - 16px); max-height:calc(100dvh - 16px); overflow-y:auto; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; box-shadow:var(--shadow-panel, var(--shadow-card)); padding:4px; }
+.menuGroup + .menuGroup { border-top:1px solid var(--color-border); margin-top:4px; padding-top:4px; }
+.menu a, .menu button { display:flex; align-items:center; width:100%; min-height:40px; box-sizing:border-box; padding:0 12px; border:0; border-radius:8px; background:none; color:var(--color-text); font:14px var(--font-sans); text-align:start; text-decoration:none; cursor:pointer; }
+.menu a:hover, .menu button:hover { background:var(--color-soft); }
+.menu .bad { color:var(--color-danger); }
+
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; padding:10px 14px; box-sizing:border-box; display:flex; flex-direction:column; gap:6px; min-width:0; }
+.cardTop { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.cardTop > :first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; font-weight:700; color:var(--color-text); text-decoration:none; }
+.line { display:flex; align-items:center; gap:6px; font-size:14px; color:var(--color-muted); min-width:0; overflow:hidden; white-space:nowrap; }
+.line > .grow { overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.fit { max-height:140px; }
+
+.form { display:flex; flex-direction:column; gap:12px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.field { display:flex; flex-direction:column; gap:4px; font-size:14px; font-weight:600; color:var(--color-muted); min-width:0; }
+.field input, .field select, .field textarea { width:100%; }
+.field textarea { height:auto; min-height:72px; padding:10px 12px; }
+.check { display:flex; align-items:center; gap:8px; font-size:14px; min-height:36px; cursor:pointer; }
+.check input { width:18px; height:18px; flex:none; accent-color:var(--color-success); }
+.error { margin:0 0 12px; padding:10px 14px; border-radius:10px; font-size:14px; font-weight:600; background:color-mix(in srgb, var(--color-danger) 12%, transparent); color:var(--color-danger); }
+.note { margin:0; padding:10px 12px; border-radius:10px; font-size:14px; line-height:1.7; background:var(--color-soft); color:var(--color-text); }
+.empty { padding:32px 16px; text-align:center; color:var(--color-muted); }
+.acts { display:flex; gap:8px; flex-wrap:wrap; }
+.wide { display:block; }
+.narrow { display:none; }
+@media (max-width:1100px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:899px) { .wide { display:none; } .narrow { display:grid; } }
+@media (max-width:640px) { .grid { grid-template-columns:minmax(0,1fr); } .head select { flex:1 1 40%; max-width:none; } .chips { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .chip { flex:none; } }

@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import { getStudentForEdit, softDeleteStudent, updateStudent } from "@/server/students";
 import { requireRoles } from "@/server/auth";
+import { PROFILE_KINDS } from "@/server/list-values";
 import { errorResponse } from "@/server/http";
 
 const MANAGER = [Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
@@ -30,6 +31,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       emergencyName: typeof b.emergencyName === "string" ? b.emergencyName : undefined,
       emergencyPhone: typeof b.emergencyPhone === "string" ? b.emergencyPhone : undefined,
       emergencyRelationId: typeof b.emergencyRelationId === "string" ? b.emergencyRelationId : undefined,
+      profile: Object.fromEntries(PROFILE_KINDS.flatMap((k) => (typeof b[k] === "string" ? [[k, b[k]]] : []))),
     });
     return new Response(null, { status: 204 });
   } catch (e) {

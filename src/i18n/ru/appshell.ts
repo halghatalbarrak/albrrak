@@ -9,5 +9,7 @@ export const appshellRu: Record<AppshellKey, string> = {
   ctxCircles: "Кружки",
   ctxMuddakir: "Аль-Муддакир",
   openMenu: "Открыть меню",
+  actions: "Действия",
+  close: "Закрыть",
   account: "Аккаунт",
 };

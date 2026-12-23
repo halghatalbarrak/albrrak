@@ -27,3 +27,4 @@ export { SectionBanner } from "./SectionBanner";
 export { Phone } from "./Phone";
 export { ListToolbar } from "./ListToolbar";
 export { NameCompletionPrompt } from "./NameCompletionPrompt";
+export { RowMenu, type RowAction } from "./RowMenu";

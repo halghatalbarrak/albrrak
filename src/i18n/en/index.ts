@@ -45,3 +45,4 @@ export { eventsAr as events } from "@/i18n/ar/events";
 export { adminHomeEn as adminHome } from "./admin-home";
 export { attendanceEn as attendance } from "./attendance";
 export { studentNewEn as studentNew } from "./student-new";
+export { studentsListEn as studentsList } from "./students-list";
