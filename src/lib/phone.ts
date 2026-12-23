@@ -18,8 +18,16 @@ export const canonicalEmail = (phone: string): string => `u${normalizeSaudiPhone
 /** البريد الاصطناعيّ من الأرقام الخام (صيغة الحسابات القديمة قبل التوحيد). */
 export const legacyEmail = (phone: string): string => `u${(phone ?? "").replace(/\D/g, "")}@albrrak.app`;
 
-/** صيغتا البريد (الموحّد والخام) — للمقارنة التي تقبل القديم والجديد بلا تغيير المخزَّن. */
-export const emailVariants = (phone: string): string[] => [...new Set([canonicalEmail(phone), legacyEmail(phone)])];
+/** صيغ البريد (الموحّد والخام والمحليّ 05…) — تقبل القديم والجديد بلا تغيير المخزَّن، بأيّ صيغةٍ كُتب الرقم. */
+export const emailVariants = (phone: string): string[] =>
+  [...new Set([canonicalEmail(phone), legacyEmail(phone), ...phoneVariants(phone).slice(2).map(legacyEmail)])];
+
+/** صيغ الرقم الواحد كما قد يكون مخزَّناً: ‎+966… و966… و05… وما كُتب. */
+export function phoneVariants(phone: string): string[] {
+  const canon = normalizeSaudiPhone(phone);
+  const local = /^9665\d{8}$/.test(canon) ? [`0${canon.slice(3)}`] : [];
+  return [...new Set([`+${canon}`, canon, ...local, phone.trim()])];
+}
 
 /**
  * صيغة العرض الموحّدة للواجهة — تُظهر السعوديّ بـ+9665XXXXXXXX مهما كانت صيغة تخزينه

@@ -48,3 +48,4 @@ export { usersListAr as usersList } from "./users-list";
 export { listsAr as lists } from "./lists";
 export { khatmAr as khatm } from "./khatm";
 export { holidaysAr as holidays } from "./holidays";
+export { loginLinksAr as loginLinks } from "./login-links";

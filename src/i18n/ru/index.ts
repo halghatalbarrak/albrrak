@@ -49,3 +49,4 @@ export { usersListRu as usersList } from "./users-list";
 export { listsRu as lists } from "./lists";
 export { khatmRu as khatm } from "./khatm";
 export { holidaysRu as holidays } from "./holidays";
+export { loginLinksRu as loginLinks } from "./login-links";

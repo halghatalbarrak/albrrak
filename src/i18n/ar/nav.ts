@@ -71,6 +71,7 @@ export const navAr = {
   tabGuardianEvents: "الأحداث والرحلات",
 
   // ── تبويبات الإعدادات ──
+  tabLoginLinks: "إرسال بيانات الدخول",
   tabUsers: "المستخدمون",
   tabRoles: "الأدوار",
   tabLists: "القوائم",

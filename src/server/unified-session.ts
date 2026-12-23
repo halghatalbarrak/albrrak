@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 
 import { defaultStatusFor, toDateOnly } from "./attendance";
 import { getAttendanceDayLock, type DayLock } from "./attendance-lock";
-import { assertCanRecordListening, getCircleSessionBoard } from "./daily-session";
+import { assertCanRecordListening, assertTeachesStudent, getCircleSessionBoard } from "./daily-session";
 import { grantAuto } from "./economy";
 import { getQaidahPosition, qaidahBoardRow, type QaidahBoardStudent } from "./qaidah-session";
 import { getStudentSetupStatusBatch, type StudentSetupStatus } from "./student-setup";
@@ -146,12 +146,13 @@ export interface StudentPanelDetail {
 
 /** تفاصيل بطاقة طالبٍ واحد — تُحضَر عند فتح البطاقة فقط. */
 export async function getStudentPanelDetail(
-  _actorId: string,
+  actorId: string,
   studentId: string,
   program: string | null,
   date: string | Date,
   db: PrismaClient = prisma,
 ): Promise<StudentPanelDetail> {
+  await assertTeachesStudent(actorId, studentId, db);
   const reviewDate = toDateOnly(date);
   const [rawToday, qaidahPos] = await Promise.all([
     todayTarget(studentId, date, db),

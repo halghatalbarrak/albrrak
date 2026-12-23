@@ -112,8 +112,7 @@ async function seedLeave(studentId: string, mainStageId = "main-1") {
 
 describe("تأجيل اختبار المرحلة (البند ١)", () => {
   it("المعلّم يؤجّل مرّةً (+٧)، والثانية تُرفض", async () => {
-    const { student } = await createStudent(prisma);
-    const teacher = await createUser(prisma, { roles: [Role.TEACHER] });
+    const { student, teacher } = await scaffold();
     await seedLeave(student.id);
 
     const first = await deferStageExam({ studentId: student.id, actorId: teacher.id, actorRoles: [Role.TEACHER] });
@@ -140,9 +139,16 @@ describe("تأجيل اختبار المرحلة (البند ١)", () => {
     expect(r3.effectiveEndsOn).toBe("2026-03-29");
   });
 
+  it("معلّمٌ ليس معلّمَ الطالب ← ٤٠٣ بلا أثر", async () => {
+    const { student } = await scaffold();
+    const other = await createUser(prisma, { roles: [Role.TEACHER] });
+    const leave = await seedLeave(student.id);
+    await expect(deferStageExam({ studentId: student.id, actorId: other.id, actorRoles: [Role.TEACHER] })).rejects.toBeInstanceOf(AuthorizationError);
+    expect((await prisma.stageExamLeave.findUniqueOrThrow({ where: { id: leave.id } })).teacherDeferredOnce).toBe(false);
+  });
+
   it("لا إجازةَ قائمة ← يُرفض", async () => {
-    const { student } = await createStudent(prisma);
-    const teacher = await createUser(prisma, { roles: [Role.TEACHER] });
+    const { student, teacher } = await scaffold();
     await expect(
       deferStageExam({ studentId: student.id, actorId: teacher.id, actorRoles: [Role.TEACHER] }),
     ).rejects.toBeInstanceOf(ValidationError);

@@ -40,19 +40,6 @@ const PRESENT_STATUSES: AttendanceStatus[] = [
 const WINDOW_DAYS = 56;
 const MIN_SESSIONS_THRESHOLD = 10; // ٢ أسبوع × ٥ أيام
 
-/** IDOR: يتحقّق أنّ ولي الأمر مرتبطٌ بالطالب — يستعمله كلٌّ من الختمة وملخّص الابن. */
-export async function assertGuardianOwnsStudent(
-  guardianId: string,
-  studentId: string,
-  db: PrismaClient = prisma,
-): Promise<void> {
-  const link = await db.guardianLink.findFirst({
-    where: { guardianId, studentId, status: { not: "UNLINKED" } },
-    select: { id: true },
-  });
-  if (!link) throw Object.assign(new Error("FORBIDDEN"), { status: 403 });
-}
-
 export async function estimateKhatmDate(studentId: string, now: Date = new Date(), db: PrismaClient = prisma): Promise<KhatmResult> {
   return (await estimateKhatmDates([studentId], now, db)).get(studentId)!;
 }

@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { syntheticEmail, normalizeSaudiPhone } from "./account";
+import { ensureLogin } from "./login-account";
 import { emitEvent } from "./events";
 import { verr, aerr, ValidationError } from "./errors";
 import { errorsAr } from "@/i18n/ar/errors";
@@ -76,17 +77,19 @@ function newToken(): string {
   return randomBytes(32).toString("hex"); // ٦٤ محرفاً — لا يُخمَّن
 }
 
-function activationUrl(token: string): string {
+export function activationUrl(token: string): string {
   const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://halaqat-albarrak.com").replace(/\/$/, "");
   return `${base}/activate?token=${token}`;
 }
 
-/** رابط تفعيلٍ لمرّةٍ واحدة، صالحٌ ٧ أيام. الصلاحيّة على المستدعي. */
+/** رابط تفعيلٍ لمرّةٍ واحدة، صالحٌ ٧ أيام، ويُبطل ما سبقه. الصلاحيّة على المستدعي. */
 export async function createActivationLink(
   db: PrismaClient | Prisma.TransactionClient,
   args: { userId: string; actorId: string; purpose?: ActivationPurpose },
 ): Promise<string> {
   const token = newToken();
+  const now = new Date();
+  await db.activationLink.updateMany({ where: { userId: args.userId, usedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } });
   await db.activationLink.create({
     data: {
       userId: args.userId,
@@ -446,13 +449,26 @@ export async function updateUser(
   userId: string,
   data: UpdateUserArgs,
   db: PrismaClient = prisma,
+  provider: AuthProvider = defaultAuthProvider,
 ): Promise<void> {
   await assertUserAdmin(actorId, db);
-  const target = await db.user.findUnique({ where: { id: userId }, select: { id: true, phone: true, deletedAt: true } });
+  await updateUserData(actorId, userId, data, db, provider);
+}
+
+/** جسم التعديل بلا فحص صلاحيّة — الصلاحيّة على المستدعي. */
+export async function updateUserData(
+  actorId: string,
+  userId: string,
+  data: UpdateUserArgs & { birthDate?: Date },
+  db: PrismaClient = prisma,
+  provider: AuthProvider = defaultAuthProvider,
+): Promise<void> {
+  const target = await db.user.findUnique({ where: { id: userId }, select: { authId: true, email: true, deletedAt: true } });
   if (!target) throw verr("userNotFound");
   if (target.deletedAt) throw verr("userAlreadyDeleted");
 
-  const patch: Partial<{ nameAsInId: string; phone: string; email: string }> = {};
+  const patch: Partial<{ nameAsInId: string; phone: string; email: string; birthDate: Date }> = {};
+  if (data.birthDate) patch.birthDate = data.birthDate;
 
   if (data.name !== undefined) {
     const name = data.name.trim();
@@ -469,7 +485,8 @@ export async function updateUser(
     const clash = await db.user.findFirst({
       where: {
         id: { not: userId },
-        OR: [{ email }, { phone: { in: phoneVariants } }],
+        // الابن بلا حسابٍ يحمل رقم وليّه عادةً، فلا يمنع تصحيح رقم وليّه.
+        OR: [{ email }, { phone: { in: phoneVariants }, NOT: { authId: null, student: { is: { guardians: { some: { guardianId: userId } } } } } }],
       },
       select: { id: true },
     });
@@ -480,10 +497,18 @@ export async function updateUser(
 
   if (Object.keys(patch).length === 0) return;
 
-  await db.$transaction([
-    db.user.update({ where: { id: userId }, data: patch }),
-    db.auditLog.create({ data: { action: "UPDATE", entity: "User", entityId: userId, actorId } }),
-  ]);
+  // الدخول بالبريد المشتقّ من الجوال: يُغيَّر في خدمة الدخول أيضاً، وإلّا لم يدخل صاحبه برقمه الجديد.
+  const moved = target.authId && patch.email && patch.email !== target.email ? { authId: target.authId, email: patch.email } : null;
+  if (moved) await provider.updateEmail(moved);
+  try {
+    await db.$transaction([
+      db.user.update({ where: { id: userId }, data: patch }),
+      db.auditLog.create({ data: { action: "UPDATE", entity: "User", entityId: userId, actorId } }),
+    ]);
+  } catch (e) {
+    if (moved && target.email) await provider.updateEmail({ authId: moved.authId, email: target.email }).catch(() => undefined);
+    throw e;
+  }
   await emitEvent(db, { type: "USER_UPDATED", subjectType: "User", subjectId: userId, actorId });
 }
 
@@ -542,29 +567,18 @@ export async function resetPassword(
   actorId: string,
   userId: string,
   db: PrismaClient = prisma,
+  provider: AuthProvider = defaultAuthProvider,
 ): Promise<{ activationUrl: string }> {
   await assertUserAdmin(actorId, db);
-  const target = await db.user.findUnique({ where: { id: userId }, select: { authId: true } });
-  if (!target) throw verr("userNotFound");
-  if (!target.authId) throw verr("userNoLoginNoPassword");
-
-  const token = newToken();
-  await db.activationLink.create({
-    data: {
-      userId,
-      token,
-      purpose: ActivationPurpose.RESET,
-      expiresAt: new Date(Date.now() + LINK_TTL_MS),
-      createdByUserId: actorId,
-    },
-  });
+  await ensureLogin(userId, db, provider); // من بلا حساب يُنشأ له، فلا يُردّ المدير بلا حيلة
+  const url = await createActivationLink(db, { userId, actorId, purpose: ActivationPurpose.RESET });
   await emitEvent(db, {
     type: "USER_PASSWORD_RESET_REQUESTED",
     subjectType: "User",
     subjectId: userId,
     actorId,
   });
-  return { activationUrl: activationUrl(token) };
+  return { activationUrl: url };
 }
 
 // ═══════════════ التفعيل العامّ (بلا تسجيل دخول) ═══════════════

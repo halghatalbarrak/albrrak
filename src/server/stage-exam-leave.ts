@@ -11,6 +11,7 @@ import {
 
 import { prisma } from "@/lib/prisma";
 
+import { assertTeachesStudent } from "./daily-session";
 import { canExamine } from "./examiner-eligibility";
 import { loadMaraqiPhases, maraqiFrontierKey } from "./maraqi-phase";
 import { emitEvent } from "./events";
@@ -123,6 +124,8 @@ export async function deferStageExam(
   args: DeferStageExamArgs,
   db: PrismaClient = prisma,
 ): Promise<DeferStageExamResult> {
+  const admin = isAdminRole(args.actorRoles);
+  if (!admin) await assertTeachesStudent(args.actorId, args.studentId, db);
   const leave = args.mainStageId
     ? await db.stageExamLeave.findUnique({
         where: { studentId_mainStageId: { studentId: args.studentId, mainStageId: args.mainStageId } },
@@ -133,7 +136,6 @@ export async function deferStageExam(
       });
   if (!leave) throw verr("stageLeaveNoneActive");
 
-  const admin = isAdminRole(args.actorRoles);
   let teacherDeferredOnce = leave.teacherDeferredOnce;
   let adminDeferrals = leave.adminDeferrals;
   if (admin) {
