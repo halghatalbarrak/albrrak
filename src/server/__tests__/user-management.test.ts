@@ -64,10 +64,10 @@ describe("إضافة كادر", () => {
 
   it("نفس الرقم بصيغتين مختلفتين (05… ثمّ +9665…) ← يُكشف التكرار برسالةٍ واضحة (لا «خطأ داخلي»)", async () => {
     const t = await tech();
-    const ok = await createStaff(t.id, { name: "أسامة", phone: "0564099173", roles: [Role.TEACHER] }, prisma, fakeAuthProvider);
+    const ok = await createStaff(t.id, { name: "أسامة", phone: "0500000000", roles: [Role.TEACHER] }, prisma, fakeAuthProvider);
     const user = await prisma.user.findUniqueOrThrow({ where: { id: ok.userId } });
-    expect(user.phone).toBe("+966564099173"); // يُخزَّن موحّداً
-    const err = await createStaff(t.id, { name: "أسامة", phone: "+966564099173", roles: [Role.TEACHER] }, prisma, fakeAuthProvider)
+    expect(user.phone).toBe("+966500000000"); // يُخزَّن موحّداً
+    const err = await createStaff(t.id, { name: "أسامة", phone: "+966500000000", roles: [Role.TEACHER] }, prisma, fakeAuthProvider)
       .catch((e) => e);
     expect(err).toBeInstanceOf(ValidationError);
     expect((err as ValidationError).message).toContain("مسجّل");
