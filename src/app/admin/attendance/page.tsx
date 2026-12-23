@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Select, Input, Badge, EmptyState, Skeleton, Tabs, attendanceTabs, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Select, Input, Badge, EmptyState, Skeleton, ui, sp } from "@/components/ui";
 import { attendanceLockAr as tLock } from "@/i18n/ar/attendance-lock";
 import { navAr } from "@/i18n/ar/nav";
 import { tAttendance } from "@/i18n/ar/attendance";
@@ -263,7 +263,6 @@ export default function AttendancePage() {
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/attendance"
       title="رصد الحضور" crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التشغيل" }, { label: "الحضور" }]}>
-      {(me?.roles ?? []).some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER") && <Tabs items={attendanceTabs} />}
       <p style={{ color: ui.color.muted, margin: `0 0 ${sp(4)}`, fontSize: ui.text.base }}>
         {tAttendance("everyonePresent")}
       </p>

@@ -6,35 +6,37 @@
 /* الخطّ: IBM Plex Sans Arabic — يُحمَّل عبر next/font/google، متغيّر --font-sans مُعرَّفٌ في <html>. */
 
 :root {
-  /* هوية البراك البصريّة (قرار محمد): بنّيّ دافئ + ذهبيّ فاتح + كريميّ. تباين النصوص ≥ AA. */
-  --color-primary:#756A5D;  --color-primary-hover:#5e5248;   /* بنّيّ دافئ — لون الأفعال */
+  /* هوية البراك البصريّة المعتمدة — طبقة redesign 2026 */
+  --color-primary:#3B2A1E;  --color-primary-hover:#2B1F16;   /* بنّيّ قوقازيّ داكن */
   --color-bronze:#C29A6F;   --color-bronze-hover:#a67d4f;    /* ذهبيّ فاتح مميِّز */
-  --color-bg:#F5EFE6;       --color-surface:#FAF5EC;         /* كريميّ دافئ، والبطاقات أفتح */
-  --color-text:#2C1E0F;     --color-muted:#7A6450;   --color-border:#D4C4A8;
-  --color-ghost-text:#756A5D;   /* نصّ الزرّ الثانويّ (ghost) = لون الهوية */
-  --color-success:#2D6A30;  --color-danger:#9B2222;
-  --color-soft:#EDE3D6;     --color-warn-bg:#F5EDD5;  --color-ok-bg:#E6EFE0;
-  /* الذهب — تدرّجٌ للإطارات والزخارف (خلفيّةٌ فقط) */
+  --color-bg:#F7F1E7;       --color-surface:#FBF8F2;         /* كريميّ دافئ */
+  --color-text:#3B312A;     --color-muted:#6E6357;   --color-border:#E6D9C3;
+  --color-ghost-text:#3B2A1E;
+  --color-success:#2F6B4F;  --color-danger:#A23434;
+  --color-soft:#F3EBDD;     --color-warn-bg:#FBEBD3;  --color-ok-bg:#E3EFE7;
+  /* الذهب */
   --gold:linear-gradient(135deg,#D4AE6E,#C29A6F,#9A7045);
-  --gold-line:#C29A6F;      /* خطٌّ ذهبيّ للإطارات والزخارف */
-  --color-teal:#2E8B8B;     /* فيروزيٌّ نبويٌّ هادئ — لمسةٌ صغيرة */
-  /* الشريط الجانبيّ بنّيٌّ داكن */
-  --color-sidebar:#3D2B1A;  --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
-  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);
-  /* خلفيّة الدخول — دافئة */
-  --login-bg-from:#FAF4EC;  --login-bg-to:#F5EFE6;
+  --gold-line:#C29A6F;
+  --color-teal:#2E8B8B;
+  /* الشريط الجانبيّ — تدرّج بنّيّ داكن */
+  --color-sidebar:#3B2A1E;
+  --color-sidebar-gradient:linear-gradient(180deg,#3E2C1F 0%,#33241A 100%);
+  --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
+  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);  --color-sidebar-tint:rgba(194,154,111,.20);  --color-header-bg:rgba(251,248,242,.92);
+  /* خلفيّة الدخول */
+  --login-bg-from:#FBF8F2;  --login-bg-to:#F7F1E7;
   /* تباعد (أساس ٤px) */
   --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px; --space-12:48px; --space-16:64px;
-  /* نصف قطر */
-  --radius-sm:4px; --radius:8px; --radius-lg:16px; --radius-full:999px;
+  /* نصف القطر — ١٠px عام، ١٦px كبير (§١) */
+  --radius-sm:4px; --radius:10px; --radius-lg:16px; --radius-full:999px;
   /* مقاسات الخطّ */
   --text-xs:14px; --text-base:16px; --text-lg:20px; --text-xl:24px; --text-2xl:32px; --text-3xl:40px;
-  /* ظلّ خفيفٌ للبطاقات */
-  --shadow-card:0 1px 3px rgba(60,50,40,.08), 0 1px 2px rgba(60,50,40,.05);
+  /* ظلّ ناعم للبطاقات (§١) */
+  --shadow-card:0 1px 2px rgba(60,40,20,.04),0 4px 14px rgba(60,40,20,.05);
   /* ظلالٌ إضافيّة */
-  --shadow-panel:0 4px 12px rgba(0,0,0,.12);       /* لوحٌ / قائمةٌ منسدلة */
-  --shadow-elevated:0 2px 8px rgba(0,0,0,.25);     /* عناصرٌ عائمة (شريط الانتحال...) */
-  --shadow-gold:0 0 0 4px rgba(201,160,99,0.12),var(--shadow-card); /* وميضٌ ذهبيّ حول البطاقة */
+  --shadow-panel:0 4px 12px rgba(0,0,0,.12);
+  --shadow-elevated:0 2px 8px rgba(0,0,0,.25);
+  --shadow-gold:0 0 0 4px rgba(201,160,99,0.12),var(--shadow-card);
   /* ألوانٌ دلاليّة إضافيّة */
   --color-on-primary:#fff;        /* نصٌّ على خلفيّة primary/danger/success/rank (الوضع الفاتح) */
   --color-on-bronze:#241633;      /* نصٌّ على زرّ bronze — داكنٌ يحفظ AA */
@@ -77,7 +79,9 @@
   --color-warning:#d4a541;     --color-overlay:rgba(0,0,0,.55);
   --gold-line:#C4A472;
   --color-teal:#5FB3B3;
-  --color-sidebar:#2A1A0E;  --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
+  --color-sidebar:#2A1A0E;
+  --color-sidebar-gradient:linear-gradient(180deg,#2E1E10 0%,#231509 100%);
+  --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
   --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);
   --login-bg-from:#2A1F18;  --login-bg-to:#1E1510;
 }
@@ -119,7 +123,7 @@
   --gold-line:#C4A472;
   --color-teal:#5FB3B3;
   --color-sidebar:#2A1A0E;  --color-sidebar-text:#F0E8D8;  --color-sidebar-muted:#C4A882;
-  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);
+  --color-sidebar-accent:#C29A6F;  --color-sidebar-active-bg:rgba(255,255,255,.07);  --color-sidebar-tint:rgba(194,154,111,.20);  --color-header-bg:rgba(30,21,16,.92);
   --color-sidebar-divider:rgba(255,255,255,.12);
   --login-bg-from:#2A1F18;  --login-bg-to:#1E1510;
   --shadow-card:0 1px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.25);
@@ -138,7 +142,7 @@
 /* ═══════════════ هيكل اللوحة AppShell (المرحلة ٤) ═══════════════ */
 html, body { overflow-x: hidden; }
 .appshell { display:flex; min-height:100dvh; align-items:stretch; }
-.appshell-aside { width:240px; flex-shrink:0; position:sticky; top:0; height:100dvh; overflow-y:auto; display:flex; flex-direction:column; }
+.appshell-aside { width:240px; flex-shrink:0; position:sticky; top:0; height:100dvh; overflow-y:auto; display:flex; flex-direction:column; background:var(--color-sidebar-gradient) !important; }
 .appshell-main { flex:1; min-width:0; position:relative; overflow-x:hidden; }
 /* نقشٌ هندسيٌّ خافتٌ خلف المحتوى (م١) — زخرفيّ، يتلاشى إن تعذّر تحميل الصورة. */
 .appshell-main::before { content:""; position:fixed; inset:0; background-image:url('/brand/pattern-tile.webp'); background-size:360px; background-repeat:repeat; opacity:.035; pointer-events:none; z-index:0; }
@@ -147,6 +151,18 @@ html, body { overflow-x: hidden; }
 .appshell-menubtn { display:none; }
 .appshell-backdrop { display:none; }
 .appshell-searchbtn-icon { display:none; }
+
+.appshell-account { display:none; }
+
+/* التبويبات (§١٣) */
+.appshell-tabs::-webkit-scrollbar { display:none; }
+.appshell-tabs { scrollbar-width:none; }
+
+/* الجوّال: إخفاء اللغة والوضع الداكن واسم المستخدم — تنتقل لقائمة الحساب (§١) */
+@media (max-width:760px) {
+  .appshell-header-actions { display:none !important; }
+  .appshell-account { display:flex !important; }
+}
 
 /* الدرج: < 1280px يتحوّل الشريط الجانبيّ إلى درج */
 @media (max-width:1279px) {

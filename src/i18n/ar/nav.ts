@@ -2,15 +2,95 @@
 // فيُستدعى في nav.ts (دالّة نقيّة) وفي أشرطة التبويبات. لا منطق هنا — نصوصٌ فقط.
 
 export const navAr = {
-  // ── عناوين المجموعات ──
+  // ── عناوين الأقسام ──
   grpHome: "الرئيسية",
-  grpOperate: "التشغيل اليوميّ",
-  grpCircles: "الحلقات والحضور",
-  grpStudents: "الطلاب والقيد",
-  grpAssess: "التقييم والاختبارات",
+  grpOperate: "التشغيل",
+  grpFollow: "المتابعة",
   grpMotivate: "التحفيز",
-  grpPrograms: "المناهج",
   grpMuddakir: "مُدَّكِر",
+  grpFamily: "الأسرة والطالب",
+  grpDonors: "المانحون",
+  grpAdmin: "الإدارة",
+
+  // ── عناوين مداخل القائمة ──
+  home: "الرئيسية",
+  unified: "الشاشة الموحّدة",
+  circles: "الحلقات",
+  circlesMine: "حلقتي",
+  students: "الطلاب",
+  reports: "التقارير",
+  hasad: "الحصاد",
+  curricula: "المناهج",
+  pointsBadges: "النقاط والأوسمة",
+  marketBidder: "السوق والبيدر",
+  eventsTrips: "الفعاليات والرحلات",
+  mosqueScreen: "شاشة المسجد",
+  muddakirAdmin: "إدارة المُدَّكِر",
+  muddakirSupervisor: "حفّاظي",
+  muddakirRecitation: "السرد",
+  muddakirHafiz: "يومي",
+  guardianFollow: "متابعة الأبناء",
+  myJourney: "رحلتي",
+  messages: "الرسائل",
+  donorDashboard: "لوحة المانح",
+  adminSettings: "الإعدادات",
+
+  // ── تبويبات الحلقات ──
+  tabCircles: "الحلقات",
+  tabAttendance: "الحضور والغياب",
+  tabArifs: "العرفاء",
+
+  // ── تبويبات الطلاب ──
+  tabStudentsList: "القائمة",
+  tabStudentsNew: "إضافة طالب",
+  tabStudentsImport: "استيراد",
+
+  // ── تبويبات التقارير ──
+  tabDailyReport: "اليومي",
+  tabAnalytics: "التحليلات",
+
+  // ── تبويبات المناهج ──
+  tabMaraqi: "مراقي",
+  tabCivilBase: "القاعدة المدنية",
+
+  // ── تبويبات التحفيز ──
+  tabEconomy: "الاقتصاد",
+  tabGamification: "التلعيب",
+  tabMarketAdmin: "إدارة السوق",
+  tabBidder: "البيدر",
+  tabSell: "السلة",
+
+  // ── تبويبات شاشة المسجد ──
+  tabDisplaySettings: "الإعدادات",
+  tabDisplayScreen: "العرض",
+
+  // ── تبويبات متابعة الأبناء ──
+  tabGuardianChildren: "متابعة الأبناء",
+  tabExcuse: "الاستئذان",
+  tabHomeScreen: "شاشة المنزل",
+  tabGuardianEvents: "الأحداث والرحلات",
+
+  // ── تبويبات الإعدادات ──
+  tabUsers: "المستخدمون",
+  tabRoles: "الأدوار",
+  tabLists: "القوائم",
+  tabArchive: "الأرشيف",
+
+  // ── تبويبات المُدَّكِر (تُستخدم في PR8) ──
+  tabMuddakirOverview: "نظرة عامّة",
+  tabMuddakirHafiz: "الحفّاظ",
+  tabMuddakirStaff: "الطاقم",
+  tabMuddakirRequests: "الطلبات",
+  tabMuddakirSettings: "الإعدادات",
+  tabMuddakirSupervisorList: "حفّاظي",
+  tabMuddakirMeeting: "اللقاء الأسبوعيّ",
+
+  // ── مفاتيح متوافقة مع الكود القائم (لا تُحذف) ──
+  grpCircles: "الحلقات",
+  grpStudents: "الطلاب",
+  grpAssess: "التقييم",
+  grpReports: "التقارير",
+  grpPrograms: "المناهج",
   grpMuddakirAdmin: "مُدَّكِر",
   grpMuddakirExam: "سرد مُدَّكِر",
   grpSettings: "الإعدادات",
@@ -18,29 +98,18 @@ export const navAr = {
   grpMarket: "البيدر",
   grpLearn: "التعلّم",
   grpMessages: "الرسائل",
-  grpReports: "التقارير",
   grpDonor: "المانح",
   grpGuardian: "متابعة الأبناء",
-
-  // ── مداخل ──
-  home: "الرئيسية",
-  unified: "الشاشة الموحّدة",
-  session: "الجلسة اليوميّة",
-  grantPoints: "منح النقاط",
-  circles: "الحلقات",
-  circlesMine: "حلقتي",
   attendance: "الحضور",
   arifs: "العرفاء",
-  students: "الطلاب",
   applications: "الطلبات",
   studentsImport: "استيراد الطلاب",
-  hasad: "الحصاد",
   stageExam: "اختبار المرحلة",
-  economy: "النقاط",
-  market: "البيدر",
-  events: "الأحداث والرحلات",
+  economy: "الاقتصاد",
+  market: "السوق",
+  events: "الأحداث",
   gamification: "التلعيب",
-  display: "الشاشة التحفيزيّة",
+  display: "شاشة المسجد",
   civilBase: "القاعدة المدنية",
   maraqi: "مراقي",
   weekly: "الأسبوعيّ",
@@ -49,8 +118,7 @@ export const navAr = {
   muddakirMyRequests: "طلباتي",
   muddakirStaff: "الطاقم",
   muddakirTathbit: "إعدادات التثبيت",
-  muddakirMeeting: "لقاء مُدَّكِر",
-  muddakirRecitation: "سرد مُدَّكِر",
+  muddakirMeeting: "اللقاء الأسبوعيّ",
   muddakirCenter: "مركز مُدَّكِر",
   muddakirAddHafiz: "إضافة حافظ",
   muddakirImportHafiz: "استيراد حفّاظ",
@@ -60,32 +128,25 @@ export const navAr = {
   lists: "القوائم",
   users: "المستخدمون",
   trash: "سلّة المحذوفات",
-  sell: "الجَنْي",
+  sell: "السلة",
   myPage: "صفحتي",
-  myJourney: "رحلتي",
-  messages: "الرسائل",
   dailyReport: "التقرير اليومي",
-  analyticsOverview: "التحليلات الموحّدة",
-  donorDashboard: "لوحة المانح",
+  analyticsOverview: "التحليلات",
   guardianChildren: "الأبناء",
-  guardianEvents: "الأحداث والرحلات",
-
-  // ── عناوين التبويبات (شريط فوق المسارات المتقاربة) ──
+  guardianEvents: "الأحداث",
+  session: "الجلسة",
+  grantPoints: "منح النقاط",
   tabApplications: "الطلبات",
+  tabIntake: "طلبات القيد",
   tabApprovals: "الاعتمادات",
   tabEnrollment: "القيد",
   tabAttendanceDaily: "الحضور",
   tabAttendanceLock: "قفل الحضور",
-  tabMuddakirOverview: "نظرة عامّة",
   tabMuddakirAddHafiz: "إضافة حافظ",
   tabMuddakirImport: "استيراد",
-  tabMuddakirHafiz: "حفّاظ",
   tabMuddakirSupervisors: "مشرفون",
   tabMuddakirExaminers: "مختبِرون",
-  tabMuddakirSettings: "الإعدادات",
-  tabMuddakirRequests: "الطلبات",
   tabMuddakirProgram: "البرنامج",
-  tabMuddakirStaff: "الطاقم",
   tabMuddakirTilawa: "مُعين التسميع",
 } as const;
 

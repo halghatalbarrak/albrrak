@@ -1,6 +1,6 @@
 // Русские словари интерфейса — заглушка, реэкспортирующая арабские словари до PR-3
 // (реальные переводы). Справочник: docs/I18N_GLOSSARY.md.
-// Стражи CI запрещают «qaida»/«каида» здесь и торговые термины в экономическом домене.
+// Стражи CI (glossary-guards.test.ts): без транслитерации названия азбуки и без торговых терминов в экономике.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationAr as gamification } from "@/i18n/ar/gamification";
 export { attendanceLockAr as attendanceLock } from "@/i18n/ar/attendance-lock";
@@ -23,7 +23,7 @@ export { stageExamAr as stageExam } from "@/i18n/ar/stage-exam";
 export { studentsAr as students } from "@/i18n/ar/students";
 export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
 export { pwaAr as pwa } from "@/i18n/ar/pwa";
-export { navAr as nav } from "@/i18n/ar/nav";
+export { navRu as nav } from "./nav";
 export { unifiedAr as unified } from "@/i18n/ar/unified";
 export { meAr as me } from "@/i18n/ar/me";
 export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
@@ -37,7 +37,7 @@ export { applyAr as apply } from "@/i18n/ar/apply";
 export { activateAr as activate } from "@/i18n/ar/activate";
 // сообщения об ошибках сервера (PR-1e) — откат к арабскому до перевода.
 export { errorsAr as errors } from "@/i18n/ar/errors";
-export { appshellAr as appshell } from "@/i18n/ar/appshell";
+export { appshellRu as appshell } from "./appshell";
 export { mushafAr as mushaf } from "@/i18n/ar/mushaf";
 export { messagesAr as messages } from "@/i18n/ar/messages";
 export { setupAr as setup } from "@/i18n/ar/setup";

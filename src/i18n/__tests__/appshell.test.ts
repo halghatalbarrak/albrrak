@@ -11,6 +11,8 @@ describe("appshellAr", () => {
       searchHint: "اكتب حرفين فأكثر. جرّب: اسم طالب، أو «حزب ٦٠»، أو «١١٤:١».",
       ctxCircles: "الحلقات",
       ctxMuddakir: "مُدَّكِر",
+      openMenu: "فتح القائمة",
+      account: "الحساب",
     };
     expect(appshellAr).toEqual(expected);
   });

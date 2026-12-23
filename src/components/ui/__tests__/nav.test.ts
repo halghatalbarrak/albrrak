@@ -1,162 +1,147 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { navSections } from "../nav";
+import { bestHref, findActiveItem, navSections, type NavOptions } from "../nav";
 import { navAr as L } from "@/i18n/ar/nav";
+import { navEn } from "@/i18n/en/nav";
+import { navRu } from "@/i18n/ru/nav";
 
-// أقسام الشريط الجانبيّ — تصنيفٌ وظيفيٌّ بترتيبٍ ثابت، مع الحفاظ التامّ على رؤية كلّ دور.
-// (دوالُّ نقيّة؛ التبويبات تجمع صفحاتٍ متقاربةً فوق مساراتها بلا تغيير صلاحية.)
+// أقسام الشريط الجانبيّ — بنية إعادة التصميم (§١٣/٢٦/٣٧/٣٨): أقسامٌ، ولكلّ مدخلٍ تبويبات.
+// (دوالُّ نقيّة؛ تنقّلٌ فقط بلا تغيير صلاحية.)
 
-const keys = (roles: string[]) => navSections(roles).map((s) => s.key);
-const hrefsOf = (roles: string[], key: string) =>
-  (navSections(roles).find((s) => s.key === key)?.items ?? []).map((i) => i.href);
+type Args = [roles: string[], staff?: string[], options?: NavOptions];
+const keys = (...a: Args) => navSections(...a).map((s) => s.key);
+/** كلّ الروابط: المداخل وتبويباتها. */
+const hrefs = (...a: Args) => [...new Set(navSections(...a).flatMap((s) => s.items.flatMap((i) => [i.href, ...(i.tabs ?? []).map((t) => t.href)])))];
+const item = (label: string, ...a: Args) => navSections(...a).flatMap((s) => s.items).find((i) => i.label === label);
+const tabsOf = (label: string, ...a: Args) => (item(label, ...a)?.tabs ?? []).map((t) => t.href);
 
-describe("navSections — الترتيب والتصنيف الوظيفيّ", () => {
-  it("المشرف العام ⟵ الترتيب الكامل الثابت", () => {
-    expect(keys(["SUPER_ADMIN"])).toEqual([
-      "home", "operate", "circles", "students", "assess", "motivate", "programs", "muddakir", "settings",
-    ]);
+const ALL_CASES: Args[] = [
+  ["SUPER_ADMIN"], ["CIRCLE_MANAGER"], ["TECH_ADMIN"], ["TEACHER"], ["RECITER"], ["ARIF"], ["STUDENT"], ["GUARDIAN"], ["SELLER"], ["DONOR"],
+].map((r): Args => [r, [], { isHafiz: true }]).concat(["MANAGER", "ADMIN", "SUPERVISOR", "EXAMINER"].map((s): Args => [[], [s]]));
+
+describe("navSections — الأقسام بحسب الدور", () => {
+  it("المشرف العام ومدير الحلقات ⟵ الترتيب الكامل الثابت", () => {
+    const full = ["home", "operate", "follow", "motivate", "muddakirAdmin", "adminSettings"];
+    expect(keys(["SUPER_ADMIN"])).toEqual(full);
+    expect(keys(["CIRCLE_MANAGER"])).toEqual(full);
+    expect(keys(["TEACHER", "CIRCLE_MANAGER"])).toEqual(full); // اتّحادٌ لا إقصاء
   });
 
-  it("مدير الحلقات ⟵ كالمشرف لكنْ بلا «المستخدمون» في الإعدادات", () => {
-    expect(keys(["CIRCLE_MANAGER"])).toEqual([
-      "home", "operate", "circles", "students", "assess", "motivate", "programs", "muddakir", "settings",
-    ]);
-    expect(hrefsOf(["SUPER_ADMIN"], "settings")).toContain("/admin/users");
-    expect(hrefsOf(["CIRCLE_MANAGER"], "settings")).not.toContain("/admin/users");
-    expect(hrefsOf(["CIRCLE_MANAGER"], "settings")).toContain("/admin/lists");
+  it("الإعدادات: المستخدمون للمشرف العام والتقنيّ، والقوائم والأرشيف للمشرف والمدير", () => {
+    expect(tabsOf(L.adminSettings, ["SUPER_ADMIN"])).toEqual(["/admin/users", "/admin/lists", "/admin/trash"]);
+    expect(tabsOf(L.adminSettings, ["CIRCLE_MANAGER"])).toEqual(["/admin/lists", "/admin/trash"]);
+    expect(tabsOf(L.adminSettings, ["TECH_ADMIN"])).toEqual(["/admin/users"]);
+    expect(keys(["TECH_ADMIN"])).toEqual(["home", "adminSettings"]);
+    expect(item(L.adminSettings, ["CIRCLE_MANAGER"])!.href).toBe("/admin/lists");
   });
 
-  it("المدير التقنيّ ⟵ الرئيسية والإعدادات (المستخدمون) فقط", () => {
-    expect(keys(["TECH_ADMIN"])).toEqual(["home", "settings"]);
-    expect(hrefsOf(["TECH_ADMIN"], "settings")).toEqual(["/admin/users"]);
+  it("الطلاب: طلبات القيد باقيةٌ للبتّ فيها؛ والاستيراد للمشرف العام وحده", () => {
+    const base = ["/admin/students", "/admin/applications", "/admin/approvals", "/admin/enrollment"];
+    expect(tabsOf(L.students, ["SUPER_ADMIN"])).toEqual([...base, "/admin/students/import"]);
+    expect(tabsOf(L.students, ["CIRCLE_MANAGER"])).toEqual(base);
   });
 
-  it("مجموعة «الطلاب والقيد»: الطلاب والطلبات؛ والاستيراد للمشرف العام وحده", () => {
-    expect(hrefsOf(["SUPER_ADMIN"], "students")).toEqual(["/admin/students", "/admin/applications", "/admin/students/import"]);
-    expect(hrefsOf(["CIRCLE_MANAGER"], "students")).toEqual(["/admin/students", "/admin/applications"]);
+  it("الحلقات: الحضور والعرفاء، وقفل الحضور للمشرف وحده", () => {
+    expect(tabsOf(L.circles, ["SUPER_ADMIN"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/attendance-lock", "/admin/arifs"]);
+    expect(tabsOf(L.circlesMine, ["TEACHER"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/arifs"]);
   });
 
-  it("مجموعة «الحلقات والحضور»: الحلقات والحضور والعرفاء", () => {
-    expect(hrefsOf(["SUPER_ADMIN"], "circles")).toEqual(["/admin/circles", "/admin/attendance", "/admin/arifs"]);
+  it("المعلّم ⟵ بلا طلاب ولا تحفيز ولا مُدَّكِر ولا إعدادات", () => {
+    expect(keys(["TEACHER"])).toEqual(["home", "operate", "follow"]);
+    expect(hrefs(["TEACHER"])).not.toContain("/admin/students");
   });
 
-  it("مجموعة «التحفيز» تضمّ البيدر (إدارة الثمار)", () => {
-    expect(hrefsOf(["CIRCLE_MANAGER"], "motivate")).toContain("/admin/market");
+  it("المُسمِّع ⟵ المتابعة وسرد المُدَّكِر", () => {
+    expect(keys(["RECITER"])).toEqual(["home", "follow", "muddakirExam"]);
+    expect(hrefs(["RECITER"])).toContain("/muddakir/recitation");
+    expect(hrefs(["RECITER"])).not.toContain("/admin/report");
   });
 
-  it("مجموعة «المُدَّكِر» (للمشرف) تضمّ البرنامج والطلبات والطاقم واللقاء والسرد", () => {
-    const h = hrefsOf(["CIRCLE_MANAGER"], "muddakir");
-    expect(h).toEqual(["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/staff", "/admin/muddakir/tathbit", "/muddakir/supervisor", "/muddakir/recitation"]);
+  it("الطالب ⟵ رحلته وصفحته والرسائل والبيدر", () => {
+    expect(keys(["STUDENT"])).toEqual(["family", "bidder"]);
+    expect(hrefs(["STUDENT"])).toEqual(["/me/journey", "/me", "/messages", "/bidder"]);
   });
 
-  it("المعلّم ⟵ الرئيسية والتشغيل والحلقات والحضور والتقييم والمناهج (بلا طلاب/تحفيز/مُدَّكِر/إعدادات)", () => {
-    expect(keys(["TEACHER"])).toEqual(["home", "operate", "circles", "assess", "programs"]);
-    // للمعلّم «حلقتي» لا «الحلقات».
-    expect(navSections(["TEACHER"]).find((s) => s.key === "circles")!.items[0].label).toBe(L.circlesMine);
+  it("وليّ الأمر ⟵ أبناؤه والرسائل والبيدر، بلا صفحة طالبٍ ولا إدارة سوق", () => {
+    expect(keys(["GUARDIAN"])).toEqual(["family", "bidder"]);
+    expect(hrefs(["GUARDIAN"])).toEqual(["/guardian", "/guardian/events", "/messages", "/bidder"]);
+    expect(hrefs(["STUDENT", "GUARDIAN"]).filter((h) => h === "/messages")).toHaveLength(1);
   });
 
-  it("المُسمِّع ⟵ الرئيسية والتقييم والمناهج وسرد المُدَّكِر", () => {
-    expect(keys(["RECITER"])).toEqual(["home", "assess", "programs", "muddakirExam"]);
-    expect(hrefsOf(["RECITER"], "muddakirExam")).toEqual(["/muddakir/recitation"]);
-  });
-
-  it("الطالب ⟵ المناهج والتعلّم والرسائل (بلا رئيسية)", () => {
-    expect(keys(["STUDENT"])).toEqual(["programs", "learn", "messages"]);
-    expect(hrefsOf(["STUDENT"], "learn")).toEqual(["/me", "/me/journey"]);
-  });
-
-  it("وليٌّ صرفٌ ⟵ الرسائل وحدها، لا يسقط إلى الطالب ولا يرى المناهج", () => {
-    expect(keys(["GUARDIAN"])).toEqual(["messages"]);
-    const all = navSections(["GUARDIAN"]).flatMap((s) => s.items.map((i) => i.href));
-    expect(all).not.toContain("/me");
-    expect(all).not.toContain("/programs/maraqi");
-  });
-
-  it("طالبٌ وليٌّ ⟵ المناهج والتعلّم والرسائل بلا تكرار", () => {
-    expect(keys(["STUDENT", "GUARDIAN"])).toEqual(["programs", "learn", "messages"]);
-  });
-
-  it("معلّمٌ ومديرٌ ⟵ اتّحادٌ لا إقصاء (الترتيب الكامل)", () => {
-    expect(keys(["TEACHER", "CIRCLE_MANAGER"])).toEqual([
-      "home", "operate", "circles", "students", "assess", "motivate", "programs", "muddakir", "settings",
-    ]);
+  it("أمين البيدر ⟵ الجني وحده، والمانح ⟵ لوحته وحدها", () => {
+    expect(hrefs(["SELLER"])).toEqual(["/sell"]);
+    expect(hrefs(["DONOR"])).toEqual(["/admin/donor"]);
   });
 
   it("بلا أدوار ⟵ [] (لا وميض)", () => {
     expect(navSections([])).toEqual([]);
-  });
-
-  it("لا تظهر /admin/session في أيّ قسم — اندمجت في الشاشة الموحّدة", () => {
-    const all = navSections(["TEACHER", "SUPER_ADMIN"]).flatMap((s) => s.items.map((i) => i.href));
-    expect(all).not.toContain("/admin/session");
-    expect(all).toContain("/admin/unified");
-  });
-
-  it("أمينُ بيدرٍ صرفٌ (م٦ب) ⟵ «البيدر» وحده بمدخل «الجَنْي»", () => {
-    expect(keys(["SELLER"])).toEqual(["market"]);
-    expect(hrefsOf(["SELLER"], "market")).toEqual(["/sell"]);
-  });
-
-  it("المشرف (ARIF) ⟵ «المُدَّكِر» وحده (حفّاظي واللقاء الأسبوعيّ)", () => {
-    const s = navSections(["ARIF"]);
-    expect(s.map((x) => x.key)).toEqual(["muddakir"]);
-    expect(s[0].items).toEqual([
-      { label: L.muddakirHifazi, href: "/admin/muddakir" },
-      { label: L.muddakirWeekly, href: "/muddakir/supervisor" },
-    ]);
-  });
-
-  it("المناهج: القاعدة المدنية أوّلاً ثمّ مراقي", () => {
-    expect(hrefsOf(["STUDENT"], "programs")).toEqual(["/programs/civil-base", "/programs/maraqi"]);
-  });
-});
-
-// ── أدوار المدّكر المُحصَّرة (§٢): شريطٌ بلا دورٍ عامّ (محفوظٌ كما كان) ──
-describe("navSections — أدوار المدّكر المُحصَّرة", () => {
-  it("مدير برنامجٍ صرفٌ (MANAGER) ⟵ «إدارة المُدَّكِر» بكامل مداخله", () => {
-    const s = navSections([], ["MANAGER"]);
-    expect(s.map((x) => x.key)).toEqual(["muddakirAdmin"]);
-    const h = s[0].items.map((i) => i.href);
-    for (const href of ["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/staff", "/admin/muddakir/tathbit", "/muddakir/supervisor", "/muddakir/recitation"]) {
-      expect(h).toContain(href);
-    }
-  });
-
-  it("إداريٌّ صرفٌ (ADMIN) ⟵ بلا طاقمٍ ولا لقاءٍ/سرد، وطلباته «طلباتي»", () => {
-    const s = navSections([], ["ADMIN"]);
-    expect(s.map((x) => x.key)).toEqual(["muddakirAdmin"]);
-    const items = s[0].items;
-    expect(items.find((i) => i.href === "/admin/muddakir/requests")!.label).toBe(L.muddakirMyRequests);
-    expect(items.map((i) => i.href)).not.toContain("/admin/muddakir/staff");
-    expect(items.map((i) => i.href)).not.toContain("/muddakir/supervisor");
-  });
-
-  it("مشرفٌ خاصٌّ (SUPERVISOR) ⟵ «المُدَّكِر» (حفّاظي واللقاء)", () => {
-    const s = navSections([], ["SUPERVISOR"]);
-    expect(s.map((x) => x.key)).toEqual(["muddakir"]);
-    expect(s[0].items.map((i) => i.href)).toEqual(["/admin/muddakir", "/muddakir/supervisor"]);
-  });
-
-  it("مختبِرٌ خاصٌّ (EXAMINER) ⟵ «سرد المُدَّكِر»", () => {
-    const s = navSections([], ["EXAMINER"]);
-    expect(s.map((x) => x.key)).toEqual(["muddakirExam"]);
-    expect(s[0].items.map((i) => i.href)).toEqual(["/muddakir/recitation"]);
-  });
-
-  it("بلا roles وبلا أدوار مدّكر ⟵ []", () => {
     expect(navSections([], [])).toEqual([]);
   });
 
-  it("حافظٌ ملتحقٌ بالمدّكر (isHafiz) ⟵ قسم «مُدَّكِر» برابط التطبيق", () => {
-    const s = navSections(["STUDENT"], [], { isHafiz: true });
-    const muddakirSection = s.find((x) => x.key === "muddakirHafiz");
-    expect(muddakirSection).toBeDefined();
-    expect(muddakirSection!.items.map((i) => i.href)).toEqual(["/muddakir"]);
-    expect(muddakirSection!.items[0].label).toBe(L.muddakirApp);
+  it("المناهج: مراقي ثمّ القاعدة المدنية", () => {
+    expect(tabsOf(L.curricula, ["TEACHER"])).toEqual(["/programs/maraqi", "/programs/civil-base"]);
   });
 
-  it("بلا isHafiz ⟵ لا قسم muddakirHafiz (الافتراضيّ لا يتغيّر)", () => {
-    const s = navSections(["STUDENT"]);
-    expect(s.map((x) => x.key)).not.toContain("muddakirHafiz");
+  it("لا تظهر /admin/session — اندمجت في الشاشة الموحّدة", () => {
+    expect(hrefs(["TEACHER", "SUPER_ADMIN"])).not.toContain("/admin/session");
+    expect(hrefs(["TEACHER", "SUPER_ADMIN"])).toContain("/admin/unified");
+  });
+});
+
+describe("navSections — أدوار المدّكر المُحصَّرة", () => {
+  it("مدير البرنامج (MANAGER) ⟵ كلّ صفحاته", () => {
+    expect(keys([], ["MANAGER"])).toEqual(["muddakirAdmin"]);
+    for (const h of ["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/staff", "/admin/muddakir/tathbit",
+      "/admin/muddakir/add-hafiz", "/admin/muddakir/import", "/muddakir/supervisor", "/muddakir/recitation", "/admin/events"])
+      expect(hrefs([], ["MANAGER"])).toContain(h);
+  });
+
+  it("الإداريّ (ADMIN) ⟵ بلا طاقمٍ ولا لقاءٍ ولا سرد، وطلباته «طلباتي»", () => {
+    expect(hrefs([], ["ADMIN"])).toEqual(["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/tathbit"]);
+    expect(item(L.muddakirAdmin, [], ["ADMIN"])!.tabs!.find((t) => t.href === "/admin/muddakir/requests")!.label).toBe(L.muddakirMyRequests);
+  });
+
+  it("المشرف (SUPERVISOR أو ARIF) ⟵ حفّاظي واللقاء الأسبوعيّ", () => {
+    for (const a of [[[], ["SUPERVISOR"]], [["ARIF"]]] as Args[]) {
+      expect(keys(...a)).toEqual(["muddakir"]);
+      expect(hrefs(...a)).toEqual(["/admin/muddakir", "/muddakir/supervisor"]);
+    }
+  });
+
+  it("المختبِر (EXAMINER) ⟵ السرد", () => {
+    expect(keys([], ["EXAMINER"])).toEqual(["muddakirExam"]);
+    expect(hrefs([], ["EXAMINER"])).toEqual(["/muddakir/recitation"]);
+  });
+
+  it("الحافظ ⟵ «يومي»، وبلا isHafiz لا يظهر القسم", () => {
+    expect(item(L.muddakirHafiz, ["STUDENT"], [], { isHafiz: true })!.href).toBe("/muddakir");
+    expect(keys(["STUDENT"])).not.toContain("muddakirHafiz");
+  });
+});
+
+describe("navSections — سلامة الروابط والنشط واللغات", () => {
+  it("كلّ رابطٍ في القائمة له صفحةٌ موجودة", () => {
+    const missing = [...new Set(ALL_CASES.flatMap((a) => hrefs(...a)))]
+      .filter((h) => !fs.existsSync(path.join(process.cwd(), "src/app", h, "page.tsx")));
+    expect(missing).toEqual([]);
+  });
+
+  it("التبويب النشط أطولُ مطابقة", () => {
+    const s = navSections(["SUPER_ADMIN"]);
+    expect(findActiveItem(s, "/admin/students/import")!.href).toBe("/admin/students/import");
+    expect(findActiveItem(s, "/admin/students/abc/placement")!.href).toBe("/admin/students");
+    expect(findActiveItem(s, "/admin/muddakir/requests")!.section.key).toBe("muddakirAdmin");
+    expect(findActiveItem(s, "/nowhere")).toBeNull();
+    expect(bestHref(["/"], "/admin")).toBeNull();
+  });
+
+  it("en وru: كلّ النصوص مترجَمةٌ بلا حرفٍ عربيّ", () => {
+    for (const dict of [navEn, navRu]) {
+      expect(Object.keys(dict).sort()).toEqual(Object.keys(L).sort());
+      expect(Object.values(dict).filter((v) => !v || /[؀-ۿ]/.test(v))).toEqual([]);
+    }
+    expect(navSections(["TEACHER"], [], { locale: "en" })[0].label).toBe("Home");
   });
 });
