@@ -48,11 +48,11 @@ async function assertCircle(actor: Actor, circleId: string, db: PrismaClient): P
   if (!(await listDrawCircles(actor, db)).some((c) => c.id === circleId)) throw aerr("drawCircleNotYours");
 }
 
-/** أبعد موضعٍ أتقنه كلُّ طالب (بموضع التسكين)، كما تحسبه وجهة اليوم. بلا محفوظٍ ⟵ لا يُذكر. */
+/** أبعد موضعٍ أتقنه كلُّ طالب بترتيب الحفظ (مدى الجلسة كلّه لا نهايتها وحدها، وموضع التسكين). بلا محفوظٍ ⟵ لا يُذكر. */
 async function memorizedUpTo(studentIds: string[], db: Db): Promise<Map<string, number>> {
   const [placements, sessions] = await Promise.all([
     db.maraqiPlacement.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, reachedSurah: true, reachedAyah: true, updatedAt: true } }),
-    db.dailySession.findMany({ where: { studentId: { in: studentIds }, hifzMastered: true, hifzToSurah: { not: null } }, select: { studentId: true, date: true, hifzToSurah: true, hifzToAyah: true } }),
+    db.dailySession.findMany({ where: { studentId: { in: studentIds }, hifzMastered: true, hifzFromSurah: { not: null }, hifzToSurah: { not: null } }, select: { studentId: true, date: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true } }),
   ]);
   const out = new Map<string, number>();
   const raise = (id: string, k: number) => out.set(id, Math.max(out.get(id) ?? 0, k));
@@ -60,7 +60,10 @@ async function memorizedUpTo(studentIds: string[], db: Db): Promise<Map<string, 
   for (const p of placements) if (p.reachedSurah != null) raise(p.studentId, maraqiKey(p.reachedSurah, p.reachedAyah ?? 1));
   for (const s of sessions) {
     const from = placedOn.get(s.studentId);
-    if (!from || s.date >= from) raise(s.studentId, maraqiKey(s.hifzToSurah!, s.hifzToAyah ?? 1));
+    if (!from || s.date >= from) {
+      const range = { fromSurah: s.hifzFromSurah!, fromAyah: s.hifzFromAyah ?? 1, toSurah: s.hifzToSurah!, toAyah: s.hifzToAyah ?? 1 };
+      raise(s.studentId, maraqiKeySpan(range, (x) => SURAH_AYAH_COUNTS[x]).last);
+    }
   }
   return out;
 }
