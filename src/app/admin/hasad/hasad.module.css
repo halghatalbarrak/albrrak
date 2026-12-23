@@ -31,6 +31,14 @@
 .stage { display:flex; flex-direction:column; align-items:center; gap:12px; padding:8px 0; }
 .wheelBox { position:relative; width:min(380px,76vw); aspect-ratio:1; }
 .wheel { width:100%; height:100%; display:block; filter:drop-shadow(0 6px 16px rgba(60,40,20,.18)); }
+/* ألوان القطاعات وحبرها من المحاكاة، ثابتةٌ في الوضعين. */
+.wheel path { stroke:#FBF8F2; }
+.seg0 { fill:#C29A6F; } .seg0 text { fill:#2B1F16; }
+.seg1 { fill:#3B2A1E; } .seg1 text { fill:#F2E8D8; }
+.seg2 { fill:#2F6B4F; } .seg2 text { fill:#fff; }
+.seg3 { fill:#E6D3B3; } .seg3 text { fill:#3B312A; }
+.seg4 { fill:#8A6538; } .seg4 text { fill:#fff; }
+.seg5 { fill:#6E8F78; } .seg5 text { fill:#1E1510; }
 .turning { transition:transform 4.2s cubic-bezier(.12,.75,.12,1); }
 .pointer { position:absolute; top:-6px; left:50%; transform:translateX(-50%); border-left:14px solid transparent; border-right:14px solid transparent; border-top:26px solid var(--color-primary); z-index:2; }
 .hub { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:22%; aspect-ratio:1; border-radius:50%; background:#3B2A1E; border:4px solid var(--color-surface); display:grid; place-items:center; color:#E0BE8E; font-weight:700; z-index:2; box-sizing:border-box; }

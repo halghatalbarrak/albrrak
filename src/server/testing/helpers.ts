@@ -11,6 +11,14 @@ if (!/test|localhost|127\.0\.0\.1/.test(url)) {
 
 export { prisma };
 
+/**
+ * يمدّ مهلة قفل يوم الحضور فلا تُقفَل تواريخ الاختبار الثابتة بمرور الزمن.
+ * للاختبارات التي ليس القفل موضوعها؛ والقفل نفسه في attendance-lock.test.ts.
+ */
+export async function openPastAttendanceDays(): Promise<void> {
+  await prisma.setting.create({ data: { key: "attendance.lockGraceDays", value: 36_500 } });
+}
+
 /** تصفير كل الجداول بين الاختبارات — عزلٌ تام. */
 export async function resetDb(): Promise<void> {
   const rows = await prisma.$queryRaw<{ tablename: string }[]>`

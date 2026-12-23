@@ -12,10 +12,10 @@ import {
 } from "../economy";
 import { recordSession } from "../attendance";
 import { ValidationError } from "../errors";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 // سقّالة: برنامج + حلقة + معلّمها + طالبٌ منتسبٌ + مدير (كسقّالة اختبار م٦أ).

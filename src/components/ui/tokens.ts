@@ -27,6 +27,7 @@ export const ui = {
     ghostText: "var(--color-ghost-text)",          // نصّ زرّ ghost
     impersonation: "var(--color-impersonation)",          // شريط الانتحال (ثابت)
     onImpersonation: "var(--color-on-impersonation)",     // نصّ شريط الانتحال (ثابت أبيض)
+    preview: "var(--color-preview)",                      // شريط المعاينة للقراءة فقط (ثابت)
     warning: "var(--color-warning)",   // تحذير
     overlay: "var(--color-overlay)",   // حجاب Modal / CommandPalette
     errorFill: "var(--color-error-fill)",     // تظليل آية الخطأ في المصحف

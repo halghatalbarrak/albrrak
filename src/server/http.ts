@@ -17,7 +17,7 @@ export function errorResponse(e: unknown): Response {
     return Response.json({ error: e.message, key: e.key }, { status: 403 });
   }
   if (e instanceof ValidationError) {
-    return Response.json({ error: e.message, key: e.key }, { status: 400 });
+    return Response.json({ error: e.message, key: e.key, field: e.field }, { status: 400 });
   }
   // خطأ غير متوقّع (500): يُسجَّل في السجل ليظهر في Vercel Logs — لتشخيص السبب.
   // رسائل أخطاء Prisma تُخفي بيانات الاعتماد، فلا يتسرّب سرّ. الرد للعميل عامّ.
