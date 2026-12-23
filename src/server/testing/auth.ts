@@ -14,6 +14,12 @@ export const fakeAuthProvider: AuthProvider = {
   async deleteAuthUser() {
     // بلا شبكة — كافٍ ألّا يرمي.
   },
+  async updateEmail() {
+    // بلا شبكة.
+  },
+  async findAuthUser({ email }) {
+    return { authId: `auth-${email}-existing` };
+  },
   async generateMagicLink({ email, redirectTo }) {
     return { actionLink: `https://fake-supabase.local/magic?email=${encodeURIComponent(email)}&redirect=${encodeURIComponent(redirectTo)}` };
   },

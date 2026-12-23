@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useReducer } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
+import { KhatmDate } from "@/components/KhatmDate";
 import { AppShell, Card, Skeleton, ui, sp } from "@/components/ui";
 import { tD } from "@/i18n/ar/dashboard";
 import type {
@@ -323,7 +324,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
                       </td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{pct(s.attendancePct)}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{pct(s.masteryFirstAttemptPct)}</td>
-                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.khatmDateIso ?? tD("noKhatm")}</td>
+                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}><div style={{ minWidth: 200 }}><KhatmDate khatm={s.khatm} /></div></td>
                     </tr>
                   );
                 })}
@@ -416,7 +417,7 @@ function ChartsSection({ points }: { points: ChartPoint[] }) {
         <div style={{ fontWeight: 600, fontSize: ui.text.base, marginBottom: sp(3) }}>{tD("chartHifzTitle")}</div>
         <AnalyticsBar
           data={hifzSeries}
-          bars={[{ key: tD("chartMastered"), label: tD("chartMastered"), color: "var(--color-bronze, #C29A6F)" }]}
+          bars={[{ key: tD("chartMastered"), label: tD("chartMastered"), color: ui.color.bronze }]}
           height={140}
         />
       </Card>

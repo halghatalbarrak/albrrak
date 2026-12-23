@@ -2,6 +2,7 @@
  * لوحة عمل المدير — منطق الخادم.
  * النطاق بالدور: مدير/مشرف كامل · معلّم حلقته فقط · مانح مجمَّع بلا أسماء.
  */
+import { estimateKhatmDates, type KhatmResult } from "./estimate-khatm";
 import {
   AttendanceStatus,
   MuddakirDayStatus,
@@ -101,7 +102,7 @@ export interface StudentRow {
   circleAvgTransitionRate: number | null;
   attendancePct: number | null;
   masteryFirstAttemptPct: number | null;
-  khatmDateIso: string | null;
+  khatm: KhatmResult;
 }
 
 export interface CircleCompRow {
@@ -589,6 +590,8 @@ async function buildStudentsTable(
   // مرحلة مراقي
   const stageMap = new Map(stages.map((s) => [s.studentId, s.stage.nameAr]));
 
+  const khatms = await estimateKhatmDates(students.map((s) => s.studentId), new Date(), db);
+
   // بناء الصفوف
   const rows: StudentRow[] = students.map((s) => {
     const frontier = frontierMap.get(s.studentId);
@@ -624,7 +627,7 @@ async function buildStudentsTable(
       circleAvgTransitionRate: null, // يُحسب لاحقاً بعد جمع كل الطلاب
       attendancePct,
       masteryFirstAttemptPct: masteryPct,
-      khatmDateIso: null, // تُحسب في الصفحة الفرديّة
+      khatm: khatms.get(s.studentId)!,
     };
   });
 

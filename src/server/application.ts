@@ -272,13 +272,16 @@ export async function softDeleteApplication(
  * الطلبات المعلّقة/المنتظرة للمراجعة — كل سطر يحمل خبره كاملاً.
  * **بلا رقم الهوية** (م٥). العمر محسوب لا مُخزَّن.
  */
+/** ما تعرضه صفحة طلبات القيد وما تعدّه العدّادات: المعلّق وقائمة الانتظار. */
+const AWAITING_REVIEW: ApplicationStatus[] = [ApplicationStatus.PENDING, ApplicationStatus.WAITLISTED];
+
 export async function listApplicationsForReview(
   db: PrismaClient = prisma,
   asOf: Date = new Date(),
 ): Promise<ReviewRow[]> {
   const apps = await db.application.findMany({
     where: {
-      status: { in: [ApplicationStatus.PENDING, ApplicationStatus.WAITLISTED] },
+      status: { in: AWAITING_REVIEW },
       deletedAt: null,
     },
     orderBy: { createdAt: "asc" },
@@ -322,10 +325,11 @@ export interface PendingSummary {
 export async function countPendingApplications(
   db: PrismaClient = prisma,
 ): Promise<PendingSummary> {
+  const where = { status: { in: AWAITING_REVIEW }, deletedAt: null };
   const [pending, oldest] = await Promise.all([
-    db.application.count({ where: { status: ApplicationStatus.PENDING } }),
+    db.application.count({ where }),
     db.application.findFirst({
-      where: { status: ApplicationStatus.PENDING },
+      where,
       orderBy: { createdAt: "asc" },
       select: { createdAt: true },
     }),

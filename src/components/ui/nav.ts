@@ -106,6 +106,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabMuddakirHafiz", "/admin/muddakir"),
         ...(supervises ? [tab("tabMuddakirOverview", "/admin/muddakir/overview")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
+        ...(hasStaff("MANAGER") && !managesUsers ? [tab("tabLoginLinks", "/admin/login-links")] : []),
         ...(supervises ? [tab("tabMuddakirSupervisors", "/admin/muddakir/supervisors"), tab("tabMuddakirExaminers", "/admin/muddakir/examiners")] : []),
         ...(full ? [tab("tabMuddakirStaff", "/admin/muddakir/staff")] : []),
         tab(full ? "tabMuddakirRequests" : "muddakirMyRequests", "/admin/muddakir/requests"),
@@ -143,8 +144,8 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
 
   // ── الإدارة ── كلٌّ يرى ما تسمح به صلاحيّته في الخادم.
   push("adminSettings", "grpAdmin", "settings", group("adminSettings", [
-    ...(managesUsers ? [tab("tabUsers", "/admin/users")] : []),
-    ...(supervises ? [tab("tabLists", "/admin/lists"), tab("tabArchive", "/admin/trash")] : []),
+    ...(managesUsers ? [tab("tabUsers", "/admin/users"), tab("tabLoginLinks", "/admin/login-links")] : []),
+    ...(supervises ? [tab("tabLists", "/admin/lists"), tab("tabHolidays", "/admin/holidays"), tab("tabArchive", "/admin/trash")] : []),
   ]));
 
   return sections;

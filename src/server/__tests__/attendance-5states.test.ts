@@ -4,10 +4,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { recordSession } from "../attendance";
 import { deferSession } from "../session-deferral";
 import { ValidationError } from "../errors";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 // المرحلة (أ): حالة حضورٍ خامسة «خرج بدون إذن» (LEFT_NO_PERMISSION) — إضافيّةٌ محضة، بلا قلب

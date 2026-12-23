@@ -18,7 +18,7 @@ const LABEL: Record<UploadStatus, string> = {
 const LOW_PCT = 85; // §٢: الالتزام أحمرُ تحته
 
 /** جدول رفع المعلّمين: صفٌّ لكلّ حلقة، وعمودٌ لكلّ يومٍ من الشهر الهجريّ الحاليّ.
- *  على الجوال يُفتح واليومُ عند طرفه، فتظهر قبله الأيّام الماضية. */
+ *  على الجوال يُفتح واليومُ ظاهرٌ كاملاً وقبله ما يتّسع من الأيّام الماضية، بلا يومٍ مقصوصٍ عند الأسماء. */
 export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData; canEdit: boolean; onChanged: () => void }) {
   const t = useT("adminHome");
   const locale = useLocale();
@@ -30,8 +30,13 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
     const box = scroller.current;
     const now = box?.querySelector<HTMLElement>('[aria-current="date"]');
     if (!box || !now) return;
-    const edge = getComputedStyle(box).direction === "rtl" ? 0 : box.clientWidth - now.offsetWidth;
-    box.scrollLeft += now.getBoundingClientRect().left - box.getBoundingClientRect().left - edge;
+    const [name, ...days] = [...now.parentElement!.children].map((el) => el.getBoundingClientRect());
+    const today = now.getBoundingClientRect();
+    const rtl = getComputedStyle(box).direction === "rtl";
+    // أبعدُ يومٍ ماضٍ يتّسع المكان من أوّله إلى آخر اليوم الحاليّ؛ يُوضع عند حدّ عمود الأسماء.
+    const room = box.clientWidth - name.width;
+    const first = days.find((d) => (rtl ? d.right - today.left : today.right - d.left) <= room) ?? today;
+    box.scrollLeft += rtl ? first.right - name.left : first.left - name.right;
   }, [data.today]);
   const mark = (st: UploadStatus) => (st === "late" ? t("upLateMark") : MARK[st]);
 
@@ -62,7 +67,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
       </div>
 
       {data.uploads.length === 0 ? <p className={s.empty}>{t("upEmpty")}</p> : (
-        <div ref={scroller} className={s.scroll} onScroll={() => setTip(null)}>
+        <div ref={scroller} className={`${s.scroll} ${s.upScroll}`} onScroll={() => setTip(null)}>
           <table className={s.up}>
             <thead>
               <tr>

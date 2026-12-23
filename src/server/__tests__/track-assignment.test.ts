@@ -214,8 +214,8 @@ describe("حالة أويس — جبهة المطففين:٣٦ (سورة ٨٣ آ
     // الحفظ الجديد يبدأ بعد المطففين
     if (target.newHifz?.kind === "NEW") {
       const { bound } = target.newHifz;
-      // وحدة ما بعد المطففين (index 33+) في ترتيب مراقي
-      expect(bound.fromSurah).toBe(MARAQI_SURAH_ORDER[35] ?? bound.fromSurah);
+      // ما بعد المطففين (٨٣) في ترتيب مراقي: الانفطار (٨٢)
+      expect(bound.fromSurah).toBe(82);
     }
   });
 

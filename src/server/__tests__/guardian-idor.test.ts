@@ -42,8 +42,8 @@ describe("GET /api/guardian/children — حارس IDOR", () => {
 
     const res = await GET(get(guardian.jwt));
     expect(res.status).toBe(200);
-    const data = (await res.json()) as { studentId: string }[];
-    const ids = data.map((d) => d.studentId);
+    const data = (await res.json()) as { children: { studentId: string }[] };
+    const ids = data.children.map((d) => d.studentId);
     expect(ids).toContain(myChild.id);
     expect(ids).not.toContain(otherChild.id);
   });
@@ -58,7 +58,7 @@ describe("GET /api/guardian/children — حارس IDOR", () => {
     const guardian = await actor([Role.GUARDIAN]);
     const res = await GET(get(guardian.jwt));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual([]);
+    expect(await res.json()).toEqual({ children: [], pendingEventsCount: 0, pendingMarketCount: 0 });
   });
 
   it("تنسيق تاريخ خاطئ يُرجع 400", async () => {

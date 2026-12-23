@@ -3,10 +3,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ABSENT_DEFAULT_FROM, defaultStatusFor, recordSession, getSessionRoster } from "../attendance";
 import { getUnifiedBoard } from "../unified-session";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 // ═══ قلب الأصل إلى «غياب» (م ج) — يسري من العتبة فصاعدًا فقط، بلا أثر رجعيّ ═══

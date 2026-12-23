@@ -322,7 +322,7 @@ describe("عرض الجلسة للمعلم", () => {
 });
 
 describe("لوحة الجلسة للحلقة (م٦) — كل الطلاب بحالهم وخطوتهم التالية", () => {
-  it("طالبٌ لم يبدأ ← خطوته «حدّد مستواه»؛ وبعد الحفظ ← «سمِّع الترسيخ»", async () => {
+  it("طالبٌ لم يبدأ ← خطوته «لم يبدأ بعد»؛ وبعد الحفظ ← «سمِّع الترسيخ»", async () => {
     const { circle, teacher, student } = await maraqiScaffold();
 
     const before = await getCircleSessionBoard(teacher.id, circle.id, "2026-05-10", prisma);
@@ -330,7 +330,7 @@ describe("لوحة الجلسة للحلقة (م٦) — كل الطلاب بحا
     expect(before.students).toHaveLength(1);
     expect(before.students[0].studentId).toBe(student.id);
     expect(before.students[0].started).toBe(false);
-    expect(before.students[0].nextStep).toContain("حدّد مستواه");
+    expect(before.students[0].nextStep).toBe("لم يبدأ بعد");
 
     await recordHifz(hifzArgs(student.id, teacher.id), prisma); // 2026-05-10
     const after = await getCircleSessionBoard(teacher.id, circle.id, "2026-05-10", prisma);

@@ -6,12 +6,12 @@ import { muddakirLanding } from "@/lib/muddakir-landing";
 // المدّكر التي تقبلها صلاحيّته — لا صفحةٌ فارغة ولا «لا صلاحية».
 
 describe("وجهة دخول صاحب وظيفة المدّكر", () => {
-  it("مدير برنامج المدّكر بلا دورٍ عامّ ⟵ لوحة المشرف", () => {
-    expect(muddakirLanding([], ["MANAGER"])).toBe("/muddakir/supervisor");
+  it("مدير برنامج المدّكر بلا دورٍ عامّ ⟵ لوحة المدّكر", () => {
+    expect(muddakirLanding([], ["MANAGER"])).toBe("/admin/muddakir");
   });
 
-  it("المشرف بلا دورٍ عامّ ⟵ لوحة المشرف", () => {
-    expect(muddakirLanding([], ["SUPERVISOR"])).toBe("/muddakir/supervisor");
+  it("المشرف بلا دورٍ عامّ ⟵ لوحة المدّكر", () => {
+    expect(muddakirLanding([], ["SUPERVISOR"])).toBe("/admin/muddakir");
   });
 
   it("المختبِر بلا دورٍ عامّ ⟵ لوحة التسميع", () => {

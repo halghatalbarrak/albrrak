@@ -42,8 +42,6 @@ export const unifiedAr = {
   task0: "المهمّة الأولى",
   task1: "المهمّة الثانية",
   task2: "المهمّة الثالثة",
-  khatmComplete: "أتمّ ✓",
-  khatmInsufficient: "أقلّ من أسبوعين",
   attPRESENT: "حاضر",
   attEXCUSED: "مستأذن",
   attLATE: "متأخّر",

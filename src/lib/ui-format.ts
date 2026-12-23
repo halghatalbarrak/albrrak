@@ -36,6 +36,17 @@ export const hijriDayMonth = (iso: string, locale: Locale): string =>
 export const bothCalendars = (iso: string, locale: Locale): string =>
   `${weekday(iso, locale)} ${hijriDayMonth(iso, locale)} (${new Intl.DateTimeFormat(INTL[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`))})`;
 
+/** التاريخ كاملاً: اليوم والتاريخ والشهر والسنة، بالهجريّ (أمّ القرى) وبالميلاديّ. */
+export function fullDate(iso: string, locale: Locale): { hijri: string; gregorian: string } {
+  const at = new Date(`${iso}T00:00:00Z`);
+  const dmy = (tag: string) => {
+    const parts = new Intl.DateTimeFormat(tag, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).formatToParts(at);
+    return ["day", "month", "year"].map((type) => parts.find((p) => p.type === type)?.value).join(" ");
+  };
+  const [h, g] = { ar: ["هـ", "م"], en: [" AH", ""], ru: [" г. х.", " г."] }[locale];
+  return { hijri: `${weekday(iso, locale)} ${dmy(HIJRI[locale])}${h}`, gregorian: `${dmy(INTL[locale])}${g}` };
+}
+
 /** «رجب ١٤٤٨» — شهرٌ وسنةٌ هجريّان. */
 export function hijriMonthYear(iso: string, locale: Locale): string {
   const p = new Intl.DateTimeFormat(HIJRI[locale], { month: "long", year: "numeric", timeZone: "UTC" }).formatToParts(new Date(`${iso}T00:00:00Z`));

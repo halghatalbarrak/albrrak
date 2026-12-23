@@ -1,18 +1,16 @@
-import { type PrismaClient } from "@prisma/client";
+import { Role, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { aerr } from "./errors";
+import { canReadStudent } from "./student-access";
 
-const STAFF = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "REGISTRAR"];
+const STAFF = [Role.CIRCLE_MANAGER, Role.SUPER_ADMIN, Role.REGISTRAR];
 
-/** من يرى صورة الشهادة: الكادر · الطالب صاحبها · وليّه المرتبط. غيرهم ⟵ يُرفض. */
+/** من يرى صورة الشهادة: الإدارة · معلّم الطالب · الطالب صاحبها · وليّه المرتبط. غيرهم ⟵ يُرفض. */
 export async function assertCanViewCertificate(actorId: string, roles: string[], certId: string, db: PrismaClient = prisma): Promise<void> {
-  if (roles.some((r) => STAFF.includes(r))) return;
-  const c = await db.certificate.findUnique({ where: { id: certId }, select: { studentId: true, student: { select: { userId: true } } } });
+  const c = await db.certificate.findUnique({ where: { id: certId }, select: { studentId: true } });
   if (!c) throw aerr("certificateNotFound");
-  if (c.student.userId === actorId) return;
-  const link = await db.guardianLink.findFirst({ where: { guardianId: actorId, studentId: c.studentId, status: "ACTIVE" }, select: { id: true } });
-  if (!link) throw aerr("certificateOwnOrChildren");
+  if (!(await canReadStudent({ id: actorId, roles }, c.studentId, STAFF, db, false))) throw aerr("certificateOwnOrChildren");
 }
 
 // تحقّقُ الشهادة (الفكرة ١٠) — وحدةٌ خفيفةٌ بلا اعتماد المولّد الثقيل، لصفحةٍ عامّة.

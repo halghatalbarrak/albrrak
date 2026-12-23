@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { getBalance } from "./economy";
 import { roadmapsForStudent } from "./gamification/roadmap";
-import { estimateKhatmDate } from "./estimate-khatm";
+import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { weekStartSunday } from "./guardian-messages";
 
 // صفحة وليّ الأمر: أبناؤه المرتبطون، حضورهم في اليوم المحدّد، ما سُمِّعوا، نقاطهم، الخطوة القادمة.
@@ -21,12 +21,6 @@ export interface ChildSession {
   murajaahDone: boolean | null;
 }
 
-export type KhatmSummary =
-  | { kind: "DATE"; dateIso: string; remainingUnits: number }
-  | { kind: "INSUFFICIENT_DATA" }
-  | { kind: "NO_TRACK" }
-  | { kind: "COMPLETE" };
-
 export interface ChildData {
   studentId: string;
   name: string;
@@ -37,7 +31,7 @@ export interface ChildData {
   nextStationLabel: string | null;
   todayPoints: number;
   weekPoints: number;
-  khatmEstimate: KhatmSummary | null;
+  khatmEstimate: KhatmResult | null;
 }
 
 /**
@@ -112,7 +106,7 @@ export async function getGuardianChildrenData(
 
   const results: ChildData[] = [];
   for (const student of students) {
-    const [points, roadmaps, khatmRaw] = await Promise.all([
+    const [points, roadmaps, khatmEstimate] = await Promise.all([
       getBalance(student.id, db),
       roadmapsForStudent(student.id, db).catch(() => []),
       estimateKhatmDate(student.id, ref, db).catch(() => null),
@@ -121,15 +115,6 @@ export async function getGuardianChildrenData(
     const currentStation = roadmaps.flatMap((r) =>
       r.stations.filter((s) => s.state === "CURRENT").map((s) => s.label),
     )[0] ?? null;
-
-    let khatmEstimate: KhatmSummary | null = null;
-    if (khatmRaw) {
-      if (khatmRaw.kind === "DATE") {
-        khatmEstimate = { kind: "DATE", dateIso: khatmRaw.date.toISOString(), remainingUnits: khatmRaw.remainingUnits };
-      } else {
-        khatmEstimate = { kind: khatmRaw.kind };
-      }
-    }
 
     const sess = sessionByStudent.get(student.id) ?? null;
     const attendStatus = attendanceByStudent.get(student.id) ?? null;

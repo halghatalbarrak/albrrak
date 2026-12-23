@@ -170,7 +170,7 @@ export async function todayTarget(
     tarseekh: tarseekhUnits.map(unitBound),
     hasTarsikh: tarseekhUnits.length > 0,
     murajaah: { dayNo: sliceIndex === null ? null : sliceIndex + 1, totalStock: rasikhUnits.length, todaySlice },
-    hasMuraja: sliceIndex !== null,
+    hasMuraja: assignment !== null && sliceIndex !== null,
   };
 }
 

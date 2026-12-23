@@ -150,6 +150,7 @@ function buildHtml(
 <html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>
 ${fonts}
 :root{
+  --font:'IBM Plex Sans Arabic',sans-serif;
   --bg:#FBF8F2; --field:#F5F0E8; --text:#574F47; --muted:#8A7E72; --line:#C9A063;
   --gold:linear-gradient(135deg,#E3C68B,#B08D57,#E8D3A4,#8C6A3D);
   --goldv:linear-gradient(180deg,#E8D3A4,#B08D57,#8C6A3D);
@@ -157,7 +158,7 @@ ${fonts}
 }
 *{margin:0;padding:0;box-sizing:border-box;}
 html,body{width:${width}px;height:${height}px;overflow:hidden;}
-body{font-family:'IBM Plex Sans Arabic',sans-serif;color:var(--text);}
+body{font-family:var(--font);color:var(--text);}
 .page{position:absolute;inset:0;width:${width}px;height:${height}px;background:var(--gold);overflow:hidden;}
 .mat{position:absolute;inset:14px;background:var(--bg);}
 .f1{position:absolute;inset:22px;border:1.5px solid var(--line);}
@@ -218,7 +219,7 @@ body{font-family:'IBM Plex Sans Arabic',sans-serif;color:var(--text);}
 .qrmeta{text-align:start;max-width:230px;}
 .qrmeta .t{font-size:12px;color:var(--muted);line-height:1.5;}
 .qrmeta .no{font-size:13px;font-weight:700;color:var(--text);margin-top:3px;}
-.qrmeta .no b{font-family:'IBM Plex Sans Arabic';letter-spacing:1px;}
+.qrmeta .no b{font-family:var(--font);letter-spacing:1px;}
 .issued{font-size:13px;color:var(--muted);margin-top:2px;}
 </style></head>
 <body>

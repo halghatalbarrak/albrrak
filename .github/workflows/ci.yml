@@ -258,8 +258,10 @@ jobs:
           --health-retries 5
     env:
       # Supabase: placeholder للعميل (المصادقة عبر JWT HS256 من SUPABASE_JWT_SECRET).
-      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+      # العنوان محلّيّ: رحلة الدخول (login-journey) تشغّل عليه خدمة دخولٍ وهميّة.
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
+      SUPABASE_SERVICE_ROLE_KEY: placeholder
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/albrrak_test
       DIRECT_URL: postgresql://postgres:postgres@localhost:5432/albrrak_test
       NATIONAL_ID_ENC_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="

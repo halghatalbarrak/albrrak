@@ -17,13 +17,22 @@ import { createProgram, createStudent, createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-// يبذر للطالب مقاطعَ حفظٍ مُتقنة: أوّلًا مقاطع «التغطية» (تصير راسخة)، ثم ١٠ مقاطع لاحقة
-// (نافذة الترسيخ) تُخرج ما قبلها إلى الراسخ (الحكم ٢). حزب ٦٠ = ٨٧:١ ← ١١٤:٦ (HizbBoundary).
+// يبذر للطالب مساراً ومقاطعَ حفظٍ مُتقنة: أوّلًا مقاطع «التغطية» (تصير راسخة)، ثم ١٠ مقاطع
+// لاحقة تُبعد الموضع عنها فتخرج إلى الراسخ (الحكم ٢). حزب ٦٠ = ٨٧:١ ← ١١٤:٦ (HizbBoundary).
 async function giveRasikh(
   studentId: string,
   circleId: string,
   coverRanges: [number, number, number, number][],
 ) {
+  // الراسخ بوحدات المسار (مراقي ٢): مقاطع التغطية وحداتٌ، ثمّ وحدةٌ أخيرة هي نافذة الترسيخ.
+  const { programId } = await prisma.circle.findUniqueOrThrow({ where: { id: circleId }, select: { programId: true } });
+  const track = await prisma.track.create({
+    data: { programId: programId!, nameAr: "مسار", linesPerDay: 3, ordinal: (await prisma.track.count()) + 1, tarseekhUnits: 1 },
+  });
+  await prisma.trackUnit.createMany({
+    data: [...coverRanges, [86, 1, 86, 17]].map(([fs, fa, ts, ta], i) => ({ trackId: track.id, unitNo: i + 1, startSurah: fs, startAyah: fa, endSurah: ts, endAyah: ta })),
+  });
+  await prisma.trackAssignment.create({ data: { studentId, trackId: track.id, reason: "PACE_TEST" } });
   let day = 1;
   for (const [fs, fa, ts, ta] of coverRanges) {
     await prisma.dailySession.create({

@@ -4,10 +4,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createPointItem, getBalance } from "../economy";
 import { markStudentAttendance } from "../attendance";
 import { recordHifz } from "../daily-session";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 // م ج (ق٥ + الإصلاح العامّ): تغيير الحالة المتنافية في اليوم نفسه يعكس أثر السابقة بقيدٍ

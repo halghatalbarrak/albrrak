@@ -41,6 +41,7 @@
   --color-on-primary:#fff;        /* نصٌّ على خلفيّة primary/danger/success/rank (الوضع الفاتح) */
   --color-on-bronze:#241633;      /* نصٌّ على زرّ bronze — داكنٌ يحفظ AA */
   --color-impersonation:#7a2e2e;  /* شريط الانتحال — أحمرٌ داكن ثابت */
+  --color-preview:#1A56DB;        /* شريط المعاينة للقراءة فقط — أزرق ثابت */
   --color-on-impersonation:#fff;  /* نصٌّ على شريط الانتحال — أبيضٌ ثابت */
   --color-warning:#b8860b;        /* تحذيرٌ — نصٌّ أو أيقونة */
   --color-overlay:rgba(43,38,32,.45);        /* حجابٌ لـModal / CommandPalette */

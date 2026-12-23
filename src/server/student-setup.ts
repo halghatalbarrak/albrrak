@@ -1,4 +1,4 @@
-import { GuardianLinkStatus, ProgramKey, StudentState, type PrismaClient } from "@prisma/client";
+import { GuardianLinkStatus, ProgramKey, StudentState, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { maraqiKey, MARAQI_SURAH_ORDER } from "@/lib/maraqi-order";
@@ -221,7 +221,7 @@ export interface TrackSuggestion {
  */
 export async function suggestTrackForStudent(
   studentId: string,
-  db: PrismaClient = prisma,
+  db: PrismaClient | Prisma.TransactionClient = prisma,
 ): Promise<TrackSuggestion> {
   const program = await db.program.findUnique({ where: { key: ProgramKey.MARAQI }, select: { id: true } });
   if (!program) return { suggestedTrackId: null, availableTracks: [] };

@@ -30,9 +30,9 @@ describe("navSections — الأقسام بحسب الدور", () => {
   });
 
   it("الإعدادات: المستخدمون للمشرف العام والتقنيّ، والقوائم والأرشيف للمشرف والمدير", () => {
-    expect(tabsOf(L.adminSettings, ["SUPER_ADMIN"])).toEqual(["/admin/users", "/admin/lists", "/admin/trash"]);
-    expect(tabsOf(L.adminSettings, ["CIRCLE_MANAGER"])).toEqual(["/admin/lists", "/admin/trash"]);
-    expect(tabsOf(L.adminSettings, ["TECH_ADMIN"])).toEqual(["/admin/users"]);
+    expect(tabsOf(L.adminSettings, ["SUPER_ADMIN"])).toEqual(["/admin/users", "/admin/login-links", "/admin/lists", "/admin/holidays", "/admin/trash"]);
+    expect(tabsOf(L.adminSettings, ["CIRCLE_MANAGER"])).toEqual(["/admin/lists", "/admin/holidays", "/admin/trash"]);
+    expect(tabsOf(L.adminSettings, ["TECH_ADMIN"])).toEqual(["/admin/users", "/admin/login-links"]);
     expect(keys(["TECH_ADMIN"])).toEqual(["home", "adminSettings"]);
     expect(item(L.adminSettings, ["CIRCLE_MANAGER"])!.href).toBe("/admin/lists");
   });
@@ -113,6 +113,12 @@ describe("navSections — أدوار المدّكر المُحصَّرة", () =>
   it("المختبِر (EXAMINER) ⟵ السرد", () => {
     expect(keys([], ["EXAMINER"])).toEqual(["muddakirExam"]);
     expect(hrefs([], ["EXAMINER"])).toEqual(["/muddakir/recitation"]);
+  });
+
+  it("إرسال بيانات الدخول ⟵ لمدير برنامج المُدَّكِر، لا لبقيّة طاقمه ولا لمدير الحلقات", () => {
+    expect(tabsOf(L.muddakirAdmin, [], ["MANAGER"])).toContain("/admin/login-links");
+    for (const s of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [s])).not.toContain("/admin/login-links");
+    expect(hrefs(["CIRCLE_MANAGER"])).not.toContain("/admin/login-links");
   });
 
   it("الحافظ ⟵ «يومي»، وبلا isHafiz لا يظهر القسم", () => {

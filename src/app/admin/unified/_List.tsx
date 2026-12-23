@@ -5,10 +5,11 @@ import { useLocale, useT } from "@/i18n/useT";
 import { fill, num } from "@/lib/ui-format";
 import { rowState, signed, tasksOf, type RowState } from "./_lib";
 import type { PanelDetail, Student } from "./_types";
+import { KhatmDate } from "@/components/KhatmDate";
+import type { KhatmResult } from "@/server/estimate-khatm";
 import c from "./unified.module.css";
 
 type Filter = "ALL" | RowState | "SETUP" | "MISSING";
-export type KhatmEntry = { kind: string; ts: number | null };
 
 const FILTERS: [Filter, string][] = [
   ["ALL", "chipAll"], ["left", "chipLeft"], ["done", "chipDone"], ["away", "chipAway"], ["SETUP", "chipSetup"], ["MISSING", "chipMissing"],
@@ -31,7 +32,7 @@ export function StudentList({ students, details, date, selected, checked, pendin
   selected: string | null;
   checked: ReadonlySet<string> | null;
   pending: ReadonlySet<string>;
-  khatm: ReadonlyMap<string, KhatmEntry> | null;
+  khatm: ReadonlyMap<string, KhatmResult> | null;
   onPick: (s: Student) => void;
 }) {
   const t = useT("unified");
@@ -44,10 +45,6 @@ export function StudentList({ students, details, date, selected, checked, pendin
   const recorded = all.filter((r) => r.state !== "left").length;
   const count = (f: Filter) => all.filter((r) => inFilter(r.s, r.state, f)).length;
   const shown = all.filter((r) => inFilter(r.s, r.state, filter) && r.s.name.includes(q.trim()));
-
-  const khatmLabel = (e: KhatmEntry | undefined): string =>
-    !e ? "…" : e.kind === "COMPLETE" ? t("khatmComplete") : e.kind === "INSUFFICIENT_DATA" ? t("khatmInsufficient")
-      : e.ts ? new Date(e.ts).toLocaleDateString(locale === "ar" ? "ar-SA" : locale, { year: "numeric", month: "short" }) : "—";
 
   return (
     <aside className={`${c.card} ${c.list}`}>
@@ -85,8 +82,8 @@ export function StudentList({ students, details, date, selected, checked, pendin
                       <i key={i} title={t(`task${i}`)} className={`${c.dot} ${x.result === true ? c.dotOk : x.result === false ? c.dotNo : ""}`} />
                     ))}
                     {s.setupStatus && !s.setupStatus.isComplete && <span className={`${c.pill} ${c.pBad}`}>{t("badgeSetup")}</span>}
-                    {khatm && <span className={c.pill} data-testid="khatm-badge">{khatmLabel(khatm.get(s.studentId))}</span>}
                   </span>
+                  {khatm && <span className={c.meta} data-testid="khatm-badge">{khatm.has(s.studentId) ? <KhatmDate khatm={khatm.get(s.studentId)!} /> : "…"}</span>}
                 </span>
                 {pending.has(s.studentId)
                   ? <span className={c.pts} aria-label={t("saving")}>…</span>
