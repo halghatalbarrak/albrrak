@@ -17,6 +17,7 @@ import {
   requestAbsenceExcuse,
   requestPreExcuse,
 } from "../attendance";
+import { makkahDayDate } from "@/lib/makkah-day";
 import { AuthorizationError, ValidationError } from "../errors";
 import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
@@ -205,7 +206,7 @@ describe("مستأذن مسبقًا (§١٠٫٢) — يتحوّل حالةً ع�
   it("طلبٌ معتمَدٌ ⟵ يُصبح PRE_EXCUSED عند الرصد ولا يُحتسب يوم حضور", async () => {
     const { circle, teacher, student, stage } = await scaffold();
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
-    const today = new Date().toISOString().slice(0, 10);
+    const today = makkahDayDate(new Date()); // «اليوم» في المنصّة بتوقيت مكّة لا UTC
     const approval = await requestPreExcuse(
       { studentId: student.id, date: today, reason: "موعد", requestedBy: student.userId },
       prisma,
