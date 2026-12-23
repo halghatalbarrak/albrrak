@@ -29,7 +29,7 @@ const HOME = {
   stars: [], event: null, requests: [], notes: [], week: [], market: { toDeliver: 0, awaitingGuardian: 0, spentThisWeek: 0, soldOut: 0 },
 };
 
-async function open(page: Page, url: string, roles: string[], locale = "ar") {
+async function open(page: Page, url: string, roles: string[], locale = "ar", home: object = HOME) {
   await page.context().addCookies([{ name: "albrrak.locale", value: locale, domain: "localhost", path: "/" }]);
   await page.addInitScript((s) => {
     const orig = Storage.prototype.getItem;
@@ -39,7 +39,7 @@ async function open(page: Page, url: string, roles: string[], locale = "ar") {
   }, SESSION);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مدير تجريبي", roles, muddakirStaff: [] } }));
-  await page.route("**/api/admin/home", (r) => r.fulfill({ json: HOME }));
+  await page.route("**/api/admin/home", (r) => r.fulfill({ json: home }));
   await page.goto(url);
 }
 
@@ -88,5 +88,66 @@ for (const locale of ["ar", "en", "ru"]) {
     await open(page, "/admin", ["SUPER_ADMIN"], locale);
     await expect(page.getByTestId("upload-table")).toBeVisible({ timeout: 10_000 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  });
+}
+
+// ── الجوال: شهرٌ كاملٌ وأسماءٌ طويلةٌ وهميّة ──
+const MONTH = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 11, 10 + i)).toISOString().slice(0, 10));
+const LONG_NAMES = [
+  ["معلّم تجريبي ذو اسمٍ طويلٍ جدّاً للاختبار", "حلقة تجريبية باسمٍ طويلٍ جدّاً لا يتّسع له السطر"],
+  ["معلّم تجريبي", "حلقةتجريبيةباسمٍمتّصلٍبلامسافاتٍأبداً"],
+  ["معلّم ثانٍ", "حلقة قصيرة"],
+];
+const LONG_HOME = {
+  ...HOME, monthDays: MONTH,
+  uploads: LONG_NAMES.map(([teacherName, circleName], i) => ({
+    ...HOME.uploads[0], circleId: `long-${i}`, teacherName, circleName,
+    cells: MONTH.map((d) => cell(d, d === TODAY ? "today" : d > TODAY ? "none" : "ok")),
+  })),
+};
+
+/** قياسٌ على ما يراه المستخدم: أين نصّ الاسم، وما الظاهر فوق عمود الأسماء، وأين اليوم الحاليّ. */
+const measure = (page: Page) => page.getByTestId("upload-table").evaluate((root) => {
+  const table = root.querySelector("table")!, box = table.parentElement!.getBoundingClientRect();
+  const names = [...table.querySelectorAll<HTMLElement>("tr > th:first-child")];
+  const col = names[0].getBoundingClientRect();
+  const rtl = getComputedStyle(table).direction === "rtl";
+  const edge = rtl ? col.left : col.right;
+  const spill = names.filter((n) => {
+    const r = document.createRange(); r.selectNodeContents(n);
+    const own = n.getBoundingClientRect();
+    return [...r.getClientRects()].some((t) => t.left < own.left - 0.5 || t.right > own.right + 0.5);
+  }).length;
+  // نقطةٌ كلّ ٤px داخل العمود: لا يعلوها ولا يظهر من ورائها أيُّ يوم.
+  let through = 0;
+  const all = table.getBoundingClientRect();
+  for (let y = all.top + 1; y < all.bottom - 1; y += 1) for (let x = box.left + 1; x < box.right - 1; x += 4) {
+    if (rtl ? x <= edge + 1 : x >= edge - 1) continue;
+    if (!document.elementFromPoint(x, y)?.closest("tr > th:first-child")) through++;
+  }
+  const days = [...table.querySelectorAll<HTMLElement>("thead th")].slice(1, -1).map((d) => d.getBoundingClientRect());
+  const cut = days.filter((d) => d.left < edge - 1 && d.right > edge + 1).length;
+  const now = table.querySelector('[aria-current="date"]')!.getBoundingClientRect();
+  const todayVisible = rtl ? now.left >= box.left - 1 && now.right <= edge + 1 : now.left >= edge - 1 && now.right <= box.right + 1;
+  const opaque = names.every((n) => /^rgb\(/.test(getComputedStyle(n).backgroundColor));
+  return { spill, through, cut, todayVisible, opaque, col: [Math.round(col.left), Math.round(col.width)], day: Math.round(days[0].left) };
+});
+
+for (const [width, locale] of [[360, "ar"], [390, "ar"], [360, "ru"]] as const) {
+  test(`جدول الرفع على ${width}px (${locale}): الأسماء الطويلة لا تتداخل مع الأيّام`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "/admin", ["SUPER_ADMIN"], locale, LONG_HOME);
+    const table = page.getByTestId("upload-table");
+    await expect(table).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await table.locator("table").evaluate((el) => el.scrollIntoView({ block: "center" }));
+
+    const start = await measure(page);
+    expect(start).toMatchObject({ spill: 0, through: 0, cut: 0, todayVisible: true, opaque: true });
+
+    // تُمرَّر الأيّام وحدها والأسماء في مكانها.
+    await table.locator("table").evaluate((el) => { el.parentElement!.scrollLeft += getComputedStyle(el).direction === "rtl" ? 97 : -97; });
+    await expect.poll(async () => (await measure(page)).day).not.toBe(start.day);
+    expect(await measure(page)).toMatchObject({ spill: 0, through: 0, cut: 0, col: start.col });
   });
 }
