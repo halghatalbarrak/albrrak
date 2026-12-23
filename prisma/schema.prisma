@@ -184,6 +184,9 @@ model Student {
   schoolStage        String? // المرحلة الدراسية — للجهة
   priorHifzAmount    String? // مقدار الحفظ — للجهة (الصيغة؟)
   priorHifzLocations Json? // مواضع الحفظ — لاختيار المقطع
+  idType             String? // §٧: نوع الهوية — قيمة من ReferenceValue
+  familyStatus       String? // §٧: الحالة الأسرية — قيمة من ReferenceValue
+  entityType         String? // §٧: نوع الجهة — قيمة من ReferenceValue
 
   // ق٥: انتقالٌ برنامجيٌّ مؤجَّلٌ بالتاريخ (كسولٌ يُطبَّق أوّل قراءةٍ في يومٍ ≥ pendingFrom).
   // يُخزَّن عند تخرّج القاعدة؛ يُطبَّقه المحلّل الواحد (resolveStudentProgram) بأمانٍ من السباق.
@@ -617,6 +620,7 @@ model Attendance {
   note             String? // م٢ — سبب العذر/الاستئذان أو تعليق المعلم
   excuseAcceptedBy String? // من قَبِل العذر — بأي تفويض
   excuseAcceptedAt DateTime?
+  uploadedAt       DateTime? // §٢: وقت رفع المعلّم للحضور — null = غير معروف (صفوف سابقة)
 
   @@unique([studentId, date])
   @@index([circleId, date])
@@ -656,6 +660,12 @@ enum HasadResult {
   FAIL
 }
 
+// §١٤: قرار ما بعد الحصاد — يستمر أو يُعاد من نقطة
+enum HasadDecision {
+  CONTINUE
+  RESTART
+}
+
 model Hasad {
   id          String           @id @default(cuid())
   studentId   String
@@ -670,9 +680,27 @@ model Hasad {
   toAyah      Int
   result      HasadResult?
   attemptNo   Int              @default(1) // الضربتان
+  // §١٤: القرار الإلزامي بعد الجلسة
+  decision    HasadDecision?
+  restartFrom String? // من أين يبدأ: بداية المقطع | بداية المرحلة | الحزب الأكثر أخطاء
   pageErrors  HasadPageError[]
 
   @@index([studentId, stageId])
+}
+
+// §١٤: سجل القرعة — لا يتكرر طالب حتى يُسحب الجميع ثم دورة جديدة
+// بلا FK (نمط الجداول المتأخرة الآمن)
+model DrawLot {
+  id        String   @id @default(cuid())
+  circleId  String
+  cycle     Int // دورة القرعة (تبدأ من 1)
+  studentId String
+  drawnAt   DateTime @default(now())
+  drawnById String // من سحب (المعلم أو المدير)
+  returned  Boolean  @default(false) // «غائب — أعِده»
+
+  @@index([circleId, cycle])
+  @@index([studentId])
 }
 
 enum HasadErrorType {
@@ -1023,6 +1051,12 @@ enum MarketItemApproval {
   REJECTED
 }
 
+// §٢٨: نطاق هدية وليّ الأمر — لطالب بعينه أو لحلقة بأسرها
+enum MarketAudience {
+  STUDENT
+  CIRCLE
+}
+
 // نوع البند في السوق: منتجٌ عاديّ أو حدثٌ (رحلة/نشاط).
 enum MarketItemType {
   PRODUCT
@@ -1069,6 +1103,13 @@ model MarketItem {
   targetStudentId     String? // خاصّةٌ بطالبٍ (null = عامّة)
   approvalStatus      MarketItemApproval @default(APPROVED) // ثمرة الوليّ تبدأ PENDING
   proposedPricePoints Int? // قيمة الوليّ المقترحة (الإدارة تعتمدها/تعدّلها)
+  // §٢٨: هدية وليّ الأمر
+  donorGuardianId   String? // الولي المُهدي (null = الإدارة)
+  audience          MarketAudience? // نطاق الهدية (null = عامّة)
+  audienceStudentId String? // للطالب بعينه
+  audienceCircleId  String? // للحلقة بأسرها
+  rejectReason      String? // سبب الرفض (إلزامي عند REJECTED)
+  deliveryMode      String? // طريقة الوصول (نص حر)
 
   // ── الأحداث (الرحلات) ──
   itemType      MarketItemType @default(PRODUCT)
@@ -1086,6 +1127,8 @@ model MarketItem {
   @@index([itemType])
   @@index([categoryId])
   @@index([sortOrder])
+  @@index([donorGuardianId])
+  @@index([audience])
 }
 
 // تصنيفات بنود البيدر — بلا FK (نمط المتأخّرة). الإدارة تُنشئها وتعطّلها.
@@ -1178,6 +1221,8 @@ model ActivationLink {
   usedAt          DateTime? // null = لم يُستعمل بعد
   createdByUserId String? // من أنشأه (كادر الإدارة)
   createdAt       DateTime          @default(now())
+  // §٣٠: رمز ٤ أرقام للطلاب/الأولياء/المانحين/الحفّاظ (sha256) — null للكادر
+  pinHash         String?
 
   @@index([userId])
 }
@@ -1591,6 +1636,7 @@ enum DisplaySlideKind {
   PROGRAM // شريحة ترتيب برنامج
   IMAGE // صورةٌ مُدرَجة (تصميم/إعلان)
   GROUP // شريحة مجموعة حلقات (ترتيبٌ مخصَّصٌ من حلقاتٍ محدّدة)
+  TEXT // §٢٥: شريحة نصيحة نصية (textAr)
 }
 
 enum DisplayAssetType {
@@ -1642,6 +1688,7 @@ model DisplaySlide {
   programId   String? // لشريحة PROGRAM
   imageUrl    String? // لشريحة IMAGE
   groupId     String? // لشريحة GROUP — id من DisplayGroup (بلا FK)
+  textAr      String? // §٢٥: لشريحة TEXT — نص النصيحة
   active      Boolean          @default(true)
 
   @@index([screenId, ordinal])
@@ -1883,4 +1930,113 @@ model PhoneInvite {
   createdAt      DateTime  @default(now())
 
   @@index([eventMetaId])
+}
+
+// ═══════════════ الرسائل الداخلية (§٣١) ═══════════════
+// محادثة + أعضاء + رسائل + قراءة. بلا FK (نمط الجداول المتأخّرة الآمن).
+// لا حذف: الإخفاء بـhiddenAt للأعضاء. الرسالة الجماعية تصل كل مستلم فرداً (تُنشأ محادثات فردية).
+
+model Conversation {
+  id            String   @id @default(cuid())
+  subject       String?
+  isGroup       Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+}
+
+// عضوية محادثة: الإخفاء (hiddenAt) لا الحذف. المحادثة تبقى للطرف الآخر.
+model ConversationMember {
+  id             String    @id @default(cuid())
+  conversationId String
+  userId         String
+  joinedAt       DateTime  @default(now())
+  hiddenAt       DateTime?
+
+  @@unique([conversationId, userId])
+  @@index([userId, hiddenAt])
+  @@index([conversationId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+}
+
+// قراءة الرسالة — مفتاح مركب، لا حذف
+model MessageRead {
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  @@id([messageId, userId])
+  @@index([userId])
+}
+
+// ═══════════════ احتياجات الحلقة (§٤١) ═══════════════
+// الإدارة تضيف الاحتياجات. زرّ «ساهِم» يُرسل إشعاراً والإدارة تؤكّد يدوياً.
+// بلا FK (نمط الجداول المتأخّرة الآمن).
+
+enum CircleNeedType {
+  MONEY // مبلغ مالي
+  ITEM  // عدد من عيني
+}
+
+model CircleNeed {
+  id            String         @id @default(cuid())
+  circleId      String
+  titleAr       String
+  descAr        String?
+  type          CircleNeedType
+  targetAmount  Decimal        @db.Decimal(10, 2)
+  currentAmount Decimal        @default(0) @db.Decimal(10, 2)
+  active        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+
+  @@index([circleId, active])
+}
+
+// مساهمة وليّ الأمر — الإدارة تؤكّد الاستلام يدوياً (confirmedAt)
+model CircleContribution {
+  id            String    @id @default(cuid())
+  needId        String
+  guardianId    String
+  amount        Decimal   @db.Decimal(10, 2)
+  confirmedById String?
+  confirmedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([needId])
+  @@index([guardianId])
+}
+
+// ═══════════════ ربط المانح بالحلقات (§٤٢) ═══════════════
+// المانح يكفل رواتب معلّمي حلقات، ويرى تقرير نتائجها فقط.
+// بلا FK (نمط الجداول المتأخّرة الآمن).
+
+model DonorCircle {
+  id        String    @id @default(cuid())
+  donorId   String
+  circleId  String
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+
+  @@index([donorId])
+  @@index([circleId])
+}
+
+// §١٠: قوائم الإعدادات (نوع الهوية، الحالة الأسرية، نوع الجهة) — تعطيلٌ لا حذف.
+model ReferenceValue {
+  id       String  @id @default(cuid())
+  kind     String // idType | familyStatus | entityType
+  nameAr   String
+  ordinal  Int     @default(0)
+  isActive Boolean @default(true)
+
+  @@unique([kind, nameAr])
 }
