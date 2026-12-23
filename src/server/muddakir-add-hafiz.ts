@@ -6,6 +6,7 @@ import { setHafizStartStage } from "./muddakir-stages";
 import { assertMinAge13, checkPhoneUnique, setLegacyPosition } from "./muddakir-legacy";
 import { verr } from "./errors";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
+import { emitEvent } from "./events";
 import { ensureLogin } from "./login-account";
 import { createActivationLink } from "./user-management";
 
@@ -107,7 +108,9 @@ async function hafizLogin(
   if (!h.birthDate) return { state: "NO_BIRTHDATE" }; // م٤: لا حساب قبل التحقّق من ١٣
   try {
     await ensureLogin(userId, db, provider);
-    return { state: "CREATED", name: h.name, phone: `+${h.phone}`, url: await createActivationLink(db, { userId, actorId }) };
+    const url = await createActivationLink(db, { userId, actorId });
+    await emitEvent(db, { type: "LOGIN_LINK_ISSUED", subjectType: "User", subjectId: userId, actorId });
+    return { state: "CREATED", name: h.name, phone: `+${h.phone}`, url };
   } catch (e) {
     console.error(`[add-hafiz] تعذّر رابط الحافظ: ${e instanceof Error ? e.name : "unknown"}`);
     return { state: "FAILED" };
