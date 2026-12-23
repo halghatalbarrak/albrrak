@@ -33,7 +33,6 @@ export const muddakirAr = {
 
   // أركان اليوم بترتيبها في الشاشة (§٣)
   pillarYesterday: "تكرار الأمس",
-  pillarNew: "الجديد",
   pillarRibat: "الربط",
   pillarReview: "المراجعة",
   pillarErrors: "علاج الأخطاء",
@@ -70,7 +69,6 @@ export const muddakirAr = {
   deliveryRemote: "عن بُعد",
 
   // شاشات العناوين
-  hafizTitle: "تطبيق مُدَّكِر",
 
   // شاشة الإدارة (المرحلة ٣)
   adminTitle: "إدارة مُدَّكِر",
@@ -122,13 +120,11 @@ export const muddakirAr = {
   undo: "تراجع",
   repErrorsLabel: "أخطاء التكرار",
   repsOf: "من", // «١٢ من ٣٠»
-  rangeLabel: "النطاق",
   recordErrorPos: "سجّل موضع خطأ",
   pageWord: "الصفحة",
   lineWord: "السطر",
   todaySlice: "شريحة اليوم",
   done: "تمّ",
-  markDone: "إتمام",
   completeDay: "إتمام اليوم",
   dayCompleted: "اكتمل اليوم",
   excuseBtn: "عندي عذر",
@@ -137,7 +133,6 @@ export const muddakirAr = {
   save: "حفظ",
   cancel: "إلغاء",
   // الآية الرابطة (§٤٫١)
-  hifzPortion: "حصّة الحفظ",
   linkingAyah: "الآية الرابطة",
   linkingAyahDo: "احفظها وكرّرها مع الوجه.",
 

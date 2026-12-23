@@ -48,7 +48,8 @@ test("الحافظ: يُضاف ← رابط ← كلمة سرّ ← دخول ←
   const page = await (await browser.newContext({ baseURL })).newPage();
   await activateAndLogin(page, login.url, HAFIZ_PHONE);
   await expect(page).toHaveURL(/\/muddakir$/, { timeout: 15_000 });
-  await expect(page.getByText(/حصّة الحفظ/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("hafiz-hero")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "الحفظ الجديد" })).toBeVisible();
 
   // الرابط لمرّةٍ واحدة.
   const link = new URL(login.url);
