@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import EmbeddedPostgres from "embedded-postgres";
+import type EmbeddedPostgres from "embedded-postgres";
 
 // إعدادٌ عامٌّ لـvitest: يُشعِل Postgres مدمجًا **محليًّا مؤقّتًا** (لا Docker/WSL، لا
 // إنترنت، لا مساس بـbarrak-v2)، يطبّق كل الترحيلات عليه، ثم يُطفئه ويمسح بياناته بعد
@@ -17,8 +17,16 @@ let pg: InstanceType<typeof EmbeddedPostgres> | undefined;
 let dataDir: string | undefined;
 
 export default async function () {
+  // embedded-postgres يضيف مستمعَين يفسدان رمز الخروج: beforeExit يُنهي العمليّة برمز ٠ فيظهر الفحص
+  // ناجحاً ولو سقطت اختبارات، وexit يرمي خطأً (done is not a function) فيفشل ولو نجحت كلّها.
+  // نزيل ما أضافه وحده؛ والإطفاء يتولّاه teardown أدناه.
+  const events = ["beforeExit", "exit"] as const;
+  const before = new Set(events.flatMap((e) => process.listeners(e as "exit")));
+  const { default: Postgres } = await import("embedded-postgres");
+  for (const e of events) for (const l of process.listeners(e as "exit")) if (!before.has(l)) process.off(e, l);
+
   dataDir = mkdtempSync(path.join(tmpdir(), "albrrak-pg-"));
-  pg = new EmbeddedPostgres({
+  pg = new Postgres({
     databaseDir: dataDir,
     user: "postgres",
     password: "postgres",

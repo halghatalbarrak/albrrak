@@ -13,10 +13,10 @@ import { markStudentAttendance } from "../attendance";
 import { recordHifz, setUnitErrors } from "../daily-session";
 import { transferStudent } from "../enrollment";
 import { getStudentPanelDetail, getUnifiedBoard } from "../unified-session";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createCircle, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 const DATE = "2026-05-10";

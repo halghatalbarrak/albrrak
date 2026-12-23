@@ -23,7 +23,8 @@ const RU = path.join(process.cwd(), "src/i18n/ru");
 describe("حارس «القاعدة المدنية»: لا نقحرة Qaida/каида في أيّ قاموس en/ru", () => {
   it("لا يظهر النمط المحظور", () => {
     for (const { file, text } of [...readTree(EN), ...readTree(RU)]) {
-      expect(text, `نقحرةٌ محظورة في ${file}`).not.toMatch(/qa[ʿ'’]?ida|каида/i);
+      // النصّ المعروض وحده: أسماء المفاتيح (progQAIDAH_MADANIYYAH) معرّفاتٌ لا يراها أحد.
+      expect(text.replace(/^\s*\w+\s*:/gm, ""), `نقحرةٌ محظورة في ${file}`).not.toMatch(/qa[ʿ'’]?ida|каида/i);
     }
   });
 });

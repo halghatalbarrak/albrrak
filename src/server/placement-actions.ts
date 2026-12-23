@@ -91,7 +91,7 @@ export async function placeMaraqi(
     // تعيينٌ تلقائيّ: إن كان الطالب في مراقي وبلا مسار، يُعيَّن المقترح فوراً.
     const hasTrack = await tx.trackAssignment.findFirst({ where: { studentId: args.studentId, endedAt: null }, select: { id: true } });
     if (!hasTrack) {
-      const suggestion = await suggestTrackForStudent(args.studentId, db as PrismaClient);
+      const suggestion = await suggestTrackForStudent(args.studentId, tx); // tx لا db: ليرى الموضع المحفوظ للتوّ
       if (suggestion.suggestedTrackId) {
         await assignMaraqiTrackInTx(tx, { studentId: args.studentId, trackId: suggestion.suggestedTrackId, source: "AUTO_FROM_FRONTIER", actorId: args.actorId });
       }
@@ -177,7 +177,7 @@ export async function placeMaraqiInternal(
     });
     const hasTrack = await tx.trackAssignment.findFirst({ where: { studentId: args.studentId, endedAt: null }, select: { id: true } });
     if (!hasTrack) {
-      const suggestion = await suggestTrackForStudent(args.studentId, db);
+      const suggestion = await suggestTrackForStudent(args.studentId, tx);
       if (suggestion.suggestedTrackId) {
         await assignMaraqiTrackInTx(tx, { studentId: args.studentId, trackId: suggestion.suggestedTrackId, source: "AUTO_FROM_FRONTIER", actorId: args.actorId });
       }

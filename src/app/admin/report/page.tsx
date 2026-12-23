@@ -165,7 +165,7 @@ function AdminReportView({ report }: { report: AdminDailyReport }) {
         <span style={{ color: ui.color.muted }}>{tR("totalStudents")}</span>
         <span style={{ fontWeight: 700 }}>{arNum(report.totalStudents)}</span>
         <span style={{ color: ui.color.muted }}>{tR("present")}</span>
-        <span style={{ fontWeight: 700, color: "var(--color-success, #22c55e)" }}>{arNum(report.present)}</span>
+        <span style={{ fontWeight: 700, color: ui.color.success }}>{arNum(report.present)}</span>
         <span style={{ color: ui.color.muted }}>{tR("absent")}</span>
         <span>{arNum(report.absent)}</span>
         <span style={{ color: ui.color.muted }}>{tR("totalSessions")}</span>

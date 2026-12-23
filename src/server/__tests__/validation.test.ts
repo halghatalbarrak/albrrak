@@ -33,13 +33,13 @@ describe("parseApplicationInput — قواعد الإدخال الجديدة", (
 
   it("صفة الولي غائبة ← يُرفض", () => {
     expect(() => parseApplicationInput(body({ guardianRelationId: "" }), AS_OF)).toThrow(
-      /guardianRelationId/,
+      expect.objectContaining({ key: "fieldRequiredOrInvalid", field: "guardianRelationId" }),
     );
   });
 
   it("جهة الطوارئ ناقصة (بلا اسم) ← يُرفض", () => {
     expect(() => parseApplicationInput(body({ emergencyName: "" }), AS_OF)).toThrow(
-      /emergencyName/,
+      expect.objectContaining({ key: "fieldRequiredOrInvalid", field: "emergencyName" }),
     );
   });
 

@@ -49,8 +49,8 @@ export function ImpersonationBar() {
 
   if (!name) return null;
 
-  const bg = preview ? "#1A56DB" : ui.color.impersonation;
-  const fg = preview ? "#ffffff" : ui.color.onImpersonation;
+  const bg = preview ? ui.color.preview : ui.color.impersonation;
+  const fg = preview ? ui.color.onImpersonation : ui.color.onImpersonation;
   const label = preview
     ? `🔍 معاينة — للقراءة فقط | تتصفّح كـ«${name}»`
     : `👁️ أنت تتصفّح كـ«${name}» — الأفعال تُنفَّذ باسمه (موثّقةٌ باسمك).`;

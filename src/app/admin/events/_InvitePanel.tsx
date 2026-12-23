@@ -58,8 +58,8 @@ function accountRowStatus(row: AccountRow): AccountStatus {
 const STATUS_COLOR: Record<string, string> = {
   NOT_SENT: ui.color.muted,
   SENT: ui.color.primary,
-  VISITED: "#b45309",
-  RESOLVED: "#b45309",
+  VISITED: ui.color.warning,
+  RESOLVED: ui.color.warning,
   APPROVED: ui.color.success,
   REJECTED: ui.color.danger,
 };
