@@ -268,6 +268,7 @@ test("الحافظ ينقر «إتمام اليوم» والزرّ يتغيّر"
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeEnabled({ timeout: 15_000 });
 
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
+  await page.getByRole("button", { name: "أتمم اليوم مع ذلك" }).click(); // بقيت خطوات، فيُطلب التأكيد
 
   // بعد الإتمام يتغيّر نصّ الزرّ ويصبح معطَّلاً
   await expect(page.getByText("اكتمل اليوم")).toBeVisible({ timeout: 5_000 });

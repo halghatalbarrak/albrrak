@@ -126,6 +126,10 @@ export const muddakirAr = {
   todaySlice: "شريحة اليوم",
   done: "تمّ",
   completeDay: "إتمام اليوم",
+  earlyTitle: "لم تكتمل خطواتك",
+  earlyRemaining: "بقي عليك {steps}:",
+  earlyWarning: "إن أتممت الآن أُغلق يومك، ولا يمكن التراجع.",
+  earlyConfirm: "أتمم اليوم مع ذلك",
   dayCompleted: "اكتمل اليوم",
   excuseBtn: "عندي عذر",
   noNewToday: "لا حفظ جديد اليوم",
@@ -487,3 +491,5 @@ export function supervisorLoadLabel(load: number, max: number): string {
 export const faceCount = (n: number): string => count(n, "وجهاً", "وجهين", "أوجه", "وجهاً");
 /** «مرة» · «مرتين» · «١٠ مرات» · «٣٠ مرة». */
 export const timesCount = (n: number): string => count(n, "مرة", "مرتين", "مرات", "مرة");
+/** «خطوة واحدة» · «خطوتان» · «٣ خطوات». */
+export const stepsCount = (n: number): string => count(n, "خطوة واحدة", "خطوتان", "خطوات", "خطوة");

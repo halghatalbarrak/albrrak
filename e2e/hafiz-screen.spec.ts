@@ -111,13 +111,33 @@ test("الخطوات: الحاليّة وحدها مفتوحة، وغيرها ب
   await page.getByTestId("step-errors").getByRole("button", { name: /ابدأ التكرار/ }).click();
   await circle(page).click();
   await page.keyboard.press("Escape");
+  // بقيت خطوات: تأكيدٌ يذكر عددها، والرجوع لا يسجّل شيئاً.
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
+  const early = page.getByRole("dialog", { name: "لم تكتمل خطواتك" });
+  await expect(early).toContainText("بقي عليك ٣ خطوات");
+  expect(await early.getByRole("listitem").allTextContents()).toEqual(["الحفظ الجديد", "الربط", "علاج الأخطاء"]);
+  await early.getByRole("button", { name: "رجوع إلى خطواتك" }).click();
+  await expect(early).toHaveCount(0);
+  await expect.poll(() => sent.length).toBe(4);
+  await page.getByRole("button", { name: "إتمام اليوم" }).click();
+  await early.getByRole("button", { name: "أتمم اليوم مع ذلك" }).click();
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
   await expect(page.getByTestId("hafiz-hero")).toContainText("٥/٥");
   await expect.poll(() => sent.length).toBe(5);
   sent.sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
   expect(sent.map((e) => e.type)).toEqual(["REVIEW_DONE", "YESTERDAY_REP", "YESTERDAY_REP", "TREATMENT_REP", "DAY_COMPLETE"]);
   expect(sent[3].payload).toEqual({ page: 3, lineNo: 7 });
+});
+
+test("الإتمام بعد إكمال الخطوات بلا رسالة، والخطوة الفارغة لا تُعدّ باقية", async ({ page }) => {
+  const sent = await open(page, { ...VIEW, plan: { ...PLAN, newFaces: [], ribat: [2], reviewSlice: [] } });
+  await page.getByRole("button", { name: "إتمام اليوم" }).click();
+  await expect(page.getByRole("dialog")).toContainText("بقي عليك خطوة واحدة");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "أتممت الربط" }).click();
+  await page.getByRole("button", { name: "إتمام اليوم" }).click();
+  await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
+  await expect.poll(() => sent.map((e) => e.type).sort()).toEqual(["DAY_COMPLETE", "RIBAT_DONE"]);
 });
 
 test("قضاء الأمس والعذر وتغيير المسار وموضع الخطأ", async ({ page }) => {
@@ -202,6 +222,9 @@ for (const theme of ["light", "dark"]) {
       if ((await isOpen(page, key)) !== "true") await page.getByTestId(`step-${key}`).getByRole("button").first().click();
       expect(await faults(page, ".appshell-main")).toEqual([]);
     }
+    await page.getByRole("button", { name: "إتمام اليوم" }).click();
+    expect((await faults(page, "[role=dialog]")).filter((f) => !f.endsWith(": ×"))).toEqual([]); // × من النافذة المشتركة
+    await page.keyboard.press("Escape");
     await page.getByTestId("step-new").getByRole("button").first().click();
     await page.getByTestId("step-new").getByRole("button", { name: /ابدأ التكرار/ }).click();
     expect(await faults(page, "[role=dialog]")).toEqual([]);

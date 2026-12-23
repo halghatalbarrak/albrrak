@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah } from "@/lib/format";
 import { ui, sp, Button, Modal, Input, Select, AppShell } from "@/components/ui";
-import { tMuddakir as t, faceCount, stageLabel, timesCount } from "@/i18n/ar/muddakir";
+import { tMuddakir as t, faceCount, stageLabel, stepsCount, timesCount } from "@/i18n/ar/muddakir";
 import { useMe } from "@/lib/useMe";
 import {
   EventQueue,
@@ -79,6 +79,7 @@ export default function MuddakirHafizPage() {
   const [excuseOpen, setExcuseOpen] = useState(false);
   const [reqTrack, setReqTrack] = useState("");
   const [trackOpen, setTrackOpen] = useState(false);
+  const [earlyOpen, setEarlyOpen] = useState(false);
   const [trackSent, setTrackSent] = useState<number | null>(null);
   const [makeupOpen, setMakeupOpen] = useState(false);
   const [counting, setCounting] = useState<Counting | null>(null);
@@ -279,6 +280,8 @@ export default function MuddakirHafizPage() {
   let reached = true;
   for (const s of steps) { s.done = completed || s.done || (!!s.empty && reached); reached = reached && s.done; }
   const doneSteps = steps.filter((s) => s.done).length;
+  /** الباقي عليه فعلاً: الخطوة الفارغة لا تُعدّ. */
+  const remaining = steps.filter((s) => !s.done && !s.empty);
 
   const progress = view.stageProgress;
   const stageNote = progress?.graduated ? t("graduatedLabel") : progress?.awaitingFinal ? t("awaitingFinal") : progress?.ready ? t("stageReady") : null;
@@ -317,7 +320,7 @@ export default function MuddakirHafizPage() {
 
       <div className={css.actions}>
         <button type="button" className={css.btn} onClick={() => setExcuseOpen(true)}>{t("excuseBtn")}</button>
-        <button type="button" className={`${css.btn} ${doneSteps === steps.length && !completed ? css.main : css.quiet}`} disabled={completed} onClick={() => void emit("DAY_COMPLETE")}>
+        <button type="button" className={`${css.btn} ${doneSteps === steps.length && !completed ? css.main : css.quiet}`} disabled={completed} onClick={() => (remaining.length ? setEarlyOpen(true) : void emit("DAY_COMPLETE"))}>
           {completed ? t("dayCompleted") : t("completeDay")}
         </button>
       </div>
@@ -348,6 +351,19 @@ export default function MuddakirHafizPage() {
           </CountScreen>
         );
       })()}
+
+      {/* الإتمام يُغلق اليوم ويُحسب تامّاً (§٥): يُنبَّه من بقيت عليه خطوات */}
+      {earlyOpen && !completed && (
+        <Modal open onClose={() => setEarlyOpen(false)} title={t("earlyTitle")}>
+          <div style={{ display: "flex", flexDirection: "column", gap: sp(3), color: ui.color.text }}>
+            <p className={css.title}>{fill(t("earlyRemaining"), { steps: stepsCount(remaining.length) })}</p>
+            <ul className={css.strip} style={{ listStyle: "none" }}>{remaining.map((s) => <li key={s.key}>{s.title}</li>)}</ul>
+            <p className={css.sub}>{t("earlyWarning")}</p>
+            <button type="button" className={`${css.btn} ${css.big} ${css.main}`} onClick={() => setEarlyOpen(false)}>{t("countBack")}</button>
+            <button type="button" className={css.btn} onClick={() => { setEarlyOpen(false); void emit("DAY_COMPLETE"); }}>{t("earlyConfirm")}</button>
+          </div>
+        </Modal>
+      )}
 
       {/* تغيير المسار (§٤٫١): طلبُ الحافظ يُقرّه المشرف */}
       {trackOpen && (
