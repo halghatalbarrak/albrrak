@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // GET /api/admin/home — أقسام رئيسيّة الإدارة. للإدارة وحدها (غيرها ٤٠٣).
 export async function GET(req: Request): Promise<Response> {
   try {
-    await requireRoles(req, [Role.SUPER_ADMIN, Role.TECH_ADMIN, Role.CIRCLE_MANAGER]);
-    return Response.json(await getAdminHome(), { headers: { "Cache-Control": "private, no-store" } });
+    const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.TECH_ADMIN, Role.CIRCLE_MANAGER]);
+    return Response.json(await getAdminHome(actor), { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

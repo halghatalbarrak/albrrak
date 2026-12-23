@@ -23,7 +23,7 @@ export class AuthorizationError extends Error {
 
 /** إدخال غير صالح أو قاعدة عمل لم تُستوفَ (مثل: رفض اعتماد بلا سبب). */
 export class ValidationError extends Error {
-  constructor(message: string, readonly key?: string) {
+  constructor(message: string, readonly key?: string, readonly field?: string) {
     super(message);
     this.name = "ValidationError";
   }
@@ -34,6 +34,6 @@ export class ValidationError extends Error {
 // `throw verr("invalidDate")`. النصّ يبقى حرفاً بحرف، والمفتاح يُصدَّر للواجهة.
 import { errorsAr, type ErrorKey } from "@/i18n/ar/errors";
 
-export const verr = (key: ErrorKey): ValidationError => new ValidationError(errorsAr[key], key);
+export const verr = (key: ErrorKey, field?: string): ValidationError => new ValidationError(errorsAr[key], key, field);
 export const aerr = (key: ErrorKey): AuthorizationError => new AuthorizationError(errorsAr[key], key);
 export const authErr = (key: ErrorKey): AuthenticationError => new AuthenticationError(errorsAr[key], key);

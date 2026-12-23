@@ -115,7 +115,7 @@ describe("عرض البيدر للطالب — المعتمَد فقط، بلا 
     const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });
     await approveGuardianGift(manager.id, gift.id, 50);
     const item = (await listBidderForStudent(childUser.id, child.id)).find((i) => i.id === gift.id)!;
-    expect(Object.keys(item).sort()).toEqual(["id", "imageUrl", "nameAr", "pricePoints", "stock"]);
+    expect(Object.keys(item).sort()).toEqual(["categoryId", "descriptionAr", "id", "imageUrl", "imageUrls", "nameAr", "pricePoints", "stock"]);
   });
 });
 

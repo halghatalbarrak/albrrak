@@ -4,10 +4,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createPointItem, getBalance, grantAuto } from "../economy";
 import { recordSession } from "../attendance";
 import { recordHifz, recordMurajaah, recordTarseekh } from "../daily-session";
-import { prisma, resetDb } from "../testing/helpers";
+import { prisma, openPastAttendanceDays, resetDb } from "../testing/helpers";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 
-beforeEach(resetDb);
+beforeEach(async () => { await resetDb(); await openPastAttendanceDays(); });
 afterAll(() => prisma.$disconnect());
 
 // المرحلة (ب): ربط النقاط التلقائيّة بأحداث الحضور والمهامّ. كل حدثٍ جديدٍ يُطلَق عند فعله.

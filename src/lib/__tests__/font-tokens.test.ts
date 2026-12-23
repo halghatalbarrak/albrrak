@@ -33,8 +33,8 @@ describe("font-family tokens guard", () => {
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
         // يمنع سلاسل font-family حرفية (ليست var() أو inherit أو ui.font)
-        const inlineFont = /fontFamily\s*:\s*["']/.test(line);
-        const cssFont = /font-family\s*:\s*(?!inherit|var\()/.test(line);
+        const inlineFont = /fontFamily\s*:\s*["'](?!inherit|var\()/.test(line);
+        const cssFont = /font-family\s*:\s*(?!inherit|var\()/.test(line) && !line.includes("@font-face{"); // تعريف الخطّ نفسه لا استعماله
         if ((inlineFont || cssFont) && !QURANIC.test(line)) {
           violations.push(`${rel}:${i + 1}: ${line.trim()}`);
         }

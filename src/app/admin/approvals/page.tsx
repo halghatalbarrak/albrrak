@@ -4,15 +4,25 @@ import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
+import { useT } from "@/i18n/useT";
 import { AppShell, Button, Input, Badge, EmptyState, Table, ui, sp, type Column } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { surahName } from "@/lib/surah-names";
 import { tApprovals as tr } from "@/i18n/ar/approvals";
 
-// لوحة اعتماد المدير (الحكم ٧): اقتراحات انتقال المرحلة والتخرّج المعلَّقة — اعتماد/رفض.
+// لوحة اعتماد المدير: كلّ اعتمادٍ معلَّق أيّاً كان نوعه (/api/approvals = مصدر عدّاد الرئيسيّة) — اعتماد/رفض.
 
 interface Transition { approvalId: string; studentName: string; mainStageLabel: string; finalRank: string | null; restartAt: { surah: number; ayah: number } | null }
 interface Graduation { approvalId: string; studentName: string }
+interface Other { approvalId: string; kind: string; name: string; date: string | null; reason: string | null }
+/** نقطة البتّ لكلّ نوع. */
+const DECIDE: Record<string, (id: string) => string> = {
+  ABSENCE_EXCUSE: (id) => `/api/attendance/excuse/${id}/decision`,
+  ATTENDANCE_UNLOCK: (id) => `/api/attendance/unlock/${id}/decision`,
+  PLACEMENT_DECISION: (id) => `/api/placements/${id}/decision`,
+  STAGE_TRANSITION: (id) => `/api/approvals/stage-transitions/${id}`,
+  GRADUATION: (id) => `/api/approvals/graduations/${id}`,
+};
 const RANK: Record<string, string> = { EXCELLENT: tr("rankExcellent"), PASS: tr("rankPass"), FAIL: tr("rankFail") };
 
 async function token(): Promise<string | null> {
@@ -24,8 +34,10 @@ const sectionTitle: React.CSSProperties = { fontSize: ui.text.lg, fontWeight: 70
 
 export default function ApprovalsPage() {
   const { me } = useMe();
+  const tk = useT("adminHome");
   const [transitions, setTransitions] = useState<Transition[]>([]);
   const [graduations, setGraduations] = useState<Graduation[]>([]);
+  const [others, setOthers] = useState<Other[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "unauth">("loading");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<string | null>(null);
@@ -35,28 +47,24 @@ export default function ApprovalsPage() {
     try {
       const t = await token();
       if (!t) { setStatus("unauth"); return; }
-      const headers = { authorization: `Bearer ${t}` };
-      const [rt, rg] = await Promise.all([
-        fetch("/api/approvals/stage-transitions", { headers }),
-        fetch("/api/approvals/graduations", { headers }),
-      ]);
-      if ([rt.status, rg.status].some((s) => s === 401 || s === 403)) { setStatus("unauth"); return; }
-      if (!rt.ok || !rg.ok) { setStatus("error"); return; }
-      setTransitions(((await rt.json()) as { items?: Transition[] }).items ?? []);
-      setGraduations(((await rg.json()) as { items?: Graduation[] }).items ?? []);
+      const res = await fetch("/api/approvals", { headers: { authorization: `Bearer ${t}` } });
+      if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
+      if (!res.ok) { setStatus("error"); return; }
+      const d = (await res.json()) as { transitions: Transition[]; graduations: Graduation[]; others: Other[] };
+      setTransitions(d.transitions); setGraduations(d.graduations); setOthers(d.others);
       setStatus("ready");
     } catch { setStatus("error"); }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
 
-  async function decide(base: string, approvalId: string, decision: "APPROVED" | "REJECTED") {
+  async function decide(kind: string, approvalId: string, decision: "APPROVED" | "REJECTED") {
     setMsg(null);
     const note = notes[approvalId]?.trim();
     if (decision === "REJECTED" && !note) { setMsg(tr("rejectNeedsReason")); return; }
     const t = await token();
     if (!t) { setStatus("unauth"); return; }
-    const res = await fetch(`${base}/${approvalId}`, {
+    const res = await fetch(DECIDE[kind](approvalId), {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
       body: JSON.stringify({ decision, note }),
     });
@@ -67,10 +75,10 @@ export default function ApprovalsPage() {
   const noteCell = (approvalId: string) => (
     <Input placeholder={tr("rejectReasonPlaceholder")} value={notes[approvalId] ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [approvalId]: e.target.value }))} style={{ minWidth: 150 }} />
   );
-  const actionCell = (base: string, approvalId: string) => (
+  const actionCell = (kind: string, approvalId: string) => !DECIDE[kind] ? "—" : (
     <div style={{ display: "flex", gap: sp(2), justifyContent: "flex-end", flexWrap: "wrap" }}>
-      <Button size="sm" type="button" onClick={() => void decide(base, approvalId, "APPROVED")}>{tr("approveBtn")}</Button>
-      <Button variant="ghost" size="sm" type="button" onClick={() => void decide(base, approvalId, "REJECTED")}>{tr("rejectBtn")}</Button>
+      <Button size="sm" type="button" onClick={() => void decide(kind, approvalId, "APPROVED")}>{tr("approveBtn")}</Button>
+      <Button variant="ghost" size="sm" type="button" onClick={() => void decide(kind, approvalId, "REJECTED")}>{tr("rejectBtn")}</Button>
     </div>
   );
 
@@ -80,13 +88,22 @@ export default function ApprovalsPage() {
     { key: "rank", header: tr("colRank"), cell: (it) => (it.finalRank ? RANK[it.finalRank] ?? it.finalRank : "—") },
     { key: "decision", header: tr("colDecision"), cell: (it) => (it.restartAt ? `${tr("decisionRestart")} ${surahName(it.restartAt.surah)}، ${tr("ayahWord")} ${arNum(it.restartAt.ayah)}` : tr("decisionMove")) },
     { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
-    { key: "act", header: tr("colActions"), cell: (it) => actionCell("/api/approvals/stage-transitions", it.approvalId) },
+    { key: "act", header: tr("colActions"), cell: (it) => actionCell("STAGE_TRANSITION", it.approvalId) },
   ];
   const gCols: Column<Graduation>[] = [
     { key: "name", header: tr("colStudent"), cell: (it) => <strong>{it.studentName}</strong> },
     { key: "status", header: tr("colStatus"), cell: () => <Badge tone="success">{tr("threeRoundsDone")}</Badge> },
     { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
-    { key: "act", header: tr("colActions"), cell: (it) => actionCell("/api/approvals/graduations", it.approvalId) },
+    { key: "act", header: tr("colActions"), cell: (it) => actionCell("GRADUATION", it.approvalId) },
+  ];
+
+  const oCols: Column<Other>[] = [
+    { key: "kind", header: tr("colKind"), cell: (it) => tk(`ap${it.kind}`) },
+    { key: "name", header: tr("colAbout"), cell: (it) => <strong>{it.name}</strong> },
+    { key: "date", header: tr("colDate"), cell: (it) => (it.date ? arNum(it.date) : "—") },
+    { key: "reason", header: tr("colReason"), cell: (it) => it.reason ?? "—" },
+    { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
+    { key: "act", header: tr("colActions"), cell: (it) => actionCell(it.kind, it.approvalId) },
   ];
 
   if (status === "unauth")
@@ -97,7 +114,7 @@ export default function ApprovalsPage() {
       </main>
     );
 
-  const pending = transitions.length + graduations.length;
+  const pending = transitions.length + graduations.length + others.length;
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/approvals"
@@ -110,6 +127,13 @@ export default function ApprovalsPage() {
         <>
           {msg && <p style={{ color: ui.color.danger }}>{msg}</p>}
           {pending === 0 && <EmptyState title={tr("emptyTitle")} description={tr("emptyDescription")} />}
+
+          {others.length > 0 && (
+            <div data-testid="approvals-other" style={{ marginBottom: sp(6) }}>
+              <h2 style={{ ...sectionTitle, marginTop: 0, marginBottom: sp(3) }}>{tr("otherSectionTitle")}</h2>
+              <Table columns={oCols} rows={others} />
+            </div>
+          )}
 
           {(transitions.length > 0 || graduations.length > 0) && (
             <>

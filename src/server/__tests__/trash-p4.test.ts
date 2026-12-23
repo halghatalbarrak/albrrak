@@ -124,8 +124,8 @@ describe("softDeleteMarketItem", () => {
     expect(row?.deletedAt).not.toBeNull();
     expect(row?.deletedById).toBe(actor.id);
 
-    const log = await prisma.auditLog.findFirst({ where: { entity: "MarketItem", entityId: item.id } });
-    expect(log?.action).toBe("DELETE");
+    const log = await prisma.auditLog.findFirst({ where: { entity: "MarketItem", entityId: item.id, action: "DELETE" } });
+    expect(log?.actorId).toBe(actor.id); // الإنشاء يكتب سجلّاً أيضاً، فنطلب سجلّ الحذف بعينه
 
     const list = await listMarketItems(actor.id, prisma);
     expect(list.find((i) => i.id === item.id)).toBeUndefined();

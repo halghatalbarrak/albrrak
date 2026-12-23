@@ -22,14 +22,14 @@ const HOME = {
   circles: [], attendance14: [], followUp: [], followUpTotal: 0,
   kpis: {
     students: 28, newThisMonth: 2, circles: 1, present: 24, recorded: 28, attendancePct: 86, avgAttendancePct: 82, mastered: 19, hifzFaces: 46, reviewFaces: 112,
-    notUploaded: [], muddakir: { done: 0, total: 0, shortfall: 0, excused: 0 }, requests: { applications: 0, purchases: 0, approvals: 0, muddakir: 0 }, points: 0, pointsSpent: 0,
+    notUploaded: [], muddakir: { done: 0, total: 0, shortfall: 0, excused: 0 }, requests: { applications: 0, deliveries: 0, gifts: 0, approvals: 0, muddakir: 0 }, points: 0, pointsSpent: 0,
   },
   muddakir: { done: 0, madeUp: 0, shortfall: 0, excused: 0, open: 0, behind: [] }, khatmah: [],
   programs: { maraqi: 0, qaidah: 0, awaitingTest: 0, completed: 0, avgAge: null, withGuardian: 0, juz: 0 },
   stars: [], event: null, requests: [], notes: [], week: [], market: { toDeliver: 0, awaitingGuardian: 0, spentThisWeek: 0, soldOut: 0 },
 };
 
-async function open(page: Page, url: string, roles: string[], locale = "ar") {
+async function open(page: Page, url: string, roles: string[], locale = "ar", home: object = HOME) {
   await page.context().addCookies([{ name: "albrrak.locale", value: locale, domain: "localhost", path: "/" }]);
   await page.addInitScript((s) => {
     const orig = Storage.prototype.getItem;
@@ -39,7 +39,7 @@ async function open(page: Page, url: string, roles: string[], locale = "ar") {
   }, SESSION);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مدير تجريبي", roles, muddakirStaff: [] } }));
-  await page.route("**/api/admin/home", (r) => r.fulfill({ json: HOME }));
+  await page.route("**/api/admin/home", (r) => r.fulfill({ json: home }));
   await page.goto(url);
 }
 
@@ -102,3 +102,99 @@ test("تاريخ الختمة في الرئيسيّة: هجريٌّ وميلاد
   await expect(date).toContainText("٢٤ مايو ٢٠٢٨م");
   await expect(date).toContainText("لم تُحسب الإجازات السنوية");
 });
+
+// ── «طلبات تنتظرك» ──
+const waiting = (requests: Partial<typeof HOME.kpis.requests>, rows: object[] = []) =>
+  ({ ...HOME, kpis: { ...HOME.kpis, requests: { ...HOME.kpis.requests, ...requests } }, requests: rows });
+const card = (page: Page) => page.getByTestId("home-kpis").getByRole("link", { name: /طلبات تنتظرك/ });
+
+test("نوعٌ واحدٌ ينتظر: البطاقة تفتح صفحته، والصفحة تعرض العدد نفسه", async ({ page }) => {
+  const others = [
+    { approvalId: "a1", kind: "ABSENCE_EXCUSE", name: "طالب تجريبي", date: "2026-12-20", reason: "سفر" },
+    { approvalId: "a2", kind: "ATTENDANCE_UNLOCK", name: "حلقة تجريبية", date: "2026-12-21", reason: "نسيان" },
+  ];
+  await page.route("**/api/approvals", (r) => r.fulfill({ json: { transitions: [], graduations: [], others } }));
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", waiting({ approvals: others.length }));
+  await expect(card(page)).toContainText("٢", { timeout: 10_000 });
+  await card(page).click();
+  await expect(page).toHaveURL(/\/admin\/approvals$/);
+  await expect(page.getByTestId("approvals-other").getByRole("button", { name: "اعتماد" })).toHaveCount(others.length);
+  await expect(page.getByText("لا اعتمادات معلّقة")).toHaveCount(0);
+
+  const sent: string[] = [];
+  await page.route("**/api/attendance/excuse/a1/decision", (r) => { sent.push(r.request().postData() ?? ""); return r.fulfill({ json: { status: "APPROVED" } }); });
+  await page.getByTestId("approvals-other").getByRole("button", { name: "اعتماد" }).first().click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(JSON.parse(sent[0])).toMatchObject({ decision: "APPROVED" });
+});
+
+test("أنواعٌ متعدّدة: البطاقة تنزل إلى قائمتها، ولكلّ نوعٍ عدده ورابطه", async ({ page }) => {
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", waiting({ applications: 2, deliveries: 1, gifts: 1, muddakir: 3 }));
+  await expect(card(page)).toContainText("٧", { timeout: 10_000 });
+  await card(page).click();
+  const box = page.locator("#requests");
+  await expect(box).toBeInViewport();
+  for (const [name, href] of [["قيد ٢", "/admin/applications"], ["للتسليم ١", "/admin/market/orders"], ["ثمرات للاعتماد ١", "/admin/market"], ["مُدَّكِر ٣", "/admin/muddakir/requests"]])
+    await expect(box.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+});
+
+// ── الجوال: شهرٌ كاملٌ وأسماءٌ طويلةٌ وهميّة ──
+const MONTH = Array.from({ length: 30 }, (_, i) => new Date(Date.UTC(2026, 11, 10 + i)).toISOString().slice(0, 10));
+const LONG_NAMES = [
+  ["معلّم تجريبي ذو اسمٍ طويلٍ جدّاً للاختبار", "حلقة تجريبية باسمٍ طويلٍ جدّاً لا يتّسع له السطر"],
+  ["معلّم تجريبي", "حلقةتجريبيةباسمٍمتّصلٍبلامسافاتٍأبداً"],
+  ["معلّم ثانٍ", "حلقة قصيرة"],
+];
+const LONG_HOME = {
+  ...HOME, monthDays: MONTH,
+  uploads: LONG_NAMES.map(([teacherName, circleName], i) => ({
+    ...HOME.uploads[0], circleId: `long-${i}`, teacherName, circleName,
+    cells: MONTH.map((d) => cell(d, d === TODAY ? "today" : d > TODAY ? "none" : "ok")),
+  })),
+};
+
+/** قياسٌ على ما يراه المستخدم: أين نصّ الاسم، وما الظاهر فوق عمود الأسماء، وأين اليوم الحاليّ. */
+const measure = (page: Page) => page.getByTestId("upload-table").evaluate((root) => {
+  const table = root.querySelector("table")!, box = table.parentElement!.getBoundingClientRect();
+  const names = [...table.querySelectorAll<HTMLElement>("tr > th:first-child")];
+  const col = names[0].getBoundingClientRect();
+  const rtl = getComputedStyle(table).direction === "rtl";
+  const edge = rtl ? col.left : col.right;
+  const spill = names.filter((n) => {
+    const r = document.createRange(); r.selectNodeContents(n);
+    const own = n.getBoundingClientRect();
+    return [...r.getClientRects()].some((t) => t.left < own.left - 0.5 || t.right > own.right + 0.5);
+  }).length;
+  // نقطةٌ كلّ ٤px داخل العمود: لا يعلوها ولا يظهر من ورائها أيُّ يوم.
+  let through = 0;
+  const all = table.getBoundingClientRect();
+  for (let y = all.top + 1; y < all.bottom - 1; y += 1) for (let x = box.left + 1; x < box.right - 1; x += 4) {
+    if (rtl ? x <= edge + 1 : x >= edge - 1) continue;
+    if (!document.elementFromPoint(x, y)?.closest("tr > th:first-child")) through++;
+  }
+  const days = [...table.querySelectorAll<HTMLElement>("thead th")].slice(1, -1).map((d) => d.getBoundingClientRect());
+  const cut = days.filter((d) => d.left < edge - 1 && d.right > edge + 1).length;
+  const now = table.querySelector('[aria-current="date"]')!.getBoundingClientRect();
+  const todayVisible = rtl ? now.left >= box.left - 1 && now.right <= edge + 1 : now.left >= edge - 1 && now.right <= box.right + 1;
+  const opaque = names.every((n) => /^rgb\(/.test(getComputedStyle(n).backgroundColor));
+  return { spill, through, cut, todayVisible, opaque, col: [Math.round(col.left), Math.round(col.width)], day: Math.round(days[0].left) };
+});
+
+for (const [width, locale] of [[360, "ar"], [390, "ar"], [360, "ru"]] as const) {
+  test(`جدول الرفع على ${width}px (${locale}): الأسماء الطويلة لا تتداخل مع الأيّام`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, "/admin", ["SUPER_ADMIN"], locale, LONG_HOME);
+    const table = page.getByTestId("upload-table");
+    await expect(table).toBeVisible({ timeout: 10_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await table.locator("table").evaluate((el) => el.scrollIntoView({ block: "center" }));
+
+    const start = await measure(page);
+    expect(start).toMatchObject({ spill: 0, through: 0, cut: 0, todayVisible: true, opaque: true });
+
+    // تُمرَّر الأيّام وحدها والأسماء في مكانها.
+    await table.locator("table").evaluate((el) => { el.parentElement!.scrollLeft += getComputedStyle(el).direction === "rtl" ? 97 : -97; });
+    await expect.poll(async () => (await measure(page)).day).not.toBe(start.day);
+    expect(await measure(page)).toMatchObject({ spill: 0, through: 0, cut: 0, col: start.col });
+  });
+}

@@ -10,8 +10,8 @@ import { fill, num } from "@/lib/ui-format";
 import s from "./hasad.module.css";
 
 const TURN_MS = 4300;
-// ألوان القطاعات وحبرها من المحاكاة، ثابتةٌ في الوضعين.
-const SEG = [["#C29A6F", "#2B1F16"], ["#3B2A1E", "#F2E8D8"], ["#2F6B4F", "#fff"], ["#E6D3B3", "#3B312A"], ["#8A6538", "#fff"], ["#6E8F78", "#1E1510"]];
+// ألوان القطاعات وحبرها في hasad.module.css.
+const SEG = [s.seg0, s.seg1, s.seg2, s.seg3, s.seg4, s.seg5];
 
 /** القرعة: الخادم يختار، والعجلة تدور لتقف على من اختاره. */
 export function Draw({ circles, isManager, busy, onStart }: {
@@ -137,13 +137,13 @@ function Wheel({ names, turn }: { names: string[]; turn: number }) {
     <svg className={`${s.wheel} ${turn ? s.turning : ""}`} viewBox="0 0 200 200" style={{ transform: `rotate(${turn}deg)` }} data-testid="wheel" aria-hidden>
       {names.map((name, i) => {
         // آخر قطاعٍ يجاور الأوّل، فلا يأخذ لونه.
-        const [bg, ink] = SEG[names.length > 1 && names.length % SEG.length === 1 && i === names.length - 1 ? 2 : i % SEG.length];
+        const tone = SEG[names.length > 1 && names.length % SEG.length === 1 && i === names.length - 1 ? 2 : i % SEG.length];
         const mid = (i + 0.5) * seg - 90;
         return (
-          <g key={i}>
-            {names.length === 1 ? <circle cx="100" cy="100" r="100" fill={bg} />
-              : <path d={`M100,100 L${at(i * seg)} A100,100 0 ${seg > 180 ? 1 : 0},1 ${at((i + 1) * seg)} Z`} fill={bg} stroke="#FBF8F2" strokeWidth="1.5" />}
-            <text transform={`rotate(${mid} 100 100) translate(160 100)${mid > 90 && mid < 270 ? " rotate(180)" : ""}`} textAnchor="middle" dominantBaseline="middle" fontSize={size} fontWeight="700" fill={ink}>{name.trim().split(/\s+/)[0]}</text>
+          <g key={i} className={tone}>
+            {names.length === 1 ? <circle cx="100" cy="100" r="100" />
+              : <path d={`M100,100 L${at(i * seg)} A100,100 0 ${seg > 180 ? 1 : 0},1 ${at((i + 1) * seg)} Z`} strokeWidth="1.5" />}
+            <text transform={`rotate(${mid} 100 100) translate(160 100)${mid > 90 && mid < 270 ? " rotate(180)" : ""}`} textAnchor="middle" dominantBaseline="middle" fontSize={size} fontWeight="700">{name.trim().split(/\s+/)[0]}</text>
           </g>
         );
       })}

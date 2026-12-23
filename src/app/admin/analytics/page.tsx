@@ -417,7 +417,7 @@ function ChartsSection({ points }: { points: ChartPoint[] }) {
         <div style={{ fontWeight: 600, fontSize: ui.text.base, marginBottom: sp(3) }}>{tD("chartHifzTitle")}</div>
         <AnalyticsBar
           data={hifzSeries}
-          bars={[{ key: tD("chartMastered"), label: tD("chartMastered"), color: "var(--color-bronze, #C29A6F)" }]}
+          bars={[{ key: tD("chartMastered"), label: tD("chartMastered"), color: ui.color.bronze }]}
           height={140}
         />
       </Card>

@@ -8,6 +8,7 @@ import {
   ProgramKey,
   PurchaseRequestStatus,
   Role,
+  type Prisma,
   type PrismaClient,
 } from "@prisma/client";
 import { muddakirProgramId } from "./muddakir-profile";
@@ -1026,8 +1027,19 @@ export interface AdminPurchase {
 /** كلّ المشتريات — لشاشة الإدارة (مرتّبةٌ من الأحدث للأقدم). */
 export async function listAllPurchasesForAdmin(actorId: string, db: PrismaClient = prisma): Promise<AdminPurchase[]> {
   await assertMarketAdmin(actorId, db);
+  return loadPurchases({}, db);
+}
+
+/** ما ينتظر التسليم — لعدّاد الرئيسيّة؛ وهو المعروض «بانتظار التسليم» في صفحة الطلبات نفسها. */
+export function listUndeliveredPurchases(db: PrismaClient = prisma): Promise<AdminPurchase[]> {
+  return loadPurchases({ deliveredAt: null }, db);
+}
+
+/** غير المسلَّم أوّلاً، ثم الأحدث. */
+async function loadPurchases(where: Prisma.PurchaseWhereInput, db: PrismaClient): Promise<AdminPurchase[]> {
   const rows = await db.purchase.findMany({
-    orderBy: { createdAt: "desc" },
+    where,
+    orderBy: [{ deliveredAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
     select: { id: true, pricePaid: true, createdAt: true, deliveredAt: true, marketItemId: true, studentId: true },
   });
   if (rows.length === 0) return [];

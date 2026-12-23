@@ -25,6 +25,21 @@ const MIN_RASIKH_HIZBS = 1;
  * إلى مواضع عالميّة، يدمج المتلاصق منها، ثم يعدّ أحزاب HizbBoundary التي يحتويها مدًى
  * راسخٌ واحدٌ بتمامها. الترسيخ (آخر ١٠) لا يُحسَب — الراسخ وحده (review.segments).
  */
+/** مقاطع رُمِّمت (الحكم ٥) ولم تُتقَن بعدها ثانيةً: خارج الراسخ وإن تجاوزها موضع الطالب. */
+async function repairedIntervals(studentId: string, db: PrismaClient): Promise<[number, number][]> {
+  const rows = await db.dailySession.findMany({
+    where: { studentId, hifzMastered: true, hifzFromSurah: { not: null }, hifzToSurah: { not: null } },
+    select: { date: true, repairedAt: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true },
+  });
+  const all = rows.map((r) => {
+    const a = ayahOrdinal(r.hifzFromSurah!, r.hifzFromAyah ?? 1), b = ayahOrdinal(r.hifzToSurah!, r.hifzToAyah ?? 1);
+    return { date: r.date, repaired: r.repairedAt !== null, lo: Math.min(a, b), hi: Math.max(a, b) };
+  });
+  return all
+    .filter((r) => r.repaired && !all.some((x) => !x.repaired && x.date > r.date && x.lo <= r.lo && x.hi >= r.hi))
+    .map((r) => [r.lo, r.hi]);
+}
+
 async function fullyRasikhHizbCount(studentId: string, db: PrismaClient): Promise<number> {
   const { review } = await getConsolidation(studentId, db);
   if (review.segments.length === 0) return 0;
@@ -48,12 +63,13 @@ async function fullyRasikhHizbCount(studentId: string, db: PrismaClient): Promis
   const hizbs = await db.hizbBoundary.findMany({
     select: { startSurahNum: true, startAyah: true, endSurahNum: true, endAyah: true },
   });
+  const repaired = await repairedIntervals(studentId, db);
   let count = 0;
   for (const h of hizbs) {
     const lo = ayahOrdinal(h.startSurahNum, h.startAyah);
     const hi = ayahOrdinal(h.endSurahNum, h.endAyah);
     const [s, e] = lo <= hi ? [lo, hi] : [hi, lo];
-    if (merged.some((m) => m[0] <= s && m[1] >= e)) count++;
+    if (merged.some((m) => m[0] <= s && m[1] >= e) && !repaired.some((r) => r[0] <= e && r[1] >= s)) count++;
   }
   return count;
 }

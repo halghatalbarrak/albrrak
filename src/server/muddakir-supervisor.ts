@@ -308,11 +308,12 @@ async function tathbitSupervisorView(db: Db, studentId: string, weekStart: strin
 export async function approveTathbit(args: { actorUserId: string; studentId: string }, db: PrismaClient = prisma): Promise<{ certificateId: string; alreadyApproved: boolean }> {
   await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
   const profile = await db.muddakirProfile.findUnique({ where: { studentId: args.studentId }, select: { phase: true } });
+  // قبل فحص الطور: الاعتماد نفسه ينقله إلى PERMANENT، فإعادته تُرجع الشهادة القائمة لا خطأً.
+  const existing = await db.certificate.findFirst({ where: { studentId: args.studentId, template: "MUDDAKIR_TATHBIT" }, select: { id: true } });
+  if (existing) return { certificateId: existing.id, alreadyApproved: true };
   if (!profile || profile.phase !== "TATHBIT") throw verr("hafizNotInTathbit");
   const passed = await db.muddakirRecitation.findFirst({ where: { studentId: args.studentId, kind: "TATHBIT_FINAL", passed: true }, select: { id: true } });
   if (!passed) throw verr("noTathbitFinalToApprove");
-  const existing = await db.certificate.findFirst({ where: { studentId: args.studentId, template: "MUDDAKIR_TATHBIT" }, select: { id: true } });
-  if (existing) return { certificateId: existing.id, alreadyApproved: true };
 
   return db.$transaction(async (tx) => {
     const cert = await tx.certificate.create({ data: { studentId: args.studentId, template: "MUDDAKIR_TATHBIT", verifyToken: randomUUID() }, select: { id: true } });

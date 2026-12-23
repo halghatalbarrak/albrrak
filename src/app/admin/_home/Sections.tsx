@@ -30,9 +30,9 @@ function useHome() {
   };
 }
 
-function Card({ span, title, count, link, children }: { span: string; title: string; count?: string; link?: { href: string; label: string }; children: ReactNode }) {
+function Card({ span, title, count, link, id, children }: { span: string; title: string; id?: string; count?: string; link?: { href: string; label: string }; children: ReactNode }) {
   return (
-    <section className={`${s.card} ${span}`}>
+    <section className={`${s.card} ${span}`} id={id}>
       <div className={s.head}>
         <h2>{title}{count && <span className={`${s.pill} ${s.pBad}`}>{count}</span>}</h2>
         {link && <Link className={s.more} href={link.href}>{link.label}</Link>}
@@ -51,7 +51,8 @@ const ratio = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 10
 export function Kpis({ data }: P) {
   const { t, n, pc, f } = useHome();
   const k = data.kpis;
-  const requests = k.requests.applications + k.requests.purchases + k.requests.approvals + k.requests.muddakir;
+  const waiting = waitingKinds(data);
+  const requests = waiting.reduce((a, w) => a + w.count, 0);
   const overdue = k.notUploaded.some((c) => c.overdue);
   const isHoliday = data.circles.length > 0 && data.circles.every((c) => c.upload === "off");
   const cards: { key: string; href: string; value: ReactNode; sub: string; bar?: number | null; alert?: boolean }[] = [
@@ -67,7 +68,7 @@ export function Kpis({ data }: P) {
       sub: k.notUploaded.length ? k.notUploaded.map((c) => `${c.circleName} · ${t(`slot${c.timeSlot}`)}`).join("، ") : t(isHoliday ? "kHoliday" : "kAllUploaded"),
     },
     { key: "kMuddakir", href: "/admin/muddakir", value: <>{n(k.muddakir.done)} <small>/ {n(k.muddakir.total)}</small></>, sub: f("kMuddakirSub", { short: n(k.muddakir.shortfall), excused: n(k.muddakir.excused) }), bar: ratio(k.muddakir.done, k.muddakir.total) },
-    { key: "kRequests", href: "/admin/approvals", value: n(requests), sub: f("kRequestsSub", { a: n(k.requests.applications), b: n(k.requests.purchases), c: n(k.requests.approvals), d: n(k.requests.muddakir) }) },
+    { key: "kRequests", href: waiting.length === 1 ? REQUEST_HREF[waiting[0].kind] : "#requests", value: n(requests), sub: f("kRequestsSub", { a: n(k.requests.applications), b: n(k.requests.deliveries + k.requests.gifts), c: n(k.requests.approvals), d: n(k.requests.muddakir) }) },
     { key: "kPoints", href: "/admin/economy", value: n(k.points), sub: f("kPointsSub", { n: n(k.pointsSpent) }) },
   ];
   return (
@@ -298,24 +299,37 @@ export function NextEvent({ data }: P) {
   );
 }
 
-const REQUEST_HREF = { application: "/admin/applications", purchase: "/admin/market/orders", approval: "/admin/approvals", muddakir: "/admin/muddakir/requests" } as const;
+type RequestKind = AdminHomeData["requests"][number]["kind"];
+const REQUEST_HREF: Record<RequestKind, string> = {
+  application: "/admin/applications", approval: "/admin/approvals", purchase: "/admin/market/orders", gift: "/admin/market", muddakir: "/admin/muddakir/requests",
+};
+
+/** الأنواع التي فيها ما ينتظر، بأعدادها. نوعٌ واحد ⟵ المؤشّر يفتح صفحته؛ أكثر ⟵ يفتح قائمتها هنا. */
+function waitingKinds({ kpis: { requests: r } }: AdminHomeData): { kind: RequestKind; count: number }[] {
+  const all: [RequestKind, number][] = [["application", r.applications], ["approval", r.approvals], ["purchase", r.deliveries], ["gift", r.gifts], ["muddakir", r.muddakir]];
+  return all.filter(([, count]) => count > 0).map(([kind, count]) => ({ kind, count }));
+}
 
 export function Requests({ data }: P) {
   const { t, n, f, day } = useHome();
   return (
-    <Card span={s.s4} title={t("rTitle")}>
+    <Card span={s.s4} title={t("rTitle")} id="requests">
+      <div className={s.legend} style={{ marginBottom: 8 }}>
+        {waitingKinds(data).map(({ kind, count }) => (
+          <Link key={kind} className={s.more} href={REQUEST_HREF[kind]}>{f(`rc${kind}`, { n: n(count) })}</Link>
+        ))}
+      </div>
       {data.requests.length === 0 ? <p className={s.empty}>{t("rEmpty")}</p> : (
         <div className={s.list}>
           {data.requests.map((r) => (
             <div className={s.item} key={r.kind + r.id}>
               <div>
-                <b>{r.kind === "approval" ? t(`ap${r.sub}`) : f(`r${r.kind}`, { x: r.label ?? "—" })}</b>
+                <b>{r.kind === "approval" ? `${t(`ap${r.sub}`)}: ${r.label ?? "—"}` : f(`r${r.kind}`, { x: r.label ?? "—" })}</b>
                 <span className={s.muted}>
                   {[r.kind === "purchase" ? r.sub : null, r.points !== null ? f("sPoints", { n: n(r.points) }) : null, f("rSince", { date: day(makkahDayDate(new Date(r.at))) })].filter(Boolean).join(" · ")}
                 </span>
               </div>
-              {r.blockedByGuardian ? <span className={`${s.pill} ${s.pWarn}`}>{t("rGuardian")}</span>
-                : <Link className={`${s.btn} ${s.small}`} href={REQUEST_HREF[r.kind]}>{t(r.kind === "purchase" ? "rDeliver" : "rOpen")}</Link>}
+              <Link className={`${s.btn} ${s.small}`} href={REQUEST_HREF[r.kind]}>{t(r.kind === "purchase" ? "rDeliver" : "rOpen")}</Link>
             </div>
           ))}
         </div>

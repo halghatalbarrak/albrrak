@@ -80,9 +80,9 @@ function attendanceTone(
 
 function dayColor(s: AttendanceDay["status"]): string {
   if (!s) return ui.color.border;
-  if (s === "PRESENT" || s === "LATE" || s === "LEFT_EARLY") return "#22c55e";
-  if (s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED") return "#eab308";
-  return "#ef4444";
+  if (s === "PRESENT" || s === "LATE" || s === "LEFT_EARLY") return ui.color.success;
+  if (s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED") return ui.color.warning;
+  return ui.color.danger;
 }
 
 // ── مكوّنات ──────────────────────────────────────────────────────
@@ -258,7 +258,7 @@ function ChildSummaryPanel({ summary }: { summary: ChildSummary }) {
 
       <AnalyticsBar
         data={barData}
-        bars={[{ key: "حاضر", label: tG("present"), color: "#22c55e" }]}
+        bars={[{ key: "حاضر", label: tG("present"), color: ui.color.success }]}
         height={120}
       />
 
@@ -271,13 +271,13 @@ function ChildSummaryPanel({ summary }: { summary: ChildSummary }) {
         }}
       >
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: "#22c55e" }}>
+          <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: ui.color.success }}>
             {arNum(summary.presentCount)}
           </div>
           <div style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tG("statsPresent")}</div>
         </div>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: "#ef4444" }}>
+          <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: ui.color.danger }}>
             {arNum(summary.absentCount)}
           </div>
           <div style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tG("statsAbsent")}</div>

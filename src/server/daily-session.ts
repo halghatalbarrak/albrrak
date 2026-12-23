@@ -257,6 +257,9 @@ async function priorUnmasteredRange(
   // §١٤: من أُعيد بعد الحصاد يبدأ من نقطة الإعادة، لا من مقطعٍ رسب فيه قبلها.
   const restart = await lastRestart(db, studentId);
   if (restart && prior.date < restart.since) return null;
+  // والتسكين يعيد الحساب من موضعه: مقطعٌ رسب فيه قبل يوم التسكين لا يُلزم بإعادته (كالجبهة في today-target).
+  const placement = await db.maraqiPlacement.findUnique({ where: { studentId }, select: { updatedAt: true } });
+  if (placement && prior.date < toDateOnly(placement.updatedAt)) return null;
   return {
     fromSurah: prior.hifzFromSurah as number, fromAyah: prior.hifzFromAyah as number,
     toSurah: prior.hifzToSurah as number, toAyah: prior.hifzToAyah as number,
@@ -493,7 +496,7 @@ export async function recordReviewError(
 
     if (countInWindow >= 2) {
       // الحكم ٥: خطآن داخل النافذة ⟵ يعود حفظًا جديدًا، ويُصفَّر سجلّ المقطع.
-      await tx.dailySession.update({ where: { id: input.sessionId }, data: { repairedAt: new Date() } });
+      await tx.dailySession.update({ where: { id: input.sessionId }, data: { repairedAt: reviewDate } });
       await tx.reviewError.deleteMany({ where: { sessionId: input.sessionId } });
       await emitEvent(tx, {
         type: "SEGMENT_REVERTED_TO_NEW",
@@ -606,8 +609,8 @@ export async function setUnitErrors(
 
     // ٤) تطبيق الحكم ٥ أو إلغاؤه
     if (!wasReverted && countInWindow >= 2) {
-      // ترميمٌ جديد
-      await tx.dailySession.update({ where: { id: input.sessionId }, data: { repairedAt: new Date() } });
+      // ترميمٌ جديد — بتاريخ يوم المراجعة لا لحظة الإدخال، فيُلغى بتصحيح اليوم نفسه ولو رُصد متأخّراً.
+      await tx.dailySession.update({ where: { id: input.sessionId }, data: { repairedAt: reviewDate } });
       await tx.reviewError.deleteMany({ where: { sessionId: input.sessionId } });
       await emitEvent(tx, {
         type: "SEGMENT_REVERTED_TO_NEW",
