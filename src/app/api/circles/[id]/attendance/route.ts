@@ -1,6 +1,5 @@
 import { Role, type AttendanceStatus } from "@prisma/client";
-import { getSessionRoster, recordSession, type AttendanceMark } from "@/server/attendance";
-import { assertTeacherOwnsCircle } from "@/server/circles";
+import { assertCanRecordCircle, getSessionRoster, recordSession, type AttendanceMark } from "@/server/attendance";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
@@ -12,11 +11,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   try {
     const actor = await requireRoles(req, RECORDER_ROLES);
     const { id } = await ctx.params;
-    if (actor.roles.includes(Role.TEACHER) && !actor.roles.some((r) => r === Role.CIRCLE_MANAGER || r === Role.SUPER_ADMIN)) {
-      await assertTeacherOwnsCircle(actor.id, id);
-    }
     const date = new URL(req.url).searchParams.get("date");
     if (!date) throw verr("dateRequired");
+    await assertCanRecordCircle(actor.id, id, undefined, date);
     const roster = await getSessionRoster(id, date);
     return Response.json({ roster });
   } catch (e) {
@@ -45,9 +42,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       };
     });
 
-    if (actor.roles.includes(Role.TEACHER) && !actor.roles.some((r) => r === Role.CIRCLE_MANAGER || r === Role.SUPER_ADMIN)) {
-      await assertTeacherOwnsCircle(actor.id, id);
-    }
     const result = await recordSession({
       circleId: id,
       date: b.date,

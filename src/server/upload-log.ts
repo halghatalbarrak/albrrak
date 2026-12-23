@@ -12,6 +12,7 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { uploadDeadline, uploadStatus, uploadTotals, type UploadStatus, type UploadTotals } from "@/lib/upload-status";
 import { prisma } from "@/lib/prisma";
 import { EV_APPROVED } from "./attendance-lock";
+import { substituteUploads } from "./circle-substitute";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 
@@ -106,7 +107,7 @@ export async function setUploadDeadlineSettings(
 
 // ─────────── جدول الرفع ───────────
 
-export interface UploadCell { date: string; status: UploadStatus; uploadedAt: string | null }
+export interface UploadCell { date: string; status: UploadStatus; uploadedAt: string | null; /** اسم البديل إن رُفع بالإنابة. */ onBehalf?: string }
 export interface UploadRow extends UploadTotals {
   circleId: string;
   circleName: string;
@@ -138,7 +139,7 @@ export async function getUploadTable(
     db.event.findMany({
       where: { type: EV_APPROVED, subjectId: { in: ids.flatMap((id) => days.map((d) => `${id}:${d}`)) } },
       orderBy: { createdAt: "asc" },
-      select: { subjectId: true, createdAt: true },
+      select: { subjectId: true, createdAt: true, actorId: true },
     }),
     hasUploadedAt(db).then((ok) =>
       ok
@@ -157,6 +158,9 @@ export async function getUploadTable(
   // الاعتماد هو «الرفع» الصريح، فيتقدّم على وقت الرصد. والأوّل يغلب (الترتيب تصاعديّ).
   const approved = new Map<string, Date>();
   for (const e of approvals) if (!approved.has(e.subjectId)) approved.set(e.subjectId, e.createdAt);
+  const approver = new Map<string, string | null>();
+  for (const e of approvals) if (!approver.has(e.subjectId)) approver.set(e.subjectId, e.actorId);
+  const onBehalf = await substituteUploads(ids, from, to, approver, db);
   const startOf = new Map(starts.map((s) => [s.circleId, s._min.startedAt]));
 
   return circles.map((c) => {
@@ -169,6 +173,7 @@ export async function getUploadTable(
       return {
         date,
         uploadedAt: when?.toISOString() ?? null,
+        ...(onBehalf.has(key) ? { onBehalf: onBehalf.get(key) } : {}),
         status: uploadStatus({
           date, today, startedOn, uploadedAt: when?.getTime() ?? null, recorded: recordedSet.has(key),
           deadline: uploadDeadline(date, end, settings.delayMinutes),

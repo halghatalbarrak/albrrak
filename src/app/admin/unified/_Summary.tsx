@@ -10,7 +10,7 @@ const R = 30;
 const LEN = 2 * Math.PI * R;
 
 /** ملخّص الحلقة اليوم: النسبة، والعدّادات، وموعد الرفع، ورفع اليوم (= اعتماده وقفله). */
-export function Summary({ students, details, date, lock, upload, circleId, post }: {
+export function Summary({ students, details, date, lock, upload, circleId, post, behalf }: {
   students: Student[];
   details: ReadonlyMap<string, PanelDetail>;
   date: string;
@@ -18,9 +18,12 @@ export function Summary({ students, details, date, lock, upload, circleId, post 
   upload: UploadInfo | null;
   circleId: string;
   post: PostFn;
+  /** يرصد بالإنابة: يرفع اليوم، ولا يطلب فتحه. */
+  behalf?: boolean;
 }) {
   const t = useT("unified");
   const tl = useT("attendanceLock");
+  const ts = useT("substitutes");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
 
@@ -71,7 +74,7 @@ export function Summary({ students, details, date, lock, upload, circleId, post 
       )}
       {lock && (
         <div className={c.send}>
-          {lock.locked
+          {lock.locked && behalf ? <span className={c.hint}>{ts("lockedForSub")}</span> : lock.locked
             ? <button type="button" className={c.btn} title={tl("lockedHint")} onClick={requestUnlock}>{tl("requestUnlock")}</button>
             : <button type="button" className={c.btnPrimary} onClick={approve}>{t("uploadBtn")}</button>}
         </div>

@@ -44,6 +44,8 @@ export const adminHomeAr = {
   upNone: "يومٌ غير محسوب",
   upLateMark: "م",
   upAt: "وقت الرفع: {time}",
+  upOnBehalf: "رفعه البديل",
+  upBySub: "بالإنابة: {name}",
   upDue: "الموعد: {time}",
   upHint: "اضغط على أيّ خانة لترى تفصيلها.",
   upEmpty: "لا حلقات بعد.",

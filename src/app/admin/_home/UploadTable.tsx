@@ -45,6 +45,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
       `${weekday(c.date, locale)} ${hijriDayMonth(c.date, locale)}`,
       t(LABEL[c.status]),
       c.uploadedAt ? fill(t("upAt"), { time: clock(c.uploadedAt, locale) }) : null,
+      c.onBehalf ? fill(t("upBySub"), { name: c.onBehalf }) : null,
       c.status === "today" ? fill(t("upDue"), { time: clock(row.todayDeadline, locale) }) : null,
     ].filter(Boolean).join(" · ");
   const showTip = (el: HTMLElement, text: string) => {
@@ -62,6 +63,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
         {(["ok", "late", "miss", "off", "today", "untimed"] as const).map((st) => (
           <span key={st}><b className={`${s.cell} ${s[`u_${st}`]}`} aria-hidden="true">{mark(st)}</b>{t(LABEL[st])}</span>
         ))}
+        {data.uploads.some((u) => u.cells.some((x) => x.onBehalf)) && <span><b className={`${s.cell} ${s.u_ok} ${s.behalf}`} aria-hidden="true">✓</b>{t("upOnBehalf")}</span>}
       </div>
 
       {data.uploads.length === 0 ? <p className={s.empty}>{t("upEmpty")}</p> : (
@@ -86,7 +88,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
                     const text = describe(row, c);
                     return (
                       <td key={c.date}>
-                        <button type="button" className={`${s.cell} ${s[`u_${c.status}`]}`} aria-label={text} tabIndex={c.status === "none" ? -1 : 0}
+                        <button type="button" className={`${s.cell} ${s[`u_${c.status}`]} ${c.onBehalf ? s.behalf : ""}`} aria-label={text} tabIndex={c.status === "none" ? -1 : 0}
                           onMouseEnter={(e) => showTip(e.currentTarget, text)} onMouseLeave={() => setTip(null)}
                           onFocus={(e) => showTip(e.currentTarget, text)} onBlur={() => setTip(null)}
                           onClick={() => setDetail(`${row.circleName}: ${text}`)}>{mark(c.status)}</button>

@@ -9,6 +9,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { muddakirLanding } from "@/lib/muddakir-landing";
 import { ADMIN_HOME, homeFor, isAdminHome } from "@/lib/home-for";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
+import { SubstituteNotices } from "@/components/SubstituteNotices";
 import { tHome } from "@/i18n/ar/home";
 
 // الصفحة الرئيسة: للزائر واجهةٌ ترحيبيّة، وللداخل ملخّصٌ حسب دوره داخل اللوحة (الشريط الجانبيّ).
@@ -113,6 +114,8 @@ export default function Home() {
         <>
           {/* بطاقة الترحيب بالهوية الجديدة (hero كسولٌ، يتلاشى إن تعذّر تحميله) */}
           <WelcomeCard name={me.name} greeting={summary.greeting} />
+
+          {me.roles.includes("TEACHER") && <SubstituteNotices />}
 
           {/* الخطوة التالية — يقترحها النظام، لا مجرّد أرقام */}
           <NextStepBanner step={summary.nextStep} />

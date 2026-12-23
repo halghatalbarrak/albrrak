@@ -44,8 +44,8 @@ describe("navSections — الأقسام بحسب الدور", () => {
   });
 
   it("الحلقات: الحضور والعرفاء، وقفل الحضور للمشرف وحده", () => {
-    expect(tabsOf(L.circles, ["SUPER_ADMIN"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/attendance-lock", "/admin/arifs"]);
-    expect(tabsOf(L.circlesMine, ["TEACHER"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/arifs"]);
+    expect(tabsOf(L.circles, ["SUPER_ADMIN"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/attendance-lock", "/admin/arifs", "/admin/substitutes"]);
+    expect(tabsOf(L.circlesMine, ["TEACHER"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/arifs", "/admin/substitutes"]);
   });
 
   it("المعلّم ⟵ بلا طلاب ولا تحفيز ولا مُدَّكِر ولا إعدادات", () => {

@@ -10,7 +10,7 @@ const STAFF = [Role.CIRCLE_MANAGER, Role.SUPER_ADMIN, Role.REGISTRAR];
 export async function assertCanViewCertificate(actorId: string, roles: string[], certId: string, db: PrismaClient = prisma): Promise<void> {
   const c = await db.certificate.findUnique({ where: { id: certId }, select: { studentId: true } });
   if (!c) throw aerr("certificateNotFound");
-  if (!(await canReadStudent({ id: actorId, roles }, c.studentId, STAFF, db))) throw aerr("certificateOwnOrChildren");
+  if (!(await canReadStudent({ id: actorId, roles }, c.studentId, STAFF, db, false))) throw aerr("certificateOwnOrChildren");
 }
 
 // تحقّقُ الشهادة (الفكرة ١٠) — وحدةٌ خفيفةٌ بلا اعتماد المولّد الثقيل، لصفحةٍ عامّة.

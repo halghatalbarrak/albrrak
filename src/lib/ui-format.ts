@@ -32,6 +32,10 @@ export const weekday = (iso: string, locale: Locale, width: "long" | "short" | "
 export const hijriDayMonth = (iso: string, locale: Locale): string =>
   new Intl.DateTimeFormat(HIJRI[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
+/** «الأحد ٢٥ رجب (٣ يناير)»: ما يكفي لمدّةٍ قريبة، بالتقويمين. */
+export const bothCalendars = (iso: string, locale: Locale): string =>
+  `${weekday(iso, locale)} ${hijriDayMonth(iso, locale)} (${new Intl.DateTimeFormat(INTL[locale], { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`))})`;
+
 /** التاريخ كاملاً: اليوم والتاريخ والشهر والسنة، بالهجريّ (أمّ القرى) وبالميلاديّ. */
 export function fullDate(iso: string, locale: Locale): { hijri: string; gregorian: string } {
   const at = new Date(`${iso}T00:00:00Z`);

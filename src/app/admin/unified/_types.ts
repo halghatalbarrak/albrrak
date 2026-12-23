@@ -60,7 +60,11 @@ export interface PanelDetail {
   manualGranted: string[];
 }
 
-export interface Circle { id: string; nameAr: string }
+export interface Circle {
+  id: string; nameAr: string;
+  /** حاضرةٌ حين يرصدها المستخدم نيابةً عن معلّمها. */
+  substitute?: { startsOn: string; endsOn: string; teacherName: string };
+}
 export interface GrantItem { id: string; nameAr: string; value: number; grantSource: string; requiresPresent?: boolean }
 export type LockState = "OPEN" | "APPROVED" | "AUTO_LOCKED" | "TEMP_OPEN";
 export interface DayLock { state: LockState; locked: boolean; date: string }

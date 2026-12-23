@@ -66,6 +66,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabAttendance", "/admin/attendance"),
         ...(supervises ? [tab("tabAttendanceLock", "/admin/attendance-lock")] : []),
         tab("tabArifs", "/admin/arifs"),
+        tab("tabSubstitutes", "/admin/substitutes"),
       ]),
       ...(supervises ? group("students", [
         tab("tabStudentsList", "/admin/students"),

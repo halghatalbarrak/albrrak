@@ -242,7 +242,7 @@ export async function recordQaidahSession(
   db: PrismaClient = prisma,
 ): Promise<QaidahPosition> {
   const result = resolveResult(args);
-  const sc = await assertTeachesStudent(args.actorId, args.studentId, db);
+  const sc = await assertTeachesStudent(args.actorId, args.studentId, db, args.date ?? new Date());
   if (sc.programKey !== ProgramKey.QAIDAH_MADANIYYAH) {
     throw verr("qaidahSessionForQaidahStudents");
   }

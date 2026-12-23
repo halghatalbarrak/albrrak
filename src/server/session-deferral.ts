@@ -2,6 +2,7 @@ import { Role, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
+import { canSubstitute } from "./circle-substitute";
 import { COUNTED_STATUSES } from "./attendance";
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
@@ -31,6 +32,7 @@ async function assertActorTeachesStudent(
   actorId: string,
   studentId: string,
   db: PrismaClient,
+  date: string | Date,
 ): Promise<void> {
   const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
@@ -45,7 +47,7 @@ async function assertActorTeachesStudent(
     where: { circleId: enrollment.circleId, teacherId: actorId, endedAt: null },
     select: { circleId: true },
   });
-  if (!link) throw aerr("sessionOwnStudentsOnly");
+  if (!link && !(await canSubstitute(actorId, enrollment.circleId, date, db))) throw aerr("sessionOwnStudentsOnly");
 }
 
 export interface DeferArgs {
@@ -62,7 +64,7 @@ export async function deferSession(
   args: DeferArgs,
   db: PrismaClient = prisma,
 ): Promise<{ date: Date }> {
-  await assertActorTeachesStudent(args.actorId, args.studentId, db);
+  await assertActorTeachesStudent(args.actorId, args.studentId, db, args.date ?? new Date());
   const date = toDateOnly(args.date ?? new Date());
 
   // يتطلّب حضوراً: حالة حضور الطالب لهذا اليوم محسوبةٌ حضورًا (لا يُسجَّل لغائب).

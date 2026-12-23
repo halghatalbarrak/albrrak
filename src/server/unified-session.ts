@@ -152,7 +152,7 @@ export async function getStudentPanelDetail(
   date: string | Date,
   db: PrismaClient = prisma,
 ): Promise<StudentPanelDetail> {
-  await assertTeachesStudent(actorId, studentId, db);
+  await assertTeachesStudent(actorId, studentId, db, date);
   const reviewDate = toDateOnly(date);
   const [rawToday, qaidahPos] = await Promise.all([
     todayTarget(studentId, date, db),
@@ -260,7 +260,7 @@ export interface ExtraResult {
 }
 
 export async function recordExtra(args: ExtraArgs, db: PrismaClient = prisma): Promise<ExtraResult> {
-  await assertCanRecordListening(args.actorId, args.studentId, db);
+  await assertCanRecordListening(args.actorId, args.studentId, db, args.date);
   const next = await nextUnitForStudent(args.studentId, db);
   if (!next) return { unit: null };
   const dk = dayKey(toDateOnly(args.date));

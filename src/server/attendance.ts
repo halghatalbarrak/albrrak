@@ -16,6 +16,7 @@ import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { assertCapability } from "./authz";
 import { assertAttendanceDayOpen } from "./attendance-lock";
 import { decide } from "./approval";
+import { canSubstitute, listSubstituteCircles, type SubstitutePeriod } from "./circle-substitute";
 import { grantAuto, reverseConflictingAutoGrants, ATTENDANCE_EVENT_GROUP } from "./economy";
 import { emitEvent } from "./events";
 import { notifyAbsence } from "./guardian-messages";
@@ -109,6 +110,9 @@ export async function assertCanRecordCircle(
   actorId: string,
   circleId: string,
   db: PrismaClient = prisma,
+  /** اليوم المرصود: يُجيز البديلَ الموكَّل على هذه الحلقة في هذا اليوم. وبدونه لا يُجاز. */
+  date?: string | Date,
+  now?: Date,
 ): Promise<void> {
   const actor = await db.user.findUnique({
     where: { id: actorId },
@@ -122,7 +126,7 @@ export async function assertCanRecordCircle(
     where: { circleId, teacherId: actorId, endedAt: null },
     select: { circleId: true },
   });
-  if (!link) {
+  if (!link && !(date && (await canSubstitute(actorId, circleId, date, db, now)))) {
     throw aerr("onlyYourCircles");
   }
 }
@@ -260,7 +264,7 @@ export async function recordSession(
   db: PrismaClient = prisma,
 ): Promise<RecordSessionResult> {
   const date = toDateOnly(args.date);
-  await assertCanRecordCircle(args.recorderId, args.circleId, db);
+  await assertCanRecordCircle(args.recorderId, args.circleId, db, args.date, args.now);
   // §٣ (قفل الحضور): الرصد اللحظيّ يُرفض في يومٍ مقفل — في الخادم لا الواجهة.
   await assertAttendanceDayOpen(args.circleId, args.date, db, args.now);
 
@@ -388,7 +392,7 @@ export async function markStudentAttendance(
   args: MarkAttendanceArgs,
   db: PrismaClient = prisma,
 ): Promise<{ status: AttendanceStatus }> {
-  await assertCanRecordCircle(args.recorderId, args.circleId, db);
+  await assertCanRecordCircle(args.recorderId, args.circleId, db, args.date, args.now);
   if (!Object.values(AttendanceStatus).includes(args.status)) throw verr("unknownAttendanceStatus");
   const date = toDateOnly(args.date);
   const enr = await db.enrollment.findFirst({
@@ -412,9 +416,11 @@ export async function markStudentAttendance(
 export interface RecordableCircle {
   id: string;
   nameAr: string;
+  /** حاضرةٌ حين يرصدها الفاعل نيابةً عن معلّمها. */
+  substitute?: SubstitutePeriod & { teacherName: string };
 }
 
-/** الحلقات التي يحقّ للفاعل رصدها: المعلم حلقاته، والمدير/المشرف كلّها (§٣٫٢). */
+/** الحلقات التي يحقّ للفاعل رصدها: المعلم حلقاته ثمّ ما هو موكَّلٌ عليه اليوم، والمدير/المشرف كلّها (§٣٫٢). */
 export async function listRecordableCircles(
   actorId: string,
   db: PrismaClient = prisma,
@@ -435,7 +441,8 @@ export async function listRecordableCircles(
     where: { teacherId: actorId, endedAt: null },
     select: { circle: { select: { id: true, nameAr: true } } },
   });
-  return links.map((l) => l.circle).sort((a, b) => a.nameAr.localeCompare(b.nameAr, "ar"));
+  const own: RecordableCircle[] = links.map((l) => l.circle).sort((a, b) => a.nameAr.localeCompare(b.nameAr, "ar"));
+  return [...own, ...(await listSubstituteCircles(actorId, db)).filter((c) => !own.some((o) => o.id === c.id))];
 }
 
 // ═══════════════ عرض قائمة الرصد (للشاشة) ═══════════════

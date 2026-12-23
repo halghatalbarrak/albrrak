@@ -2041,6 +2041,24 @@ model ReferenceValue {
   @@unique([kind, nameAr])
 }
 
+// توكيل معلّم بديل على حلقةٍ لمدّةٍ محدّدة (أيّام مكّة، شاملة الطرفين). الإلغاء لا يحذف السجلّ.
+model CircleSubstitute {
+  id           String    @id @default(cuid())
+  circleId     String
+  teacherId    String // المعلّم الأصيل
+  substituteId String // البديل
+  startsOn     DateTime  @db.Date
+  endsOn       DateTime  @db.Date
+  createdBy    String // من وكّل: المعلّم نفسه أو الإدارة
+  createdAt    DateTime  @default(now())
+  cancelledAt  DateTime?
+  cancelledBy  String?
+  seenAt       DateTime? // متى علم البديل بآخر تغيير (إشعاره)
+
+  @@index([circleId, startsOn])
+  @@index([substituteId, endsOn])
+}
+
 // الإجازات السنويّة للمدارس (يدخلها المدير) — تُستثنى من حساب تاريخ الختمة.
 model AnnualHoliday {
   id        String    @id @default(cuid())

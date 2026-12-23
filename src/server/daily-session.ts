@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 
 import { isActiveArifForCircle, autoDismissArifIfBelowThreshold } from "./arif";
+import { canSubstitute } from "./circle-substitute";
 import { grantAuto, reverseConflictingAutoGrants, HIFZ_EVENT_GROUP, TARSEEKH_EVENT_GROUP, MURAJAAH_EVENT_GROUP } from "./economy";
 import { applyDueTransition } from "./program-placement";
 import { displayBoundary } from "./maraqi";
@@ -96,6 +97,8 @@ export async function assertTeachesStudent(
   actorId: string,
   studentId: string,
   db: PrismaClient | Prisma.TransactionClient = prisma,
+  /** اليوم المرصود: يُجيز البديلَ الموكَّل. وبدونه لا يُجاز (كالحصاد وخريطة الضعف). */
+  date?: string | Date,
 ): Promise<StudentCircle> {
   const sc = await activeCircle(studentId, db);
   const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
@@ -106,7 +109,7 @@ export async function assertTeachesStudent(
     where: { circleId: sc.circleId, teacherId: actorId, endedAt: null },
     select: { circleId: true },
   });
-  if (!link) throw aerr("sessionOwnStudentsOnly");
+  if (!link && !(date && (await canSubstitute(actorId, sc.circleId, date, db)))) throw aerr("sessionOwnStudentsOnly");
   return sc;
 }
 
@@ -272,7 +275,7 @@ async function priorUnmasteredRange(
  * إن رسب أمس فاليوم يعيد **نفس المقطع** لا غيره.
  */
 export async function recordHifz(input: HifzInput, db: PrismaClient = prisma): Promise<void> {
-  const sc = await assertTeachesStudent(input.teacherId, input.studentId, db);
+  const sc = await assertTeachesStudent(input.teacherId, input.studentId, db, input.date);
   if (sc.programKey !== ProgramKey.MARAQI) {
     throw verr("sessionDailyForMaraqi");
   }
@@ -360,6 +363,7 @@ export async function assertCanRecordListening(
   actorId: string,
   studentId: string,
   db: PrismaClient = prisma,
+  date?: string | Date,
 ): Promise<StudentCircle> {
   const sc = await activeCircle(studentId, db);
   const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
@@ -368,14 +372,14 @@ export async function assertCanRecordListening(
     where: { circleId: sc.circleId, teacherId: actorId, endedAt: null },
     select: { circleId: true },
   });
-  if (teaches) return sc;
+  if (teaches || (date && (await canSubstitute(actorId, sc.circleId, date, db)))) return sc;
   if (await isActiveArifForCircle(actorId, sc.circleId, db)) return sc; // الحكم ٨
   throw aerr("recitationByTeacherOrArif");
 }
 
 /** الترسيخ — «تمّ/لم يتم فقط» (§٨٫٣). تسميعٌ مرن: المعلّم يُسمِّع أو يُسنِد (الحكم ٦). */
 export async function recordTarseekh(input: ConsolidationInput, db: PrismaClient = prisma): Promise<void> {
-  const sc = await assertCanRecordListening(input.actorId, input.studentId, db);
+  const sc = await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
   const listener = input.listenerId ?? input.actorId;
   const date = toDateOnly(input.date);
   await db.$transaction(async (tx) => {
@@ -410,7 +414,7 @@ export interface MurajaahInput {
  * أسبوعيًّا. تسميعٌ مرن: المعلّم يُسمِّع أو يُسنِد (الحكم ٦). done مشتقّ (مقدارٌ موجب = تمّ).
  */
 export async function recordMurajaah(input: MurajaahInput, db: PrismaClient = prisma): Promise<void> {
-  const sc = await assertCanRecordListening(input.actorId, input.studentId, db);
+  const sc = await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
   if (!Number.isInteger(input.count) || input.count < 0) {
     throw verr("murajaahAmountInvalid");
   }
@@ -457,7 +461,7 @@ export async function recordReviewError(
   input: ReviewErrorInput,
   db: PrismaClient = prisma,
 ): Promise<{ reverted: boolean }> {
-  await assertCanRecordListening(input.actorId, input.studentId, db);
+  await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
   if (!Number.isInteger(input.errorCount) || input.errorCount < 0) {
     throw verr("murajaahErrorsInvalid");
   }
@@ -552,7 +556,7 @@ export async function setUnitErrors(
   input: SetUnitErrorsInput,
   db: PrismaClient = prisma,
 ): Promise<SetUnitErrorsResult> {
-  await assertCanRecordListening(input.actorId, input.studentId, db);
+  await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
   if (!Number.isInteger(input.errorCount) || input.errorCount < 0 || input.errorCount > 3) {
     throw verr("murajaahErrorsInvalid");
   }
@@ -696,7 +700,7 @@ export async function getSessionView(
   date: string | Date,
   db: PrismaClient = prisma,
 ): Promise<SessionView> {
-  await assertTeachesStudent(actorId, studentId, db);
+  await assertTeachesStudent(actorId, studentId, db, date);
   const student = await db.student.findUnique({
     where: { id: studentId },
     select: { user: { select: { nameAsInId: true } } },
@@ -800,7 +804,7 @@ export async function getCircleSessionBoard(
     const link = await db.circleTeacher.findFirst({
       where: { circleId, teacherId: actorId, endedAt: null }, select: { circleId: true },
     });
-    if (!link) throw aerr("sessionOwnStudentsOnly");
+    if (!link && !(await canSubstitute(actorId, circleId, date, db))) throw aerr("sessionOwnStudentsOnly");
   }
 
   const [circle, roster] = await Promise.all([

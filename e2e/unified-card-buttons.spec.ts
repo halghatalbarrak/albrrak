@@ -290,7 +290,11 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
 
   test("المهامّ معطّلة حتّى يُختار حاضر أو متأخّر", async ({ page }) => {
     await setupPage(page, false, null);
-    await page.route("**/api/circles/c1/mark-attendance", (r) => r.fulfill({ json: { ok: true } }));
+    await page.route("**/api/circles/c1/mark-attendance", async (r) => {
+      // اللوحة تُعاد قراءتها بعد الحفظ، فلا بدّ أن تعيد ما حُفظ؛ وإلّا تعطّلت المهامّ ثانيةً.
+      await page.route("**/api/circles/c1/unified**", (u) => u.fulfill({ json: { students: MOCK_STUDENTS.map((x) => ({ ...x, attendanceStatus: "PRESENT" })), absentDefault: false } }));
+      await r.fulfill({ json: { ok: true } });
+    });
     await page.goto("/admin/unified");
     await page.getByTestId("student-row").first().locator("button").click();
     await expect(page.getByTestId("hifz-btn-mastered")).toBeDisabled({ timeout: 6_000 });

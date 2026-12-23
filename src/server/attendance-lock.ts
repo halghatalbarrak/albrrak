@@ -127,8 +127,8 @@ export async function approveAttendanceDay(
   db: PrismaClient = prisma,
   now: Date = new Date(),
 ): Promise<DayLock> {
-  await assertCanRecordCircle(actorId, circleId, db);
   const dateISO = toMakkahDay(date);
+  await assertCanRecordCircle(actorId, circleId, db, dateISO, now);
   await emitEvent(db, { type: EV_APPROVED, subjectType: SUBJECT_TYPE, subjectId: dayId(circleId, dateISO), actorId, payload: { circleId, date: dateISO } });
   return getAttendanceDayLock(circleId, dateISO, db, now);
 }

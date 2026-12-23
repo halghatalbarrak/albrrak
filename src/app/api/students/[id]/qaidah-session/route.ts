@@ -13,7 +13,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   try {
     const actor = await requireRoles(req, ROLES);
     const { id } = await ctx.params;
-    await assertTeachesStudent(actor.id, id);
+    await assertTeachesStudent(actor.id, id, undefined, new Date());
     return Response.json(await getQaidahPosition(id));
   } catch (e) {
     return errorResponse(e);

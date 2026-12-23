@@ -6,6 +6,7 @@ import { GET as khatmEstimate } from "@/app/api/students/[id]/khatm-estimate/rou
 import { GET as qaidahPosition } from "@/app/api/students/[id]/qaidah-session/route";
 import { GET as trackSuggestion } from "@/app/api/students/[id]/track-suggestion/route";
 import { GET as unifiedPanel } from "@/app/api/students/[id]/unified-panel/route";
+import { makkahDayDate } from "@/lib/makkah-day";
 import { assertCanViewCertificate } from "../certificate-verify";
 import { AuthorizationError } from "../errors";
 import { mintJwt } from "../testing/auth";
@@ -61,6 +62,17 @@ describe("مسارات الطالب", () => {
     const s = await scaffold();
     await prisma.circleTeacher.updateMany({ where: { teacherId: s.own.user.id }, data: { endedAt: new Date() } });
     for (const [, route, query] of STUDENT_ROUTES) expect(await status(route, s.student.id, s.own.jwt, query)).toBe(403);
+  });
+
+  it("البديل الموكَّل اليوم يقرأ طلاب الحلقة، وبعد إلغاء توكيله ٤٠٣", async () => {
+    const s = await scaffold();
+    const today = makkahDayDate(new Date());
+    const day = new Date(`${today}T00:00:00Z`);
+    const { id } = await prisma.circleSubstitute.create({ data: { circleId: s.circle.id, teacherId: s.own.user.id, substituteId: s.other.user.id, startsOn: day, endsOn: day, createdBy: s.manager.user.id } });
+    const routes = STUDENT_ROUTES.map(([, route, query]) => [route, query.replace("2026-05-10", today)] as const);
+    for (const [route, query] of routes) expect(await status(route, s.student.id, s.other.jwt, query)).toBe(200);
+    await prisma.circleSubstitute.update({ where: { id }, data: { cancelledAt: new Date() } });
+    for (const [route, query] of routes) expect(await status(route, s.student.id, s.other.jwt, query)).toBe(403);
   });
 
   it("تاريخ الختمة: الوليّ لابنه وحده — ولو كان معلّماً في حلقةٍ أخرى", async () => {
