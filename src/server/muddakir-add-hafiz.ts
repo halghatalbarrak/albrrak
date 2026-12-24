@@ -2,8 +2,8 @@ import { Gender, Role, StudentState, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { enrollInMuddakir } from "./muddakir-enrollment";
-import { setHafizStartStage } from "./muddakir-stages";
-import { assertMinAge13, checkPhoneUnique, setLegacyPosition } from "./muddakir-legacy";
+import { setStartPosition } from "./muddakir-position";
+import { assertMinAge13, checkPhoneUnique } from "./muddakir-legacy";
 import { verr } from "./errors";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { emitEvent } from "./events";
@@ -20,6 +20,8 @@ export interface AddHafizInput {
   isLegacy?: boolean;
   stage?: number;
   startPage?: number;
+  /** اتجاه الحفظ «من الناس» (§١). */
+  fromNas?: boolean;
 }
 
 export interface AddHafizResult {
@@ -63,7 +65,7 @@ export async function addHafizToMuddakir(
   const stage =
     typeof input.stage === "number" && Number.isInteger(input.stage) && input.stage >= 1 && input.stage <= 6
       ? input.stage
-      : 1;
+      : undefined;
   const startPage =
     typeof input.startPage === "number" && Number.isInteger(input.startPage) && input.startPage >= 1 && input.startPage <= 604
       ? input.startPage
@@ -91,8 +93,7 @@ export async function addHafizToMuddakir(
 
   await enrollInMuddakir({ studentId, actorId, track, supervisorId }, db);
 
-  if (isLegacy && stage > 1) await setHafizStartStage({ studentId, stage, actorId }, db);
-  if (isLegacy && startPage) await setLegacyPosition({ studentId, page: startPage, actorId }, db);
+  await setStartPosition({ studentId, actorId, fromNas: input.fromNas === true, ...(isLegacy ? { stage, page: startPage } : {}) }, db);
 
   return { studentId, userId, login: await hafizLogin(actorId, userId, { name, phone, birthDate }, db, provider) };
 }

@@ -93,9 +93,9 @@ test("إضافة حافظ قديم (مرحلة ٢) → معاينة → نجاح
   const stageSelect = page.locator("select").filter({ hasText: "المرحلة" }).or(
     page.locator("select").nth(3)
   );
-  // نجد الـselect بالترتيب: جنس → مشرف → مسار → مرحلة
+  // نجد الـselect بالترتيب: جنس → مشرف → مسار → اتجاه → مرحلة
   const selects = page.locator("select");
-  await selects.nth(3).selectOption("2");
+  await selects.nth(4).selectOption("2");
 
   // انقر معاينة
   await page.getByRole("button", { name: /معاينة/ }).click();
@@ -114,6 +114,26 @@ test("إضافة حافظ قديم (مرحلة ٢) → معاينة → نجاح
   expect(body.name).toBe("أحمد الاختبار");
   expect(body.isLegacy).toBe(true);
   expect(body.stage).toBe(2);
+  expect(capturedBodies[0]).toMatchObject({ fromNas: false });
+});
+
+test("«من الناس»: يبدأ من السادسة، ويظهر في المعاينة ويُرسل", async ({ page }) => {
+  await setupManagerPage(page);
+  const sent: unknown[] = [];
+  await page.route("**/api/muddakir/add-hafiz", async (r) => {
+    sent.push(r.request().postDataJSON());
+    await r.fulfill({ json: { studentId: "student-new-2" } });
+  });
+  await page.goto("/admin/muddakir/add-hafiz");
+  await page.locator("input").first().fill("حافظ تجريبي");
+  await page.getByLabel("اتجاه الحفظ").selectOption({ label: "من الناس" });
+  await page.getByText("قديم (حفظ من قبل)").click();
+  await expect(page.locator("select").nth(4)).toHaveValue("6");
+  await page.getByRole("button", { name: /معاينة/ }).click();
+  await expect(page.getByRole("row", { name: "اتجاه الحفظ من الناس" })).toBeVisible();
+  await page.getByRole("button", { name: /حفظ الحافظ/ }).click();
+  await expect(page.getByText("أُضيف الحافظ بنجاح")).toBeVisible();
+  expect(sent).toMatchObject([{ fromNas: true, stage: 6, isLegacy: true }]);
 });
 
 test("زرّ «إضافة حافظ» ظاهرٌ في صفحة مدير مُدّكِر الرئيسيّة", async ({ page }) => {

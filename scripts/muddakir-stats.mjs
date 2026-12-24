@@ -39,7 +39,7 @@ try {
         COUNT(*) FILTER (WHERE COALESCE(f.last, 0) + 1 < p."startPage")::int AS unapplied
       FROM "MuddakirProfile" p
       LEFT JOIN (SELECT "studentId", MAX(page) AS last FROM "MuddakirFace" WHERE state <> 'NEW' GROUP BY 1) f ON f."studentId" = p."studentId"
-      WHERE p."startPage" IS NOT NULL
+      WHERE p."startPage" IS NOT NULL AND NOT p."fromNas"
     `,
   ]);
 

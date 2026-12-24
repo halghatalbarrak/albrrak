@@ -1349,6 +1349,7 @@ model MuddakirProfile {
   effectiveFrom   DateTime?            @db.Date
   reviewCycleDays Int                  @default(7) // يعدّلها المشرف لكلّ حافظ
   currentStageId  String?
+  fromNas         Boolean              @default(false) // §١ اتجاه الحفظ: «من الناس» (٦ ← ١)، وإلّا «من البقرة» (١ ← ٦)
   mode            MuddakirMode         @default(ACTIVE)
   deliveryMode    MuddakirDeliveryMode @default(IN_PERSON)
   // مرحلة التثبيت (§١٢): الطور، والدرجة الحاليّة، وترتيب الختمة داخلها، ومؤشّر الورد (عدد الأوراد

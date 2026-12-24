@@ -6,6 +6,10 @@ export {
   pageContaining,
   deriveStages,
   stageForPage,
+  stageSequence,
+  memorizationOrder,
+  nextInOrder,
+  portionInOrder,
   type MushafFaceData,
   type StageBound,
 } from "./mushaf-faces";

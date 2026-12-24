@@ -16,6 +16,7 @@ export async function POST(req: Request) {
       isLegacy?: boolean;
       stage?: number;
       startPage?: number;
+      fromNas?: boolean;
     };
     const result = await addHafizToMuddakir(actor.id, body);
     return Response.json(result, { status: 201 });
