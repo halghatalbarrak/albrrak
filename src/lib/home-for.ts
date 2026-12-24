@@ -2,15 +2,16 @@
 // دوالّ نقيّة: يكفيها ردّ /api/me (وعدد حلقات المعلّم إن عُرف).
 //
 // الأولويّة (الأعلى أوّلاً):
-//   الإدارة > معلّمٌ له حلقة > طاقم مُدَّكِر > معلّمٌ بلا حلقة/مُسمِّع > مختبِر > مانح > أمين بيدر > حافظ > وليّ أمر > طالب.
+//   الإدارة > معلّمٌ له حلقة > طاقم مُدَّكِر > معلّمٌ بلا حلقة/مُسمِّع > مختبِر > مانح > أمين بيدر > حافظ > وليّ أمر > طالب > مسمّع اليوم القرآنيّ.
 
-export type RoleHomeKey = "admin" | "circle" | "muddakir" | "reciter" | "exam" | "donor" | "seller" | "hafiz" | "guardian" | "student";
+export type RoleHomeKey = "admin" | "circle" | "muddakir" | "reciter" | "exam" | "donor" | "seller" | "hafiz" | "guardian" | "student" | "listener";
 export interface RoleHome { key: RoleHomeKey; href: string }
 
 export interface HomeForInput {
   roles: readonly string[];
   muddakirStaff?: readonly string[];
   isMuddakirHafiz?: boolean;
+  isListener?: boolean;
   /** سجلّ الطالب كما يردّه /api/me: ‏null ⟵ لا سجلّ له، وغير معروفٍ ⟵ يُحكم بالدور. */
   student?: unknown;
   /** هل للمعلّم حلقةٌ نشطة؟ غير معروفٍ ⟵ لا يُقدَّم على طاقم المُدَّكِر. */
@@ -52,6 +53,7 @@ export function roleHomes(me: HomeForInput): RoleHome[] {
   if (me.isMuddakirHafiz) homes.push({ key: "hafiz", href: "/muddakir" });
   if (has("GUARDIAN")) homes.push({ key: "guardian", href: "/guardian" });
   if (!me.isMuddakirHafiz && hasStudentPage(me)) homes.push({ key: "student", href: "/me" });
+  if (me.isListener) homes.push({ key: "listener", href: "/listener" });
   return homes;
 }
 

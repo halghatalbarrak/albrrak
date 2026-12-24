@@ -21,6 +21,8 @@ describe("كلّ دورٍ يفتح على صفحته", () => {
     ["الحافظ", me(["STUDENT"], { isMuddakirHafiz: true, student: record }), "/muddakir"],
     ["وليّ الأمر", me(["GUARDIAN"]), "/guardian"],
     ["الطالب", me(["STUDENT"], { student: record }), "/me"],
+    ["مسمّع اليوم القرآنيّ", me([], { isListener: true }), "/listener"],
+    ["وليّ أمرٍ مسمّع", me(["GUARDIAN"], { isListener: true }), "/guardian"],
   ])("%s", (_, who, href) => {
     expect(landingAfterLogin(who)).toBe(href);
     expect(homeFor(who)).toBe(href);

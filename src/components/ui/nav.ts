@@ -34,6 +34,8 @@ export function findActiveItem(sections: NavSection[], path: string): { item: Na
 
 export interface NavOptions {
   isHafiz?: boolean;
+  /** مسمّع اليوم القرآنيّ. */
+  isListener?: boolean;
   /** أله سجلّ طالب؟ «صفحتي» و«رحلتي» لصاحب السجلّ وحده. غير معروفٍ ⟵ يُحكم بالدور. */
   hasStudent?: boolean;
   locale?: Locale;
@@ -49,7 +51,7 @@ const SIDE: Record<AdminMode, string[]> = {
 
 /** أقسام الشريط بحسب الدور — اتّحاد الأدوار لا إقصاء. المجموعة الفارغة تُخفى. */
 export function navSections(roles: string[], muddakirStaff: string[] = [], options?: NavOptions): NavSection[] {
-  if (roles.length === 0 && muddakirStaff.length === 0) return [];
+  if (roles.length === 0 && muddakirStaff.length === 0 && !options?.isListener) return [];
   const locale = options?.locale ?? "ar";
   const L = (k: NavKey): string => navText(locale, k);
   const tab = (k: NavKey, href: string): NavTab => ({ label: L(k), href });
@@ -124,6 +126,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ...group("muddakirAdmin", [
         tab("tabMuddakirOverview", MUDDAKIR_HOME),
         tab("tabMuddakirHafiz", "/admin/muddakir"),
+        ...(full ? [tab("tabMuddakirListeners", "/admin/muddakir/listeners")] : []),
         ...(mode === "muddakir" && supervises ? [tab("tabMuddakirRecords", "/admin/students")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
         ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/placement")] : []),
@@ -150,6 +153,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   if ((reciter || hasStaff("EXAMINER")) && !supervises)
     push("muddakirExam", "grpMuddakirExam", "book", [{ label: L("muddakirRecitation"), href: "/muddakir/recitation" }]);
   if (options?.isHafiz) push("muddakirHafiz", "grpMuddakir", "book", [{ label: L("muddakirHafiz"), href: "/muddakir" }]);
+  if (options?.isListener) push("quranDay", "grpQuranDay", "book", [{ label: L("listenerMine"), href: "/listener" }]);
 
   // ── الأسرة والطالب ──
   push("family", "grpFamily", "users", [

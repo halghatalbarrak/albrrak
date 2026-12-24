@@ -5,6 +5,7 @@ import { isLocale } from "@/lib/locale";
 import { verr } from "./errors";
 
 import { activeStaffRoles } from "./muddakir-staff";
+import { isListener } from "./muddakir-listeners";
 import { muddakirProgramId } from "./muddakir-profile";
 import { getStudentPosition, getHifzGate } from "./daily-session";
 import { getConsolidation, getWeeklyReview } from "./tarseekh";
@@ -22,6 +23,8 @@ export interface MyPage {
   muddakirStaff: MuddakirStaffRole[];
   /** هل المستخدم حافظٌ ملتحقٌ بالمدّكر؟ — لإظهار رابط التطبيق في الشريط الجانبيّ. */
   isMuddakirHafiz: boolean;
+  /** مسمّع اليوم القرآنيّ (غير موقوف). */
+  isListener: boolean;
   student: { id: string; state: string } | null;
   /** لغة الواجهة المختارة (null ⟵ العربية افتراضيّاً) — لمزامنتها مع cookie اللغة. */
   locale: Locale | null;
@@ -60,6 +63,7 @@ export async function getMyPage(
     phone: user.phone ?? null,
     muddakirStaff: await activeStaffRoles(db, user.id),
     isMuddakirHafiz,
+    isListener: await isListener(user.id, db),
     student: user.student
       ? { id: user.student.id, state: user.student.state }
       : null,

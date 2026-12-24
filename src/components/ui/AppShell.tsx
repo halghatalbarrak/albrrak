@@ -83,7 +83,7 @@ export function AppShell({
   const who = { roles, muddakirStaff: muddakirStaff ?? me?.muddakirStaff ?? [] };
   const { mode, modes } = useAdminMode(who);
   const twoModes = modes.length > 1;
-  const sections = navSections(roles, who.muddakirStaff, { isHafiz: isHafiz ?? me?.isMuddakirHafiz, hasStudent, locale, mode: twoModes && mode ? mode : undefined });
+  const sections = navSections(roles, who.muddakirStaff, { isHafiz: isHafiz ?? me?.isMuddakirHafiz, isListener: me?.isListener, hasStudent, locale, mode: twoModes && mode ? mode : undefined });
   // المفتاح يغني عن رابطَي الحلقات والمُدَّكِر؛ تبقى روابط الأدوار الأخرى إن وُجدت.
   const allHomes = me ? roleHomes(me) : [];
   const homes = twoModes && allHomes.every((h) => ["admin", "circle", "muddakir"].includes(h.key)) ? [] : allHomes;

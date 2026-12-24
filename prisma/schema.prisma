@@ -2082,3 +2082,39 @@ model AnnualHoliday {
 
   @@index([startsOn])
 }
+
+// ═══════════════ «اليوم القرآنيّ» في المُدَّكِر: المسمّعون ═══════════════
+// بلا FK (نمط الجداول المتأخّرة الآمن). لا حذف: الإيقاف والإنهاء بتاريخ.
+
+// رابط تسجيلٍ واحدٌ لعدّة مسمّعين: ينتهي بعد ٧ أيّام، ويوقفه المدير متى شاء.
+model MuddakirListenerInvite {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  createdBy String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  stoppedAt DateTime?
+
+  @@index([createdAt])
+}
+
+// مسمّع اليوم القرآنيّ: صفةٌ خارج Role وMuddakirStaff، فلا تفتح شيئاً غير شاشته.
+model MuddakirListener {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  inviteId  String
+  joinedAt  DateTime  @default(now())
+  stoppedAt DateTime? // أوقفه المدير؛ ولا يعود برابطٍ، بل بيد المدير
+}
+
+// إسناد الحافظ إلى مسمّعه: النشط واحدٌ لكلّ حافظ (فهرسٌ فريدٌ جزئيّ في الترحيل).
+model MuddakirListening {
+  id             String    @id @default(cuid())
+  studentId      String
+  listenerUserId String
+  assignedBy     String
+  startedAt      DateTime  @default(now())
+  endedAt        DateTime?
+
+  @@index([listenerUserId, endedAt])
+}

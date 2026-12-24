@@ -23,6 +23,7 @@ describe("appshellAr", () => {
       home_donor: "لوحة المانح",
       home_seller: "البيدر",
       home_hafiz: "يومي",
+      home_listener: "التسميع",
       home_guardian: "أبنائي",
       home_student: "صفحتي",
       modes: "وضع الإدارة",

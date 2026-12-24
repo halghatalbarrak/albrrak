@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
-export interface MeInfo { name: string; roles: string[]; userId?: string; phone?: string | null; muddakirStaff?: string[]; isMuddakirHafiz?: boolean; impersonating?: boolean; student?: { id: string; state: string } | null }
+export interface MeInfo { name: string; roles: string[]; userId?: string; phone?: string | null; muddakirStaff?: string[]; isMuddakirHafiz?: boolean; isListener?: boolean; impersonating?: boolean; student?: { id: string; state: string } | null }
 
 // طلبٌ واحد في العمر — مشاركٌ بين كل مكوّناتٍ تستدعي useMe() في نفس التحميل.
 let _cache: { data: MeInfo | null; ts: number } | null = null;
