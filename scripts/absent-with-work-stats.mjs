@@ -26,6 +26,12 @@ async function main() {
   console.log(`  منها في حلقةٍ ويومٍ حُفظا من شاشة الحضور: ${fromPage.length}`);
   console.log(`مرّات الحفظ من شاشة الحضور: ${valid.length} (حلقة ويوم: ${saved.size})، وكان الكلّ فيها غائبين: ${valid.filter((e) => e.payload.total > 0 && e.payload.absent === e.payload.total).length}`);
   console.log(`سجلّات «غائب» في تلك الأيّام: ${inSaved.length}`);
+  const grants = await prisma.autoGrant.findMany({ where: { eventType: "ATTENDANCE_ABSENT", reversedAt: null, sourceRef: { gte: iso(FROM) } }, select: { studentId: true, sourceRef: true } });
+  const charged = new Set(grants.map((g) => `${g.studentId}|${g.sourceRef}`));
+  console.log(`  خُصمت لها نقاط غياب: ${inSaved.filter((a) => charged.has(`${a.studentId}|${iso(a.date)}`)).length}`);
+  const rules = await prisma.autoGrantRule.findMany({ where: { active: true, eventType: { in: ["ATTENDANCE_PRESENT", "ATTENDANCE_LATE", "ATTENDANCE_ABSENT"] } }, select: { eventType: true, pointItemId: true } });
+  const items = new Map((await prisma.pointItem.findMany({ where: { id: { in: rules.map((r) => r.pointItemId) } } })).map((i) => [i.id, i]));
+  for (const r of rules) { const i = items.get(r.pointItemId); console.log(`  بند ${r.eventType}: ${i?.value} · حدّه ${i?.limitPeriod} ${i?.limitCount ?? "-"} · مفعّل ${i?.active}`); }
   for (const c of circles) {
     const n = hit.filter((a) => a.circleId === c.id).length;
     if (n) console.log(`  ${c.nameAr}: ${n}`);

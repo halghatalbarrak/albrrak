@@ -1,5 +1,6 @@
 "use client";
 
+import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -237,6 +238,7 @@ export default function UnifiedPage() {
 
   const shell = (children: React.ReactNode) => (
     <AppShell roles={roles} userName={me?.name} activeHref="/admin/unified" title={t("title")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbOperate") }, { label: t("title") }]}>
+      {!curId && <AbsenceReviewBanner />}
       {children}
     </AppShell>
   );
