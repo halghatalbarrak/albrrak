@@ -34,7 +34,7 @@ export const attendanceEn: Record<AttendanceKey, string> = {
   listFailed: "The list did not load.",
   noStudents: "No students in this circle.",
   excused: "Excused",
-  allPresent: "Everyone is present unless you change it",
+  checkEach: "Check each student, then submit",
   submitCircle: "Submit attendance",
   date: "Date",
 };

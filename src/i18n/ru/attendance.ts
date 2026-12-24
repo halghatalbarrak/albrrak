@@ -34,7 +34,7 @@ export const attendanceRu: Record<AttendanceKey, string> = {
   listFailed: "Список не загрузился.",
   noStudents: "В этом кружке нет учеников.",
   excused: "Уважительная",
-  allPresent: "Все присутствуют, пока не изменено",
+  checkEach: "Проверьте каждого ученика и отправьте",
   submitCircle: "Сдать отметки",
   date: "Дата",
 };

@@ -34,7 +34,7 @@ export const attendanceAr = {
   listFailed: "لم تُحمَّل القائمة.",
   noStudents: "لا طلاب في هذه الحلقة.",
   excused: "معتمَد",
-  allPresent: "الجميع حاضرون ما لم تغيّرهم",
+  checkEach: "راجع حالة كلّ طالب ثم ارفع",
   submitCircle: "ارفع حضور الحلقة",
   date: "التاريخ",
 } as const;

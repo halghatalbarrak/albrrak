@@ -76,6 +76,14 @@ describe("الأيّام الجديدة — الأصل غياب", () => {
     expect(p.attendanceDays).toBe(0); // الغياب لا يُحتسب
   });
 
+  it("«حاضر» مذكوراً ← يُحفظ حاضراً ويُحتسب، ومن لم يُذكر غائب", async () => {
+    const { circle, teacher, student, stage } = await scaffold();
+    const res = await recordSession({ circleId: circle.id, date: AFTER, exceptions: [{ studentId: student.id, status: AttendanceStatus.PRESENT }], recorderId: teacher.id }, prisma);
+    expect(res).toEqual({ total: 1, present: 1, absent: 0 });
+    expect((await statusOf(student.id, AFTER))?.status).toBe(AttendanceStatus.PRESENT);
+    expect((await prisma.stageProgress.findFirstOrThrow({ where: { studentId: student.id, stageId: stage.id } })).attendanceDays).toBe(1);
+  });
+
   it("قائمة العرض (getSessionRoster): الفراغ يظهر غيابًا بعد العتبة، حاضرًا قبلها", async () => {
     const { circle, student } = await scaffold();
     const rAfter = await getSessionRoster(circle.id, AFTER, prisma);
