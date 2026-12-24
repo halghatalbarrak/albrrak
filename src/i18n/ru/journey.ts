@@ -12,7 +12,6 @@ export const journeyRu: Record<JourneyKey, string> = {
   noMatch: "Ученика с таким именем нет.",
   loadFailed: "Не удалось загрузить данные.",
   retry: "Повторить",
-  noPermission: "Эта страница для учителей и администрации.",
   missing: "Не записано",
   joinedOn: "Дата регистрации на платформе",
   teacher: "Учитель",

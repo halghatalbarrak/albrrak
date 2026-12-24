@@ -12,7 +12,6 @@ export const journeyEn: Record<JourneyKey, string> = {
   noMatch: "No student with this name.",
   loadFailed: "Could not load the data.",
   retry: "Try again",
-  noPermission: "This page is for teachers and administrators.",
   missing: "Not recorded",
   joinedOn: "Registered on the platform",
   teacher: "Teacher",

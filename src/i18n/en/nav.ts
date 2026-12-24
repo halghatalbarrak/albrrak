@@ -38,6 +38,7 @@ export const navEn: Record<NavKey, string> = {
   tabStudentsNew: "Add student",
   tabStudentsImport: "Import",
   tabJourney: "Student journey",
+  tabTodayCircles: "Today's circles",
   tabAnalytics: "Analytics",
   tabMaraqi: "Maraqi",
   tabCivilBase: "Madinah Reading Primer",

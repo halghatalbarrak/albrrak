@@ -11,7 +11,6 @@ export const journeyAr = {
   noMatch: "لا طالب بهذا الاسم.",
   loadFailed: "لم تُحمَّل البيانات.",
   retry: "أعد المحاولة",
-  noPermission: "هذه الشاشة للمعلّمين والإدارة.",
   missing: "غير مسجّل",
   joinedOn: "تاريخ تسجيله في المنصة",
   teacher: "المعلّم",

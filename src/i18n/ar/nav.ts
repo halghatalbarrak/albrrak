@@ -48,6 +48,7 @@ export const navAr = {
 
   // ── تبويبات التقارير ──
   tabJourney: "مسيرة الطالب",
+  tabTodayCircles: "حلقات اليوم",
   tabAnalytics: "التحليلات",
 
   // ── تبويبات المناهج ──

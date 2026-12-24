@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { JourneyListRow } from "@/server/student-journey";
 import { AppShell, Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
@@ -18,17 +19,19 @@ export default function JourneyPage() {
   const t = useT("journey");
   const locale = useLocale();
   const [rows, setRows] = useState<JourneyListRow[] | null>(null);
-  const [failed, setFailed] = useState<"noPermission" | "loadFailed" | null>(null);
+  const router = useRouter();
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
   const [circle, setCircle] = useState("");
   const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setFailed(null);
+    setFailed(false);
     const res = await apiFetch("/api/student-journey").catch(() => null);
     if (res?.ok) setRows(((await res.json()) as { students: JourneyListRow[] }).students);
-    else setFailed(res?.status === 401 || res?.status === 403 ? "noPermission" : "loadFailed");
-  }, []);
+    else if (res?.status === 401 || res?.status === 403) router.replace("/admin/report/today"); // ليست له المسيرة: ملخّص يومه كما كان
+    else setFailed(true);
+  }, [router]);
   useEffect(() => { void load(); }, [load]);
 
   const circles = useMemo(() => [...new Map((rows ?? []).flatMap((r) => (r.circleId ? [[r.circleId, r.circleName!] as const] : [])))].sort((a, b) => a[1].localeCompare(b[1], "ar")), [rows]);
@@ -38,7 +41,7 @@ export default function JourneyPage() {
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/report" title={t("title")}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbFollow") }, { label: t("title") }]}>
-      {failed && <p className={m.error}>{t(failed)} {failed === "loadFailed" && <button type="button" className={m.btn} onClick={() => void load()}>{t("retry")}</button>}</p>}
+      {failed && <p className={m.error}>{t("loadFailed")} <button type="button" className={m.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {!rows && !failed && <Skeleton height={320} />}
       {rows && (
         <>
