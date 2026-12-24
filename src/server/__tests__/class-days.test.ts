@@ -84,7 +84,7 @@ describe("ما سُجّل سابقاً يُخفى ولا يُحذف", () => {
     await prisma.pointTransaction.create({ data: { studentId: s.student.id, pointItemId: item.id, amount: -10, grantSource: PointGrantSource.AUTO } });
 
     const home = await getAdminHome({ id: s.manager.id, roles: s.manager.roles }, NOW, prisma);
-    expect(home.attendance14.map((x) => x.date)).toEqual([SUN]);
+    expect(home.comparison.month[0]).toMatchObject({ uploadedDays: 1, pct: { attendance: 0 } }); // الأحد وحده
     expect(home.monthDays).toContain(SUN);
     for (const day of [FRI, SAT, HOL]) expect(home.monthDays).not.toContain(day);
     expect(home.uploads[0].cells.map((x) => x.date)).toEqual(home.monthDays);

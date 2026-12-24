@@ -30,6 +30,7 @@ import { listPendingFor, type PendingViewer } from "./pending";
 import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings, type UploadRow } from "./upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
 import { classCalendar } from "./class-days";
+import { getCirclesComparison, type CirclesComparison } from "./circles-comparison";
 
 const LINES_PER_FACE = 15;
 const FACES_TOTAL = 604;
@@ -70,7 +71,7 @@ export interface AdminHomeData {
   uploads: UploadRow[];
   deadline: UploadDeadlineSettings;
   circles: HomeCircle[];
-  attendance14: { date: string; pct: number }[];
+  comparison: CirclesComparison;
   followUp: HomeFollowUp[];
   followUpTotal: number;
   muddakir: { done: number; madeUp: number; shortfall: number; excused: number; open: number; behind: { studentId: string; name: string; supervisorName: string | null; days: number }[] };
@@ -121,7 +122,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     uploads, deadline, attendance, sessions, qaidah, tracks, points, spent, newThisMonth, recentAttendance,
     follow, awaiting, frontierSessions, placements, faces, people,
     pending, purchaseRequests,
-    notes, exams, event, soldOut,
+    notes, exams, event, soldOut, comparison,
   ] = await Promise.all([
     getUploadTable(circles.filter((c) => !disabled.has(c.id)), monthDays, now, db),
     getUploadDeadlineSettings(db),
@@ -166,6 +167,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     db.stageExam.count({ where: { status: StageExamStatus.IN_PROGRESS } }),
     db.eventMeta.findFirst({ where: { publishedAt: { not: null }, departureAt: { gte: now } }, orderBy: { departureAt: "asc" } }),
     db.marketItem.count({ where: { deletedAt: null, active: true, itemType: MarketItemType.PRODUCT, approvalStatus: MarketItemApproval.APPROVED, stock: 0 } }),
+    getCirclesComparison(circles, now, db),
   ]);
 
   const linesOf = new Map(tracks.map((t) => [t.studentId, t.track.linesPerDay]));
@@ -205,7 +207,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     };
   });
 
-  // ── الحضور آخر ١٤ يوم حلقة ──
+  // ── متوسّط الحضور في آخر ١٤ يوم حلقة ──
   const perDay = new Map<string, { p: number; t: number }>();
   for (const r of recentAttendance) {
     const d = perDay.get(isoOf(r.date)) ?? { p: 0, t: 0 };
@@ -317,7 +319,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
   const past = attendance14.filter((d) => d.date !== today);
 
   return {
-    today, now: now.toISOString(), monthDays, uploads, deadline, circles: homeCircles, attendance14,
+    today, now: now.toISOString(), monthDays, uploads, deadline, circles: homeCircles, comparison,
     kpis: {
       students: students.length, newThisMonth: newThisMonth.length, circles: circles.length,
       present: presentIds.size, recorded: attendance.length, attendancePct: attendance.length ? pct(presentIds.size, students.length) : null,

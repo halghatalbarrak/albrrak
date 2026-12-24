@@ -19,7 +19,7 @@ const HOME = {
     uploaded: 2, due: 3, late: 1, missed: 1, pct: 67,
     cells: [cell("2026-12-20", "ok", "2026-12-20T14:12:00.000Z"), cell("2026-12-21", "late", "2026-12-21T18:40:00.000Z"), cell("2026-12-22", "miss"), cell(TODAY, "today"), cell("2026-12-24", "none"), cell("2026-12-25", "none")],
   }],
-  circles: [], attendance14: [], followUp: [], followUpTotal: 0,
+  circles: [], comparison: { week: [], month: [] }, followUp: [], followUpTotal: 0,
   kpis: {
     students: 28, newThisMonth: 2, circles: 1, present: 24, recorded: 28, attendancePct: 86, avgAttendancePct: 82, mastered: 19, hifzFaces: 46, reviewFaces: 112,
     notUploaded: [], muddakir: { done: 0, total: 0, shortfall: 0, excused: 0 }, requests: { applications: 0, deliveries: 0, gifts: 0, approvals: 0, muddakir: 0 }, points: 0, pointsSpent: 0,
@@ -115,6 +115,45 @@ test("تاريخ الختمة في الرئيسيّة: هجريٌّ وميلاد
   await expect(date).toContainText("٢٤ مايو ٢٠٢٨م");
   await expect(date).toContainText("لم تُحسب الإجازات السنوية");
 });
+
+// ── مقارنة الحلقات ──
+const cmp = (id: string, name: string, pct: number, change: number | null, uploadedDays = 4) => {
+  const all = <T,>(v: T) => ({ attendance: v, hifz: v, tarseekh: v, murajaah: v });
+  return { circleId: id, name, classDays: 4, uploadedDays, pct: all(pct), change: all(change) };
+};
+const COMPARISON = {
+  week: [cmp("c1", "حلقة أولى", 74, -3), cmp("c2", "حلقة ثانية باسمٍ أطول قليلاً", 82, 6), cmp("c3", "حلقة ثالثة", 45, 0, 2)],
+  month: [cmp("c1", "حلقة أولى", 90, null), cmp("c2", "حلقة ثانية باسمٍ أطول قليلاً", 60, 1)],
+};
+
+test("مقارنة الحلقات: مرتّبةٌ بنسبها وتغيّرها، والأسبوع أو الشهر، وشرح الحساب", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", { ...HOME, comparison: COMPARISON });
+  const box = page.getByTestId("circles-compare");
+  await expect(page.getByText("آخر ١٤ يوم")).toHaveCount(0);
+  const card = box.getByTestId("compare-attendance");
+  await expect(card.getByRole("link")).toHaveText(["حلقة ثانية باسمٍ أطول قليلاً", "حلقة أولى", "حلقة ثالثة"], { timeout: 10_000 });
+  await expect(card).toContainText("٨٢٪");
+  await expect(card.getByLabel("زاد ٦")).toHaveText("▲ ٦");
+  await expect(card.getByLabel("نقص ٣")).toHaveText("▼ ٣");
+  await expect(card.getByLabel("بلا تغير")).toHaveText("=");
+  await expect(box.locator("[data-testid^=compare-]")).toHaveCount(4);
+  await expect(box).toContainText("طلاب الحلقة × أيامها");
+  await expect(box).toContainText("حلقة ثالثة ٢ من ٤");
+  await box.getByRole("button", { name: "هذا الشهر" }).click();
+  await expect(card.getByRole("link")).toHaveText(["حلقة أولى", "حلقة ثانية باسمٍ أطول قليلاً"]);
+  await expect(box).toContainText("الشهر الهجري الماضي");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+for (const [locale, title] of [["en", "Circle comparison"], ["ru", "Сравнение кружков"]]) {
+  test(`مقارنة الحلقات بلغة ${locale} على 360px`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await open(page, "/admin", ["SUPER_ADMIN"], locale, { ...HOME, comparison: COMPARISON });
+    await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 10_000 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+}
 
 // ── «طلبات تنتظرك» ──
 const waiting = (requests: Partial<typeof HOME.kpis.requests>, rows: object[] = []) =>
