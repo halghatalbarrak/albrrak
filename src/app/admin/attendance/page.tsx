@@ -12,7 +12,9 @@ import { fill, num } from "@/lib/ui-format";
 
 interface Circle { id: string; nameAr: string; }
 interface RosterRow { studentId: string; name: string; status: string; note: string | null; programKey: string | null; }
-interface QueuedSession { circleId: string; date: string; exceptions: { studentId: string; status: string }[]; }
+interface Mark { studentId: string; status: string }
+/** marks: حالة كلّ طالبٍ كما ظهرت على الشاشة. وما حُفظ قبل هذا الإصلاح فيه exceptions وحدها (بلا الحاضرين). */
+interface QueuedSession { circleId: string; date: string; marks?: Mark[]; exceptions?: Mark[] }
 interface CardData {
   roster: RosterRow[];
   loadState: "loading" | "ready" | "error";
@@ -41,6 +43,15 @@ function readQueue(): QueuedSession[] {
   try { const raw = localStorage.getItem(QUEUE_KEY); return raw ? (JSON.parse(raw) as QueuedSession[]) : []; } catch { return []; }
 }
 function writeQueue(q: QueuedSession[]): void { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+
+/** رصدٌ محفوظٌ في الجهاز من النسخة السابقة: من ليس في استثناءاته كان «حاضراً» على الشاشة. null إن تعذّرت القائمة. */
+async function withPresent(s: QueuedSession, token: string): Promise<Mark[] | null> {
+  const res = await fetch(`/api/circles/${s.circleId}/attendance?date=${encodeURIComponent(s.date)}`, { headers: { authorization: `Bearer ${token}` } });
+  if (!res.ok) return null;
+  const { roster = [] } = (await res.json()) as { roster?: RosterRow[] };
+  const old = new Map((s.exceptions ?? []).map((m) => [m.studentId, m.status]));
+  return roster.map((r) => ({ studentId: r.studentId, status: old.get(r.studentId) ?? "PRESENT" }));
+}
 
 const isLockError = (key?: string) => key === "attendanceDayLocked";
 const isExcused = (s: string) => s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED";
@@ -77,9 +88,11 @@ export default function AttendancePage() {
     const remain: QueuedSession[] = [];
     for (const s of q) {
       try {
+        const marks = s.marks ?? (await withPresent(s, token));
+        if (!marks) { remain.push(s); continue; }
         const res = await fetch(`/api/circles/${s.circleId}/attendance`, {
           method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-          body: JSON.stringify({ date: s.date, exceptions: s.exceptions }),
+          body: JSON.stringify({ date: s.date, exceptions: marks }),
         });
         if (!res.ok) {
           remain.push(s);
@@ -154,13 +167,14 @@ export default function AttendancePage() {
     const c = cardData[circleId];
     if (!c) return;
     updateCard(circleId, { saving: true, err: null, msg: null });
-    const exceptions = c.roster.filter((s) => s.status !== "PRESENT").map((s) => ({ studentId: s.studentId, status: s.status }));
+    // الحاضر يُرسَل كغيره: من لا يُذكر يعدّه الخادم غائباً.
+    const marks = c.roster.map((s) => ({ studentId: s.studentId, status: s.status }));
     const token = await tok();
     if (!token) { updateCard(circleId, { saving: false, err: t("needLogin") }); return; }
     try {
       const res = await fetch(`/api/circles/${circleId}/attendance`, {
         method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-        body: JSON.stringify({ date, exceptions }),
+        body: JSON.stringify({ date, exceptions: marks }),
       });
       if (res.ok) {
         const j = (await res.json()) as { present: number; absent: number };
@@ -169,12 +183,12 @@ export default function AttendancePage() {
         const j = (await res.json().catch(() => ({}))) as { error?: string; key?: string };
         updateCard(circleId, { saving: false, err: j.error ?? t("saveFailed") });
         if (isLockError(j.key)) {
-          const q = readQueue(); q.push({ circleId, date, exceptions }); writeQueue(q); refreshPending();
+          const q = readQueue(); q.push({ circleId, date, marks }); writeQueue(q); refreshPending();
           markLocked(circleId, date);
         }
       }
     } catch {
-      const q = readQueue(); q.push({ circleId, date, exceptions }); writeQueue(q); refreshPending();
+      const q = readQueue(); q.push({ circleId, date, marks }); writeQueue(q); refreshPending();
       updateCard(circleId, { saving: false, msg: t("offlineSaved") });
     }
   }
@@ -327,7 +341,7 @@ export default function AttendancePage() {
                   <span style={{ fontSize: ui.text.xs }}>
                     {c.err && <span style={{ color: ui.color.danger }}>{c.err}</span>}
                     {!c.err && c.msg && <span style={{ color: c.saved ? ui.color.success : ui.color.muted }}>{c.msg}</span>}
-                    {!c.err && !c.msg && <span style={{ color: ui.color.muted }}>{t("allPresent")}</span>}
+                    {!c.err && !c.msg && <span style={{ color: ui.color.muted }}>{t("checkEach")}</span>}
                   </span>
                   <Button type="button" size="sm" disabled={c.saving} onClick={() => void saveCard(circle.id)}>
                     {c.saving ? "…" : t("submitCircle")}

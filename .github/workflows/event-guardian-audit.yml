@@ -38,3 +38,6 @@ jobs:
       # من رفض رحلةً بعد الموافقة وبقيت نقاطه مخصومة — أعدادٌ فقط.
       - name: Run trip refund stats (read-only)
         run: node scripts/trip-refund-stats.mjs
+      # أيّامٌ «غائب» وفيها عملٌ مسجَّل (أثر خلل شاشة الحضور) — أعدادٌ فقط.
+      - name: Run absent-with-work stats (read-only)
+        run: node scripts/absent-with-work-stats.mjs
