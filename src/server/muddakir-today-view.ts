@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   deriveStages,
   memorizationOrder,
-  nextInOrder,
+  remainingFaces,
   juzBoundsFromHizb,
   makkahDayDate,
   stageForPage,
@@ -14,7 +14,8 @@ import {
 
 import { getProgramSetting } from "./settings";
 import { muddakirProgramId } from "./muddakir-profile";
-import { applyDueTrackChange, getDayStatus, latestTrackRequest, loadDayEngineSettings, todayPlan, type TodayPlan, latestPositionChange, recent } from "./muddakir-day";
+import { applyDueTrackChange, getDayStatus, latestTrackRequest, loadDayEngineSettings, todayPlan, type TodayPlan, recent } from "./muddakir-day";
+import { latestPositionChange } from "./muddakir-order";
 import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { gamiSummary, type GamiSummary } from "./gamification/journey";
 import { deriveWard, getWardView } from "./muddakir-ward";
@@ -67,6 +68,7 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
 
   // الرأس: المرحلة بالصفحات (§١) وموضع الوجه الحاليّ.
   let stage: HafizTodayView["stage"] = null;
+  const moved = await latestPositionChange(db, studentId);
   const faces = await db.muddakirFace.findMany({ where: { studentId }, select: { page: true, state: true, firstMemorizedOn: true } });
   const memorized = new Set(faces.filter((f) => f.state !== MuddakirFaceState.NEW).map((f) => f.page));
   try {
@@ -74,11 +76,12 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
     const mushaf = (await db.mushafFace.findMany({ select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } })) as MushafFaceData[];
     if (hizb.length && mushaf.length) {
       const stages = deriveStages(mushaf, juzCount, juzBoundsFromHizb(hizb));
-      const order = memorizationOrder(stages, profile.fromNas);
-      const currentPage = nextInOrder(order, memorized) ?? order[order.length - 1];
+      const currentPage = remainingFaces(stages, profile.fromNas, memorized, moved?.start ?? null)[0] ?? memorizationOrder(stages, profile.fromNas).at(-1)!;
       const n = stageForPage(stages, currentPage) ?? 1;
       const s = stages[n - 1];
-      stage = { number: n, startJuz: s.startJuz, endJuz: s.endJuz, faceInStage: currentPage - s.startPage + 1, stageTotal: s.endPage - s.startPage + 1, currentPage };
+      const total = s.endPage - s.startPage + 1;
+      const inStage = [...memorized].filter((p) => p >= s.startPage && p <= s.endPage).length; // ترتيبه بعدد ما حُفظ من المرحلة
+      stage = { number: n, startJuz: s.startJuz, endJuz: s.endJuz, faceInStage: Math.min(total, inStage + 1), stageTotal: total, currentPage };
     }
   } catch { /* بيانات المصحف/الأحزاب غير مبذورة — رأسٌ مبسّط */ }
 
@@ -140,7 +143,7 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
   }
 
   return {
-    dayDate: today, positionSetAt: (await latestPositionChange(db, studentId))?.at.toISOString() ?? null, track: profile.track, reviewOnly: profile.mode === "REVIEW_ONLY",
+    dayDate: today, positionSetAt: moved?.at.toISOString() ?? null, track: profile.track, reviewOnly: profile.mode === "REVIEW_ONLY",
     stage, meeting: { day: meetingDay, facesToRead }, status, plan, settings, trackChange, stageProgress, gami,
     tilawaEnabled, tilawaModelSize, faceRanges, lineMapForTilawa,
   };

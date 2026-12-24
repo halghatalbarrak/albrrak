@@ -1,11 +1,11 @@
 import { MuddakirDayStatus, MuddakirFaceState as F, ProgramKey } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import { memorizationOrder } from "@/lib/muddakir";
 import { estimateKhatmDate } from "../estimate-khatm";
 import { todayPlan } from "../muddakir-day";
 import { enrollInMuddakir } from "../muddakir-enrollment";
 import { ingestEvents } from "../muddakir-events";
-import { loadOrder } from "../muddakir-order";
 import { getHafizPosition, setHafizPosition, setStartPosition } from "../muddakir-position";
 import { getStageProgress, recordStageRecitation } from "../muddakir-stages";
 import { getHafizTodayView } from "../muddakir-today-view";
@@ -61,8 +61,8 @@ describe("الترتيب", () => {
   it("كلّ وجهٍ مرّةً في الاتجاهين، و«من الناس» مراحله ٦ ← ١ وداخلها تصاعديّ", async () => {
     const s = await scaffold();
     const st = await bounds(s);
-    expect(await loadOrder(prisma, false)).toEqual(seq1(1, 604));
-    expect(await loadOrder(prisma, true)).toEqual([...st].reverse().flatMap((x) => seq1(x.startPage, x.endPage)));
+    expect(memorizationOrder(st, false)).toEqual(seq1(1, 604));
+    expect(memorizationOrder(st, true)).toEqual([...st].reverse().flatMap((x) => seq1(x.startPage, x.endPage)));
   });
 });
 

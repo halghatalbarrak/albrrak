@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah } from "@/lib/format";
 import { ui, sp, Button, Card, Modal, Input, Badge, AppShell } from "@/components/ui";
-import { tMuddakir as t, stageLabel } from "@/i18n/ar/muddakir";
+import { tMuddakir as t, faceSpan, stageLabel } from "@/i18n/ar/muddakir";
 import { useMe } from "@/lib/useMe";
 
 // شاشة المشرف واللقاء الأسبوعيّ (المرحلة ٦، §٦) — للجوّال أوّلاً. المشرف يرى حفّاظه المُسندين
@@ -25,7 +25,7 @@ interface Detail {
   heardThisWeek: number[];
   openTreatments: { page: number; lineNo: number; source: string }[];
   trackRequest: { track: number } | null;
-  stageProgress: { stage: number; memorized: number; total: number; ready: boolean; mode: "ACTIVE" | "REVIEW_ONLY"; awaitingFinal: boolean; graduated: boolean } | null;
+  stageProgress: { stage: number; memorized: number; total: number; ready: boolean; mode: "ACTIVE" | "REVIEW_ONLY"; awaitingFinal: boolean; graduated: boolean; left?: [number, number][] } | null;
   tathbit: { phase: "TATHBIT" | "PERMANENT"; degreeNo: number; dailyJuz: number; khatmaInDegree: number; cumulativeKhatmat: number; finishedLadder: boolean; awaitingApproval: boolean; surprisePositions: { juz: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }[] } | null;
   indicators: Indicators;
 }
@@ -138,6 +138,7 @@ export default function MuddakirSupervisorPage() {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2), flexWrap: "wrap" }}>
                 <span style={{ fontSize: ui.text.xs }}>
                   {stageLabel(detail.stageProgress.stage)} — {t("memorizedOf")} {arNum(detail.stageProgress.memorized)}/{arNum(detail.stageProgress.total)}
+                  {!!detail.stageProgress.left?.length && <span style={{ display: "block", color: ui.color.muted }}>{t("stageLeftLabel")}: {detail.stageProgress.left.map(([a, b]) => faceSpan(a, b)).join("، ")}</span>}
                 </span>
                 {detail.stageProgress.graduated ? <Badge tone="success">{t("graduatedLabel")}</Badge>
                   : detail.stageProgress.awaitingFinal ? <Badge tone="bronze">{t("awaitingFinal")}</Badge>

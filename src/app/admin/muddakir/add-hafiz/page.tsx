@@ -7,7 +7,8 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, ui, sp } from "@/components/ui";
 import type { HafizLogin } from "@/server/muddakir-add-hafiz";
 import { fill } from "@/lib/ui-format";
-import { tMuddakir, stageLabel } from "@/i18n/ar/muddakir";
+import { tMuddakir } from "@/i18n/ar/muddakir";
+import { newDraft, PositionEditor, PositionSummary, resolveDraft, useMushafMap, type PositionDraft } from "../PositionEditor";
 
 // صفحة إضافة حافظ جديد مباشرةً (ج-١٧ب) — المدير فقط. ثلاث مراحل: نموذج → معاينة → نجاح.
 
@@ -29,7 +30,6 @@ const inputStyle: React.CSSProperties = {
   boxSizing: "border-box",
 };
 
-const STAGES = [1, 2, 3, 4, 5, 6];
 
 export default function AddHafizPage() {
   const { me } = useMe();
@@ -42,10 +42,10 @@ export default function AddHafizPage() {
   const [supervisorId, setSupervisorId] = useState("");
   const [track, setTrack] = useState<"1" | "2" | "3">("1");
   const [isLegacy, setIsLegacy] = useState(false);
-  const [stage, setStage] = useState("1");
-  const [startPage, setStartPage] = useState("");
-  const [fromNas, setFromNas] = useState(false);
-  const turn = (nas: boolean) => { setFromNas(nas); setStage(nas ? "6" : "1"); setStartPage(""); };
+  const [draft, setDraft] = useState<PositionDraft>(() => newDraft());
+  const { map, failed } = useMushafMap(isLegacy);
+  const choice = map ? resolveDraft(map, draft) : null;
+  const fromNas = draft.fromNas;
 
   const [step, setStep] = useState<"form" | "preview" | "done">("form");
   const [saving, setSaving] = useState(false);
@@ -69,10 +69,7 @@ export default function AddHafizPage() {
   function validate(): string | null {
     if (!name.trim()) return `${tMuddakir("addHafizName")} مطلوب`;
     if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return "صيغة الجوال غير صحيحة (966 + ٩ أرقام)";
-    if (isLegacy && startPage.trim()) {
-      const p = Number(startPage);
-      if (!Number.isInteger(p) || p < 1 || p > 604) return "الصفحة بين ١ و٦٠٤";
-    }
+    if (isLegacy) return choice ? choice.problem : tMuddakir(failed ? "loadFailed" : "loading");
     return null;
   }
 
@@ -99,8 +96,7 @@ export default function AddHafizPage() {
         track: Number(track),
         isLegacy,
         fromNas,
-        stage: isLegacy ? Number(stage) : 1,
-        startPage: isLegacy && startPage.trim() ? Number(startPage) : undefined,
+        ...(isLegacy && choice ? { startPage: choice.page, memorized: choice.ranges } : {}),
       }),
     });
     if (res.ok) {
@@ -117,7 +113,7 @@ export default function AddHafizPage() {
 
   function resetForm() {
     setName(""); setPhone(""); setBirthDate(""); setGender("MALE");
-    setSupervisorId(""); setTrack("1"); setIsLegacy(false); turn(false);
+    setSupervisorId(""); setTrack("1"); setIsLegacy(false); setDraft(newDraft());
     setError(null); setSavedId(null); setLogin(null); setCopied(false); setStep("form");
   }
 
@@ -197,30 +193,18 @@ export default function AddHafizPage() {
             </div>
           </div>
 
-          <div style={fieldStyle}>
-            <label style={labelStyle} htmlFor="direction">{tMuddakir("direction")}</label>
-            <Select id="direction" value={fromNas ? "nas" : "baqarah"} onChange={(e) => turn(e.target.value === "nas")}>
-              <option value="baqarah">{tMuddakir("fromBaqarah")}</option>
-              <option value="nas">{tMuddakir("fromNas")}</option>
-            </Select>
-            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir(fromNas ? "fromNasHint" : "fromBaqarahHint")}</span>
-          </div>
-
-          {isLegacy && (
-            <>
-              <div style={fieldStyle}>
-                <label style={labelStyle}>{tMuddakir("addHafizStage")}</label>
-                <Select value={stage} onChange={(e) => setStage(e.target.value)}>
-                  {STAGES.map((s) => <option key={s} value={String(s)}>{stageLabel(s)}</option>)}
-                </Select>
-              </div>
-              <div style={fieldStyle}>
-                <label style={labelStyle}>{tMuddakir("addHafizStartPage")}</label>
-                <input style={inputStyle} type="number" min={1} max={604} value={startPage} onChange={(e) => setStartPage(e.target.value)} dir="ltr" />
-                <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir("enrollStartPageHint")}</span>
-              </div>
-            </>
+          {!isLegacy && (
+            <div style={fieldStyle}>
+              <label style={labelStyle} htmlFor="direction">{tMuddakir("direction")}</label>
+              <Select id="direction" value={fromNas ? "nas" : "baqarah"} onChange={(e) => setDraft(newDraft([], e.target.value === "nas"))}>
+                <option value="baqarah">{tMuddakir("fromBaqarah")}</option>
+                <option value="nas">{tMuddakir("fromNas")}</option>
+              </Select>
+              <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir(fromNas ? "fromNasHint" : "fromBaqarahHint")}</span>
+            </div>
           )}
+          {isLegacy && !map && <p style={{ margin: 0, color: failed ? ui.color.danger : ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir(failed ? "loadFailed" : "loading")}</p>}
+          {isLegacy && map && <PositionEditor map={map} draft={draft} onChange={setDraft} />}
 
           {error && <p style={{ color: ui.color.danger, margin: 0, fontSize: ui.text.xs }}>{error}</p>}
 
@@ -244,7 +228,6 @@ export default function AddHafizPage() {
                 [tMuddakir("addHafizTrack"), trackLabel],
                 [tMuddakir("addHafizType"), isLegacy ? tMuddakir("addHafizOld") : tMuddakir("addHafizNew")],
                 [tMuddakir("direction"), tMuddakir(fromNas ? "fromNas" : "fromBaqarah")],
-                ...(isLegacy ? [[tMuddakir("addHafizStage"), stageLabel(Number(stage))], [tMuddakir("addHafizStartPage"), startPage || "—"]] : []),
               ] as [string, string][]).map(([k, v]) => (
                 <tr key={k} style={{ borderBottom: `1px solid ${ui.color.border}` }}>
                   <td style={{ padding: `${sp(1)} ${sp(2)} ${sp(1)} 0`, fontWeight: 600, whiteSpace: "nowrap" }}>{k}</td>
@@ -253,6 +236,7 @@ export default function AddHafizPage() {
               ))}
             </tbody>
           </table>
+          {isLegacy && map && choice && <PositionSummary map={map} choice={choice} />}
           {error && <p style={{ color: ui.color.danger, margin: 0, fontSize: ui.text.xs }}>{error}</p>}
           <div style={{ display: "flex", gap: sp(2) }}>
             <Button type="button" size="sm" variant="ghost" onClick={() => setStep("form")} disabled={saving}>

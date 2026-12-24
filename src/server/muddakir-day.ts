@@ -10,8 +10,10 @@ import {
 import { prisma } from "@/lib/prisma";
 import {
   makkahDayBounds,
-  nextInOrder,
-  portionInOrder,
+  dayPortion,
+  memorizationOrder,
+  pathFrom,
+  remainingFaces,
   reviewSliceForDay,
   ribatWindow,
   foldDay as foldEvents,
@@ -20,7 +22,7 @@ import {
 } from "@/lib/muddakir";
 
 import { getProgramSetting } from "./settings";
-import { loadOrder } from "./muddakir-order";
+import { latestPositionChange, loadPathStages, type PositionChange } from "./muddakir-order";
 import { muddakirProgramId } from "./muddakir-profile";
 import { linkingAyahForLastPage } from "./mushaf-lines";
 
@@ -97,18 +99,6 @@ function foldDay(events: MuddakirEvent[], firstCleanReps: number): DayFold {
     faces: r.faces, newPages: r.newPages, ribatDone: r.ribatDone, reviewDone: r.reviewDone,
     excuseReason: reason, completedAt: r.completedAtMs != null ? new Date(r.completedAtMs) : null, makeupForDate: r.makeupForDate,
   };
-}
-
-// ── آخر ضبطٍ لموضع الحافظ (muddakir-position) ──
-export const POSITION_ACTION = "MUDDAKIR_POSITION";
-export interface PositionChange { from: number; to: number; at: Date; actorId: string }
-
-/** آخر ضبطٍ للموضع من سجلّ التدقيق — null إن لم يُضبط. */
-export async function latestPositionChange(db: Db, studentId: string): Promise<PositionChange | null> {
-  const row = await db.auditLog.findFirst({ where: { entity: "MuddakirProfile", entityId: studentId, action: POSITION_ACTION }, orderBy: { at: "desc" } });
-  if (!row) return null;
-  const { from, to } = JSON.parse(row.label ?? "{}") as { from: number; to: number };
-  return { from, to, at: row.at, actorId: row.actorId };
 }
 
 // ── حساب حالة اليوم (كسولٌ، بتوقيت مكّة) ──
@@ -214,7 +204,8 @@ async function reachable(db: Db, studentId: string, pages: number[], moved: Posi
       GROUP BY 1 HAVING COUNT(*) >= ${settings.newReps}`,
   ]);
   const ok = new Set([...done, ...worked].map((r) => r.page));
-  const order = await loadOrder(db, profile?.fromNas ?? false);
+  const bounds = await loadPathStages(db), fromNas = profile?.fromNas ?? false;
+  const order = moved.start === null ? memorizationOrder(bounds, fromNas) : pathFrom(bounds, fromNas, moved.start);
   const start = order.indexOf(moved.to);
   return pages.filter((page) => order.slice(start, Math.max(start, order.indexOf(page))).filter((p) => !ok.has(p)).length < (profile?.track ?? 1));
 }
@@ -428,6 +419,8 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
 
   // الجديد بحسب المسار (يتوقّف بالعذر أو وضع المراجعة فقط).
   let newFaces: number[] = [];
+  const bounds = await loadPathStages(db);
+  const start = (await latestPositionChange(db, studentId))?.start ?? null;
   // الآية الرابطة (§٤٫١): حصّة الحفظ = الأوجه + أوّل آيةٍ من الصفحة التالية لآخر وجهٍ فيها،
   // كاملةً. ليست وجهاً (لا تمسّ عدّ الأوجه ولا حالاتها ولا الربط/المراجعة/التسميع). الحدود من
   // `MushafLine`. العدّاد (٣٠) يركبها لأنّها ذيل آخر وجهٍ يُكرَّر معه (لا عدّاد مستقلّ).
@@ -435,14 +428,13 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
   let newRange: TodayPlan["newRange"] = null;
   if (!excused && !reviewOnly) {
     const mushaf = (await db.mushafFace.findMany({ select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } })) as MushafFaceData[];
-    const order = profile.fromNas ? await loadOrder(db, true) : mushaf.map((f) => f.page).sort((a, b) => a - b);
     // ما أتمّه اليوم يبقى حصّةَ اليوم، ولا يحلّ محلّه جديد. وفي يوم القضاء تأتي حصّة اليوم بعد إتمام حصّة الأمس كلّها.
     const done = new Set<number>(), doneToday = new Set<number>();
     for (const f of faces) {
       if (f.state === MuddakirFaceState.NEW) continue;
       (recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === today ? doneToday : done).add(f.page);
     }
-    const portion = () => portionInOrder(order, nextInOrder(order, done), profile.track);
+    const portion = () => dayPortion(remainingFaces(bounds, profile.fromNas, done, start), profile.track);
     newFaces = portion();
     if ((yStatus === MuddakirDayStatus.PENDING_MAKEUP || yStatus === MuddakirDayStatus.MADE_UP) && newFaces.every((p) => doneToday.has(p))) {
       newFaces.forEach((p) => done.add(p));
@@ -460,8 +452,9 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
       }
     }
   }
+  const yOrder = start === null ? memorizationOrder(bounds, profile.fromNas) : pathFrom(bounds, profile.fromNas, start);
   // رابطة الأمس (تُكرَّر مع حصّة الأمس) — للعرض فقط.
-  const yesterdayLinkingAyah = yesterday.length ? await linkingAyahForLastPage(Math.max(...yesterday), db) : null;
+  const yesterdayLinkingAyah = yesterday.length ? await linkingAyahForLastPage(yOrder.findLast((p) => yesterday.includes(p)) ?? Math.max(...yesterday), db) : null;
 
   // الربط (بترتيب المصحف) — دالّة المرحلة ٢.
   const faceInputs: FaceStateInput[] = faces.filter((f) => recent(f.state)).map((f) => ({

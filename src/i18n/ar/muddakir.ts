@@ -352,19 +352,39 @@ export const muddakirAr = {
   fromBaqarahHint: "المراحل من ١ إلى ٦",
   fromNasHint: "المراحل من ٦ إلى ١، وداخل المرحلة من أوّلها",
   positionDone: "المحفوظ",
-  positionLeft: "غير المحفوظ",
+  positionLeft: "الباقي بترتيب مجيئه",
   positionNothing: "لا شيء",
   positionWhole: "كاملة",
+  memorizedBefore: "المحفوظ السابق",
+  memorizedHint: "أضف كلّ ما يحفظه، ولو كان متفرّقاً. وما لم تُضفه يأتيه جديداً.",
+  memorizedNone: "لم تُضف محفوظاً بعد.",
+  rangeFrom: "من",
+  rangeTo: "إلى",
+  rangeSurah: "السورة",
+  rangeFace: "الوجه",
+  rangeAdd: "إضافة نطاق",
+  rangeRemove: "حذف النطاق",
+  rangeShortcut: "إضافة مرحلة أو جزء كامل",
+  rangeStages: "المراحل",
+  rangeJuzs: "الأجزاء",
+  rangeInvalid: "اكتب وجهين صحيحين، والثاني بعد الأوّل.",
+  rangeBefore: "كلّ ما قبل البداية محفوظ",
+  sharedTitle: "أوجهٌ مشتركة بين سورتين: حدّد كلّ وجهٍ منها",
+  sharedPick: "حدّد الأوجه المشتركة أوّلاً.",
+  faceMemorized: "محفوظ",
+  faceNotMemorized: "غير محفوظ",
+  startFrom: "يبدأ الجديد من",
+  startTaken: "هذا الوجه داخلٌ في المحفوظ. اختر وجهاً غير محفوظ.",
+  hasMemorized: "له محفوظٌ سابق",
+  stageLeftLabel: "الباقي من المرحلة",
   positionCol: "الموضع",
   positionNow: "موضعه الآن",
   positionOld: "الموضع القديم",
   positionNew: "الموضع الجديد",
-  positionPick: "الوجه الذي سيبدأ منه (١–٦٠٤)",
-  positionSurah: "أو اختر سورة",
   positionRange: "اكتب رقماً من ١ إلى ٦٠٤.",
   positionAllDone: "أتمّ حفظ المصحف كاملاً",
   positionLast: "آخر تعديل",
-  positionCertify: "اعتماد المراحل السابقة",
+  positionCertify: "اعتماد المراحل المحفوظة كاملةً",
   positionNext: "التالي",
   positionConfirm: "تأكيد التعديل",
   positionBackBtn: "رجوع",
@@ -521,5 +541,7 @@ export const timesCount = (n: number): string => count(n, "مرة", "مرتين"
 export const stepsCount = (n: number): string => count(n, "خطوة واحدة", "خطوتان", "خطوات", "خطوة");
 /** رسالة نجاح تعديل الموضع. */
 export const positionMoved = (name: string, page: number): string => `عُدّل موضع ${name}: يبدأ من الوجه ${arNum(page)}.`;
-/** «المرحلة ٥: من الوجه ٤٠٢ إلى ٤٤٩». */
-export const stagePart = (stage: number, from: number, to: number): string => `${stageLabel(stage)}: من الوجه ${arNum(from)} إلى ${arNum(to)}`;
+/** «الوجه ٥٠٩» أو «الأوجه ٥٠٩–٥١٧». */
+export const faceSpan = (from: number, to: number): string => (from === to ? `${tMuddakir("face")} ${arNum(from)}` : `الأوجه ${arNum(from)}–${arNum(to)}`);
+/** «الجزء ٢٦». */
+export const juzLabel = (n: number): string => `الجزء ${arNum(n)}`;

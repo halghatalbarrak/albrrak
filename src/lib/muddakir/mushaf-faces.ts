@@ -123,18 +123,3 @@ export function stageSequence(stages: readonly StageBound[], fromNas: boolean): 
 export function memorizationOrder(stages: readonly StageBound[], fromNas: boolean): number[] {
   return stageSequence(stages, fromNas).flatMap((s) => Array.from({ length: s.endPage - s.startPage + 1 }, (_, i) => s.startPage + i));
 }
-
-/** أوّل وجهٍ بعد أبعد محفوظٍ في الترتيب — null إن بلغ آخره. */
-export function nextInOrder(order: readonly number[], memorized: ReadonlySet<number>): number | null {
-  for (let i = order.length - 1; i >= 0; i--) if (memorized.has(order[i])) return order[i + 1] ?? null;
-  return order[0] ?? null;
-}
-
-/** حصّة اليوم من `start`: أوجهٌ متتالية في المصحف. فلا تجمع الحصّة آخر مرحلةٍ وأوّل مرحلةٍ بعيدةٍ عنها. */
-export function portionInOrder(order: readonly number[], start: number | null, track: number): number[] {
-  const at = start === null ? -1 : order.indexOf(start);
-  if (at < 0) return [];
-  const out = [order[at]];
-  while (out.length < track && order[at + out.length] === out[out.length - 1] + 1) out.push(order[at + out.length]);
-  return out;
-}

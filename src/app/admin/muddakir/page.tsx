@@ -8,6 +8,7 @@ import { AppShell, Card, Button, Select, Table, EmptyState, ui, sp, type Column 
 import { tMuddakir, stageLabel, supervisorLoadLabel } from "@/i18n/ar/muddakir";
 import { EnrollSearch } from "./EnrollSearch";
 import { PositionDialog } from "./PositionDialog";
+import { newDraft, PositionEditor, PositionSummary, resolveDraft, useMushafMap, type PositionDraft } from "./PositionEditor";
 
 // شاشة إدارة المُدَّكِر (المرحلة ٣): المدير (SUPER_ADMIN/CIRCLE_MANAGER) يُلحق ويُسند؛ المشرف
 // (ARIF) يرى حفّاظه للقراءة فقط. كل نصٍّ من قاموس i18n/ar/muddakir. الصلاحيّة مفروضةٌ في الخادم.
@@ -43,12 +44,12 @@ export default function MuddakirAdminPage() {
   const [enrollDelivery, setEnrollDelivery] = useState<"IN_PERSON" | "REMOTE">("IN_PERSON");
   const [enrollTrack, setEnrollTrack] = useState<1 | 2 | 3>(1);
   const [enrollSupervisorId, setEnrollSupervisorId] = useState("");
-  const [enrollStartStage, setEnrollStartStage] = useState<number>(1);
-  const [enrollStartPage, setEnrollStartPage] = useState<string>("");
   const [transferingId, setTransferingId] = useState<string | null>(null);
   const [transferSupId, setTransferSupId] = useState("");
-  const [enrollFromNas, setEnrollFromNas] = useState(false);
-  const turnEnroll = (nas: boolean) => { setEnrollFromNas(nas); setEnrollStartStage(nas ? 6 : 1); setEnrollStartPage(""); };
+  const [enrollKnown, setEnrollKnown] = useState(false);
+  const [enrollDraft, setEnrollDraft] = useState<PositionDraft>(() => newDraft());
+  const enrollMap = useMushafMap(enrollKnown);
+  const enrollChoice = enrollMap.map ? resolveDraft(enrollMap.map, enrollDraft) : null;
   const [positionOf, setPositionOf] = useState<Hafiz | null>(null);
 
   // قراءة بيانات الإلحاق المسبقة من URL (من زرّ «فتح نموذج الإلحاق» في صفحة الطلبات).
@@ -192,35 +193,30 @@ export default function MuddakirAdminPage() {
                 <option value="IN_PERSON">{tMuddakir("deliveryInPerson")}</option>
                 <option value="REMOTE">{tMuddakir("deliveryRemote")}</option>
               </Select>
-              <Select value={enrollFromNas ? "nas" : "baqarah"} onChange={(e) => turnEnroll(e.target.value === "nas")} style={{ width: "auto" }} aria-label={tMuddakir("direction")}>
-                <option value="baqarah">{tMuddakir("direction")}: {tMuddakir("fromBaqarah")}</option>
-                <option value="nas">{tMuddakir("direction")}: {tMuddakir("fromNas")}</option>
-              </Select>
-              <Select value={String(enrollStartStage)} onChange={(e) => setEnrollStartStage(Number(e.target.value))} style={{ width: "auto" }} aria-label={tMuddakir("enrollStartStage")}>
-                {[1, 2, 3, 4, 5, 6].map((s) => <option key={s} value={String(s)}>{tMuddakir("enrollStartStage")}: {stageLabel(s)}</option>)}
-              </Select>
               <Select value={enrollSupervisorId} onChange={(e) => setEnrollSupervisorId(e.target.value)} style={{ width: "auto", minWidth: 160 }} aria-label={tMuddakir("enrollSupervisor")}>
                 <option value="">— {tMuddakir("enrollSupervisor")} —</option>
                 {(data.supervisors ?? []).filter((s) => !s.full).map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({supervisorLoadLabel(s.load, s.max)})</option>
                 ))}
               </Select>
-              {enrollStartStage !== (enrollFromNas ? 6 : 1) && (
-                <input
-                  type="number" min={1} max={604} value={enrollStartPage}
-                  onChange={(e) => setEnrollStartPage(e.target.value)}
-                  placeholder={tMuddakir("enrollStartPage")}
-                  aria-label={tMuddakir("enrollStartPage")}
-                  style={{ width: 90, border: `1px solid #ccc`, borderRadius: 4, padding: `${sp(1)} ${sp(1)}`, fontSize: ui.text.xs }}
-                />
+              <label style={{ display: "flex", gap: sp(2), alignItems: "center", minHeight: 44, cursor: "pointer", fontSize: ui.text.xs }}>
+                <input type="checkbox" checked={enrollKnown} onChange={(e) => { setEnrollKnown(e.target.checked); setEnrollDraft(newDraft()); }} style={{ width: 20, height: 20 }} />
+                {tMuddakir("hasMemorized")} · {tMuddakir("direction")}
+              </label>
+              {enrollKnown && (
+                <div data-testid="enroll-position" style={{ flexBasis: "100%", maxWidth: 480, minWidth: 0, display: "flex", flexDirection: "column", gap: sp(3) }}>
+                  {!enrollMap.map && <p style={{ margin: 0, color: enrollMap.failed ? ui.color.danger : ui.color.muted }}>{tMuddakir(enrollMap.failed ? "loadFailed" : "loading")}</p>}
+                  {enrollMap.map && <PositionEditor map={enrollMap.map} draft={enrollDraft} onChange={setEnrollDraft} />}
+                  {enrollMap.map && enrollChoice && !enrollChoice.problem && <PositionSummary map={enrollMap.map} choice={enrollChoice} />}
+                </div>
               )}
-              <Button type="button" size="sm" disabled={!enrollId}
+              <Button type="button" size="sm" disabled={!enrollId || (enrollKnown && (!enrollChoice || !!enrollChoice.problem))}
                 onClick={async () => {
                   if (!enrollId) return;
                   const ok = await post({ action: "enroll", studentId: enrollId, deliveryMode: enrollDelivery, track: enrollTrack, supervisorId: enrollSupervisorId || undefined }, tMuddakir("enroll"));
                   if (!ok) return;
-                  await post({ studentId: enrollId, start: true, fromNas: enrollFromNas, stage: enrollStartStage, page: Number(enrollStartPage) || undefined }, tMuddakir("saved"), "/api/muddakir/position");
-                  setEnrollId(""); setEnrollSupervisorId(""); turnEnroll(false);
+                  if (enrollKnown && enrollChoice) await post({ studentId: enrollId, start: true, fromNas: enrollDraft.fromNas, page: enrollChoice.page, memorized: enrollChoice.ranges }, tMuddakir("saved"), "/api/muddakir/position");
+                  setEnrollId(""); setEnrollSupervisorId(""); setEnrollKnown(false); setEnrollDraft(newDraft());
                 }}>
                 {tMuddakir("enroll")}
               </Button>
