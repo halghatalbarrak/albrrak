@@ -9,6 +9,7 @@ import { describe, it, expect } from "vitest";
 // Routes عامّة بشكل مقصود (بلا requireAuth/requireRoles) — مع سبب موثَّق
 const PUBLIC_ROUTES = new Set([
   "activate/route.ts",              // تفعيل بريمز بـtoken لمرّة واحدة
+  "listener/join/route.ts",         // تسجيل المسمّعين: رمز رابطٍ ينتهي بعد ٧ أيّام؛ وبجلسةٍ requireAuth
   "display/[token]/route.ts",       // شاشة التلفاز: token مشفَّر يحمي
   "registration-options/route.ts",  // قوائم نموذج القيد — قراءة عامّة بلا بيانات حساسة
   "verify/[token]/route.ts",        // تحقّق الشهادة — token عامّ بلا معرّفات داخلية

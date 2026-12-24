@@ -55,6 +55,7 @@ export { journeyRu as journey } from "./journey";
 export { leaveRu as leave } from "./leave";
 export { todayCirclesRu as todayCircles } from "./today-circles";
 export { hafizReportRu as hafizReport } from "./hafiz-report";
+export { listenersRu as listeners } from "./listeners";
 export { muddakirOverviewRu as muddakirOverview } from "./muddakir-overview";
 export { placementRu as placement } from "./placement";
 export { guardianMessageRu as guardianMessage } from "./guardian-message";

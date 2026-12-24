@@ -1,0 +1,6 @@
+/* صفحة تسجيل المسمّع: بطاقةٌ واحدة بلا قائمة. */
+.page { min-height:100dvh; box-sizing:border-box; display:flex; align-items:center; justify-content:center; padding:16px; background:var(--color-bg); color:var(--color-text); font-family:var(--font-sans); }
+.box { width:100%; max-width:420px; padding:20px; gap:12px; }
+.box h1 { margin:0; font-size:22px; font-weight:700; }
+.box p { margin:0; line-height:1.7; }
+.box a, .box button[class] { min-height:44px; }
