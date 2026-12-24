@@ -1,0 +1,18 @@
+/* تقرير الحافظ: يومٌ لكلّ مربّع، وطباعةٌ بالألوان. */
+.report { margin-top:4px; padding-top:14px; }
+.report h2 { font-size:17px; font-weight:700; }
+.report h3 { margin:0 0 6px; font-size:14px; font-weight:600; }
+.period, .lead { margin:0 0 4px; font-size:15px; font-weight:600; line-height:1.7; }
+.month { margin-top:12px; }
+.days { display:flex; flex-wrap:wrap; gap:4px; }
+.days i { width:18px; height:18px; border-radius:5px; }
+.blank { background:var(--color-surface); box-shadow:inset 0 0 0 2px var(--color-danger); }
+.wait { background:var(--color-warning); }
+.gap { margin-top:12px; }
+.name { width:100%; min-height:44px; padding:0; border:0; background:none; color:var(--color-text); font:700 15px/1.6 var(--font-sans); text-align:start; cursor:pointer; overflow-wrap:anywhere; }
+.chip { min-height:44px; border:0; cursor:pointer; align-items:center; white-space:normal; font-family:var(--font-sans); text-align:start; }
+.actions { margin-inline-start:auto; }
+@media print {
+  .report { border:0; padding:0; }
+  .report li, .month { break-inside:avoid; }
+}

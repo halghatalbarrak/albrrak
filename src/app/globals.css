@@ -168,6 +168,13 @@ body { overflow-x: clip; } /* clip لا hidden: وإلّا لم تلصق الت�
   .appshell-modes a { flex:1; padding:0 8px; }
 }
 
+/* الطباعة: المحتوى وحده بألوانه، بلا قائمةٍ ولا ترويسةٍ ولا أزرار. */
+@media print {
+  .appshell { background:none !important; }
+  .appshell-aside, .appshell-header, .appshell-tabs, .appshell-main::before, .no-print { display:none !important; }
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+
 /* التبويبات (§١٣) */
 .appshell-tabs::-webkit-scrollbar { display:none; }
 .appshell-tabs { scrollbar-width:none; }
