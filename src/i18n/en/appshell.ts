@@ -22,4 +22,7 @@ export const appshellEn: Record<AppshellKey, string> = {
   home_hafiz: "My day",
   home_guardian: "My children",
   home_student: "My page",
+  modes: "Admin mode",
+  mode_circles: "Circles",
+  mode_muddakir: "Al-Muddakir",
 };

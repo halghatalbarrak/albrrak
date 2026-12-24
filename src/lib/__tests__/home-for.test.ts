@@ -12,8 +12,8 @@ describe("كلّ دورٍ يفتح على صفحته", () => {
     ["المعلّم", me(["TEACHER"]), "/admin/unified"],
     ["المُسمِّع", me(["RECITER"]), "/admin/hasad"],
     ["العريف", me(["ARIF"]), "/admin/muddakir"],
-    ["مدير المُدَّكِر", me([], { muddakirStaff: ["MANAGER"] }), "/admin/muddakir"],
-    ["إداريّ المُدَّكِر", me([], { muddakirStaff: ["ADMIN"] }), "/admin/muddakir"],
+    ["مدير المُدَّكِر", me([], { muddakirStaff: ["MANAGER"] }), "/admin/muddakir/overview"],
+    ["إداريّ المُدَّكِر", me([], { muddakirStaff: ["ADMIN"] }), "/admin/muddakir/overview"],
     ["مشرف المُدَّكِر", me([], { muddakirStaff: ["SUPERVISOR"] }), "/admin/muddakir"],
     ["مختبِر المُدَّكِر", me([], { muddakirStaff: ["EXAMINER"] }), "/muddakir/recitation"],
     ["المانح", me(["DONOR"]), "/admin/donor"],
@@ -36,7 +36,7 @@ describe("كلّ دورٍ يفتح على صفحته", () => {
 describe("صاحب أكثر من دور: الأعلى أوّلاً، والبقيّة في متناوله", () => {
   it("المشرف العام وهو وليّ أمرٍ ومعلّمٌ وطاقم مُدَّكِر", () => {
     expect(roleHomes(me(["GUARDIAN", "TEACHER", "SUPER_ADMIN"], { muddakirStaff: ["MANAGER"] })).map((h) => h.href))
-      .toEqual(["/admin", "/admin/muddakir", "/admin/unified", "/guardian"]);
+      .toEqual(["/admin", "/admin/muddakir/overview", "/admin/unified", "/guardian"]);
   });
 
   it("معلّمٌ ووليّ أمر ⟵ حلقته ثمّ أبناؤه", () => {

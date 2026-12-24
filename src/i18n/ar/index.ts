@@ -53,5 +53,6 @@ export { loginLinksAr as loginLinks } from "./login-links";
 export { journeyAr as journey } from "./journey";
 export { leaveAr as leave } from "./leave";
 export { todayCirclesAr as todayCircles } from "./today-circles";
+export { muddakirOverviewAr as muddakirOverview } from "./muddakir-overview";
 export { placementAr as placement } from "./placement";
 export { guardianMessageAr as guardianMessage } from "./guardian-message";

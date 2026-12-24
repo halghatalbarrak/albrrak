@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { savedModeHome } from "@/lib/admin-mode";
 import { landingAfterLogin } from "@/lib/home-for";
 import { emailVariants } from "@/lib/phone";
 import { Button, Card, Field, inputStyle, NabawiBackdrop, PasswordInput, ui, sp } from "@/components/ui";
@@ -32,7 +33,8 @@ export default function LoginPage() {
       }
       if (token) {
         const res = await fetch("/api/me", { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
-        window.location.href = res?.ok ? landingAfterLogin(await res.json()) : "/";
+        const me = res?.ok ? await res.json() : null;
+        window.location.href = me ? savedModeHome(me) ?? landingAfterLogin(me) : "/";
       } else {
         setErr(t("errSignIn"));
       }

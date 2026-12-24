@@ -9,6 +9,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 import { fill, num } from "@/lib/ui-format";
+import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
 import { useNarrow } from "@/lib/use-narrow";
 import { StudentDialog, type DialogKind } from "./_Dialogs";
@@ -39,7 +40,9 @@ export default function AdminStudentsPage() {
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
 
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const { mode, modes } = useAdminMode({ roles: me?.roles ?? [], muddakirStaff: me?.muddakirStaff });
+  const muddakir = modes.length > 1 && mode === "muddakir";
+  const [everyone, setRows] = useState<Row[] | null>(null);
   const [circles, setCircles] = useState<CircleOption[]>([]);
   const [failed, setFailed] = useState<"auth" | "load" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +70,11 @@ export default function AdminStudentsPage() {
   const manages = superAdmin || roles.includes("CIRCLE_MANAGER");
   const records = superAdmin || roles.includes("REGISTRAR");
 
+  // كلّ وضعٍ بمن فيه: الحفّاظ في «المُدَّكِر»، وفي «الحلقات» كلّ أحدٍ إلّا من قيده في المُدَّكِر بلا حلقة.
+  const rows = useMemo(() => (modes.length < 2 ? everyone : everyone?.filter((r) => (muddakir ? r.program === "MUDDAKIR" : r.program !== "MUDDAKIR" || !!r.circle)) ?? null), [everyone, muddakir, modes.length]);
   const counts = useMemo(() => Object.fromEntries((Object.keys(CHIPS) as Chip[]).map((k) => [k, (rows ?? []).filter(CHIPS[k]).length])) as Record<Chip, number>, [rows]);
   const states = useMemo(() => [...new Set((rows ?? []).map((r) => r.state))], [rows]);
-  const focused = focus ? rows?.find((r) => r.id === focus) : undefined;
+  const focused = focus ? everyone?.find((r) => r.id === focus) : undefined;
   const q = normalizeArabic(search);
   const shown = focused ? [focused] : (rows ?? []).filter((r) =>
     CHIPS[chip](r) && (!circle || r.circle === circle) && (!state || r.state === state) && (!q || normalizeArabic(r.name).includes(q)));
@@ -130,11 +135,12 @@ export default function AdminStudentsPage() {
       </span>
     );
   };
+  const title = t(muddakir ? "titleHafiz" : "title");
   const age = (r: Row) => (r.age === null ? null : fill(t("years"), { n: n(r.age) }));
 
   return (
-    <AppShell roles={roles} userName={me?.name} activeHref="/admin/students" title={rows ? `${t("title")} (${n(counts.all)})` : t("title")}
-      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("title") }]}>
+    <AppShell roles={roles} userName={me?.name} activeHref="/admin/students" title={rows ? `${title} (${n(counts.all)})` : title}
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: title }]}>
       {failed === "auth" && <p className={c.error}>{t("noPermission")}</p>}
       {failed === "load" && <p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {error && <p className={c.error} role="alert">{error}</p>}
@@ -152,7 +158,7 @@ export default function AdminStudentsPage() {
               <option value="">{t("allStates")}</option>
               {states.map((x) => <option key={x} value={x}>{t(`st${x}`)}</option>)}
             </select>
-            {manages && <Link className={c.btnPrimary} data-testid="open-add-student" href="/admin/students/new">{t("add")}</Link>}
+            {manages && !muddakir && <Link className={c.btnPrimary} data-testid="open-add-student" href="/admin/students/new">{t("add")}</Link>}
           </div>
           <div className={c.chips}>
             {(Object.keys(CHIPS) as Chip[]).filter((k) => k === "all" || counts[k] > 0 || k === chip).map((k) => (
@@ -162,7 +168,7 @@ export default function AdminStudentsPage() {
             ))}
           </div>
 
-          {shown.length === 0 ? <div className={`${c.card} ${c.empty}`}>{t("empty")}</div> : (
+          {shown.length === 0 ? <div className={`${c.card} ${c.empty}`}>{t(muddakir ? "emptyHafiz" : "empty")}</div> : (
             <Rows rows={shown} head={[t("colName"), t("colState"), t("colCircle"), t("colGuardian")]} noCircle={t("noCircle")} age={age} badges={badges} menu={menu} />
           )}
         </>

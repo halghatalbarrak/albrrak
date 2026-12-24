@@ -11,7 +11,7 @@ import { fmtDate } from "@/lib/format";
 import { AppShell, Skeleton } from "@/components/ui";
 import { useT, useLocale } from "@/i18n/useT";
 import { UploadTable } from "./_home/UploadTable";
-import { Baydar, CirclesCompare, CirclesToday, FollowUp, Kpis, MuddakirToday, NearestKhatmah, NextEvent, Notes, Programs, Requests, Stars, Today, Week } from "./_home/Sections";
+import { Baydar, CirclesCompare, CirclesToday, FollowUp, Kpis, NearestKhatmah, NextEvent, Notes, Programs, Requests, Stars, Today, Week } from "./_home/Sections";
 import s from "./_home/home.module.css";
 
 const REFRESH_MS = 5 * 60_000;
@@ -53,7 +53,6 @@ export default function AdminHomePage() {
           <CirclesToday data={data} />
           <CirclesCompare data={data} />
           <FollowUp data={data} />
-          <MuddakirToday data={data} />
           <NearestKhatmah data={data} />
           <Programs data={data} />
           <Stars data={data} />

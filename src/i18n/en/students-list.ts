@@ -2,6 +2,8 @@ import type { StudentsListKey } from "../ar/students-list";
 
 export const studentsListEn: Record<StudentsListKey, string> = {
   title: "Students",
+  titleHafiz: "Hafiz records",
+  emptyHafiz: "No huffaz here",
   crumbHome: "Home",
   crumbAdmin: "Administration",
   noPermission: "This screen is for management and registrars.",

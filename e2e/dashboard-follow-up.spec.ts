@@ -51,7 +51,6 @@ const mockDashboard = {
   students: [],
   circleComparison: [],
   charts: [],
-  muddakirFollowUp: [],
 };
 
 function setupMocks(page: import("@playwright/test").Page) {

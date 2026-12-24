@@ -22,6 +22,9 @@ export const appshellAr = {
   home_hafiz: "يومي",
   home_guardian: "أبنائي",
   home_student: "صفحتي",
+  modes: "وضع الإدارة",
+  mode_circles: "الحلقات",
+  mode_muddakir: "المدكر",
 } as const;
 
 export type AppshellKey = keyof typeof appshellAr;

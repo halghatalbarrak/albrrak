@@ -19,7 +19,7 @@
 .grid { display:grid; grid-template-columns:300px minmax(0,1fr) 260px; gap:12px; align-items:start; }
 .card { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; min-width:0; box-shadow:var(--shadow-card); }
 
-.list { position:sticky; top:76px; display:flex; flex-direction:column; max-height:calc(100dvh - 92px); }
+.list { position:sticky; top:calc(var(--shell-top,60px) + 16px); display:flex; flex-direction:column; max-height:calc(100dvh - var(--shell-top,60px) - 32px); }
 .listHead { display:flex; flex-direction:column; gap:8px; padding:12px 12px 8px; border-bottom:1px solid var(--color-border); }
 .prog { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--color-muted); }
 .bar { flex:1; height:8px; border-radius:4px; background:var(--color-soft); overflow:hidden; }
@@ -107,7 +107,7 @@
 .foot h3 { margin:0; font-size:15px; font-weight:600; }
 .foot h3 b { font-size:18px; }
 
-.sum { position:sticky; top:76px; padding:14px; display:flex; flex-direction:column; gap:12px; }
+.sum { position:sticky; top:calc(var(--shell-top,60px) + 16px); padding:14px; display:flex; flex-direction:column; gap:12px; }
 .sum h3 { margin:0; font-size:15px; }
 .ring { display:flex; align-items:center; gap:12px; }
 .ring svg { width:72px; height:72px; flex-shrink:0; }

@@ -25,6 +25,9 @@ describe("appshellAr", () => {
       home_hafiz: "يومي",
       home_guardian: "أبنائي",
       home_student: "صفحتي",
+      modes: "وضع الإدارة",
+      mode_circles: "الحلقات",
+      mode_muddakir: "المدكر",
     };
     expect(appshellAr).toEqual(expected);
   });

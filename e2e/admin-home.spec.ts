@@ -22,9 +22,9 @@ const HOME = {
   circles: [], comparison: { week: [], month: [] }, followUp: [], followUpTotal: 0,
   kpis: {
     students: 28, newThisMonth: 2, circles: 1, present: 24, recorded: 28, attendancePct: 86, avgAttendancePct: 82, mastered: 19, hifzFaces: 46, reviewFaces: 112,
-    notUploaded: [], muddakir: { done: 0, total: 0, shortfall: 0, excused: 0 }, requests: { applications: 0, deliveries: 0, gifts: 0, approvals: 0, muddakir: 0 }, points: 0, pointsSpent: 0,
+    notUploaded: [], requests: { applications: 0, deliveries: 0, gifts: 0, approvals: 0 }, points: 0, pointsSpent: 0,
   },
-  muddakir: { done: 0, madeUp: 0, shortfall: 0, excused: 0, open: 0, behind: [] }, khatmah: [],
+  khatmah: [],
   programs: { maraqi: 0, qaidah: 0, awaitingTest: 0, completed: 0, avgAge: null, withGuardian: 0, juz: 0 },
   stars: [], event: null, requests: [], notes: [], week: [], market: { toDeliver: 0, awaitingGuardian: 0, spentThisWeek: 0, soldOut: 0 },
 };
@@ -54,7 +54,7 @@ for (const role of ["SUPER_ADMIN", "TECH_ADMIN", "CIRCLE_MANAGER"]) {
 test("ما يحتاجه اليوم أوّلاً، ثمّ المؤشّرات، ثمّ جدول الرفع", async ({ page }) => {
   await open(page, "/admin", ["SUPER_ADMIN"]);
   const kpis = page.getByTestId("home-kpis");
-  await expect(kpis.getByRole("link")).toHaveCount(5, { timeout: 10_000 });
+  await expect(kpis.getByRole("link")).toHaveCount(4, { timeout: 10_000 });
   expect(await page.getByTestId("home-today").evaluate((el) => !!(el.compareDocumentPosition(document.querySelector("[data-testid=home-kpis]")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   expect(await kpis.evaluate((el) => (el.nextElementSibling as HTMLElement).dataset.testid)).toBe("upload-table");
 });
@@ -218,12 +218,12 @@ test("نوعٌ واحدٌ ينتظر: البطاقة تفتح صفحته، وا�
 });
 
 test("أنواعٌ متعدّدة: البطاقة تنزل إلى قائمتها، ولكلّ نوعٍ عدده ورابطه", async ({ page }) => {
-  await open(page, "/admin", ["SUPER_ADMIN"], "ar", waiting({ applications: 2, deliveries: 1, gifts: 1, muddakir: 3 }));
-  await expect(card(page)).toContainText("٧", { timeout: 10_000 });
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", waiting({ applications: 2, deliveries: 1, gifts: 1 }));
+  await expect(card(page)).toContainText("٤", { timeout: 10_000 });
   await card(page).click();
   const box = page.locator("#requests");
   await expect(box).toBeInViewport();
-  for (const [name, href] of [["قيد ٢", "/admin/applications"], ["للتسليم ١", "/admin/market/orders"], ["ثمرات للاعتماد ١", "/admin/market"], ["مُدَّكِر ٣", "/admin/muddakir/requests"]])
+  for (const [name, href] of [["قيد ٢", "/admin/applications"], ["للتسليم ١", "/admin/market/orders"], ["ثمرات للاعتماد ١", "/admin/market"]])
     await expect(box.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
 });
 

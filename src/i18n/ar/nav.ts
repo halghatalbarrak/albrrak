@@ -83,6 +83,7 @@ export const navAr = {
 
   // ── تبويبات المُدَّكِر (تُستخدم في PR8) ──
   tabMuddakirOverview: "نظرة عامّة",
+  tabMuddakirRecords: "بيانات الحفّاظ",
   tabMuddakirHafiz: "الحفّاظ",
   tabMuddakirStaff: "الطاقم",
   tabMuddakirRequests: "الطلبات",

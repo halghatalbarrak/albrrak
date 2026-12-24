@@ -28,7 +28,7 @@ export function useOpenedInView<T extends HTMLElement>(key: string | null) {
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     if (key && ref.current && ref.current.getBoundingClientRect().top < 76) {
-      ref.current.style.scrollMarginTop = "80px";
+      ref.current.style.scrollMarginTop = "calc(var(--shell-top, 60px) + 20px)";
       ref.current.scrollIntoView({ block: "start" });
     }
   }, [key]);

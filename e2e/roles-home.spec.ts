@@ -60,15 +60,16 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
   );
 
   // mock بيانات مركز المدّكر — بلا canManage لتجنّب الجدول، ويمنع unauth
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { canManage: false, hafiz: [], supervisors: [] } }));
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
   await page.goto("/");
 
   // يجب أن يصل إلى /admin/muddakir (رئيسيّة المدّكر)
   await expect(page).toHaveURL(/admin\/muddakir/, { timeout: 10_000 });
 
-  // مبدّل الأدوار مرئيٌّ (حلقتي والمُدَّكِر)
-  await expect(page.getByTestId("role-switcher")).toBeVisible({ timeout: 5_000 });
-  await expect(page.getByTestId("role-switcher").getByRole("link")).toHaveCount(2);
+  // مفتاح «الحلقات/المدكر» مرئيٌّ، ووضعه «المدكر»
+  const modes = page.getByTestId("mode-switch").getByRole("link");
+  await expect(modes).toHaveText(["الحلقات", "المدكر"], { timeout: 5_000 });
+  await expect(modes.nth(1)).toHaveAttribute("aria-current", "true");
 });
 
 // — اختبار ٢: مشرف مُدّكِر فقط (بلا دور معلّم) يُعاد توجيهه لمركز المدّكر —
@@ -88,7 +89,7 @@ test("مشرف مُدّكِر فقط يُعاد توجيهه لمركز المد
     }),
   );
 
-  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { totalHuffaz: 0, activeToday: 0, pendingRequests: 0 } }));
+  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
   await page.goto("/");
 
   await expect(page).toHaveURL(/admin\/muddakir/, { timeout: 10_000 });

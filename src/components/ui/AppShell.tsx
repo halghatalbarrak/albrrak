@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,6 +9,8 @@ import { shellText } from "@/i18n/shell";
 import type { AppshellKey } from "@/i18n/ar/appshell";
 import { hasStudentPage, roleHomes } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
+import { modeHome, saveMode } from "@/lib/admin-mode";
+import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
 import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
 import { arNum } from "@/lib/format";
@@ -64,6 +66,7 @@ export interface AppShellProps {
  * هيكل اللوحة — إعادة التصميم ٢٠٢٦ (§١٣):
  * شريط جانبيّ بأقسام + أيقونات + تبويبات أعلى الصفحة.
  * لغة الواجهة تُقرأ بعد التركيب من lang الصفحة، فلا يختلف رسم الخادم عن المتصفّح.
+ * ارتفاع الترويسة يتغيّر بالمفتاح والعرض، فيُكتب في --shell-top ليقرأه ما يلصق تحتها.
  * من له أكثر من دورٍ يجد في كلّ صفحةٍ رئيسيّةٍ لدورٍ روابطَ صفحات أدواره الأخرى.
  */
 export function AppShell({
@@ -77,11 +80,25 @@ export function AppShell({
   const { me, loading } = useMe();
   // إلى أن يُعرف سجلّ الطالب لا تظهر «صفحتي»: ظهورُها ثمّ اختفاؤها أسوأ من تأخّرها.
   const hasStudent = loading ? false : hasStudentPage({ roles, student: me?.student });
-  const sections = navSections(roles, muddakirStaff ?? me?.muddakirStaff ?? [], { isHafiz: isHafiz ?? me?.isMuddakirHafiz, hasStudent, locale });
-  const homes = me ? roleHomes(me) : [];
+  const who = { roles, muddakirStaff: muddakirStaff ?? me?.muddakirStaff ?? [] };
+  const { mode, modes } = useAdminMode(who);
+  const twoModes = modes.length > 1;
+  const sections = navSections(roles, who.muddakirStaff, { isHafiz: isHafiz ?? me?.isMuddakirHafiz, hasStudent, locale, mode: twoModes && mode ? mode : undefined });
+  // المفتاح يغني عن رابطَي الحلقات والمُدَّكِر؛ تبقى روابط الأدوار الأخرى إن وُجدت.
+  const allHomes = me ? roleHomes(me) : [];
+  const homes = twoModes && allHomes.every((h) => ["admin", "circle", "muddakir"].includes(h.key)) ? [] : allHomes;
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
 
   const [drawer, setDrawer] = useState(false);
+
+  const header = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = header.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const seen = new ResizeObserver(() => document.documentElement.style.setProperty("--shell-top", `${el.offsetHeight}px`));
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
 
   const activeEntry = (pathname ? findActiveItem(sections, pathname) : null) ?? (activeHref ? findActiveItem(sections, activeHref) : null);
   const activeKey = activeEntry?.section.key ?? sections[0]?.key;
@@ -232,7 +249,7 @@ export function AppShell({
 
       <main className="appshell-main">
         {/* الترويسة اللاصقة (§١) */}
-        <div className="appshell-header" style={{
+        <div className="appshell-header" ref={header} style={{
           position: "sticky", top: 0, zIndex: 30,
           background: ui.color.headerBg, backdropFilter: "blur(6px)",
           borderBottom: `1px solid ${ui.color.border}`,
@@ -272,6 +289,16 @@ export function AppShell({
           </div>
 
           {headerExtra}
+
+          {twoModes && (
+            <nav className="appshell-modes" aria-label={tAppshell("modes")} data-testid="mode-switch">
+              {modes.map((m) => (
+                <Link key={m} href={modeHome(m, who)} prefetch={false} aria-current={m === mode ? "true" : undefined} onClick={() => saveMode(m)}>
+                  {tAppshell(`mode_${m}`)}
+                </Link>
+              ))}
+            </nav>
+          )}
 
           <div className="appshell-header-actions" style={{ display: "flex", alignItems: "center", gap: sp(2) }}>
             <ThemeToggle />
