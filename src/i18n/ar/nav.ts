@@ -44,6 +44,7 @@ export const navAr = {
   // ── تبويبات الطلاب ──
   tabStudentsList: "القائمة",
   tabStudentsNew: "إضافة طالب",
+  tabPlacement: "تسكين الطلاب",
   tabStudentsImport: "استيراد",
 
   // ── تبويبات التقارير ──

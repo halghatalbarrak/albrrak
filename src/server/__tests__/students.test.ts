@@ -62,6 +62,19 @@ describe("بيانات القائمة والتعديل (§٤)", () => {
     expect(await put(qaidah.id, "IN_QAIDAH")).toMatchObject({ program: "QAIDAH_MADANIYYAH", needsPlacement: false });
   });
 
+  it("البالغ: لا «بلا وليّ»، ولا «بانتظار التسكين» إن كان في المدّكر بلا حلقة؛ ومن دون ١٨ كما كان", async () => {
+    const { student, user } = await acceptedStudent();
+    const muddakir = await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "المدّكر" } });
+    await prisma.guardianLink.updateMany({ where: { studentId: student.id }, data: { status: "UNLINKED" } });
+    await prisma.enrollment.updateMany({ where: { studentId: student.id }, data: { programId: muddakir.id, circleId: null } });
+    const born = async (birthDate: string) => {
+      await prisma.user.update({ where: { id: user.id }, data: { birthDate: new Date(birthDate) } });
+      return (await listStudentsForAdmin(prisma, new Date("2026-05-10"))).find((r) => r.id === student.id);
+    };
+    expect(await born("2008-05-10")).toMatchObject({ age: 18, lacksGuardian: false, needsPlacement: false });
+    expect(await born("2008-05-11")).toMatchObject({ age: 17, lacksGuardian: true, needsPlacement: true });
+  });
+
   it("نموذج التعديل يحمل الهوية محجوبةً لا كاملة", async () => {
     const { student } = await acceptedStudent();
     const data = await getStudentForEdit(student.id, prisma);

@@ -9,6 +9,7 @@ import { aerr, verr } from "./errors";
 import { recordProgramEntry, closeProgramHistory, cancelPendingTransition, activeProgramId } from "./program-placement";
 import { assignMaraqiTrackInTx } from "./track-assignment";
 import { suggestTrackForStudent } from "./student-setup";
+import { canSetFirstPosition } from "./circle-placement";
 
 // ═══════════════ أفعال التسكين وتغيير البرنامج (PLACEMENT_RULES ق٢/ق٣/ق٧) ═══════════════
 //
@@ -25,12 +26,20 @@ export async function assertCanPlace(db: PrismaClient | Prisma.TransactionClient
   }
 }
 
+/** تحديد الموضع: الثلاثة لأيّ طالب، ومعلّم الحلقة لطالبٍ في حلقته لم يُحدَّد موضعه بعد. يُرجع: هل صلاحيّته كاملة؟ */
+export async function assertCanPosition(db: PrismaClient | Prisma.TransactionClient, actorId: string, studentId: string): Promise<{ full: boolean }> {
+  const a = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
+  if (a?.roles.some((r) => PLACERS.includes(r))) return { full: true };
+  if (await canSetFirstPosition(db, actorId, studentId)) return { full: false };
+  throw aerr("placeChangeProgramAuthorized");
+}
+
 /** ق٢: تسكين القاعدة — الدروس قبل الحاليّ COMPLETED بمصدر PLACEMENT (بلا نقاط). */
 export async function placeQaidahLessons(
   args: { actorId: string; studentId: string; currentLessonId: string },
   db: PrismaClient = prisma,
 ): Promise<{ placedBefore: number }> {
-  await assertCanPlace(db, args.actorId);
+  await assertCanPosition(db, args.actorId, args.studentId);
   const programId = await activeProgramId(db, args.studentId);
   const cur = programId ? await db.program.findUnique({ where: { id: programId }, select: { key: true } }) : null;
   if (cur?.key !== ProgramKey.QAIDAH_MADANIYYAH) throw verr("qaidahPlacementForQaidahStudents");
@@ -75,7 +84,7 @@ export async function placeMaraqi(
   args: { actorId: string; studentId: string; reachedSurah?: number | null; reachedAyah?: number | null; outOfOrder?: OutOfOrderRange[] },
   db: PrismaClient = prisma,
 ): Promise<{ ok: true }> {
-  await assertCanPlace(db, args.actorId);
+  await assertCanPosition(db, args.actorId, args.studentId);
   const programId = await activeProgramId(db, args.studentId);
   const cur = programId ? await db.program.findUnique({ where: { id: programId }, select: { key: true } }) : null;
   if (cur?.key !== ProgramKey.MARAQI) throw verr("maraqiPlacementForMaraqiStudents");

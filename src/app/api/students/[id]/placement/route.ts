@@ -1,18 +1,15 @@
-import { Role } from "@prisma/client";
-
-import { requireRoles } from "@/server/auth";
+import { requireAuth } from "@/server/auth";
 import { getPlacementView } from "@/server/placement-view";
 import { placeQaidahLessons, placeMaraqi, changeStudentProgram } from "@/server/placement-actions";
 import { verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
 
-// تسكين الطالب وتغيير برنامجه (ق٢/ق٣/ق٧) — المشرف/المدير/المدير التقنيّ (الحارس المطلق في الخادم).
-const ROLES = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER, Role.TECH_ADMIN];
+// تسكين الطالب وتغيير برنامجه (ق٢/ق٣/ق٧) — الإدارة، ومعلّم الحلقة لأوّل موضعٍ في حلقته (الحارس في الخادم: assertCanPosition).
 
 // GET → بيانات شاشة التسكين (البرنامج الحاليّ + المعلّق + القائمة + دروس القاعدة/تسكين مراقي).
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const actor = await requireRoles(req, ROLES);
+    const actor = await requireAuth(req);
     const { id } = await ctx.params;
     return Response.json(await getPlacementView(actor.id, id));
   } catch (e) {
@@ -23,7 +20,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 // POST { action, … } → تنفيذ فعلٍ واحد (تغيير البرنامج | تسكين القاعدة | تسكين مراقي).
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const actor = await requireRoles(req, ROLES);
+    const actor = await requireAuth(req);
     const { id } = await ctx.params;
     const b = (await req.json()) as Record<string, unknown>;
     switch (b.action) {

@@ -2,7 +2,7 @@ import { ProgramKey, StageKind, ProgressState, type PrismaClient } from "@prisma
 
 import { prisma } from "@/lib/prisma";
 import { resolveStudentProgram } from "./program-placement";
-import { assertCanPlace, type OutOfOrderRange } from "./placement-actions";
+import { assertCanPosition, type OutOfOrderRange } from "./placement-actions";
 
 // عرضٌ للقراءة لشاشة التسكين (ق٢/ق٣/ق٧): برنامج الطالب الحاليّ + المعلّق + قائمة البرامج،
 // ودروس القاعدة (لتسكينها) أو تسكين مراقي الحاليّ. مؤمَّنٌ بحارس التسكين.
@@ -18,6 +18,8 @@ export interface ProgramHistoryRow {
 }
 
 export interface PlacementView {
+  /** false لمعلّم الحلقة: يحدّد الموضع وحده. */
+  full: boolean;
   studentName: string;
   programKey: ProgramKey | null;
   pending: { programKey: ProgramKey; from: string } | null;
@@ -36,13 +38,14 @@ function parseOoo(raw: unknown): OutOfOrderRange[] {
 }
 
 export async function getPlacementView(actorId: string, studentId: string, db: PrismaClient = prisma): Promise<PlacementView> {
-  await assertCanPlace(db, actorId);
+  const { full } = await assertCanPosition(db, actorId, studentId);
   const view = await resolveStudentProgram(db, studentId);
   const student = await db.student.findUnique({ where: { id: studentId }, select: { user: { select: { nameAsInId: true } } } });
-  const programs = await db.program.findMany({ select: { id: true, key: true, nameAr: true }, orderBy: { key: "asc" } });
+  // المعلّم يرى ما يلزم لتحديد الموضع: بلا تغيير برنامجٍ ولا تاريخ.
+  const programs = !full ? [] : await db.program.findMany({ select: { id: true, key: true, nameAr: true }, orderBy: { key: "asc" } });
 
   // ق٦: تاريخ البرامج (قراءةٌ فقط) — دخل/خرج/السبب/الفاعل، الأحدث أوّلاً.
-  const hist = await db.programEnrollmentHistory.findMany({
+  const hist = !full ? [] : await db.programEnrollmentHistory.findMany({
     where: { studentId }, orderBy: { enteredAt: "desc" },
     select: { programId: true, enteredAt: true, exitedAt: true, reason: true, actorId: true },
   });
@@ -56,6 +59,7 @@ export async function getPlacementView(actorId: string, studentId: string, db: P
   const actorName = new Map(actorRows.map((a) => [a.id, a.nameAsInId]));
 
   const base: PlacementView = {
+    full,
     studentName: student?.user.nameAsInId ?? "",
     programKey: view.programKey,
     pending: view.pending ? { programKey: view.pending.programKey, from: iso(view.pending.from) } : null,

@@ -38,7 +38,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
   });
 
   it("الطلاب: طلبات القيد باقيةٌ للبتّ فيها؛ والاستيراد للمشرف العام وحده", () => {
-    const base = ["/admin/students", "/admin/students/new", "/admin/applications", "/admin/approvals", "/admin/enrollment"];
+    const base = ["/admin/students", "/admin/students/new", "/admin/applications", "/admin/approvals", "/admin/enrollment", "/admin/placement"];
     expect(tabsOf(L.students, ["SUPER_ADMIN"])).toEqual([...base, "/admin/students/import"]);
     expect(tabsOf(L.students, ["CIRCLE_MANAGER"])).toEqual(base);
   });
@@ -51,6 +51,9 @@ describe("navSections — الأقسام بحسب الدور", () => {
   it("المعلّم ⟵ بلا طلاب ولا تحفيز ولا مُدَّكِر ولا إعدادات", () => {
     expect(keys(["TEACHER"])).toEqual(["home", "operate", "follow"]);
     expect(hrefs(["TEACHER"])).not.toContain("/admin/students");
+    expect(hrefs(["TEACHER"])).toContain("/admin/placement"); // يسكّن في حلقته
+    expect(hrefs([], ["MANAGER"])).toContain("/admin/placement");
+    for (const role of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [role])).not.toContain("/admin/placement");
   });
 
   it("المُسمِّع ⟵ المتابعة وسرد المُدَّكِر", () => {

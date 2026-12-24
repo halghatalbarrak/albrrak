@@ -53,3 +53,4 @@ export { loginLinksAr as loginLinks } from "./login-links";
 export { journeyAr as journey } from "./journey";
 export { leaveAr as leave } from "./leave";
 export { todayCirclesAr as todayCircles } from "./today-circles";
+export { placementAr as placement } from "./placement";

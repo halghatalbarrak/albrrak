@@ -14,7 +14,7 @@ const row = (id: string, name: string, more: object = {}) => ({
 });
 const STUDENTS = [
   row("s1", "طالب أوّل"),
-  row("s2", "طالب ثانٍ", { needsPlacement: true, suspendedAt: "2026-01-01T00:00:00Z", state: "AWAITING_PACE_TEST", guardian: null }),
+  row("s2", "طالب ثانٍ", { needsPlacement: true, suspendedAt: "2026-01-01T00:00:00Z", state: "AWAITING_PACE_TEST", guardian: null, lacksGuardian: true }),
   row("s3", "طالب ثالث", { state: "WITHDRAWN", enrollmentId: null, circle: null, program: null }),
 ];
 const EDIT = {

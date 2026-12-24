@@ -16,6 +16,7 @@ import { tStudents as t } from "@/i18n/ar/students";
 interface Range { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
 interface HistoryRow { program: string; enteredAt: string; exitedAt: string | null; reason: string; actor: string | null }
 interface View {
+  full?: boolean;
   studentName: string;
   programKey: "QAIDAH_MADANIYYAH" | "MARAQI" | "WEEKLY" | null;
   pending: { programKey: string; from: string } | null;
@@ -79,9 +80,9 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
   }
 
   const Shell = ({ children }: { children: React.ReactNode }) => (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/students"
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref={v?.full === false ? "/admin/placement" : "/admin/students"}
       title={`${t("placementTitlePrefix")}${v?.studentName ?? ""}`}
-      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("crumbStudents"), href: "/admin/students" }, { label: t("crumbPlacement") }]}>{children}</AppShell>
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, v?.full === false ? { label: t("crumbPlacement"), href: "/admin/placement" } : { label: t("crumbStudents"), href: "/admin/students" }, { label: t("crumbPlacement") }]}>{children}</AppShell>
   );
 
   if (loadErr && !v) return <Shell><p style={{ color: ui.color.danger }}>{loadErr}</p></Shell>;
@@ -92,17 +93,17 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
       {/* البرنامج الحاليّ + المعلّق + تغييره */}
-      <ChangeProgram v={v} saving={saving} fieldErr={fieldErr} onSave={(programId) => post({ action: "change-program", programId }, () => { setMsg(t("programChanged")); void load(); })} />
+      {v.full !== false && <ChangeProgram v={v} saving={saving} fieldErr={fieldErr} onSave={(programId) => post({ action: "change-program", programId }, () => { setMsg(t("programChanged")); void load(); })} />}
 
       {/* التسكين بحسب البرنامج */}
       {v.programKey === "QAIDAH_MADANIYYAH" && v.qaidah && (
-        <QaidahPlacement q={v.qaidah} saving={saving} fieldErr={fieldErr} onSave={(currentLessonId) => post({ action: "place-qaidah", currentLessonId }, () => router.push("/admin/students"))} />
+        <QaidahPlacement q={v.qaidah} saving={saving} fieldErr={fieldErr} onSave={(currentLessonId) => post({ action: "place-qaidah", currentLessonId }, () => router.push(v.full === false ? "/admin/placement" : "/admin/students"))} />
       )}
       {v.programKey === "MARAQI" && v.maraqi && (
         <>
-          <MaraqiPlacement m={v.maraqi} saving={saving} fieldErr={fieldErr} onSave={(p) => post({ action: "place-maraqi", ...p }, () => { setMsg(t("placedOnMaraqi")); setTargetPreview(null); void load(); void loadTarget(); })} />
+          <MaraqiPlacement m={v.maraqi} saving={saving} fieldErr={fieldErr} onSave={(p) => post({ action: "place-maraqi", ...p }, () => { if (v.full === false) { router.push("/admin/placement"); return; } setMsg(t("placedOnMaraqi")); setTargetPreview(null); void load(); void loadTarget(); })} />
           {targetPreview && <TodayPreviewCard preview={targetPreview} />}
-          <TrackSection studentId={id} track={v.maraqi.track} onSaved={() => void load()} />
+          {v.full !== false && <TrackSection studentId={id} track={v.maraqi.track} onSaved={() => void load()} />}
         </>
       )}
 

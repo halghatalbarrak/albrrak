@@ -21,7 +21,7 @@ const CHIPS = {
   placement: (r: Row) => r.needsPlacement,
   pending: (r: Row) => !!r.pendingPlacementId,
   suspended: (r: Row) => !!r.suspendedAt,
-  noGuardian: (r: Row) => !r.guardian && r.state !== "WITHDRAWN",
+  noGuardian: (r: Row) => r.lacksGuardian && r.state !== "WITHDRAWN",
   withdrawn: (r: Row) => r.state === "WITHDRAWN",
 };
 type Chip = keyof typeof CHIPS;
@@ -119,7 +119,7 @@ export default function AdminStudentsPage() {
       ...(r.suspendedAt ? [{ text: t("bSuspended"), tone: c.no }] : []),
       ...(r.program ? [{ text: tn(PROGRAM_TEXT[r.program] ?? "maraqi"), tone: c.ok }] : []),
       ...(r.program && PLAIN_STATES.includes(r.state) ? [] : [{ text: t(`st${r.state}`) }]),
-      ...(r.guardian ? [] : [{ text: t("bNoGuardian"), tone: c.no }]),
+      ...(r.lacksGuardian ? [{ text: t("bNoGuardian"), tone: c.no }] : []),
     ];
     const rest = all.slice(MAX_BADGES);
     return (
