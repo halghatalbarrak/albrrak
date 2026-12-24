@@ -1,0 +1,25 @@
+import type { TodayCirclesKey } from "../ar/today-circles";
+
+export const todayCirclesRu: Record<TodayCirclesKey, string> = {
+  today: "Сегодня",
+  prevDay: "‹ Назад",
+  nextDay: "Вперёд ›",
+  loadFailed: "Не удалось загрузить данные.",
+  retry: "Повторить",
+  noReport: "Для вас здесь нет кружков.",
+  noCircles: "Вам не назначены кружки.",
+  attendance: "Посещение",
+  hifz: "Заучивание",
+  tarseekh: "Закрепление",
+  murajaah: "Повторение",
+  of: "{n} из {total}",
+  notUploadedToday: "Сегодня не загружено",
+  notUploaded: "За этот день не загружено",
+  student: "Ученик",
+  myPoints: "Мои баллы сегодня: {n}",
+  muddakirTitle: "Мои хафизы сегодня",
+  muddakirCompleted: "Завершили: {n} из {total}",
+  newPages: "Новые страницы",
+  ribat: "Связывание",
+  review: "Повторение",
+};

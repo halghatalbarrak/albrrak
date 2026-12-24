@@ -1,14 +1,13 @@
 /**
  * E2E — تبويب «حلقات اليوم» في صفحة التقارير
  *
- * ١) المعلّم يرى تقرير حلقته (الحضور + من سمّع + من لم يسمّع).
- * ٢) المشرف يرى ملخّص الحلقات.
+ * ١) بطاقةٌ لكلّ حلقة: الحضور والحفظ والترسيخ والمراجعة «س من ص»، أو «لم تُرفع اليوم».
+ * ٢) الضغط عليها يفتح طلابها، والرجوع إلى المكان نفسه.
  * ٣) الطالب يرى يومه.
- * ٤) الصفحة تعرض ملخّص لمن لا تقرير له.
  *
  * جميع الطلبات مُزوَّرة (page.route) — لا اتّصال بقاعدة بيانات.
  */
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 function makeSession(userId: string) {
   return JSON.stringify({
@@ -20,38 +19,24 @@ function makeSession(userId: string) {
   });
 }
 
-const TEACHER_SESSION = makeSession("teacher-1");
-const SUPERVISOR_SESSION = makeSession("supervisor-1");
 const STUDENT_SESSION = makeSession("student-user-1");
 
-const TEACHER_REPORT = [
-  {
-    kind: "teacher",
-    date: "2026-11-22",
-    circleName: "حلقة الفجر",
-    circleId: "circle-1",
-    attendance: { total: 5, present: 3, late: 1, excused: 0, absent: 1, leftEarly: 0, notRecorded: 0 },
-    students: [
-      { studentId: "s1", name: "أحمد", attendanceStatus: "PRESENT", hasSession: true, hifzRange: "2:1 → 2:10", hifzMastered: true, hifzAttempts: 1, tarseekhDone: true, murajaahDone: true, murajaahCount: 12 },
-      { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzMastered: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null, murajaahCount: null },
-    ],
-    notRecited: [
-      { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzMastered: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null, murajaahCount: null },
-    ],
-    repeated: [],
-    notes: [],
-  },
-];
-
-const SUPERVISOR_REPORT = {
-  kind: "supervisor",
+const row = (studentId: string, name: string, x: object = {}) => ({ studentId, name, attendanceStatus: null, hifzMastered: null, tarseekhDone: null, murajaahDone: null, murajaahCount: null, ...x });
+const REPORT = {
+  kind: "circles",
   date: "2026-11-22",
   circles: [
-    { circleId: "c1", circleName: "حلقة الفجر", total: 5, present: 4, absent: 1, sessions: 3 },
-    { circleId: "c2", circleName: "حلقة العشاء", total: 8, present: 7, absent: 1, sessions: 6 },
+    {
+      circleId: "c1", circleName: "حلقة الفجر", total: 3, attended: 2, mastered: 1, tarseekh: 2, murajaah: 1, uploaded: true,
+      students: [
+        row("s1", "أحمد", { attendanceStatus: "PRESENT", hifzMastered: true, tarseekhDone: true, murajaahDone: true, murajaahCount: 12 }),
+        row("s2", "خالد", { attendanceStatus: "LATE", hifzMastered: false, tarseekhDone: true, murajaahDone: false }),
+        row("s3", "سعد", { attendanceStatus: "ABSENT_UNEXCUSED" }),
+      ],
+    },
+    ...Array.from({ length: 8 }, (_, i) => ({ circleId: `x${i}`, circleName: `حلقة تجريبية ${i}`, total: 5, attended: 4, mastered: 3, tarseekh: 2, murajaah: 1, uploaded: true, students: [row(`x${i}s`, "طالب")] })),
+    { circleId: "c2", circleName: "حلقة العشاء", total: 8, attended: 0, mastered: 0, tarseekh: 0, murajaah: 0, uploaded: false, students: [row("s9", "فهد")] },
   ],
-  totals: { total: 13, present: 11, late: 0, excused: 0, absent: 2, leftEarly: 0, notRecorded: 0 },
-  totalSessions: 9,
 };
 
 const STUDENT_REPORT = {
@@ -65,65 +50,68 @@ const STUDENT_REPORT = {
   pointsToday: 25,
 };
 
-test("المعلّم يرى تقرير حلقته", async ({ page }) => {
+async function openToday(page: Page, role: string, locale = "ar") {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.context().addCookies([{ name: "albrrak.locale", value: locale, domain: "localhost", path: "/" }]);
   await page.addInitScript((s) => {
     const orig = Storage.prototype.getItem;
-    Storage.prototype.getItem = function (key: string) {
-      if (key.startsWith("sb-") && key.endsWith("-auth-token")) return s;
-      return orig.call(this, key);
-    };
-  }, TEACHER_SESSION);
-
+    Storage.prototype.getItem = function (key: string) { return key.startsWith("sb-") && key.endsWith("-auth-token") ? s : orig.call(this, key); };
+  }, makeSession("staff-1"));
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/me", (r) =>
-    r.fulfill({ json: { name: "المعلّم", roles: ["TEACHER"], isMuddakirHafiz: false } }),
-  );
-  await page.route("**/api/report/daily**", (r) =>
-    r.fulfill({ json: TEACHER_REPORT }),
-  );
-
+  await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مستخدم تجريبي", roles: [role], isMuddakirHafiz: false } }));
+  await page.route("**/api/report/daily**", (r) => r.fulfill({ json: REPORT }));
   await page.route("**/api/student-journey", (r) => r.fulfill({ json: { students: [] } }));
-  await page.goto("/admin/report");
-  await page.getByRole("tab", { name: "حلقات اليوم" }).click();
-  await page.waitForLoadState("networkidle");
+  await page.goto("/admin/report/today");
+}
+const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-  await expect(page.getByText("حلقة الفجر").first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("أحمد", { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole("cell", { name: "حاضر", exact: true }).first()).toBeVisible(); // باسمها لا برمزها
-  await expect(page.getByRole("row", { name: /أحمد/ }).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "١٢"]); // بتصميم السجلّ اليوميّ
-  await expect(page.getByRole("row", { name: /خالد/ }).getByRole("cell")).toHaveText(["حاضر", "—", "—", "—"]);
-  await expect(page).toHaveURL(/report\/today$/);
-  // من لم يُسمَّع
-  await expect(page.getByText("خالد", { exact: true }).first()).toBeVisible();
+for (const role of ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN"]) {
+  test(`${role}: بطاقةٌ لكلّ حلقة «س من ص»، ومن لم ترفع يُقال ذلك، بلا أرقامٍ عامّة`, async ({ page }) => {
+    await openToday(page, role);
+    const card = page.getByTestId("circle-card");
+    await expect(card).toHaveCount(10);
+    await expect(card.first()).toContainText("الحضور٢ من ٣الحفظ١ من ٣الترسيخ٢ من ٣المراجعة١ من ٣");
+    await expect(card.last()).toContainText("لم تُرفع اليوم");
+    await expect(card.last()).not.toContainText("من ٨");
+    await expect(page.getByText("نسبة الحضور")).toHaveCount(0);
+    expect(await fits(page)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("الضغط على الحلقة يفتح طلابها من أعلاها، والرجوع إلى المكان نفسه", async ({ page }) => {
+  await openToday(page, "TEACHER");
+  await expect(page.getByTestId("circle-card")).toHaveCount(10);
+  await page.getByTestId("circle-card").nth(6).scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await page.getByTestId("circle-card").nth(6).click();
+  await expect(page.getByTestId("circle-page").getByRole("heading")).toHaveText("حلقة تجريبية 5");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.getByRole("button", { name: /رجوع/ }).click();
+  await expect(page.getByTestId("circle-page")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
+
+  await page.getByTestId("circle-card").first().click();
+  await expect(page.getByRole("row", { name: /أحمد/ }).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "١٢"]);
+  await expect(page.getByRole("row", { name: /خالد/ }).getByRole("cell")).toHaveText(["متأخّر", "✗", "✓", "✗"]);
+  await expect(page.getByRole("row", { name: /سعد/ }).getByRole("cell")).toHaveText(["غائب", "—", "—", "—"]);
+  expect(await fits(page)).toBeLessThanOrEqual(0);
+  await page.goBack(); // زرّ الجوال
+  await expect(page.getByTestId("circle-card")).toHaveCount(10);
   await page.getByRole("tab", { name: "مسيرة الطالب" }).click();
   await expect(page.getByText("لا طلاب.")).toBeVisible();
 });
 
-test("المشرف يرى ملخّص الحلقات", async ({ page }) => {
-  await page.addInitScript((s) => {
-    const orig = Storage.prototype.getItem;
-    Storage.prototype.getItem = function (key: string) {
-      if (key.startsWith("sb-") && key.endsWith("-auth-token")) return s;
-      return orig.call(this, key);
-    };
-  }, SUPERVISOR_SESSION);
-
-  await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/me", (r) =>
-    r.fulfill({ json: { name: "المشرف", roles: ["CIRCLE_MANAGER"], isMuddakirHafiz: false } }),
-  );
-  await page.route("**/api/report/daily**", (r) =>
-    r.fulfill({ json: SUPERVISOR_REPORT }),
-  );
-
-  await page.route("**/api/student-journey", (r) => r.fulfill({ json: { students: [] } }));
-  await page.goto("/admin/report/today");
-  await page.waitForLoadState("networkidle");
-
-  await expect(page.getByText("حلقة الفجر").first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("حلقة العشاء").first()).toBeVisible();
-  await expect(page.getByRole("tab", { name: "حلقات اليوم" })).toHaveAttribute("aria-selected", "true");
-});
+for (const [locale, text, none] of [["en", "Attendance2 of 3", "Not uploaded today"], ["ru", "Посещение2 из 3", "Сегодня не загружено"]]) {
+  test(`بلغة ${locale}`, async ({ page }) => {
+    await openToday(page, "TEACHER", locale);
+    await expect(page.getByTestId("circle-card").first()).toContainText(text);
+    await expect(page.getByTestId("circle-card").last()).toContainText(none);
+    await page.getByTestId("circle-card").first().click();
+    await expect(page.getByTestId("circle-page")).toBeVisible();
+    expect(await fits(page)).toBeLessThanOrEqual(0);
+  });
+}
 
 test("الطالب يرى يومه", async ({ page }) => {
   await page.addInitScript((s) => {
@@ -147,7 +135,7 @@ test("الطالب يرى يومه", async ({ page }) => {
   await page.goto("/admin/report");
   await page.waitForLoadState("networkidle");
 
-  await expect(page.getByText(/٢٥.*نقطة/).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("نقاطي اليوم: ٢٥").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("student-month")).toContainText("ذو القعدة ١٤٤٧"); // سجلّه نفسه الذي في صفحته
   await expect(page).toHaveURL(/report\/today$/); // ليست له المسيرة
 });

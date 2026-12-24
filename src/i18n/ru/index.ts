@@ -53,3 +53,4 @@ export { holidaysRu as holidays } from "./holidays";
 export { loginLinksRu as loginLinks } from "./login-links";
 export { journeyRu as journey } from "./journey";
 export { leaveRu as leave } from "./leave";
+export { todayCirclesRu as todayCircles } from "./today-circles";

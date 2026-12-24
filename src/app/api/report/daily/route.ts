@@ -2,9 +2,7 @@ import { Role } from "@prisma/client";
 import { requireAuth } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import {
-  getTeacherReport,
-  getSupervisorReport,
-  getAdminReport,
+  getCirclesDay,
   getStudentReport,
   getMuddakirReport,
   isActiveMuddakirSupervisor,
@@ -40,20 +38,9 @@ export async function GET(req: Request): Promise<Response> {
     const noClass = (await classCalendar()).noClass(date);
     if (noClass && roles.some((r) => STAFF.includes(r))) return Response.json({ kind: "none", date, noClass });
 
-    if (roles.includes(Role.SUPER_ADMIN)) {
-      const report = await getAdminReport(date);
-      return Response.json(report);
-    }
-
-    if (roles.includes(Role.CIRCLE_MANAGER)) {
-      const report = await getSupervisorReport(date);
-      return Response.json(report);
-    }
-
-    if (roles.includes(Role.TEACHER)) {
-      const reports = await getTeacherReport(actor.id, date);
-      return Response.json(reports);
-    }
+    // الإدارة ترى كلّ الحلقات، والمعلّم حلقاته وحده.
+    const all = roles.includes(Role.SUPER_ADMIN) || roles.includes(Role.CIRCLE_MANAGER);
+    if (all || roles.includes(Role.TEACHER)) return Response.json(await getCirclesDay(all ? null : actor.id, date));
 
     if (roles.includes(Role.STUDENT)) {
       const report = await getStudentReport(actor.id, date);
