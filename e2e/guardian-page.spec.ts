@@ -48,7 +48,7 @@ const CHILDREN_WITH_DATA = [
     studentId: "student-2",
     name: "عبدالرحمن",
     programName: "القاعدة المدنية",
-    attendance: { status: "ABSENT" },
+    attendance: { status: "ABSENT_UNEXCUSED" },
     session: null,
     points: 15,
     nextStationLabel: "الدرس الثالث",

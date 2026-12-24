@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Button, Field, Input, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
+import type { GuardianChildrenResponse } from "@/server/guardian-page";
+import { tG } from "@/i18n/ar/guardian";
 import { eventsAr as tEv } from "@/i18n/ar/events";
 
 class ConsentErrorBoundary extends Component<{ children: ReactNode }, { err: boolean }> {
@@ -49,11 +51,6 @@ interface EventDetail {
   program: ProgramItem[];
 }
 
-interface ChildData {
-  studentId: string;
-  name: string;
-}
-
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
@@ -80,7 +77,7 @@ function ConsentPageInner() {
   const inviteToken = params.get("t") ?? "";
 
   const [event, setEvent] = useState<EventDetail | null>(null);
-  const [children, setChildren] = useState<ChildData[]>([]);
+  const [children, setChildren] = useState<GuardianChildrenResponse["children"] | null>(null);
   const [selectedStudent, setSelectedStudent] = useState("");
   const [decision, setDecision] = useState<"APPROVED" | "REJECTED">("APPROVED");
   const [emergencyPhone, setEmergencyPhone] = useState("");
@@ -115,11 +112,10 @@ function ConsentPageInner() {
 
     // جلب الأبناء
     const cRes = await fetch("/api/guardian/children", { headers: { authorization: `Bearer ${accessToken}` } });
-    if (cRes.ok) {
-      const cData = (await cRes.json()) as ChildData[];
-      setChildren(cData);
-      if (cData.length === 1) setSelectedStudent(cData[0].studentId);
-    }
+    if (!cRes.ok) { setErr(tG("errLoad")); return; }
+    const { children: kids } = (await cRes.json()) as GuardianChildrenResponse;
+    setChildren(kids);
+    if (kids.length === 1) setSelectedStudent(kids[0].studentId);
   }, [eventMetaId, inviteToken]);
 
   useEffect(() => { void load(); }, [load]);
@@ -223,9 +219,11 @@ function ConsentPageInner() {
       <Card>
         <h3 style={{ marginTop: 0 }}>{tEv.consentFormHeading}</h3>
 
-        {children.length > 1 && (
+        {children?.length === 0 && <p style={{ color: ui.color.muted }}>{tG("noChildren")}</p>}
+        {children?.length === 1 && <p style={{ marginTop: 0 }}>{tEv.lblStudent}: <strong>{children[0].name}</strong></p>}
+        {children && children.length > 1 && (
           <Field label={tEv.lblStudent}>
-            <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)}
+            <select aria-label={tEv.lblStudent} value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)}
               style={{ fontFamily: ui.font, padding: sp(2), borderRadius: ui.radius.md, border: `1px solid ${ui.color.border}`, width: "100%", background: ui.color.surface }}>
               <option value="">{tEv.studentPlaceholder}</option>
               {children.map((c) => <option key={c.studentId} value={c.studentId}>{c.name}</option>)}
@@ -275,7 +273,7 @@ function ConsentPageInner() {
           </label>
         )}
 
-        <Button onClick={() => void submit()} disabled={busy || !event} style={{ marginTop: sp(2), width: "100%" }}>
+        <Button onClick={() => void submit()} disabled={busy || !event || !children?.length} style={{ marginTop: sp(2), width: "100%" }}>
           {busy ? tEv.btnConfirming : tEv.btnConfirm}
         </Button>
         {err && <p style={{ color: ui.color.danger, fontSize: ui.text.xs, marginTop: sp(1) }}>{err}</p>}

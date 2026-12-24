@@ -27,7 +27,7 @@ const CHILDREN_LIST = [
     studentId: "std-2",
     name: "محمد",
     programName: "مراقي",
-    attendance: { status: "ABSENT" },
+    attendance: { status: "ABSENT_UNEXCUSED" },
     session: null,
     points: 5,
     nextStationLabel: null,
@@ -64,7 +64,7 @@ async function setupMocks(page: Page) {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(CHILDREN_LIST),
+      body: JSON.stringify({ children: CHILDREN_LIST, pendingEventsCount: 0, pendingMarketCount: 0 }),
     });
   });
 

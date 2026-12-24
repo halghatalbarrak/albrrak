@@ -354,7 +354,7 @@ export async function submitConsent(
   // ٢) الحدث موجودٌ ومنشور وفي موعده؟
   const meta = await db.eventMeta.findUnique({
     where: { id: input.eventMetaId },
-    select: { id: true, marketItemId: true, publishedAt: true, consentDeadline: true, capacity: true, requiresConsent: true },
+    select: { id: true, marketItemId: true, publishedAt: true, consentDeadline: true, capacity: true, requiresConsent: true, consentText: true },
   });
   if (!meta) throw verr("tripEventNotFound");
   if (!meta.publishedAt) throw verr("tripEventNotPublished");
@@ -369,10 +369,10 @@ export async function submitConsent(
     if (approvedSoFar >= meta.capacity) throw verr("tripEventCapacityFull");
   }
 
-  // ٤) الشروط مقبولة عند الموافقة؟
+  // ٤) الشروط مقبولة عند الموافقة؟ (نصّها اختياريّ في الإنشاء: بلا نصٍّ لا شيء يُقبل)
   if (input.decision === "APPROVED") {
     if (!input.emergencyPhone?.trim()) throw verr("tripEventEmergencyPhoneRequired");
-    if (!input.acceptedTerms) throw verr("tripEventTermsRequired");
+    if (meta.consentText.trim() && !input.acceptedTerms) throw verr("tripEventTermsRequired");
   }
 
   const item = await db.marketItem.findUnique({
@@ -385,11 +385,11 @@ export async function submitConsent(
     // upsert الموافقة (تعديلٌ إن سبق وقدّم، إنشاءٌ إن لا)
     const existing = await tx.eventConsent.findUnique({
       where: { eventMetaId_studentId: { eventMetaId: input.eventMetaId, studentId: input.studentId } },
-      select: { id: true },
+      select: { id: true, purchaseId: true },
     });
 
     let consentId: string;
-    let purchaseId: string | null = null;
+    let purchaseId = existing?.purchaseId ?? null;
     const decisionVal = input.decision === "APPROVED" ? ConsentDecision.APPROVED : ConsentDecision.REJECTED;
 
     if (existing) {
@@ -425,8 +425,8 @@ export async function submitConsent(
       data: { consentId, decision: decisionVal, ip: input.ip ?? null },
     });
 
-    // شراءٌ عند الموافقة (مجانيّ أو مدفوع)
-    if (input.decision === "APPROVED") {
+    // شراءٌ عند الموافقة (مجانيّ أو مدفوع)، مرّةً واحدة: إعادة الموافقة لا تخصم ثانيةً
+    if (input.decision === "APPROVED" && !purchaseId) {
       if (price > 0) {
         // خصمٌ من الرصيد
         const MARKET_ITEM_ID = "system-market-purchase";

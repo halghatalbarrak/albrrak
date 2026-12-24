@@ -9,9 +9,9 @@ import { tG } from "@/i18n/ar/guardian";
 import { useMe } from "@/lib/useMe";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { surahName } from "@/lib/surah-names";
+import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse } from "@/server/guardian-page";
 import type { ChildSummary, AttendanceDay } from "@/server/guardian-summary";
 import { KhatmDate } from "@/components/KhatmDate";
-import type { KhatmResult } from "@/server/estimate-khatm";
 
 const AnalyticsBar = dynamic(
   () => import("@/components/analytics/AnalyticsBar").then((m) => m.AnalyticsBar),
@@ -19,32 +19,6 @@ const AnalyticsBar = dynamic(
 );
 
 // ── أنواع داخليّة ───────────────────────────────────────────────
-
-interface ChildAttendance {
-  status: "PRESENT" | "LATE" | "LEFT_EARLY" | "EXCUSED" | "ABSENT" | null;
-}
-
-interface ChildSession {
-  hifzFromSurah: number | null;
-  hifzFromAyah: number | null;
-  hifzToSurah: number | null;
-  hifzToAyah: number | null;
-  tarseekhDone: boolean | null;
-  murajaahDone: boolean | null;
-}
-
-interface ChildData {
-  studentId: string;
-  name: string;
-  programName: string | null;
-  attendance: ChildAttendance;
-  session: ChildSession | null;
-  points: number;
-  nextStationLabel: string | null;
-  todayPoints: number;
-  weekPoints: number;
-  khatmEstimate: KhatmResult | null;
-}
 
 interface GuardianNote {
   id: string;
@@ -55,26 +29,17 @@ interface GuardianNote {
 
 // ── مساعدات حضور ────────────────────────────────────────────────
 
-function attendanceLabel(status: ChildAttendance["status"]): string {
-  if (!status) return tG("notRecorded");
-  const map: Record<NonNullable<ChildAttendance["status"]>, string> = {
-    PRESENT: tG("present"),
-    LATE: tG("late"),
-    LEFT_EARLY: tG("leftEarly"),
-    EXCUSED: tG("excused"),
-    ABSENT: tG("absent"),
-  };
-  return map[status];
-}
-
-function attendanceTone(
-  status: ChildAttendance["status"],
-): "success" | "bronze" | "danger" | "neutral" {
-  if (status === "PRESENT") return "success";
-  if (status === "LATE" || status === "LEFT_EARLY" || status === "EXCUSED") return "bronze";
-  if (status === "ABSENT") return "danger";
-  return "neutral";
-}
+// كلّ حالةٍ في القاعدة لها اسمٌ ولون: حالةٌ جديدة بلا اسمٍ لا تُبنى.
+type Status = NonNullable<ChildAttendance["status"]>;
+const ATTENDANCE: Record<Status, { label: string; tone: "success" | "bronze" | "danger" }> = {
+  PRESENT: { label: tG("present"), tone: "success" },
+  LATE: { label: tG("late"), tone: "bronze" },
+  LEFT_EARLY: { label: tG("leftEarly"), tone: "bronze" },
+  PRE_EXCUSED: { label: tG("preExcused"), tone: "bronze" },
+  ABSENT_EXCUSED: { label: tG("absentExcused"), tone: "bronze" },
+  ABSENT_UNEXCUSED: { label: tG("absent"), tone: "danger" },
+  LEFT_NO_PERMISSION: { label: tG("leftNoPermission"), tone: "danger" },
+};
 
 // ── خلفيّة مربّع سجل الحضور ────────────────────────────────────
 
@@ -161,6 +126,7 @@ function GuardianNotesSection({ studentId }: { studentId: string }) {
 }
 
 function ChildCard({ child }: { child: ChildData }) {
+  const status = child.attendance.status;
   return (
     <Card style={{ marginBottom: sp(4) }}>
       <div
@@ -179,8 +145,8 @@ function ChildCard({ child }: { child: ChildData }) {
             </span>
           )}
         </div>
-        <Badge tone={attendanceTone(child.attendance.status)}>
-          {attendanceLabel(child.attendance.status)}
+        <Badge tone={status ? ATTENDANCE[status].tone : "neutral"} data-testid={`attendance-${child.studentId}`}>
+          {status ? ATTENDANCE[status].label : tG("notRecorded")}
         </Badge>
       </div>
       <div
@@ -364,14 +330,10 @@ export default function GuardianPage() {
         const qs = d !== todayStr ? `?date=${d}` : "";
         const res = await fetch(`/api/guardian/children${qs}`, { headers: auth });
         if (!res.ok) { setErr(tG("errLoad")); return; }
-        const body = (await res.json()) as
-          | { children: ChildData[]; pendingEventsCount?: number; pendingMarketCount?: number }
-          | ChildData[];
-        const list = Array.isArray(body) ? body : body.children;
-        if (!Array.isArray(body)) {
-          setPendingEventsCount(body.pendingEventsCount ?? 0);
-          setPendingMarketCount(body.pendingMarketCount ?? 0);
-        }
+        const body = (await res.json()) as GuardianChildrenResponse;
+        const list = body.children;
+        setPendingEventsCount(body.pendingEventsCount ?? 0);
+        setPendingMarketCount(body.pendingMarketCount ?? 0);
         setChildren(list);
         if (list.length > 0 && !activeChildId) setActiveChildId(list[0].studentId);
       } catch {

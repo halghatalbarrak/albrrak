@@ -175,7 +175,7 @@ test.describe("ملاحظات المعلّم", () => {
     );
     await page.route("**/api/guardian/children", (r) =>
       r.fulfill({
-        json: [{
+        json: { pendingEventsCount: 0, pendingMarketCount: 0, children: [{
           studentId: "s1",
           name: "أحمد الأوّل",
           programName: "مراقي",
@@ -183,7 +183,7 @@ test.describe("ملاحظات المعلّم", () => {
           session: null,
           points: 10,
           nextStationLabel: null,
-        }],
+        }] },
       }),
     );
     await page.route("**/api/guardian/children/s1", (r) =>
