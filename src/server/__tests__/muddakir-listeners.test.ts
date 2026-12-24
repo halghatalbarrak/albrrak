@@ -13,7 +13,8 @@ import { fakeAuthProvider, mintJwt } from "../testing/auth";
 import { createStudent, createUser, seedMushafFaces } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
-beforeEach(resetDb);
+const muddakir = () => prisma.program.upsert({ where: { key: ProgramKey.MUDDAKIR }, update: {}, create: { key: ProgramKey.MUDDAKIR, nameAr: "المُدَّكِر" } });
+beforeEach(async () => { await resetDb(); await muddakir(); });
 afterAll(() => prisma.$disconnect());
 
 let seq = 0;
@@ -25,7 +26,7 @@ async function person(roles: Role[] = [], staff?: MuddakirStaffRole, data: { pho
   return { id: user.id, headers: { authorization: `Bearer ${await mintJwt(authId)}`, "content-type": "application/json" } };
 }
 async function hafiz(pages: number[] = []) {
-  const program = await prisma.program.upsert({ where: { key: ProgramKey.MUDDAKIR }, update: {}, create: { key: ProgramKey.MUDDAKIR, nameAr: "المُدَّكِر" } });
+  const program = await muddakir();
   const { user, student } = await createStudent(prisma);
   await ensureMuddakirProfile(prisma, student.id);
   await prisma.enrollment.create({ data: { studentId: student.id, programId: program.id } });
