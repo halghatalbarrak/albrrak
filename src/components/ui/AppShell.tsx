@@ -53,6 +53,8 @@ export interface AppShellProps {
   activeHref?: string;
   title: string;
   crumbs?: Crumb[];
+  /** يظهر في الترويسة بجوار العنوان (مثل حالة الاتصال). */
+  headerExtra?: ReactNode;
   children: ReactNode;
 }
 
@@ -64,7 +66,7 @@ export interface AppShellProps {
  */
 export function AppShell({
   roles, muddakirStaff, isHafiz, userName, activeHref,
-  title, crumbs, children,
+  title, crumbs, headerExtra, children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [locale, setLocale] = useState<Locale>("ar");
@@ -281,6 +283,8 @@ export function AppShell({
               whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             }}>{title}</h1>
           </div>
+
+          {headerExtra}
 
           {contexts.length > 1 && (
             <div style={{ display: "flex", gap: sp(1) }} data-testid="role-switcher">

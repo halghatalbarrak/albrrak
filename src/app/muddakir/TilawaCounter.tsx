@@ -6,7 +6,7 @@
 //   • خطأ مؤكَّد → يقترح «أخطأت» → إن أكّد الحافظ: onError()
 // الأزرار اليدويّة (أخطأت / تراجع / +١) تبقى دائماً في المكوّن الأب.
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, ui, sp } from "@/components/ui";
 import { tMuddakir as t } from "@/i18n/ar/muddakir";
@@ -33,6 +33,13 @@ export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Prop
   const sessionRef = useRef<TilawaSession | null>(null);
   const micRef = useRef<Microphone | null>(null);
 
+  // شاشة التكرار تُغلق أثناء التسميع: لا يبقى الميكروفون مفتوحاً بعدها.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; void micRef.current?.stop().catch(() => {}); micRef.current = null; };
+  }, []);
+
   const start = useCallback(async () => {
     setWidgetState("loading");
     setErrMsg(null);
@@ -48,6 +55,7 @@ export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Prop
         : tilawa.startFreeRecitation();
       sessionRef.current = session;
       const mic = await tilawa.listen(session);
+      if (!alive.current) { await mic.stop(); return; }
       micRef.current = mic;
       setWidgetState("recording");
     } catch {
@@ -89,7 +97,7 @@ export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Prop
   if (widgetState === "proposal-clean") {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap", marginTop: sp(2), padding: sp(2), border: `1px solid ${ui.color.success}`, borderRadius: 8 }}>
-        <span style={{ fontSize: ui.text.xs }}>✓ {t("tilawaProposalClean")}</span>
+        <span style={{ fontSize: ui.text.xs }}>{t("tilawaProposalClean")}</span>
         <Button size="sm" variant="primary" onClick={confirmClean}>{t("tilawaConfirm")}</Button>
         <Button size="sm" variant="ghost" onClick={dismiss}>{t("tilawaDiscard")}</Button>
       </div>
@@ -99,7 +107,7 @@ export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Prop
   if (widgetState === "proposal-error") {
     return (
       <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap", marginTop: sp(2), padding: sp(2), border: `1px solid ${ui.color.danger}`, borderRadius: 8 }}>
-        <span style={{ fontSize: ui.text.xs }}>⚠ {t("tilawaProposalError")}</span>
+        <span style={{ fontSize: ui.text.xs }}>{t("tilawaProposalError")}</span>
         <Button size="sm" variant="danger" onClick={confirmError}>{t("tilawaConfirm")}</Button>
         <Button size="sm" variant="ghost" onClick={dismiss}>{t("tilawaDiscard")}</Button>
       </div>

@@ -4,10 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah } from "@/lib/format";
-import { ui, sp, Button, Card, Modal, Input, Select, Badge, AppShell } from "@/components/ui";
-import { tMuddakir as t, stageLabel } from "@/i18n/ar/muddakir";
+import { ui, sp, Button, Modal, Input, Select, AppShell } from "@/components/ui";
+import { tMuddakir as t, faceCount, stageLabel, stepsCount, timesCount } from "@/i18n/ar/muddakir";
 import { useMe } from "@/lib/useMe";
-import { tGami } from "@/i18n/ar/gamification";
 import {
   EventQueue,
   buildEvent,
@@ -21,6 +20,10 @@ import {
 import { IdbQueueStore } from "./idb-store";
 import { TilawaCounter } from "./TilawaCounter";
 import { TilawaLocator } from "./TilawaLocator";
+import { CountScreen } from "./CountScreen";
+import { Hero, LinkingAyah, OnlineState, Steps, type StepItem } from "./parts";
+import { WardHome, type WardView } from "./WardHome";
+import css from "./hafiz.module.css";
 import type { TilawaLineMap } from "@/lib/muddakir/tilawa-line-lookup";
 
 // ───────────────── أنواع العرض (مرآة HafizTodayView في الخادم) ─────────────────
@@ -36,12 +39,6 @@ interface Plan {
   makeup: { forDate: string; newFromPage: number | null; newToPage: number | null } | null;
 }
 interface TrackChange { tracks: number[]; pendingTrack: number | null; effectiveFrom: string | null; requestedTrack: number | null }
-interface WardBound { fromJuz: number; toJuz: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
-interface WardView {
-  dayDate: string; phase: "TATHBIT" | "PERMANENT"; degreeNo: number; dailyJuz: number;
-  khatmaInDegree: number; cumulativeKhatmat: number; finishedLadder: boolean; status: string;
-  wards: WardBound[]; reminderDay: string;
-}
 interface TodayView {
   phase?: "MEMORIZE" | "TATHBIT" | "PERMANENT";
   ward?: WardView | null;
@@ -62,7 +59,14 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const range = (a: number[]) => (a.length ? `${arNum(Math.min(...a))}–${arNum(Math.max(...a))}` : "—");
+/** «الوجه ٥» أو «الأوجه ٢–٤ (٣ أوجه)». */
+const facesLabel = (a: number[]) =>
+  a.length === 1 ? `${t("face")} ${arNum(a[0])}` : `${t("facesWord")} ${arNum(Math.min(...a))}–${arNum(Math.max(...a))} (${faceCount(a.length)})`;
+const fill = (text: string, vars: Record<string, string | number>) =>
+  Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, typeof v === "number" ? arNum(v) : v), text);
+
+/** ما تعدّه شاشة التكرار: وجهٌ جديد، أو وجه أمس، أو موضع علاج. */
+type Counting = { kind: "NEW" | "YESTERDAY"; page: number } | { kind: "TREATMENT"; page: number; lineNo: number };
 
 export default function MuddakirHafizPage() {
   const { me } = useMe();
@@ -74,6 +78,11 @@ export default function MuddakirHafizPage() {
   const [errPage, setErrPage] = useState(""); const [errLine, setErrLine] = useState("");
   const [excuseOpen, setExcuseOpen] = useState(false);
   const [reqTrack, setReqTrack] = useState("");
+  const [trackOpen, setTrackOpen] = useState(false);
+  const [earlyOpen, setEarlyOpen] = useState(false);
+  const [trackSent, setTrackSent] = useState<number | null>(null);
+  const [makeupOpen, setMakeupOpen] = useState(false);
+  const [counting, setCounting] = useState<Counting | null>(null);
   const queueRef = useRef<EventQueue | null>(null);
 
   // ── طابور الأحداث (IndexedDB) ──
@@ -161,204 +170,222 @@ export default function MuddakirHafizPage() {
   if (status === "loading") return <Center><p style={{ color: ui.color.muted }}>{t("loading")}</p></Center>;
   if (status === "error" || !view) return <Center><p style={{ color: ui.color.danger }}>{t("loadFailed")}</p><Button size="sm" onClick={() => void loadView()}>{t("retry")}</Button></Center>;
 
+  const shell = (children: React.ReactNode) => (
+    <div className={css.theme}>
+      <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" title={t("programName")} headerExtra={<OnlineState online={online} />}>
+        {children}
+      </AppShell>
+    </div>
+  );
+
   // طور التثبيت/الدائم (§١٢): شاشة الورد بدل خطّة الحفظ.
   if (view.phase && view.phase !== "MEMORIZE" && view.ward) {
     const wardDoneToday = events.filter((e) => e.type === "WARD_COMPLETE" && makkahDayDate(new Date(e.occurredAt)) === view.ward!.dayDate).length;
-    return (
-      <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" title={t("hafizTitle")}>
-        <WardHome ward={view.ward} doneToday={wardDoneToday} online={online} onComplete={() => void emit("WARD_COMPLETE")} />
-      </AppShell>
-    );
+    return shell(<WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} />);
   }
 
-  const { stage, plan, settings } = view;
+  const { stage, plan, settings, trackChange } = view;
   const completed = counters.completedAtMs != null || view.status === "COMPLETE" || view.status === "MADE_UP";
   const excused = counters.excuseReason != null || plan.excused;
-  const progress = stage ? stage.faceInStage / stage.stageTotal : 0;
+  const madeUp = !!plan.makeup && counters.makeupForDate === plan.makeup.forDate;
+  const newFaces = view.reviewOnly || excused ? [] : plan.newFaces;
+  const face = (page: number) => counters.faces.get(page) ?? { reps: 0, repErrors: 0, yesterdayReps: 0 };
+  const newRange = plan.newRange && formatAyah(plan.newRange.fromSurah, plan.newRange.fromAyah, plan.newRange.toSurah, plan.newRange.toAyah);
+  const ayah = (a: AyahPos | null) => a && formatAyah(a.surah, a.ayah);
 
-  return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" title={t("hafizTitle")}>
-    <div style={{ maxWidth: 480, margin: "0 auto", display: "flex", flexDirection: "column", gap: sp(3) }}>
-      {/* الرأس */}
-      <Card style={{ padding: sp(3) }}>
-        <div style={{ fontWeight: 700, fontSize: ui.text.base }}>
-          {stage ? `${stageLabel(stage.number)} · ${t("juzRange")} ${arNum(stage.startJuz)}–${arNum(stage.endJuz)} · ${t("face")} ${arNum(stage.faceInStage)} ${t("loadWord")} ${arNum(stage.stageTotal)}` : t("programName")}
+  /** زرّ فتح شاشة التكرار: يبدأ أو يكمل أو يخبر بالتمام. */
+  const repsButton = (c: Counting, value: number, total: number) => (
+    <button type="button" className={`${css.btn} ${css.big} ${value >= total ? css.quiet : css.main}`} onClick={() => setCounting(c)}>
+      {fill(t(value >= total ? "repsDone" : value > 0 ? "continueReps" : "startReps"), { value, total, times: timesCount(total) })}
+    </button>
+  );
+  const locator = (pages: number[], source: "RIBAT" | "REVIEW") => view.tilawaEnabled && view.lineMapForTilawa && pages.length > 0 && (
+    <TilawaLocator
+      lineMap={Object.fromEntries(pages.filter((p) => view.lineMapForTilawa![p]).map((p) => [p, view.lineMapForTilawa![p]]))}
+      modelSize={view.tilawaModelSize ?? "full"}
+      onLocatedError={(page, lineNo) => openLocatedError(page, lineNo, source)}
+    />
+  );
+  const doneButton = (done: boolean, label: string, type: string) => (
+    <button type="button" className={`${css.btn} ${css.big} ${done ? css.quiet : css.main}`} disabled={done} onClick={() => void emit(type)}>{done ? t("done") : label}</button>
+  );
+
+  // ترتيب اليوم (§٣). الخطوة الفارغة تُطوى حين يحين دورها، لا قبله.
+  const steps: (StepItem & { empty?: boolean })[] = [
+    ...(plan.yesterday.length ? [{
+      key: "yesterday", title: t("pillarYesterday"), sub: t("yesterdaySub"),
+      done: plan.yesterday.every((p) => face(p).yesterdayReps >= settings.yesterdayReps),
+      body: (
+        <>
+          {plan.yesterday.map((page) => (
+            <div key={page} className={css.face}>
+              <p className={css.title}>{t("face")} {arNum(page)}</p>
+              {repsButton({ kind: "YESTERDAY", page }, face(page).yesterdayReps, settings.yesterdayReps)}
+            </div>
+          ))}
+          {plan.yesterdayLinkingAyah && <LinkingAyah text={ayah(plan.yesterdayLinkingAyah)!} />}
+        </>
+      ),
+    }] : []),
+    {
+      key: "new", title: t("newTitle"), empty: newFaces.length === 0,
+      sub: view.reviewOnly ? t("reviewOnlyNote") : excused ? t("excusedNote") : newFaces.length === 0 ? t("noNewToday") : newRange ?? facesLabel(newFaces),
+      done: newFaces.length > 0 && newFaces.every((p) => face(p).reps >= settings.newReps),
+      body: newFaces.length === 0 ? <p className={css.sub}>{t("noNewToday")}</p> : (
+        <>
+          <ul className={css.chips}><li>{t("stepListen")}</li><li>{t("stepMemorize")}</li><li>{t("stepRecord")}</li></ul>
+          {newFaces.map((page) => (
+            <div key={page} className={css.face}>
+              <p className={css.title}>{t("face")} {arNum(page)}</p>
+              {repsButton({ kind: "NEW", page }, face(page).reps, settings.newReps)}
+            </div>
+          ))}
+          {plan.linkingAyah && <LinkingAyah text={ayah(plan.linkingAyah)!} />}
+        </>
+      ),
+    },
+    {
+      key: "ribat", title: t("pillarRibat"), sub: plan.ribat.length ? t("ribatSub") : t("noRibatToday"), empty: plan.ribat.length === 0, done: counters.ribatDone,
+      body: (
+        <>
+          <p className={css.title}>{plan.ribat.length ? facesLabel(plan.ribat) : t("noRibatToday")}</p>
+          {doneButton(counters.ribatDone, t("finishRibat"), "RIBAT_DONE")}
+          <button type="button" className={css.btn} onClick={() => setErrModal("RIBAT")}>{t("recordErrorPos")}</button>
+          {locator(plan.ribat, "RIBAT")}
+        </>
+      ),
+    },
+    {
+      key: "review", title: t("pillarReview"), sub: plan.reviewSlice.length ? t("todaySlice") : t("noReviewToday"), empty: plan.reviewSlice.length === 0, done: counters.reviewDone,
+      body: (
+        <>
+          <p className={css.title}>{plan.reviewSlice.length ? facesLabel(plan.reviewSlice) : t("noReviewToday")}</p>
+          {doneButton(counters.reviewDone, t("finishReview"), "REVIEW_DONE")}
+          {locator(plan.reviewSlice, "REVIEW")}
+        </>
+      ),
+    },
+    {
+      key: "errors", title: t("pillarErrors"), empty: plan.openTreatments.length === 0,
+      sub: plan.openTreatments.length ? `${t("openErrorsCount")}: ${arNum(plan.openTreatments.length)}` : t("noErrorsNow"),
+      done: plan.openTreatments.length > 0 && plan.openTreatments.every((o) => treatCount(o.page, o.lineNo) >= settings.treatmentLineReps),
+      body: plan.openTreatments.length === 0 ? <p className={css.sub}>{t("noErrorsNow")}</p> : plan.openTreatments.map((o) => (
+        <div key={`${o.page}-${o.lineNo}`} className={css.face}>
+          <p className={css.title}>{t("pageWord")} {arNum(o.page)} · {t("lineWord")} {arNum(o.lineNo)}</p>
+          {repsButton({ kind: "TREATMENT", page: o.page, lineNo: o.lineNo }, treatCount(o.page, o.lineNo), settings.treatmentLineReps)}
         </div>
-        <div style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(1) }}>{t("track")}: {arNum(view.track)}</div>
-        <div style={{ height: 8, background: ui.color.soft, borderRadius: 999, marginTop: sp(2), overflow: "hidden" }}>
-          <div style={{ width: `${Math.round(progress * 100)}%`, height: "100%", background: ui.color.primary }} />
-        </div>
-        <div style={{ marginTop: sp(2), fontSize: ui.text.xs, display: "flex", alignItems: "center", gap: sp(1) }}>
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: online ? ui.color.success : ui.color.muted, display: "inline-block" }} />
-          {online ? t("online") : t("offlineSaved")}
-        </div>
-        {view.stageProgress && (view.stageProgress.graduated || view.stageProgress.awaitingFinal || view.stageProgress.ready) && (
-          <div style={{ marginTop: sp(2), padding: sp(2), borderRadius: 8, background: ui.color.soft, fontSize: ui.text.xs, fontWeight: 700, textAlign: "center", color: ui.color.bronze }}>
-            {view.stageProgress.graduated ? t("graduatedLabel") : view.stageProgress.awaitingFinal ? t("awaitingFinal") : t("stageReady")}
+      )),
+    },
+  ];
+  let reached = true;
+  for (const s of steps) { s.done = completed || s.done || (!!s.empty && reached); reached = reached && s.done; }
+  const doneSteps = steps.filter((s) => s.done).length;
+  /** الباقي عليه فعلاً: الخطوة الفارغة لا تُعدّ. */
+  const remaining = steps.filter((s) => !s.done && !s.empty);
+
+  const progress = view.stageProgress;
+  const stageNote = progress?.graduated ? t("graduatedLabel") : progress?.awaitingFinal ? t("awaitingFinal") : progress?.ready ? t("stageReady") : null;
+
+  return shell(
+    <div className={css.page}>
+      <Hero title={t("wardTitle")} done={doneSteps} total={steps.length} note={stageNote} gami={view.gami}
+        lines={stage ? [
+          `${stageLabel(stage.number)} · ${t("juzRange")} ${arNum(stage.startJuz)}–${arNum(stage.endJuz)}`,
+          `${t("face")} ${arNum(stage.faceInStage)} ${t("loadWord")} ${arNum(stage.stageTotal)} · ${t("track")} ${arNum(view.track)}`,
+        ] : [`${t("track")} ${arNum(view.track)}`]} />
+
+      {/* قضاء الأمس (§٥): يُعرض ما فات أوّلاً، ثمّ يُسجَّل القضاء */}
+      {plan.makeup && (
+        <section className={css.card} data-testid="makeup">
+          <div className={css.between}>
+            <div><h2 className={css.title}>{madeUp ? t("makeupDone") : t("makeupTitle")}</h2>{!madeUp && <p className={css.sub}>{t("makeupDeadline")}</p>}</div>
+            {!madeUp && !makeupOpen && <button type="button" className={`${css.btn} ${css.outline}`} onClick={() => setMakeupOpen(true)}>{t("makeupOpen")}</button>}
           </div>
-        )}
-      </Card>
+          {!madeUp && makeupOpen && (
+            <div style={{ display: "flex", flexDirection: "column", gap: sp(3), marginTop: sp(3) }}>
+              <p className={css.sub}>{t("makeupWhat")}</p>
+              {plan.makeup.newFromPage != null && (
+                <p className={css.title}>{t("makeupNewFaces")}: {t("face")} {arNum(plan.makeup.newFromPage)}{plan.makeup.newToPage != null && plan.makeup.newToPage !== plan.makeup.newFromPage ? `–${arNum(plan.makeup.newToPage)}` : ""}</p>
+              )}
+              <button type="button" className={`${css.btn} ${css.big} ${css.main}`} onClick={() => void emit("MAKEUP_COMPLETE", { makeupForDate: plan.makeup!.forDate })}>{t("makeupFinish")}</button>
+            </div>
+          )}
+        </section>
+      )}
 
-      {/* تذكير اللقاء */}
-      <Card style={{ padding: sp(3), fontSize: ui.text.xs }}>
-        <strong>{t("meetingReminder")}</strong>
-        <div style={{ color: ui.color.muted, marginTop: sp(1) }}>{arNum(view.meeting.facesToRead)} {t("facesToReadWord")}</div>
-      </Card>
+      <h2 className={css.heading}>{t("stepsTitle")}</h2>
+      <Steps items={steps} finished={completed} />
 
-      {/* ملخّص التلعيب (§٦) — يظهر بلا إنترنت من آخر بياناتٍ مُنزَّلة */}
-      {view.gami && (
-        <a href="/me/journey" style={{ textDecoration: "none" }}>
-          <Card style={{ padding: sp(3), fontSize: ui.text.xs, display: "flex", alignItems: "center", gap: sp(3), cursor: "pointer" }}>
-            <span style={{ fontWeight: 700 }}>🔥 {arNum(view.gami.streakCurrent)}</span>
-            <span style={{ color: ui.color.muted }}>🏅 {arNum(view.gami.badgeCount)}</span>
-            {view.gami.latestBadge && <span style={{ color: ui.color.bronze }}>{view.gami.latestBadge.emoji ?? "🏅"} {view.gami.latestBadge.nameAr}</span>}
-            <span style={{ marginInlineStart: "auto", color: ui.color.primary, fontWeight: 600 }}>{tGami("journeySummary")} ›</span>
-          </Card>
-        </a>
+      <p className={css.strip}><strong>{t("meetingReminder")}:</strong> {fill(t("meetingWillRead"), { faces: view.meeting.facesToRead > 0 ? faceCount(view.meeting.facesToRead) : t("meetingYourFaces") })}</p>
+
+      <div className={css.actions}>
+        <button type="button" className={css.btn} onClick={() => setExcuseOpen(true)}>{t("excuseBtn")}</button>
+        <button type="button" className={`${css.btn} ${doneSteps === steps.length && !completed ? css.main : css.quiet}`} disabled={completed} onClick={() => (remaining.length ? setEarlyOpen(true) : void emit("DAY_COMPLETE"))}>
+          {completed ? t("dayCompleted") : t("completeDay")}
+        </button>
+      </div>
+      <button type="button" className={css.link} onClick={() => setTrackOpen(true)}>{t("trackChangeTitle")}</button>
+
+      {counting && (() => {
+        const { page } = counting;
+        const isNew = counting.kind === "NEW", isTreat = counting.kind === "TREATMENT";
+        const faces = isNew ? newFaces : plan.yesterday;
+        const c = face(page);
+        const passage = view.faceRanges?.[page];
+        const tap = () => void (isTreat ? emit("TREATMENT_REP", { page, lineNo: counting.lineNo }) : emit(isNew ? "NEW_REP" : "YESTERDAY_REP", { page }));
+        return (
+          <CountScreen
+            title={isTreat ? `${t("pillarErrors")} · ${t("pageWord")} ${arNum(page)} · ${t("lineWord")} ${arNum(counting.lineNo)}` : `${isNew ? t("newTitle") : t("pillarYesterday")} · ${t("face")} ${arNum(page)}`}
+            range={isTreat ? null : passage ? formatAyah(passage.fromSurah, passage.fromAyah, passage.toSurah, passage.toAyah) : isNew && faces.length === 1 ? newRange : null}
+            value={isTreat ? treatCount(page, counting.lineNo) : isNew ? c.reps : c.yesterdayReps}
+            total={isTreat ? settings.treatmentLineReps : isNew ? settings.newReps : settings.yesterdayReps}
+            hint={isNew && c.reps < settings.firstCleanReps ? fill(t("countFirstClean"), { times: timesCount(settings.firstCleanReps) }) : null}
+            linking={!isTreat && faces[faces.length - 1] === page ? ayah(isNew ? plan.linkingAyah : plan.yesterdayLinkingAyah) : null}
+            mistakes={isNew ? { count: c.repErrors, onWrong: () => void emit("NEW_ERROR", { page }), onUndo: () => void emit("NEW_UNDO", { page }) } : undefined}
+            onTap={tap} onClose={() => setCounting(null)}>
+            {!isTreat && view.tilawaEnabled && passage && (
+              <div className={css.tilawa}>
+                <TilawaCounter passage={passage} modelSize={view.tilawaModelSize ?? "full"} onCleanPass={tap} onError={() => void emit("NEW_ERROR", { page })} />
+              </div>
+            )}
+          </CountScreen>
+        );
+      })()}
+
+      {/* الإتمام يُغلق اليوم ويُحسب تامّاً (§٥): يُنبَّه من بقيت عليه خطوات */}
+      {earlyOpen && !completed && (
+        <Modal open onClose={() => setEarlyOpen(false)} title={t("earlyTitle")}>
+          <div style={{ display: "flex", flexDirection: "column", gap: sp(3), color: ui.color.text }}>
+            <p className={css.title}>{fill(t("earlyRemaining"), { steps: stepsCount(remaining.length) })}</p>
+            <ul className={css.strip} style={{ listStyle: "none" }}>{remaining.map((s) => <li key={s.key}>{s.title}</li>)}</ul>
+            <p className={css.sub}>{t("earlyWarning")}</p>
+            <button type="button" className={`${css.btn} ${css.big} ${css.main}`} onClick={() => setEarlyOpen(false)}>{t("countBack")}</button>
+            <button type="button" className={css.btn} onClick={() => { setEarlyOpen(false); void emit("DAY_COMPLETE"); }}>{t("earlyConfirm")}</button>
+          </div>
+        </Modal>
       )}
 
       {/* تغيير المسار (§٤٫١): طلبُ الحافظ يُقرّه المشرف */}
-      <Card style={{ padding: sp(3), fontSize: ui.text.xs }}>
-        <strong>{t("trackChangeTitle")}</strong>
-        <div style={{ color: ui.color.muted, marginTop: sp(1) }}>{t("track")}: {arNum(view.track)} {t("facesPerDay")}</div>
-        {view.trackChange.pendingTrack != null ? (
-          <div style={{ color: ui.color.bronze, marginTop: sp(2) }}>
-            {t("trackPendingNote")} {view.trackChange.effectiveFrom ? arNum(view.trackChange.effectiveFrom) : "—"} — {t("track")} {arNum(view.trackChange.pendingTrack)}
+      {trackOpen && (
+        <Modal open onClose={() => setTrackOpen(false)} title={t("trackChangeTitle")}>
+          <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
+            <p className={css.sub}>{t("track")}: {arNum(view.track)} {t("facesPerDay")}</p>
+            {trackChange.pendingTrack != null ? (
+              <p className={css.strip}>{t("trackPendingNote")} {trackChange.effectiveFrom ? arNum(trackChange.effectiveFrom) : "—"} — {t("track")} {arNum(trackChange.pendingTrack)}</p>
+            ) : trackChange.requestedTrack != null || trackSent != null ? (
+              <p className={css.strip}>{t("trackRequestSent")} ({t("track")} {arNum(trackChange.requestedTrack ?? trackSent!)})</p>
+            ) : (
+              <>
+                <Select value={reqTrack} onChange={(e) => setReqTrack(e.target.value)} aria-label={t("trackChangeTitle")}>
+                  <option value="">— {t("track")} —</option>
+                  {trackChange.tracks.filter((n) => n !== view.track).map((n) => <option key={n} value={n}>{arNum(n)} {t("facesPerDay")}</option>)}
+                </Select>
+                <button type="button" className={`${css.btn} ${css.main}`} disabled={!reqTrack} onClick={() => { void emit("TRACK_CHANGE_REQUEST", { track: Number(reqTrack) }); setTrackSent(Number(reqTrack)); setReqTrack(""); }}>{t("requestTrackChange")}</button>
+              </>
+            )}
           </div>
-        ) : view.trackChange.requestedTrack != null ? (
-          <div style={{ color: ui.color.muted, marginTop: sp(2) }}>{t("trackRequestSent")} ({t("track")} {arNum(view.trackChange.requestedTrack)})</div>
-        ) : (
-          <div style={{ display: "flex", gap: sp(2), alignItems: "center", marginTop: sp(2), flexWrap: "wrap" }}>
-            <Select value={reqTrack} onChange={(e) => setReqTrack(e.target.value)} style={{ width: "auto" }} aria-label={t("trackChangeTitle")}>
-              <option value="">— {t("track")} —</option>
-              {view.trackChange.tracks.filter((n) => n !== view.track).map((n) => <option key={n} value={n}>{arNum(n)} {t("facesPerDay")}</option>)}
-            </Select>
-            <Button size="sm" disabled={!reqTrack} onClick={() => { void emit("TRACK_CHANGE_REQUEST", { track: Number(reqTrack) }); setReqTrack(""); }}>{t("requestTrackChange")}</Button>
-          </div>
-        )}
-      </Card>
-
-      {/* قضاء الأمس */}
-      {plan.makeup && (
-        <Card style={{ padding: sp(3), border: `1px solid ${ui.color.bronze}` }}>
-          <strong>{t("makeupTitle")}</strong>
-          <div style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(1) }}>{t("makeupDeadline")}</div>
-          <Button size="sm" style={{ marginTop: sp(2) }} onClick={() => void emit("MAKEUP_COMPLETE", { makeupForDate: plan.makeup!.forDate })}>{t("markDone")}</Button>
-        </Card>
+        </Modal>
       )}
-
-      {/* ١ تكرار الأمس (مع آيته الرابطة — §٤٫١) */}
-      {plan.yesterday.length > 0 && (
-        <Section title={`${arNum(1)}. ${t("pillarYesterday")}`}>
-          {plan.yesterday.map((page) => (
-            <Card key={page} style={{ padding: sp(3), marginBottom: sp(2) }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span style={{ fontSize: ui.text.xs }}>{t("face")} {arNum(page)}</span>
-                <BigCount value={counters.faces.get(page)?.yesterdayReps ?? 0} total={settings.yesterdayReps} onTap={() => void emit("YESTERDAY_REP", { page })} />
-              </div>
-              {view.tilawaEnabled && view.faceRanges?.[page] && (
-                <TilawaCounter
-                  passage={view.faceRanges[page]}
-                  modelSize={view.tilawaModelSize ?? "full"}
-                  onCleanPass={() => void emit("YESTERDAY_REP", { page })}
-                  onError={() => void emit("NEW_ERROR", { page })}
-                />
-              )}
-            </Card>
-          ))}
-          {plan.yesterdayLinkingAyah && <LinkMark pos={plan.yesterdayLinkingAyah} />}
-        </Section>
-      )}
-
-      {/* ٢ الجديد (الحصّة = الأوجه + الآية الرابطة — §٤٫١) */}
-      <Section title={`${arNum(2)}. ${t("pillarNew")}`}>
-        {view.reviewOnly ? <Muted>{t("reviewOnlyNote")}</Muted>
-          : excused ? <Muted>{t("noNewToday")}</Muted>
-          : plan.newFaces.length === 0 ? <Muted>{t("noNewToday")}</Muted>
-          : (
-            <>
-              {plan.newRange && (
-                <div style={{ fontSize: ui.text.xs, color: ui.color.muted, marginBottom: sp(2) }}>
-                  {t("hifzPortion")}: {formatAyah(plan.newRange.fromSurah, plan.newRange.fromAyah, plan.newRange.toSurah, plan.newRange.toAyah)}
-                </div>
-              )}
-              {plan.newFaces.map((page) => {
-                const c = counters.faces.get(page) ?? { reps: 0, repErrors: 0, yesterdayReps: 0 };
-                return (
-                  <Card key={page} style={{ padding: sp(3), marginBottom: sp(2) }}>
-                    <div style={{ fontWeight: 700 }}>{t("face")} {arNum(page)}</div>
-                    <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap", margin: `${sp(2)} 0`, fontSize: ui.text.xs, color: ui.color.muted }}>
-                      <span>{t("stepListen")}</span><span>·</span><span>{t("stepMemorize")}</span><span>·</span><span>{t("stepRecord")}</span>
-                    </div>
-                    <BigCount value={c.reps} total={settings.newReps} onTap={() => void emit("NEW_REP", { page })} large />
-                    <div style={{ display: "flex", gap: sp(2), marginTop: sp(2) }}>
-                      <Button variant="danger" size="sm" onClick={() => void emit("NEW_ERROR", { page })}>{t("erred")}</Button>
-                      <Button variant="ghost" size="sm" onClick={() => void emit("NEW_UNDO", { page })}>{t("undo")}</Button>
-                      <span style={{ marginRight: "auto", fontSize: ui.text.xs, color: ui.color.muted }}>{t("repErrorsLabel")}: {arNum(c.repErrors)}</span>
-                    </div>
-                    {view.tilawaEnabled && view.faceRanges?.[page] && (
-                      <TilawaCounter
-                        passage={view.faceRanges[page]}
-                        modelSize={view.tilawaModelSize ?? "full"}
-                        onCleanPass={() => void emit("NEW_REP", { page })}
-                        onError={() => void emit("NEW_ERROR", { page })}
-                      />
-                    )}
-                  </Card>
-                );
-              })}
-              {plan.linkingAyah && <LinkMark pos={plan.linkingAyah} note />}
-            </>
-          )}
-      </Section>
-
-      {/* ٣ الربط */}
-      <Section title={`${arNum(3)}. ${t("pillarRibat")}`}>
-        <Row label={`${t("rangeLabel")}: ${range(plan.ribat)} (${arNum(plan.ribat.length)})`}>
-          <div style={{ display: "flex", gap: sp(2) }}>
-            <Button size="sm" variant={counters.ribatDone ? "ghost" : "primary"} onClick={() => void emit("RIBAT_DONE")}>{counters.ribatDone ? t("done") : t("markDone")}</Button>
-          </div>
-        </Row>
-        <Button variant="ghost" size="sm" style={{ marginTop: sp(2) }} onClick={() => setErrModal("RIBAT")}>{t("recordErrorPos")}</Button>
-        {view.tilawaEnabled && view.lineMapForTilawa && plan.ribat.length > 0 && (
-          <TilawaLocator
-            lineMap={Object.fromEntries(plan.ribat.filter((p) => view.lineMapForTilawa![p]).map((p) => [p, view.lineMapForTilawa![p]]))}
-            modelSize={view.tilawaModelSize ?? "full"}
-            onLocatedError={(page, lineNo) => openLocatedError(page, lineNo, "RIBAT")}
-          />
-        )}
-      </Section>
-
-      {/* ٤ المراجعة */}
-      <Section title={`${arNum(4)}. ${t("pillarReview")}`}>
-        <Row label={`${t("todaySlice")}: ${range(plan.reviewSlice)} (${arNum(plan.reviewSlice.length)})`}>
-          <Button size="sm" variant={counters.reviewDone ? "ghost" : "primary"} onClick={() => void emit("REVIEW_DONE")}>{counters.reviewDone ? t("done") : t("markDone")}</Button>
-        </Row>
-        {view.tilawaEnabled && view.lineMapForTilawa && plan.reviewSlice.length > 0 && (
-          <TilawaLocator
-            lineMap={Object.fromEntries(plan.reviewSlice.filter((p) => view.lineMapForTilawa![p]).map((p) => [p, view.lineMapForTilawa![p]]))}
-            modelSize={view.tilawaModelSize ?? "full"}
-            onLocatedError={(page, lineNo) => openLocatedError(page, lineNo, "REVIEW")}
-          />
-        )}
-      </Section>
-
-      {/* ٥ علاج الأخطاء */}
-      <Section title={`${arNum(5)}. ${t("pillarErrors")}`}>
-        {plan.openTreatments.length === 0 ? <Muted>—</Muted> : plan.openTreatments.map((o) => (
-          <Row key={`${o.page}-${o.lineNo}`} label={`${t("pageWord")} ${arNum(o.page)} · ${t("lineWord")} ${arNum(o.lineNo)}`}>
-            <BigCount value={treatCount(o.page, o.lineNo)} total={settings.treatmentLineReps} onTap={() => void emit("TREATMENT_REP", { page: o.page, lineNo: o.lineNo })} />
-          </Row>
-        ))}
-      </Section>
-
-      {/* الإتمام والعذر */}
-      <div style={{ display: "flex", gap: sp(2), marginTop: sp(2) }}>
-        <Button variant="ghost" onClick={() => setExcuseOpen(true)}>{t("excuseBtn")}</Button>
-        <Button style={{ marginRight: "auto" }} disabled={completed} onClick={() => void emit("DAY_COMPLETE")}>
-          {completed ? t("dayCompleted") : t("completeDay")}
-        </Button>
-      </div>
 
       {/* نافذة تسجيل موضع خطأ */}
       {errModal && (
@@ -386,85 +413,10 @@ export default function MuddakirHafizPage() {
           </div>
         </Modal>
       )}
-    </div>
-    </AppShell>
+    </div>,
   );
 }
 
-// ───────────────── مكوّناتٌ صغيرة ─────────────────
 function Center({ children }: { children: React.ReactNode }) {
   return <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
-}
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div><h2 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` }}>{title}</h2>{children}</div>;
-}
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return <Card style={{ padding: sp(3), marginBottom: sp(2), display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2) }}><span style={{ fontSize: ui.text.xs }}>{label}</span>{children}</Card>;
-}
-function Muted({ children }: { children: React.ReactNode }) {
-  return <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{children}</p>;
-}
-// علامة الآية الرابطة (§٤٫١): ذيلٌ صغيرٌ للحصّة، لا وجهٌ ولا عدّادٌ مستقلّ.
-function LinkMark({ pos, note }: { pos: { surah: number; ayah: number }; note?: boolean }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: sp(2), padding: sp(2), border: `1px dashed ${ui.color.bronze}`, borderRadius: 8, fontSize: ui.text.xs, marginBottom: sp(2), flexWrap: "wrap" }}>
-      <Badge tone="bronze">{t("linkingAyah")}</Badge>
-      <span>{formatAyah(pos.surah, pos.ayah)}</span>
-      {note && <span style={{ color: ui.color.muted }}>— {t("linkingAyahNote")}</span>}
-    </div>
-  );
-}
-// ───────────────── شاشة الورد (التثبيت/الدائم، §١٢) ─────────────────
-function WardHome({ ward, doneToday, online, onComplete }: { ward: WardView; doneToday: number; online: boolean; onComplete: () => void }) {
-  const title = ward.phase === "PERMANENT" ? t("permanentWardTitle") : t("wardTitle");
-  return (
-    <div style={{ maxWidth: 480, margin: "0 auto", display: "flex", flexDirection: "column", gap: sp(3) }}>
-      <Card style={{ padding: sp(3) }}>
-        <div style={{ fontWeight: 700, fontSize: ui.text.base }}>
-          {title}
-          {ward.phase === "TATHBIT" && <span style={{ color: ui.color.muted, fontSize: ui.text.xs, marginRight: sp(2) }}>· {t("wardDegree")} {arNum(ward.degreeNo)} ({arNum(ward.dailyJuz)} {t("wardJuzPerDay")})</span>}
-        </div>
-        <div style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(1) }}>
-          {t("wardCumulative")}: {arNum(ward.cumulativeKhatmat)}{ward.phase === "TATHBIT" ? ` · ${t("wardKhatma")} ${arNum(ward.khatmaInDegree + 1)}` : ""}
-        </div>
-        <div style={{ marginTop: sp(2), fontSize: ui.text.xs, display: "flex", alignItems: "center", gap: sp(1) }}>
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: online ? ui.color.success : ui.color.muted, display: "inline-block" }} />
-          {online ? t("online") : t("offlineSaved")}
-        </div>
-      </Card>
-
-      {ward.finishedLadder && <Card style={{ padding: sp(3), border: `1px solid ${ui.color.bronze}` }}><strong>{t("finishedLadderNote")}</strong></Card>}
-
-      <Card style={{ padding: sp(3), fontSize: ui.text.xs }}>
-        <strong>{t("meetingReminder")}</strong>
-      </Card>
-
-      {ward.wards.length === 0 ? (
-        <Muted>{t("wardNone")}</Muted>
-      ) : ward.wards.map((w, i) => {
-        const done = doneToday > i;
-        const missed = ward.wards.length > 1 && i === 0; // missed ward shown first (make-up)
-        return (
-          <Card key={i} style={{ padding: sp(3) }}>
-            <div style={{ display: "flex", alignItems: "center", gap: sp(2) }}>
-              {missed && <Badge tone="danger">{t("wardMissed")}</Badge>}
-              <span style={{ fontWeight: 700 }}>{t("wardJuzRange")} {arNum(w.fromJuz)}{w.toJuz !== w.fromJuz ? `–${arNum(w.toJuz)}` : ""}</span>
-            </div>
-            <div style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: `${sp(1)} 0 ${sp(2)}` }}>{formatAyah(w.fromSurah, w.fromAyah, w.toSurah, w.toAyah)}</div>
-            <Button size="sm" variant={done ? "ghost" : "primary"} disabled={done} onClick={onComplete}>{done ? t("wardDone") : t("completeWard")}</Button>
-          </Card>
-        );
-      })}
-    </div>
-  );
-}
-
-function BigCount({ value, total, onTap, large }: { value: number; total: number; onTap: () => void; large?: boolean }) {
-  const size = large ? 96 : 64;
-  return (
-    <button type="button" onClick={onTap} aria-label={t("repAria")}
-      style={{ width: size, height: size, borderRadius: 999, border: `2px solid ${ui.color.primary}`, background: value >= total ? ui.color.primary : ui.color.surface, color: value >= total ? ui.color.onPrimary : ui.color.text, fontFamily: ui.font, fontWeight: 700, fontSize: large ? ui.text.lg : ui.text.base, cursor: "pointer" }}>
-      {arNum(value)} / {arNum(total)}
-    </button>
-  );
 }

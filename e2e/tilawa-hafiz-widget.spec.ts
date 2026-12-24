@@ -89,6 +89,7 @@ test("يظهر زرّ التسميع عند tilawaEnabled=true", async ({ page }
   });
   await page.goto("/muddakir");
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: /ابدأ التكرار/ }).first().click(); // المُعين في شاشة التكرار
   const btns = page.getByRole("button", { name: /ابدأ التسميع/ });
   await expect(btns.first()).toBeVisible();
 });
