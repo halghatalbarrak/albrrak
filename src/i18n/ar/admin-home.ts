@@ -27,7 +27,6 @@ export const adminHomeAr = {
   kMuddakir: "مُدَّكِر: أتمّوا الورد",
   kMuddakirSub: "تقصير: {short} · عذر: {excused}",
   kRequests: "طلبات تنتظرك",
-  kRequestsSub: "قيد {a} · بيدر {b} · اعتماد {c} · مُدَّكِر {d}",
   kPoints: "نقاط اليوم",
   kPointsSub: "صُرف في البيدر: {n}",
   upTitle: "رفع المعلّمين — {month}",

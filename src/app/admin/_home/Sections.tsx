@@ -48,33 +48,61 @@ const Bar = ({ pct, gold }: { pct: number | null; gold?: boolean }) => (
 
 const ratio = (a: number, b: number): number => (b > 0 ? Math.round((a / b) * 100) : 0);
 
-export function Kpis({ data }: P) {
+/** ما يحتاج المدير اليوم، أوّل الصفحة: الحضور، والحلقات التي لم ترفع، وما ينتظر قراره. كلّ بطاقةٍ تفتح تفاصيلها. */
+export function Today({ data }: P) {
   const { t, n, pc, f } = useHome();
   const k = data.kpis;
   const waiting = waitingKinds(data);
-  const requests = waiting.reduce((a, w) => a + w.count, 0);
-  const overdue = k.notUploaded.some((c) => c.overdue);
+  const missing = data.circles.filter((c) => c.upload === "today").sort((a, b) => Number(b.overdue) - Number(a.overdue));
   const isHoliday = data.circles.length > 0 && data.circles.every((c) => c.upload === "off");
-  const cards: { key: string; href: string; value: ReactNode; sub: string; bar?: number | null; alert?: boolean }[] = [
+  const done = isHoliday ? t("kHoliday") : t("kAllUploaded");
+  const card = (key: string, href: string, value: ReactNode, body: ReactNode, alert = false) => (
+    <section className={`${s.card} ${s.todayCard} ${alert ? s.alert : ""}`} data-testid={key}>
+      <Link href={href} className={s.todayMain}><span>{t(key)}</span><b>{value}</b><i aria-hidden="true">‹</i></Link>
+      {body}
+    </section>
+  );
+  return (
+    <div className={s.today} data-testid="home-today">
+      {card("kAttendance", "/admin/attendance", pc(k.attendancePct), (
+        <>
+          {k.attendancePct !== null && <Bar pct={k.attendancePct} />}
+          <span className={s.muted}>{k.recorded ? f("kAttendanceSub", { present: n(k.present), total: n(k.students), avg: pc(k.avgAttendancePct) }) : f("kNoAttendance", { avg: pc(k.avgAttendancePct) })}</span>
+        </>
+      ))}
+      {card("kNotUploaded", "#uploads", n(missing.length), missing.length ? (
+        <div className={s.todayRows}>
+          {missing.map((c) => (
+            <Link key={c.id} href={`/admin/unified?circle=${c.id}`}>
+              <span>{c.name} · {t(`slot${c.timeSlot}`)}</span>
+              <span className={`${s.pill} ${c.overdue ? s.pBad : ""}`}>{t(c.overdue ? "cOverdue" : "cNotYet")}</span>
+            </Link>
+          ))}
+        </div>
+      ) : <span className={s.muted}>{done}</span>, missing.some((c) => c.overdue))}
+      {card("kRequests", waiting.length === 1 ? REQUEST_HREF[waiting[0].kind] : "#requests", n(waiting.reduce((a, w) => a + w.count, 0)), waiting.length ? (
+        <div className={s.todayRows}>
+          {waiting.map(({ kind, count }) => <Link key={kind} href={REQUEST_HREF[kind]}><span>{f(`rc${kind}`, { n: n(count) })}</span><i aria-hidden="true">‹</i></Link>)}
+        </div>
+      ) : <span className={s.muted}>{t("rEmpty")}</span>)}
+    </div>
+  );
+}
+
+export function Kpis({ data }: P) {
+  const { t, n, pc, f } = useHome();
+  const k = data.kpis;
+  const cards: { key: string; href: string; value: ReactNode; sub: string; bar?: number | null }[] = [
     { key: "kStudents", href: "/admin/students", value: n(k.students), sub: f("kStudentsSub", { new: n(k.newThisMonth), circles: n(k.circles) }) },
-    {
-      key: "kAttendance", href: "/admin/attendance", value: pc(k.attendancePct), bar: k.attendancePct,
-      sub: k.recorded ? f("kAttendanceSub", { present: n(k.present), total: n(k.students), avg: pc(k.avgAttendancePct) }) : f("kNoAttendance", { avg: pc(k.avgAttendancePct) }),
-    },
     { key: "kMastered", href: "/admin/unified", value: <>{n(k.mastered)} <small>/ {n(k.present)}</small></>, sub: f("kMasteredSub", { pct: pc(k.present ? ratio(k.mastered, k.present) : null) }), bar: ratio(k.mastered, k.present) },
     { key: "kFaces", href: "/admin/report", value: <>{n(k.hifzFaces)} <small>{t("kFacesUnit")}</small></>, sub: f("kFacesSub", { n: n(k.reviewFaces) }) },
-    {
-      key: "kNotUploaded", href: "/admin/attendance", value: n(k.notUploaded.length), alert: overdue,
-      sub: k.notUploaded.length ? k.notUploaded.map((c) => `${c.circleName} · ${t(`slot${c.timeSlot}`)}`).join("، ") : t(isHoliday ? "kHoliday" : "kAllUploaded"),
-    },
     { key: "kMuddakir", href: "/admin/muddakir", value: <>{n(k.muddakir.done)} <small>/ {n(k.muddakir.total)}</small></>, sub: f("kMuddakirSub", { short: n(k.muddakir.shortfall), excused: n(k.muddakir.excused) }), bar: ratio(k.muddakir.done, k.muddakir.total) },
-    { key: "kRequests", href: waiting.length === 1 ? REQUEST_HREF[waiting[0].kind] : "#requests", value: n(requests), sub: f("kRequestsSub", { a: n(k.requests.applications), b: n(k.requests.deliveries + k.requests.gifts), c: n(k.requests.approvals), d: n(k.requests.muddakir) }) },
     { key: "kPoints", href: "/admin/economy", value: n(k.points), sub: f("kPointsSub", { n: n(k.pointsSpent) }) },
   ];
   return (
     <div className={s.kpis} data-testid="home-kpis">
       {cards.map((c) => (
-        <Link key={c.key} href={c.href} className={`${s.kpi} ${c.alert ? s.alert : ""}`}>
+        <Link key={c.key} href={c.href} className={s.kpi}>
           <span className={s.kLabel}>{t(c.key)}</span><b>{c.value}</b><span className={s.kSub}>{c.sub}</span>
           {c.bar !== undefined && <span className={s.bar} style={{ flex: "none", marginTop: 6 }}><i style={{ width: `${c.bar ?? 0}%` }} /></span>}
         </Link>

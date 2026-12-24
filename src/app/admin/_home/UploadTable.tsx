@@ -54,7 +54,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
   };
 
   return (
-    <section className={`${s.card} ${s.full}`} data-testid="upload-table">
+    <section className={`${s.card} ${s.full}`} id="uploads" data-testid="upload-table">
       <div className={s.head}>
         <h2>{fill(t("upTitle"), { month: hijriMonthYear(data.today, locale) })}</h2>
         {canEdit && <button type="button" className={s.more} onClick={() => setEditing(true)}>⚙ {t("upSettings")}</button>}

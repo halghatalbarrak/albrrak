@@ -64,6 +64,11 @@ describe("navSections — الأقسام بحسب الدور", () => {
     expect(hrefs(["STUDENT"])).toEqual(["/me/journey", "/me", "/messages", "/bidder"]);
   });
 
+  it("«صفحتي» لصاحب سجلّ الطالب وحده، ولو حمل الدور", () => {
+    for (const r of [["STUDENT"], ["STUDENT", "SUPER_ADMIN"]]) expect(hrefs(r, [], { hasStudent: false }).filter((h) => h.startsWith("/me/") || h === "/me")).toEqual([]);
+    expect(hrefs(["TEACHER"], [], { hasStudent: true })).toContain("/me");
+  });
+
   it("وليّ الأمر ⟵ أبناؤه والرسائل والبيدر، بلا صفحة طالبٍ ولا إدارة سوق", () => {
     expect(keys(["GUARDIAN"])).toEqual(["family", "bidder"]);
     expect(hrefs(["GUARDIAN"])).toEqual(["/guardian", "/guardian/events", "/messages", "/bidder"]);

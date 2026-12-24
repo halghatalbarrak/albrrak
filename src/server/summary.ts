@@ -162,13 +162,13 @@ async function reciterSummary(db: PrismaClient, reciterId: string): Promise<Summ
 async function studentSummary(db: PrismaClient, userId: string): Promise<Summary> {
   const student = await db.student.findUnique({ where: { userId }, select: { state: true } });
 
-  // وليّ أمرٍ بلا حسابِ طالب — يتابع أبناءه من صفحته.
+  // لا دور له ولا سجلّ طالب: لا يُدلّ على «صفحتي»، فهي لصاحب السجلّ وحده.
   if (!student) {
     return {
       scope: "student",
       greeting: "أهلًا بك",
-      nextStep: { title: "تابِع أبناءك من صفحتك", cta: "افتح صفحتي", href: "/me", tone: "primary" },
-      cards: [{ key: "me", label: "صفحتي", value: "افتح", tone: "primary", href: "/me" }],
+      nextStep: { title: "لم تُسنَد إلى حسابك مهمّةٌ بعد. تواصل مع إدارة الحلقات.", cta: "تحديث", href: "/", tone: "primary" },
+      cards: [],
     };
   }
 

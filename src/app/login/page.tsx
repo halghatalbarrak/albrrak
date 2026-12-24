@@ -32,7 +32,7 @@ export default function LoginPage() {
       }
       if (token) {
         const res = await fetch("/api/me", { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
-        window.location.href = res?.ok ? landingAfterLogin(await res.json()) : "/me";
+        window.location.href = res?.ok ? landingAfterLogin(await res.json()) : "/";
       } else {
         setErr(t("errSignIn"));
       }

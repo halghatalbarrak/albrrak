@@ -7,6 +7,7 @@ import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { tG } from "@/i18n/ar/guardian";
 import { useMe } from "@/lib/useMe";
+import { CodeSection } from "@/app/me/CodeSection";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { surahName } from "@/lib/surah-names";
 import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse } from "@/server/guardian-page";
@@ -396,6 +397,9 @@ export default function GuardianPage() {
       title={tG("title")}
       crumbs={[{ label: "الرئيسة", href: "/" }, { label: tG("title") }]}
     >
+      {/* رموز الأبناء لأمين البيدر: من دون ١٣ لا حساب له، فيُظهرها وليّه */}
+      <CodeSection hasOwnStudent={false} />
+
       {/* شريط الإشعارات المعلّقة */}
       {(pendingEventsCount > 0 || pendingMarketCount > 0) && (
         <div

@@ -7,7 +7,9 @@ import { usePathname } from "next/navigation";
 
 import { shellText } from "@/i18n/shell";
 import type { AppshellKey } from "@/i18n/ar/appshell";
-import { getContexts, type UserContext } from "@/lib/home-for";
+import { hasStudentPage, roleHomes } from "@/lib/home-for";
+import { signOut } from "@/lib/sign-out";
+import { useMe } from "@/lib/useMe";
 import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
 import { arNum } from "@/lib/format";
 import { ui, sp } from "./tokens";
@@ -62,7 +64,7 @@ export interface AppShellProps {
  * هيكل اللوحة — إعادة التصميم ٢٠٢٦ (§١٣):
  * شريط جانبيّ بأقسام + أيقونات + تبويبات أعلى الصفحة.
  * لغة الواجهة تُقرأ بعد التركيب من lang الصفحة، فلا يختلف رسم الخادم عن المتصفّح.
- * مبدّل الأدوار لمن له سياقان (الحلقات + مُدّكِر): يحفظ الاختيار ويفتح قسمه.
+ * من له أكثر من دورٍ يجد في كلّ صفحةٍ رئيسيّةٍ لدورٍ روابطَ صفحات أدواره الأخرى.
  */
 export function AppShell({
   roles, muddakirStaff, isHafiz, userName, activeHref,
@@ -72,27 +74,17 @@ export function AppShell({
   const [locale, setLocale] = useState<Locale>("ar");
   useEffect(() => { setLocale(coerceLocale(document.documentElement.lang)); }, []);
   const tAppshell = (key: AppshellKey) => shellText(locale, key);
-  const sections = navSections(roles, muddakirStaff ?? [], { isHafiz, locale });
+  const { me, loading } = useMe();
+  // إلى أن يُعرف سجلّ الطالب لا تظهر «صفحتي»: ظهورُها ثمّ اختفاؤها أسوأ من تأخّرها.
+  const hasStudent = loading ? false : hasStudentPage({ roles, student: me?.student });
+  const sections = navSections(roles, muddakirStaff ?? me?.muddakirStaff ?? [], { isHafiz: isHafiz ?? me?.isMuddakirHafiz, hasStudent, locale });
+  const homes = me ? roleHomes(me) : [];
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
 
   const [drawer, setDrawer] = useState(false);
 
-  const contexts = getContexts(roles, muddakirStaff ?? []);
-  const [activeCtx, setActiveCtx] = useState<UserContext>("circles");
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("albrrak.active-ctx") as UserContext | null;
-      if (saved && contexts.includes(saved)) setActiveCtx(saved);
-      else if (contexts.length) setActiveCtx(contexts[0]);
-    } catch { /* لا بأس */ }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contexts.join()]);
-
   const activeEntry = (pathname ? findActiveItem(sections, pathname) : null) ?? (activeHref ? findActiveItem(sections, activeHref) : null);
-  const ctxFirstKey = activeCtx === "muddakir"
-    ? (sections.find((s) => s.key === "muddakirAdmin")?.key ?? sections[0]?.key)
-    : sections[0]?.key;
-  const activeKey = activeEntry?.section.key ?? ctxFirstKey;
+  const activeKey = activeEntry?.section.key ?? sections[0]?.key;
 
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
   useEffect(() => {
@@ -108,18 +100,6 @@ export function AppShell({
       try { localStorage.setItem("albrrak.nav.open", JSON.stringify(next)); } catch { /* لا بأس */ }
       return next;
     });
-
-  const switchCtx = (ctx: UserContext) => {
-    setActiveCtx(ctx);
-    const targetKey = sections.find((s) => (ctx === "muddakir" ? ["muddakirAdmin", "muddakir"] : ["operate"]).includes(s.key))?.key;
-    try { localStorage.setItem("albrrak.active-ctx", ctx); } catch { /* لا بأس */ }
-    if (!targetKey) return;
-    setOverrides((p) => {
-      const next = { ...p, [targetKey]: true };
-      try { localStorage.setItem("albrrak.nav.open", JSON.stringify(next)); } catch { /* لا بأس */ }
-      return next;
-    });
-  };
 
   const activeTabs = activeEntry?.item.tabs ?? null;
 
@@ -228,6 +208,13 @@ export function AppShell({
         <LanguageSwitcher />
         <ThemeToggle />
       </div>
+      {roles.length + (muddakirStaff?.length ?? 0) > 0 && (
+        <button type="button" onClick={() => void signOut()} style={{
+          minHeight: 44, margin: `0 ${sp(3)}`, borderRadius: ui.radius.md, cursor: "pointer",
+          border: `1px solid ${ui.color.sidebarDivider}`, background: "transparent", color: ui.color.sidebarText,
+          fontFamily: ui.font, fontSize: "14px",
+        }}>{tAppshell("signOut")}</button>
+      )}
 
       {/* قبّة المسجد */}
       <div style={{ padding: sp(3), display: "flex", justifyContent: "center", opacity: 0.5 }}>
@@ -285,30 +272,6 @@ export function AppShell({
           </div>
 
           {headerExtra}
-
-          {contexts.length > 1 && (
-            <div style={{ display: "flex", gap: sp(1) }} data-testid="role-switcher">
-              {contexts.map((ctx) => {
-                const on = ctx === activeCtx;
-                return (
-                  <button
-                    key={ctx}
-                    onClick={() => switchCtx(ctx)}
-                    aria-pressed={on}
-                    style={{
-                      padding: `${sp(1)} ${sp(2.5)}`, borderRadius: ui.radius.md, cursor: "pointer",
-                      border: `1px solid ${on ? ui.color.primary : ui.color.border}`,
-                      background: on ? ui.color.soft : ui.color.surface,
-                      color: on ? ui.color.primary : ui.color.muted,
-                      fontFamily: ui.font, fontSize: ui.text.xs, fontWeight: on ? 700 : 400, whiteSpace: "nowrap",
-                    }}
-                  >
-                    {ctx === "circles" ? tAppshell("ctxCircles") : tAppshell("ctxMuddakir")}
-                  </button>
-                );
-              })}
-            </div>
-          )}
 
           <div className="appshell-header-actions" style={{ display: "flex", alignItems: "center", gap: sp(2) }}>
             <ThemeToggle />
@@ -374,6 +337,21 @@ export function AppShell({
 
         {/* المحتوى */}
         <div style={{ padding: `${sp(4)} clamp(12px,2vw,24px)`, maxWidth: 1280, marginInline: "auto" }}>
+          {homes.length > 1 && homes.some((h) => h.href === pathname) && (
+            <nav aria-label={tAppshell("myRoles")} data-testid="role-switcher" style={{ display: "flex", flexWrap: "wrap", gap: sp(2), marginBottom: sp(3) }}>
+              {homes.map((h) => {
+                const on = h.href === pathname;
+                return (
+                  <Link key={h.key} href={h.href} prefetch={false} aria-current={on ? "page" : undefined} style={{
+                    display: "inline-flex", alignItems: "center", minHeight: 44, padding: `0 ${sp(4)}`, borderRadius: ui.radius.full,
+                    border: `1px solid ${on ? ui.color.primary : ui.color.border}`, textDecoration: "none",
+                    background: on ? ui.color.primary : ui.color.surface, color: on ? ui.color.onPrimary : ui.color.text,
+                    fontSize: "14px", fontWeight: on ? 700 : 500, whiteSpace: "nowrap",
+                  }}>{tAppshell(`home_${h.key}`)}</Link>
+                );
+              })}
+            </nav>
+          )}
           {children}
         </div>
       </main>

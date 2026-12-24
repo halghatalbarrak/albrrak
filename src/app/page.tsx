@@ -6,10 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { muddakirLanding } from "@/lib/muddakir-landing";
-import { ADMIN_HOME, homeFor, isAdminHome } from "@/lib/home-for";
+import { homeFor, landingAfterLogin } from "@/lib/home-for";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
-import { SubstituteNotices } from "@/components/SubstituteNotices";
 import { tHome } from "@/i18n/ar/home";
 
 // الصفحة الرئيسة: للزائر واجهةٌ ترحيبيّة، وللداخل ملخّصٌ حسب دوره داخل اللوحة (الشريط الجانبيّ).
@@ -18,7 +16,7 @@ import { tHome } from "@/i18n/ar/home";
 const BRAND = "حلقات الشيخ محمد البراك";
 
 type Tone = "primary" | "bronze" | "success" | "danger";
-interface Me { name: string; roles: string[]; muddakirStaff?: string[] }
+interface Me { name: string; roles: string[]; muddakirStaff?: string[]; isMuddakirHafiz?: boolean; student?: unknown }
 interface Card { key: string; label: string; value: string; hint?: string; tone: Tone; href: string }
 interface NextStep { title: string; cta: string; href: string; tone: "primary" | "bronze" | "success" }
 interface Summary { scope: string; greeting: string; nextStep: NextStep; cards: Card[]; meta?: { teacherCircleCount?: number } }
@@ -40,23 +38,14 @@ export default function Home() {
           if (meRes.ok) {
             const meJson = (await meRes.json()) as Me;
             setMe(meJson);
-            // صاحب وظيفة المدّكر بلا دورٍ عامّ: يُوجَّه مباشرةً إلى واجهة المدّكر (و١) لا لوحةٍ فارغة.
-            const landing = muddakirLanding(meJson.roles, meJson.muddakirStaff ?? []);
-            if (landing) { setRedirecting(true); router.replace(landing); return; }
-            // الإدارة: رئيسيّتها صفحةٌ مستقلّة، فلا حاجة إلى الملخّص.
-            if (isAdminHome(meJson.roles)) { setRedirecting(true); router.replace(ADMIN_HOME); return; }
+            // كلّ دورٍ يفتح على صفحته. و«/» تبقى لمن تتوقّف وجهته على حلقاته، ولمن لا صفحة لدوره.
+            const landing = landingAfterLogin(meJson);
+            if (landing !== "/") { setRedirecting(true); router.replace(landing); return; }
             const sumRes = await fetch("/api/summary", { headers: auth });
             if (sumRes.ok) {
               const sumJson = (await sumRes.json()) as Summary;
               setSummary(sumJson);
-              // homeFor: معلّم بلا حلقة + مدير مُدّكِر → مركز المدّكر (لا شاشة فارغة).
-              const { redirect } = homeFor({
-                roles: meJson.roles,
-                muddakirStaff: meJson.muddakirStaff ?? [],
-                teacherHasCircles: sumJson.meta?.teacherCircleCount !== undefined
-                  ? sumJson.meta.teacherCircleCount > 0
-                  : undefined,
-              });
+              const redirect = homeFor({ ...meJson, teacherHasCircles: (sumJson.meta?.teacherCircleCount ?? 0) > 0 });
               if (redirect) { setRedirecting(true); router.replace(redirect); return; }
             }
           }
@@ -89,11 +78,11 @@ export default function Home() {
     );
   }
 
-  // ── صاحب وظيفة المدّكر بلا دورٍ عامّ: شاشة تحويلٍ ريثما ينتقل إلى واجهة المدّكر ──
+  // ── شاشة تحويلٍ ريثما تُفتح صفحة دوره ──
   if (redirecting) {
     return (
       <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.muted, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <p>{tHome("muddakirRedirect")}</p>
+        <p>{tHome("redirecting")}</p>
       </main>
     );
   }
@@ -114,8 +103,6 @@ export default function Home() {
         <>
           {/* بطاقة الترحيب بالهوية الجديدة (hero كسولٌ، يتلاشى إن تعذّر تحميله) */}
           <WelcomeCard name={me.name} greeting={summary.greeting} />
-
-          {me.roles.includes("TEACHER") && <SubstituteNotices />}
 
           {/* الخطوة التالية — يقترحها النظام، لا مجرّد أرقام */}
           <NextStepBanner step={summary.nextStep} />

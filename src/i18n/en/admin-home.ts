@@ -28,7 +28,6 @@ export const adminHomeEn: Record<AdminHomeKey, string> = {
   kMuddakir: "Al-Muddakir: completed",
   kMuddakirSub: "Missed: {short} · Excused: {excused}",
   kRequests: "Waiting for you",
-  kRequestsSub: "Admission {a} · Al-Baydar {b} · Approvals {c} · Al-Muddakir {d}",
   kPoints: "Points today",
   kPointsSub: "Spent in Al-Baydar: {n}",
   upTitle: "Teacher submissions — {month}",

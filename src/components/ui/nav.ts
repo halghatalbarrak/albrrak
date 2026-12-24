@@ -31,7 +31,12 @@ export function findActiveItem(sections: NavSection[], path: string): { item: Na
   return null;
 }
 
-export interface NavOptions { isHafiz?: boolean; locale?: Locale }
+export interface NavOptions {
+  isHafiz?: boolean;
+  /** أله سجلّ طالب؟ «صفحتي» و«رحلتي» لصاحب السجلّ وحده. غير معروفٍ ⟵ يُحكم بالدور. */
+  hasStudent?: boolean;
+  locale?: Locale;
+}
 
 /** أقسام الشريط بحسب الدور — اتّحاد الأدوار لا إقصاء. المجموعة الفارغة تُخفى. */
 export function navSections(roles: string[], muddakirStaff: string[] = [], options?: NavOptions): NavSection[] {
@@ -49,6 +54,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   const managesUsers = superAdmin || has("TECH_ADMIN");
   const teacher = has("TEACHER");
   const reciter = has("RECITER");
+  const student = options?.hasStudent ?? has("STUDENT");
 
   const sections: NavSection[] = [];
   const push = (key: string, label: NavKey, icon: string, items: NavItem[]) => {
@@ -133,10 +139,10 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   // ── الأسرة والطالب ──
   push("family", "grpFamily", "users", [
     ...(has("GUARDIAN") ? group("guardianFollow", [tab("tabGuardianChildren", "/guardian"), tab("tabGuardianEvents", "/guardian/events")]) : []),
-    ...(has("STUDENT") ? group("myJourney", [tab("myJourney", "/me/journey"), tab("myPage", "/me")]) : []),
-    ...(has("STUDENT") || has("GUARDIAN") ? [{ label: L("messages"), href: "/messages" }] : []),
+    ...(student ? group("myJourney", [tab("myJourney", "/me/journey"), tab("myPage", "/me")]) : []),
+    ...(student || has("GUARDIAN") ? [{ label: L("messages"), href: "/messages" }] : []),
   ]);
-  if ((has("STUDENT") || has("GUARDIAN")) && !supervises)
+  if ((student || has("GUARDIAN")) && !supervises)
     push("bidder", "marketBidder", "gift", [{ label: L("tabBidder"), href: "/bidder" }]);
 
   if (has("SELLER") && !supervises) push("market", "grpMarket", "bag", [{ label: L("tabSell"), href: "/sell" }]);
