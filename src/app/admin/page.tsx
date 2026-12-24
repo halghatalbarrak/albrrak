@@ -1,5 +1,6 @@
 "use client";
 
+import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { AdminHomeData } from "@/server/admin-home";
@@ -41,6 +42,7 @@ export default function AdminHomePage() {
       {error && (
         <p role="alert" className={s.empty}>{t(error)} <button type="button" className={`${s.btn} ${s.small}`} onClick={() => void load()}>{t("retry")}</button></p>
       )}
+      <AbsenceReviewBanner />
       {!data ? !error && <Loading /> : (
         <div className={s.grid}>
           <Hero data={data} name={me?.name ?? ""} />

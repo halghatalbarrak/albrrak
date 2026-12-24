@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Badge, Input, EmptyState, Skeleton, ui, sp } from "@/components/ui";
+import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
 import { attendanceLockAr as tLock } from "@/i18n/ar/attendance-lock";
 import { useT, useLocale } from "@/i18n/useT";
 import { fill, num } from "@/lib/ui-format";
@@ -215,6 +216,8 @@ export default function AttendancePage() {
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
       activeHref="/admin/attendance" title={t("title")}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbOperate") }, { label: t("crumbSelf") }]}>
+
+      <AbsenceReviewBanner />
 
       {/* شريط التحكّم: التاريخ + مزامنة المؤجَّل */}
       <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "center", marginBottom: sp(4) }}>

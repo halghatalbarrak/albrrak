@@ -70,6 +70,11 @@ export function toDateOnly(input: string | Date): Date {
   return makkahDayStart(d);
 }
 
+/** أحداث سجلّ حضور طالبٍ في يوم: تصحيحُ يومٍ مضى، وتأكيدُ غيابه (بلا كتابةٍ في السجلّ). */
+export const EV_ATTENDANCE_CORRECTED = "ATTENDANCE_CORRECTED";
+export const EV_ABSENCE_CONFIRMED = "ABSENCE_CONFIRMED";
+export const attendanceRecordId = (studentId: string, day: string) => `${studentId}:${day}`;
+
 /** يمثّل مفتاح اليوم نصًّا YYYY-MM-DD بتوقيت مكّة (لمقارنة حمولات الاعتماد ومرجع المنح). */
 function dateKey(d: Date): string {
   return makkahDayDate(d);
@@ -413,7 +418,12 @@ export async function markStudentAttendance(
   await assertAttendanceDayOpen(args.circleId, args.date, db, args.now);
   const dk = dateKey(date);
   await db.$transaction(async (tx) => {
-    await upsertAttendance(tx, { studentId: args.studentId, circleId: args.circleId, date, status: args.status, lateMinutes: args.lateMinutes, recordedBy: args.recorderId });
+    // ضغطتان معاً: الثانية تنتظر الأولى وترى حالتها، فلا يُحسب اليوم ولا تعود النقاط مرّتين.
+    await tx.$queryRaw`SELECT 1 FROM "Attendance" WHERE "studentId" = ${args.studentId} AND "date" = ${dk}::date FOR UPDATE`;
+    const before = await upsertAttendance(tx, { studentId: args.studentId, circleId: args.circleId, date, status: args.status, lateMinutes: args.lateMinutes, recordedBy: args.recorderId });
+    if (before && before !== args.status && dk < makkahDayDate(args.now ?? new Date())) {
+      await emitEvent(tx, { type: EV_ATTENDANCE_CORRECTED, subjectType: "AttendanceRecord", subjectId: attendanceRecordId(args.studentId, dk), actorId: args.recorderId, payload: { circleId: args.circleId, date: dk, from: before, to: args.status } });
+    }
     // م ج (ق٥): اعكس منح اليوم المتنافي أوّلاً (تغيير الحالة لا يُراكم)، ثمّ امنح الجديد.
     const evt = attendanceEvent(args.status);
     await reverseConflictingAutoGrants(tx, { studentId: args.studentId, dayKey: dk, group: ATTENDANCE_EVENT_GROUP, keepEvent: evt ?? undefined, actorId: args.recorderId });

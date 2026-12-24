@@ -1,0 +1,16 @@
+.circle { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; padding:14px; margin-bottom:14px; }
+.circle h2 { margin:0; font-size:17px; }
+.sub { margin:0; font-size:13px; color:var(--color-muted); }
+.day { margin-top:12px; }
+.dayHead { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:var(--color-soft); border-radius:10px; padding:8px 10px; }
+.dayHead h3 { margin:0; font-size:14px; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; padding:10px 2px; border-bottom:1px solid var(--color-border); }
+.row:last-child { border-bottom:0; }
+.who { flex:1 1 210px; min-width:0; }
+.who b { display:block; overflow-wrap:anywhere; }
+.who span { display:block; font-size:13px; color:var(--color-muted); }
+.who .yes { color:var(--color-success); font-weight:600; }
+.who .lost { color:var(--color-danger); font-weight:600; }
+.acts { display:flex; gap:6px; flex-wrap:wrap; }
+.acts button, .dayHead button { min-height:44px; }
+.done { font-size:14px; font-weight:600; }

@@ -21,6 +21,7 @@ export const errorsAr = {
   // الحضور وقفل اليوم (attendance.ts · attendance-lock.ts)
   lockGraceNonNegative: "مهلة القفل عددٌ صحيحٌ ≥ ٠.",
   unlockRequestReasonRequired: "سبب طلب الفتح مطلوب.",
+  absenceNotFound: "لا سجلّ غيابٍ لهذا الطالب في هذا اليوم.",
   dayNotLocked: "اليوم غير مقفل — لا حاجة لطلب فتح.",
   unlockRequestPending: "لهذا اليوم طلب فتحٍ معلّقٌ بالفعل.",
   unlockRequestNotFound: "طلب فتحٍ غير موجود.",

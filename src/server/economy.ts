@@ -454,10 +454,12 @@ export async function reverseConflictingAutoGrants(
   });
   for (const g of grants) {
     // علّم المنح معكوسًا (يحرّر الفهرس الجزئيّ). ثمّ انشر القيد التعويضيّ إن كان له أثرٌ في الدفتر.
-    await db.autoGrant.update({
-      where: { id: g.id },
+    // والشرط يصدّ العكس المتزامن: من سبق علّمه وحده ينشر القيد، فلا تعود النقاط مرّتين.
+    const { count } = await db.autoGrant.updateMany({
+      where: { id: g.id, reversedAt: null },
       data: { reversedAt: new Date(), reversedById: args.actorId ?? null },
     });
+    if (count === 0) continue;
     const orig = await db.pointTransaction.findUnique({
       where: { id: g.pointTransactionId },
       select: { amount: true, pointItemId: true },
