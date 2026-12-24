@@ -7,6 +7,8 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Button, Field, Input, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
 import type { GuardianChildrenResponse } from "@/server/guardian-page";
+import { arNum } from "@/lib/format";
+import { fill } from "@/lib/ui-format";
 import { tG } from "@/i18n/ar/guardian";
 import { eventsAr as tEv } from "@/i18n/ar/events";
 
@@ -85,6 +87,7 @@ function ConsentPageInner() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [refunded, setRefunded] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -152,6 +155,7 @@ function ConsentPageInner() {
         setErr(j.error ?? tEv.errConsent);
         return;
       }
+      setRefunded(((await res.json()) as { refundedPoints?: number }).refundedPoints ?? 0);
       setSuccess(true);
     } finally {
       setBusy(false);
@@ -167,6 +171,7 @@ function ConsentPageInner() {
           <h2 style={{ color: ui.color.success }}>
             {decision === "APPROVED" ? tEv.successApproved : tEv.successRejected}
           </h2>
+          {refunded > 0 && <p>{fill(tEv.pointsReturned, { n: arNum(refunded) })}</p>}
           <p style={{ color: ui.color.muted }}>{tEv.successThanks}</p>
         </Card>
       </AppShell>
