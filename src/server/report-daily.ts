@@ -2,6 +2,7 @@ import { type PrismaClient, AttendanceStatus, MuddakirDayStatus, type NoteCatego
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 import { classCalendar } from "./class-days";
+import { approvedLeaves } from "./leave";
 
 // ─── أنواع مشتركة ───────────────────────────────────────────────────────────
 
@@ -102,13 +103,14 @@ export async function getTeacherReport(
       }),
     ]);
 
+    const leaveFor = await approvedLeaves(studentIds, db);
     const attendMap = new Map(attendances.map((a) => [a.studentId, a.status]));
     const sessMap = new Map(sessions.map((s) => [s.studentId, s]));
 
     const summary: AttendanceSummary = { total: studentIds.length, present: 0, late: 0, excused: 0, absent: 0, leftEarly: 0, notRecorded: 0 };
 
     const rows: StudentRow[] = studentIds.map((sid) => {
-      const status = attendMap.get(sid) ?? null;
+      const status = attendMap.get(sid) ?? (leaveFor(sid, date) ? AttendanceStatus.PRE_EXCUSED : null);
       const sess = sessMap.get(sid) ?? null;
       if (!status) summary.notRecorded++;
       else {

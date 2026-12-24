@@ -56,6 +56,8 @@ export async function decide(args: DecideArgs, db: PrismaClient = prisma) {
   }
 
   return db.$transaction(async (tx) => {
+    // بتٌّ وإلغاءٌ معاً: الثاني ينتظر الأوّل ويرى حالته.
+    await tx.$queryRaw`SELECT 1 FROM "Approval" WHERE "id" = ${args.approvalId} FOR UPDATE`;
     const existing = await tx.approval.findUnique({
       where: { id: args.approvalId },
       select: { status: true },

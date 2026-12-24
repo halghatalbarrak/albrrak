@@ -52,3 +52,4 @@ export { khatmEn as khatm } from "./khatm";
 export { holidaysEn as holidays } from "./holidays";
 export { loginLinksEn as loginLinks } from "./login-links";
 export { journeyEn as journey } from "./journey";
+export { leaveEn as leave } from "./leave";

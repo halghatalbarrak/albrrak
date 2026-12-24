@@ -1,4 +1,4 @@
-import { PurchaseRequestStatus, type AttendanceStatus, type PrismaClient } from "@prisma/client";
+import { AttendanceStatus, PurchaseRequestStatus, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { getBalance } from "./economy";
@@ -6,6 +6,7 @@ import { roadmapsForStudent } from "./gamification/roadmap";
 import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { weekStartSunday } from "./guardian-messages";
 import { classCalendar } from "./class-days";
+import { approvedLeaves } from "./leave";
 
 /** جواب GET /api/guardian/children — تقرؤه صفحتا الأبناء والموافقة. */
 export interface GuardianChildrenResponse { children: ChildData[]; pendingEventsCount: number; pendingMarketCount: number }
@@ -111,6 +112,7 @@ export async function getGuardianChildrenData(
   const attendanceByStudent = new Map(attendances.map((a) => [a.studentId, a.status]));
   const sessionByStudent = new Map(sessions.map((s) => [s.studentId, s]));
 
+  const leaveFor = await approvedLeaves(studentIds, db);
   const results: ChildData[] = [];
   for (const student of students) {
     const [points, roadmaps, khatmEstimate] = await Promise.all([
@@ -124,7 +126,7 @@ export async function getGuardianChildrenData(
     )[0] ?? null;
 
     const sess = (!noClass && sessionByStudent.get(student.id)) || null;
-    const attendStatus = (!noClass && attendanceByStudent.get(student.id)) || null;
+    const attendStatus = noClass ? null : attendanceByStudent.get(student.id) ?? (leaveFor(student.id, makkahDayDate(ref)) ? AttendanceStatus.PRE_EXCUSED : null);
 
     results.push({
       studentId: student.id,

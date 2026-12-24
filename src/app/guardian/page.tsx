@@ -15,6 +15,7 @@ import type { ChildSummary } from "@/server/guardian-summary";
 import { KhatmDate } from "@/components/KhatmDate";
 import { StudentRecord } from "@/components/StudentRecord";
 import { isClassDay } from "@/lib/circle-days";
+import { LeaveSection } from "@/components/LeaveSection";
 
 // ── أنواع داخليّة ───────────────────────────────────────────────
 
@@ -401,6 +402,8 @@ export default function GuardianPage() {
           {activeChildId && summaries[activeChildId] && !summaryLoading && (
             <ChildSummaryPanel summary={summaries[activeChildId]} />
           )}
+
+          {activeChildId && <LeaveSection key={activeChildId} studentId={activeChildId} />}
 
           {/* شريط التنقل بين الأيام */}
           <div
