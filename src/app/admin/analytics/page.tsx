@@ -7,7 +7,14 @@ import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { KhatmDate } from "@/components/KhatmDate";
 import { AppShell, Card, Skeleton, ui, sp } from "@/components/ui";
+import m from "@/components/ui/manage.module.css";
 import { tD } from "@/i18n/ar/dashboard";
+import { useT } from "@/i18n/useT";
+import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
+import { useNarrow } from "@/lib/use-narrow";
+import { StudentFile } from "../report/_StudentFile";
+import j from "../report/journey.module.css";
+import f from "./follow-up.module.css";
 import type {
   DashboardData,
   FollowUpStudent,
@@ -59,7 +66,11 @@ function ReasonBadge({ code }: { code: FollowUpCode }) {
   );
 }
 
-function FollowUpSection({ rows }: { rows: FollowUpStudent[] }) {
+function FollowUpSection({ rows, onOpen }: { rows: FollowUpStudent[]; onOpen: (studentId: string) => void }) {
+  const narrow = useNarrow();
+  const openButton = (r: FollowUpStudent) => (
+    <button type="button" className={`${m.btn} ${f.open}`} aria-label={`${tD("btnOpen")} — ${r.name}`} onClick={() => onOpen(r.studentId)}>{tD("btnOpen")}</button>
+  );
   // تجميع الطلاب حسب السبب الأوّل (الأعلى أولويّةً)
   const groups = useMemo(() => {
     const map = new Map<FollowUpCode, FollowUpStudent[]>();
@@ -116,39 +127,37 @@ function FollowUpSection({ rows }: { rows: FollowUpStudent[] }) {
                   </button>
                   {/* صفوف الطلاب */}
                   {open && (
-                    <div style={{ overflowX: "auto" }}>
-                      <table style={{ width: "100%", fontSize: ui.text.xs, borderCollapse: "collapse" }}>
-                        <thead>
-                          <tr>
-                            {[tD("colName"), tD("colCircle"), tD("colTeacher"), tD("colReasons"), ""].map((h) => (
-                              <th key={h} style={{ padding: `${sp(2)} ${sp(2)}`, textAlign: "start", color: ui.color.muted, borderBottom: `1px solid ${ui.color.border}`, fontWeight: 600 }}>{h}</th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
+                    narrow
+                      ? (
+                        <div className={f.cards}>
                           {groupRows.map((r) => (
-                            <tr key={r.studentId} data-testid={`followup-row-${r.studentId}`}>
-                              <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}`, fontWeight: 600 }} data-testid="followup-name">{r.name}</td>
-                              <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{r.circleName}</td>
-                              <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{r.teacherName}</td>
-                              <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>
-                                <div style={{ display: "flex", flexWrap: "wrap", gap: sp(1) }}>
-                                  {r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}
-                                </div>
-                              </td>
-                              <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>
-                                <a
-                                  href={`/admin/unified?circle=${r.circleId}&student=${r.studentId}`}
-                                  style={{ color: ui.color.primary, textDecoration: "none", fontSize: ui.text.xs }}
-                                >
-                                  {tD("btnOpen")} ←
-                                </a>
-                              </td>
-                            </tr>
+                            <article key={r.studentId} className={f.card} data-testid={`followup-row-${r.studentId}`}>
+                              <b data-testid="followup-name">{r.name}</b>
+                              <span className={j.muted}>{r.circleName} · {r.teacherName}</span>
+                              <div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div>
+                              {openButton(r)}
+                            </article>
                           ))}
-                        </tbody>
-                      </table>
-                    </div>
+                        </div>
+                      )
+                      : (
+                        <table className={f.table}>
+                          <thead>
+                            <tr>{[tD("colName"), tD("colCircle"), tD("colTeacher"), tD("colReasons"), ""].map((h) => <th key={h}>{h}</th>)}</tr>
+                          </thead>
+                          <tbody>
+                            {groupRows.map((r) => (
+                              <tr key={r.studentId} data-testid={`followup-row-${r.studentId}`}>
+                                <td data-testid="followup-name"><b>{r.name}</b></td>
+                                <td>{r.circleName}</td>
+                                <td>{r.teacherName}</td>
+                                <td><div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div></td>
+                                <td>{openButton(r)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )
                   )}
                 </div>
               );
@@ -450,9 +459,15 @@ export default function AnalyticsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // «فتح»: تقرير مسيرة الطالب يحلّ محلّ اللوحة من أعلاه، والرجوع إلى المكان نفسه فيها.
+  const tj = useT("journey");
+  const { id: openId, open, close } = useOpenInUrl("student");
+  const student = data?.followUp.find((r) => r.studentId === openId) ?? null;
+  useListPlace(!!student);
+
   if (!me) {
     return (
-      <AppShell roles={[]} userName="" activeHref="/admin/analytics" title={tD("pageTitle")}>
+      <AppShell roles={[]} activeHref="/admin/analytics" title={tD("pageTitle")}>
         <div style={{ padding: sp(6) }}><Skeleton /></div>
       </AppShell>
     );
@@ -463,10 +478,19 @@ export default function AnalyticsPage() {
       roles={me.roles}
       userName={me.name ?? ""}
       activeHref="/admin/analytics"
-      title={tD("pageTitle")}
+      title={student ? tj("title") : tD("pageTitle")}
       crumbs={[{ label: "الرئيسة", href: "/" }, { label: tD("pageTitle") }]}
     >
-      <div style={{ padding: `${sp(4)} ${sp(4)}`, maxWidth: 1100, margin: "0 auto" }}>
+      {student && (
+        <article data-testid="student-page">
+          <header className={j.bar}>
+            <button type="button" className={m.btn} onClick={close}>{tj("back")}</button>
+            <h2>{student.name}</h2>
+          </header>
+          <StudentFile key={student.studentId} id={student.studentId} canReveal={me.roles.includes("SUPER_ADMIN")} />
+        </article>
+      )}
+      <div hidden={!!student} style={{ padding: `${sp(4)} 0`, maxWidth: 1100, margin: "0 auto" }}>
 
         {/* ترويسة + زر طباعة */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: sp(3), marginBottom: sp(6), justifyContent: "space-between" }}>
@@ -497,7 +521,7 @@ export default function AnalyticsPage() {
               )
               : (
                 <>
-                  <FollowUpSection rows={data.followUp} />
+                  <FollowUpSection rows={data.followUp} onOpen={open} />
                   <TodayCirclesSection cards={data.todayCircles} />
                   <StudentsSection rows={data.students} />
                   <CircleCompSection rows={data.circleComparison} />

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -47,5 +48,20 @@ describe("/api/admin/holidays", () => {
     expect((await call(GET, "GET")).status).toBe(403);
     expect((await call(POST, "POST", H)).status).toBe(403);
     expect(await prisma.annualHoliday.count()).toBe(0);
+  });
+});
+
+describe("ترحيل إجازات ٢٠٢٧", () => {
+  it("يضيف ما ليس موجوداً وحده، ولا يمسّ القائم، وإعادته لا تكرّر", async () => {
+    const dir = readdirSync("prisma/migrations").find((d) => d.endsWith("_seed_annual_holidays"))!;
+    const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, "utf8");
+    const mine = await prisma.annualHoliday.create({ data: { nameAr: "أدخلها المدير", startsOn: new Date("2027-02-26"), endsOn: new Date("2027-03-13"), createdBy: "u" } });
+    await prisma.$executeRawUnsafe(sql);
+    await prisma.$executeRawUnsafe(sql);
+    const rows = await prisma.annualHoliday.findMany({ orderBy: { startsOn: "asc" } });
+    expect(rows.map((r) => [r.startsOn, r.endsOn].map((d) => d.toISOString().slice(0, 10)).join(" "))).toEqual([
+      "2027-01-08 2027-01-16", "2027-02-19 2027-02-22", "2027-02-26 2027-03-13", "2027-05-07 2027-05-22", "2027-06-25 2027-08-21",
+    ]);
+    expect(rows[2]).toEqual(mine);
   });
 });

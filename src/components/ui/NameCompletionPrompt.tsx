@@ -46,7 +46,7 @@ export function NameCompletionPrompt({ currentName }: { currentName: string }) {
     setOpen(false);
   }
 
-  if (!open) return null;
+  if (!open || !needsName) return null; // وصل الاسم بعد التحميل
   return (
     <Modal open title={t("namePromptTitle")} onClose={skip}
       footer={
