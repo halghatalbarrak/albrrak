@@ -97,6 +97,18 @@ function foldDay(events: MuddakirEvent[], firstCleanReps: number): DayFold {
   };
 }
 
+// ── آخر ضبطٍ لموضع الحافظ (muddakir-position) ──
+export const POSITION_ACTION = "MUDDAKIR_POSITION";
+export interface PositionChange { from: number; to: number; at: Date; actorId: string }
+
+/** آخر ضبطٍ للموضع من سجلّ التدقيق — null إن لم يُضبط. */
+export async function latestPositionChange(db: Db, studentId: string): Promise<PositionChange | null> {
+  const row = await db.auditLog.findFirst({ where: { entity: "MuddakirProfile", entityId: studentId, action: POSITION_ACTION }, orderBy: { at: "desc" } });
+  if (!row) return null;
+  const { from, to } = JSON.parse(row.label ?? "{}") as { from: number; to: number };
+  return { from, to, at: row.at, actorId: row.actorId };
+}
+
 // ── حساب حالة اليوم (كسولٌ، بتوقيت مكّة) ──
 export interface StatusInput {
   dayDate: string;
@@ -179,15 +191,40 @@ export async function deriveDay(db: Db, studentId: string, dayDate: string, now:
     });
   }
 
-  await advanceFaceStates(db, studentId, dayDate, fold, settings);
+  // ما سُجّل قبل ضبط الموضع باقٍ في السجلّ، لكنّه لا يعيد وجهاً أرجعه المدير.
+  const moved = await latestPositionChange(db, studentId);
+  const counted = moved ? foldDay(events.filter((e) => e.occurredAt > moved.at), settings.firstCleanReps) : fold;
+  await advanceFaceStates(db, studentId, dayDate, counted, settings, moved);
+}
+
+/**
+ * جهازٌ لم يصله الموضع الجديد قد يُتمّ وجهاً من خطّته القديمة بعد الرجوع، فيقفز الموضع إليه. فلا يُقبل
+ * وجهٌ بينه وبين الموضع أوجهٌ لم تُكرَّر بعددٍ يبلغ مسار الحافظ. (تُعدّ أحداث كلّ الأيّام: التأخّر يصل بأيّ ترتيب.)
+ */
+async function reachable(db: Db, studentId: string, pages: number[], moved: PositionChange, settings: DayEngineSettings): Promise<number[]> {
+  if (!pages.length) return pages;
+  const [profile, done, worked] = await Promise.all([
+    db.muddakirProfile.findUnique({ where: { studentId }, select: { track: true } }),
+    db.muddakirFace.findMany({ where: { studentId, page: { gte: moved.to }, state: { not: MuddakirFaceState.NEW } }, select: { page: true } }),
+    db.$queryRaw<{ page: number }[]>`
+      SELECT (payload->>'page')::int AS page FROM "MuddakirEvent"
+      WHERE "studentId" = ${studentId} AND type = 'NEW_REP' AND "occurredAt" > ${moved.at} AND jsonb_typeof(payload->'page') = 'number'
+      GROUP BY 1 HAVING COUNT(*) >= ${settings.newReps}`,
+  ]);
+  const ok = new Set([...done, ...worked].map((r) => r.page));
+  return pages.filter((page) => {
+    let gaps = 0;
+    for (let p = moved.to; p < page; p++) if (!ok.has(p)) gaps++;
+    return gaps < (profile?.track ?? 1);
+  });
 }
 
 /** ترقية أوجه الحفظ الجديد: NEW → IN_RIBAT عند بلوغ التكرار (§٤٫٢)، وضبط firstMemorizedOn (أدنى يوم). */
-async function advanceFaceStates(db: Db, studentId: string, dayDate: string, fold: DayFold, settings: DayEngineSettings): Promise<void> {
-  const memorized = [...fold.faces.entries()].filter(([, c]) => c.reps >= settings.newReps).map(([p]) => p);
+async function advanceFaceStates(db: Db, studentId: string, dayDate: string, fold: DayFold, settings: DayEngineSettings, moved: PositionChange | null): Promise<void> {
+  let memorized = [...fold.faces.entries()].filter(([, c]) => c.reps >= settings.newReps).map(([p]) => p);
+  if (moved) memorized = await reachable(db, studentId, memorized, moved, settings);
   for (const page of fold.newPages) {
-    const reps = fold.faces.get(page)?.reps ?? 0;
-    const isMem = reps >= settings.newReps;
+    const isMem = memorized.includes(page);
     await db.muddakirFace.upsert({
       where: { studentId_page: { studentId, page } },
       update: {}, // الحالة تُرقّى بتحديثاتٍ مشروطةٍ أدناه، لا هنا
@@ -341,6 +378,9 @@ export async function recomputeTreatmentAndWeak(db: Db, studentId: string): Prom
   }
 }
 
+/** محفوظٌ لم يدخل المراجعة بعد. ما أُرجع إلى NEW يحتفظ بتاريخه القديم، فلا يكفي التاريخ وحده. */
+export const recent = (s: MuddakirFaceState): boolean => s === MuddakirFaceState.IN_RIBAT || s === MuddakirFaceState.HEARD;
+
 // ── خطّة اليوم (§٣ ترتيب الأركان) ──
 /** الآية الرابطة (§٤٫١): أوّل آيةٍ من الصفحة التالية، تُحفظ كاملةً. ليست وجهاً. */
 export interface LinkingAyah { surah: number; ayah: number }
@@ -383,7 +423,7 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
 
   // تكرار الأمس: أوجهٌ حُفظت أمس (firstMemorizedOn = اليوم − ١).
   const yDay = dayShift(today, -1);
-  const yesterday = faces.filter((f) => f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === yDay).map((f) => f.page).sort((a, b) => a - b);
+  const yesterday = faces.filter((f) => recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === yDay).map((f) => f.page).sort((a, b) => a - b);
 
   // الجديد بحسب المسار (يتوقّف بالعذر أو وضع المراجعة فقط).
   let newFaces: number[] = [];
@@ -412,11 +452,11 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
   const yesterdayLinkingAyah = yesterday.length ? await linkingAyahForLastPage(Math.max(...yesterday), db) : null;
 
   // الربط (بترتيب المصحف) — دالّة المرحلة ٢.
-  const faceInputs: FaceStateInput[] = faces.map((f) => ({
+  const faceInputs: FaceStateInput[] = faces.filter((f) => recent(f.state)).map((f) => ({
     page: f.page,
     state: f.state as FaceStateInput["state"],
     firstMemorizedOn: f.firstMemorizedOn ? isoOf(f.firstMemorizedOn) : null,
-    heard: f.state === MuddakirFaceState.HEARD || f.state === MuddakirFaceState.IN_REVIEW || f.heardAt != null,
+    heard: f.state === MuddakirFaceState.HEARD || f.state === MuddakirFaceState.IN_REVIEW,
   }));
   const ribat = ribatWindow({ track: profile.track, reviewCycleDays: profile.reviewCycleDays }, faceInputs, today, settings.ribatWindowDays).map((f) => f.page);
 

@@ -2,7 +2,7 @@
  * E2E — ج-١٥: إدخال حفّاظ مُدَّكِر القدامى
  *
  * ثلاثة سيناريوهات تمرّ بالخادم والقاعدة الحقيقيين (لا mock للـAPI):
- * (أ) المدير يُلحق حافظاً بموضع (المرحلة ٣، صفحة ١٥٠) ← الخادم يُسجِّل stage=3 وstartPage=150.
+ * (أ) المدير يُلحق حافظاً بموضع (المرحلة ٣، صفحة ٢٥٠) ← الموضع يُطبَّق فعلاً والمرحلة تُحسب منه.
  * (ب) المدير يرفع xlsx فيه ٣ صفوف (أحدها ميلاد 2015) ← الخادم يُرجع saved=2, skipped=1.
  * (ج) المشرف يحاول set-position على حافظٍ مقفول ← 403؛ المدير يفعله ← 202 (طلب معلّق).
  *
@@ -36,9 +36,9 @@ function bearer(jwt: string) {
   return { authorization: `Bearer ${jwt}`, "content-type": "application/json" };
 }
 
-// ─── (أ) إلحاق بالمرحلة ٣ وصفحة ١٥٠ ← يُسجَّل في القاعدة ──────────────────
+// ─── (أ) إلحاق بالمرحلة ٣ وصفحة ٢٥٠ ← يُسجَّل في القاعدة ──────────────────
 
-test("(أ) إلحاق حافظٍ قديم — stage=3 وstartPage=150 يُحفظان في القاعدة", async ({ request }) => {
+test("(أ) إلحاق حافظٍ قديم — المرحلة ٣ والصفحة ٢٥٠ تُطبَّقان", async ({ request }) => {
   const jwt = await makeJwt(MGR_AUTH);
   const h = bearer(jwt);
 
@@ -51,7 +51,7 @@ test("(أ) إلحاق حافظٍ قديم — stage=3 وstartPage=150 يُحفظ
   expect(stage.status()).toBe(200);
 
   // تعيين الصفحة (قبل القفل — مباشر)
-  const pos = await request.post("/api/muddakir", { headers: h, data: { action: "set-position", studentId: S1_STU, page: 150 } });
+  const pos = await request.post("/api/muddakir", { headers: h, data: { action: "set-position", studentId: S1_STU, page: 250 } });
   expect(pos.status()).toBe(200);
   const posBody = await pos.json() as { executed?: boolean };
   expect(posBody.executed).toBe(true);
@@ -62,6 +62,8 @@ test("(أ) إلحاق حافظٍ قديم — stage=3 وstartPage=150 يُحفظ
   const body = await list.json() as { hafiz?: { studentId: string; stage: number }[] };
   const hafiz = (body.hafiz ?? []).find((h2) => h2.studentId === S1_STU);
   expect(hafiz?.stage).toBe(3);
+  const applied = await request.get(`/api/muddakir/position?studentId=${S1_STU}`, { headers: { authorization: `Bearer ${jwt}` } });
+  expect(((await applied.json()) as { page: number }).page).toBe(250);
 });
 
 // ─── (ب) استيراد xlsx — صفّ عمره ١٢ يُرفَض ─────────────────────────────────

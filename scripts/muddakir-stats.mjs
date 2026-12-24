@@ -3,11 +3,12 @@
 // ٢) الطاقم النشط حسب الدور (MANAGER/ADMIN/SUPERVISOR/EXAMINER)
 // ٣) عدد الإسنادات النشطة (حافظ ← مشرف)
 // ٤) ملفّات حفّاظٍ بلا قيدٍ نشطٍ في المُدَّكِر (لا تظهر في صفحاته)
+// ٥) موضع بدايةٍ محفوظ (startPage) لم يُطبَّق على الأوجه — العدد فقط
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 try {
-  const [modes, staff, sups, outside] = await Promise.all([
+  const [modes, staff, sups, outside, positions] = await Promise.all([
     prisma.$queryRaw`
       SELECT mode, COUNT(*)::int AS cnt
       FROM "MuddakirProfile"
@@ -32,6 +33,13 @@ try {
       LEFT JOIN "Enrollment" e ON e."studentId" = p."studentId" AND e."endedAt" IS NULL
       LEFT JOIN "Program" g ON g.id = e."programId"
       WHERE g.key IS DISTINCT FROM 'MUDDAKIR'
+    `,
+    prisma.$queryRaw`
+      SELECT COUNT(*)::int AS saved,
+        COUNT(*) FILTER (WHERE COALESCE(f.last, 0) + 1 < p."startPage")::int AS unapplied
+      FROM "MuddakirProfile" p
+      LEFT JOIN (SELECT "studentId", MAX(page) AS last FROM "MuddakirFace" WHERE state <> 'NEW' GROUP BY 1) f ON f."studentId" = p."studentId"
+      WHERE p."startPage" IS NOT NULL
     `,
   ]);
 
@@ -58,6 +66,7 @@ try {
   const supCnt = sups[0]?.cnt ?? 0;
   console.log(`\n٣) الإسنادات النشطة (حافظ ← مشرف): ${supCnt}`);
   console.log(`٤) ملفّات بلا قيدٍ نشطٍ في مُدَّكِر: في برنامجٍ آخر ${outside[0].other} · بلا أيّ قيد ${outside[0].none}`);
+  console.log(`٥) موضع بداية محفوظ: ${positions[0].saved} · منه لم يُطبَّق: ${positions[0].unapplied}`);
 
 } catch (e) {
   console.error("❌ خطأ:", e?.message);
