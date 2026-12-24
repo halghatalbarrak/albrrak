@@ -121,6 +121,7 @@ export async function setHafizPosition(
 export async function setStartPosition(
   args: { studentId: string; actorId: string; fromNas?: boolean; stage?: number; page?: number },
   db: PrismaClient = prisma,
+  now: Date = new Date(),
 ): Promise<void> {
   const fromNas = args.fromNas ?? false;
   if (args.page === undefined && !fromNas && (args.stage ?? 1) === 1) return;
@@ -129,5 +130,5 @@ export async function setStartPosition(
     const stages = await loadStages(db, await muddakirProgramId(db));
     page = (stages.find((s) => s.stage === args.stage) ?? stageSequence(stages, fromNas)[0]).startPage;
   }
-  await setHafizPosition({ studentId: args.studentId, page, actorId: args.actorId, fromNas }, db);
+  await setHafizPosition({ studentId: args.studentId, page, actorId: args.actorId, fromNas }, db, now);
 }

@@ -117,7 +117,8 @@ describe("الموضع وما قبله", () => {
 describe("الحفظ يوماً بيوم", () => {
   it.each([[false, 1], [true, 6]])("من أوّله (من الناس = %s): الحصّة والرابطة والغد", async (fromNas, first) => {
     const s = await scaffold(2);
-    await setStartPosition({ studentId: s.id, actorId: s.manager.id, fromNas }, prisma);
+    await setStartPosition({ studentId: s.id, actorId: s.manager.id, fromNas }, prisma, NOW);
+    await prisma.muddakirDay.create({ data: { studentId: s.id, dayDate: dval(iso(next(-1))), status: MuddakirDayStatus.COMPLETE, completedAt: next(-1) } });
     const start = (await bounds(s))[first - 1].startPage;
     const p = await plan(s);
     expect(p.newFaces).toEqual([start, start + 1]);
@@ -128,6 +129,14 @@ describe("الحفظ يوماً بيوم", () => {
     await recite(s, start + 1, next(0, 11));
     expect((await plan(s, next(0, 12))).newFaces).toEqual([start, start + 1]);
     expect(await plan(s, next(1))).toMatchObject({ yesterday: [start, start + 1], newFaces: [start + 2, start + 3] });
+  });
+
+  it("يوم القضاء: حصّة الأمس حتى تتمّ كلّها، ثمّ حصّة اليوم", async () => {
+    const s = await scaffold(2); // لا إتمام أمس
+    await recite(s, 1, NOW);
+    expect((await plan(s, next(0, 10))).newFaces).toEqual([1, 2]);
+    await recite(s, 2, next(0, 11));
+    expect((await plan(s, next(0, 12))).newFaces).toEqual([3, 4]);
   });
 
   it("«من الناس»: بعد ٦٠٤ لا رابطة، ثمّ أوّل الخامسة من الغد", async () => {

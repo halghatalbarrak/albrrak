@@ -436,11 +436,18 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
   if (!excused && !reviewOnly) {
     const mushaf = (await db.mushafFace.findMany({ select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } })) as MushafFaceData[];
     const order = profile.fromNas ? await loadOrder(db, true) : mushaf.map((f) => f.page).sort((a, b) => a - b);
-    // ما أتمّه اليوم يبقى حصّةَ اليوم، ولا يحلّ محلّه جديد. وفي يوم القضاء تأتي حصّة اليوم بعد حصّة الأمس.
-    const making = yStatus === MuddakirDayStatus.PENDING_MAKEUP || yStatus === MuddakirDayStatus.MADE_UP;
-    const before = faces.filter((f) => f.state !== MuddakirFaceState.NEW
-      && (making || !(recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === today)));
-    newFaces = portionInOrder(order, nextInOrder(order, new Set(before.map((f) => f.page))), profile.track);
+    // ما أتمّه اليوم يبقى حصّةَ اليوم، ولا يحلّ محلّه جديد. وفي يوم القضاء تأتي حصّة اليوم بعد إتمام حصّة الأمس كلّها.
+    const done = new Set<number>(), doneToday = new Set<number>();
+    for (const f of faces) {
+      if (f.state === MuddakirFaceState.NEW) continue;
+      (recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === today ? doneToday : done).add(f.page);
+    }
+    const portion = () => portionInOrder(order, nextInOrder(order, done), profile.track);
+    newFaces = portion();
+    if ((yStatus === MuddakirDayStatus.PENDING_MAKEUP || yStatus === MuddakirDayStatus.MADE_UP) && newFaces.every((p) => doneToday.has(p))) {
+      newFaces.forEach((p) => done.add(p));
+      newFaces = portion();
+    }
     if (newFaces.length) {
       const lastNew = Math.max(...newFaces);
       linkingAyah = await linkingAyahForLastPage(lastNew, db);
