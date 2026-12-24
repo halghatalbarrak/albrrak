@@ -1,83 +1,65 @@
-// منطق الصفحة الرئيسية لمستخدمٍ بأكثر من دور — دالّةٌ نقيّةٌ قابلةٌ للاختبار.
-// المدخلات وحدها تكفي (لا قاعدة بيانات): الأدوار + وظيفة المدّكر.
+// صفحة كلّ دورٍ في المنصّة — مصدرٌ واحد لما يُفتح بعد الدخول، وللصفحة «/»، ولروابط التنقّل بين الأدوار.
+// دوالّ نقيّة: يكفيها ردّ /api/me (وعدد حلقات المعلّم إن عُرف).
 //
-// الأولوية (تنازليّاً):
-//   مدير المنصّة > طاقم مُدّكِر (مدير/إداريّ/مشرف) > TEACHER > GUARDIAN > RECITER > طالب.
-// معلّمٌ + مدير مُدّكِر → مركز المدّكر (المدّكر أعلى أولوية من TEACHER).
+// الأولويّة (الأعلى أوّلاً):
+//   الإدارة > معلّمٌ له حلقة > طاقم مُدَّكِر > معلّمٌ بلا حلقة/مُسمِّع > مختبِر > مانح > أمين بيدر > حافظ > وليّ أمر > طالب.
 
-/** سياق الدور النشط — يُخزَّن في localStorage ويُحدَّد عبر مبدّل الأدوار. */
-export type UserContext = "circles" | "muddakir" | "reciter" | "student";
+export type RoleHomeKey = "admin" | "circle" | "muddakir" | "reciter" | "exam" | "donor" | "seller" | "hafiz" | "guardian" | "student";
+export interface RoleHome { key: RoleHomeKey; href: string }
 
 export interface HomeForInput {
   roles: readonly string[];
-  muddakirStaff: readonly string[];
-  /**
-   * هل للمعلّم حلقةٌ نشطة؟ — مقبولٌ للتوافق، لا يؤثّر في الأولوية بعد الآن.
-   */
+  muddakirStaff?: readonly string[];
+  isMuddakirHafiz?: boolean;
+  /** سجلّ الطالب كما يردّه /api/me: ‏null ⟵ لا سجلّ له، وغير معروفٍ ⟵ يُحكم بالدور. */
+  student?: unknown;
+  /** هل للمعلّم حلقةٌ نشطة؟ غير معروفٍ ⟵ لا يُقدَّم على طاقم المُدَّكِر. */
   teacherHasCircles?: boolean;
 }
 
-const CIRCLE_ADMIN = ["SUPER_ADMIN", "CIRCLE_MANAGER"] as const;
 /** رئيسيّة الإدارة (§٢): للأدمن والمشرف العام ومدير الحلقات. */
 export const ADMIN_HOME = "/admin";
 export const isAdminHome = (roles: readonly string[]): boolean =>
-  roles.some((r) => r === "TECH_ADMIN" || (CIRCLE_ADMIN as readonly string[]).includes(r));
-/** طاقم مُدّكِر يُعاد توجيهه إلى مركز المدّكر: مدير + إداريّ + مشرف. */
-const MUDDAKIR_REDIRECT = ["MANAGER", "ADMIN", "SUPERVISOR"] as const;
+  roles.some((r) => r === "TECH_ADMIN" || r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER");
 
-/**
- * الصفحة الرئيسية الموصى بها حسب الدور والتكليف.
- * @returns redirect — مسار التحويل الفوريّ، أو null للوحة الرئيسية الاعتياديّة.
- * @returns context — السياق الافتراضيّ لمبدّل الأدوار.
- */
-export function homeFor(input: HomeForInput): { redirect: string | null; context: UserContext } {
-  const { roles, muddakirStaff } = input;
-  const isTeacher = roles.includes("TEACHER");
-  const isMuddakirAny = muddakirStaff.some((r) => (MUDDAKIR_REDIRECT as readonly string[]).includes(r));
-  const isGuardian = roles.includes("GUARDIAN");
-  const isReciter = roles.includes("RECITER");
+/** أله «صفحتي»؟ — لصاحب سجلّ الطالب وحده، ولو حمل الدور بلا سجلّ. */
+export const hasStudentPage = (me: Pick<HomeForInput, "roles" | "student">): boolean =>
+  me.student === undefined ? me.roles.includes("STUDENT") : me.student !== null;
 
-  // ١. مدير المنصّة → رئيسيّة الإدارة دائمًا (أعلى أولوية)
-  if (isAdminHome(roles)) return { redirect: ADMIN_HOME, context: "circles" };
+/** صفحات أدوار المستخدم كلّها، الأعلى أوّلاً. */
+export function roleHomes(me: HomeForInput): RoleHome[] {
+  const has = (r: string) => me.roles.includes(r);
+  const staff = me.muddakirStaff ?? [];
+  const teacher = has("TEACHER");
+  const runsMuddakir = staff.some((r) => r === "MANAGER" || r === "ADMIN" || r === "SUPERVISOR") || has("ARIF");
+  const circle: RoleHome = { key: "circle", href: "/admin/unified" };
+  const circleFirst = teacher && !!me.teacherHasCircles;
 
-  // ٢. طاقم مُدّكِر: معلّم + له حلقاتٌ → يبقى على اللوحة + يرى مبدّل الأدوار؛ وإلا → مركز المدّكر.
-  if (isMuddakirAny) {
-    if (isTeacher && input.teacherHasCircles) return { redirect: null, context: "circles" };
-    return { redirect: "/admin/muddakir", context: "muddakir" };
-  }
-
-  // ٣. معلّم → لوحة المعلّم
-  if (isTeacher) return { redirect: null, context: "circles" };
-
-  // ٤. وليّ أمر → صفحة الولي
-  if (isGuardian) return { redirect: "/guardian", context: "student" };
-
-  // ٥. مُسمِّع → لوحة المُسمِّع
-  if (isReciter) return { redirect: null, context: "reciter" };
-
-  // ٦. طالب/مجهول → طالب
-  return { redirect: null, context: "student" };
+  const homes: RoleHome[] = [];
+  if (isAdminHome(me.roles)) homes.push({ key: "admin", href: ADMIN_HOME });
+  if (circleFirst) homes.push(circle);
+  if (runsMuddakir) homes.push({ key: "muddakir", href: "/admin/muddakir" });
+  if (teacher && !circleFirst) homes.push(circle);
+  if (has("RECITER")) homes.push({ key: "reciter", href: "/admin/hasad" });
+  if (staff.includes("EXAMINER")) homes.push({ key: "exam", href: "/muddakir/recitation" });
+  if (has("DONOR")) homes.push({ key: "donor", href: "/admin/donor" });
+  if (has("SELLER")) homes.push({ key: "seller", href: "/sell" });
+  // الحافظ صفحته يومُه، و«صفحتي» في قائمته: لا يُعدّان دورين.
+  if (me.isMuddakirHafiz) homes.push({ key: "hafiz", href: "/muddakir" });
+  if (has("GUARDIAN")) homes.push({ key: "guardian", href: "/guardian" });
+  if (!me.isMuddakirHafiz && hasStudentPage(me)) homes.push({ key: "student", href: "/me" });
+  return homes;
 }
 
-/**
- * أوّل صفحةٍ بعد الدخول: الحافظ إلى يومه، ووليّ الأمر إلى أبنائه، ومن له عملٌ آخر إلى /me كما كان.
- */
-export function landingAfterLogin(me: { roles: readonly string[]; muddakirStaff?: readonly string[]; isMuddakirHafiz?: boolean }): string {
-  const works = !!me.muddakirStaff?.length || me.roles.some((r) => r !== "STUDENT" && r !== "GUARDIAN");
-  if (works) return "/me";
-  if (me.isMuddakirHafiz) return "/muddakir";
-  return me.roles.includes("GUARDIAN") ? "/guardian" : "/me";
-}
+/** أوّل صفحةٍ لصاحب الحساب، أو null لمن لا صفحة لدوره (يبقى على «/»). */
+export const homeFor = (me: HomeForInput): string | null => roleHomes(me)[0]?.href ?? null;
 
 /**
- * سياقات الدور المتاحة للمبدّل في الشريط العلوي.
- * المستخدم ذو السياق الواحد لا يرى المبدّل.
+ * الوجهة بعد الدخول مباشرةً. المعلّم الذي في طاقم المُدَّكِر يمرّ بـ«/» لأنّ وجهته تتوقّف على حلقاته،
+ * وكذلك من لا صفحة لدوره. ولا أحد يُرسَل إلى «صفحتي» احتياطاً.
  */
-export function getContexts(roles: readonly string[], muddakirStaff: readonly string[]): UserContext[] {
-  const ctxs: UserContext[] = [];
-  const hasCircleRole = roles.some((r) => (["SUPER_ADMIN", "CIRCLE_MANAGER", "TEACHER", "RECITER"] as string[]).includes(r));
-  if (hasCircleRole) ctxs.push("circles");
-  if (muddakirStaff.some((r) => (MUDDAKIR_REDIRECT as readonly string[]).includes(r))) ctxs.push("muddakir");
-  if (!ctxs.length) ctxs.push("student");
-  return ctxs;
+export function landingAfterLogin(me: HomeForInput): string {
+  const homes = roleHomes(me);
+  if (homes[0]?.key === "muddakir" && me.roles.includes("TEACHER") && me.teacherHasCircles === undefined) return "/";
+  return homes[0]?.href ?? "/";
 }

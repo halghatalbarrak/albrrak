@@ -3,7 +3,7 @@
  * خدمة الدخول وحدها وهميّة (support/fake-auth).
  */
 import type { Server } from "node:http";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Role } from "@prisma/client";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mint, startFakeAuth } from "./support/fake-auth";
 
@@ -133,4 +133,69 @@ test("وليّ الأمر: مسجّلٌ بلا حساب ← رابط من الم
   await activateAndLogin(page, ((await res.json()) as { activationUrl: string }).activationUrl, GUARDIAN_PHONE);
   await expect(page).toHaveURL(/\/guardian$/, { timeout: 15_000 });
   await expect(page.getByText("ابن تجريبي").first()).toBeVisible({ timeout: 15_000 });
+});
+
+// ── كلّ دورٍ يدخل من صفحة الدخول فيفتح على صفحته، وكذلك حين يفتح التطبيق المثبَّت («/») ──
+const ROLE_PAGES: { who: string; roles: Role[]; student?: boolean; hafiz?: boolean; staff?: "SUPERVISOR"; path: string; links?: string[] }[] = [
+  { who: "المشرف العام", roles: ["SUPER_ADMIN"], path: "/admin" },
+  { who: "المشرف العام بدور طالبٍ بلا سجلّ", roles: ["SUPER_ADMIN", "STUDENT"], path: "/admin" },
+  { who: "المدير التقنيّ", roles: ["TECH_ADMIN"], path: "/admin" },
+  { who: "مدير الحلقات", roles: ["CIRCLE_MANAGER"], path: "/admin" },
+  { who: "المعلّم", roles: ["TEACHER"], path: "/admin/unified" },
+  { who: "مشرف المُدَّكِر", roles: [], staff: "SUPERVISOR", path: "/admin/muddakir" },
+  { who: "وليّ الأمر", roles: ["GUARDIAN"], path: "/guardian" },
+  { who: "الطالب", roles: ["STUDENT"], student: true, path: "/me" },
+  { who: "الحافظ", roles: ["STUDENT"], student: true, hafiz: true, path: "/muddakir" },
+  { who: "مشرفٌ عامٌّ ومعلّمٌ ووليّ أمر", roles: ["GUARDIAN", "TEACHER", "SUPER_ADMIN"], path: "/admin", links: ["/admin", "/admin/unified", "/guardian"] },
+];
+
+for (const [i, r] of ROLE_PAGES.entries()) {
+  test(`${r.who} يفتح على ${r.path}`, async ({ browser, baseURL }) => {
+    const phone = `56${i}${run.slice(1)}`, email = `u966${phone}@albrrak.app`;
+    const api = new URL("/auth/v1/", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://localhost:54321");
+    const { id: authId } = (await (await fetch(new URL("admin/users", api), { method: "POST", body: JSON.stringify({ email }) })).json()) as { id: string };
+    await fetch(new URL(`admin/users/${authId}`, api), { method: "PUT", body: JSON.stringify({ password: "Test-pass-1" }) });
+    const program = await db.program.findUniqueOrThrow({ where: { key: "MUDDAKIR" } });
+    const user = await db.user.create({ data: {
+      authId, email, nameAsInId: `حساب تجريبي ${i}`, gender: "MALE", roles: r.roles, phone: `+966${phone}`, birthDate: new Date("2000-01-01"),
+      ...(r.student && { student: { create: r.hafiz ? { enrollments: { create: { programId: program.id } } } : {} } }),
+    } });
+    if (r.staff) await db.muddakirStaff.create({ data: { userId: user.id, role: r.staff, assignedBy: "test" } });
+
+    const page = await (await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, serviceWorkers: "block" })).newPage();
+    await page.goto("/login");
+    await page.locator("input").nth(0).fill(`0${phone}`);
+    await page.locator("input").nth(1).fill("Test-pass-1");
+    await page.getByRole("button", { name: "دخول", exact: true }).click();
+    const own = (url: URL) => url.pathname === r.path;
+    await expect(page).toHaveURL(own, { timeout: 15_000 });
+
+    await page.goto("/");
+    await expect(page).toHaveURL(own, { timeout: 15_000 });
+    if (r.hafiz) return; // قائمته وشاشته مختبَرتان في رحلة الحافظ أعلاه (تلزمهما خطّته)
+    await expect(page.locator(".appshell-aside nav a").first()).toBeAttached({ timeout: 15_000 });
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator('a[href="/me"]')).toHaveCount(r.student ? 1 : 0); // «صفحتي» لصاحب السجلّ وحده
+    await expect(page.getByText("لا سجلّ طالبٍ مرتبطٌ بحسابك")).toHaveCount(0);
+
+    const links = page.getByTestId("role-switcher").getByRole("link");
+    expect(await links.evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(r.links ?? []);
+    if (r.links) {
+      await links.last().click();
+      await expect(page).toHaveURL((url) => url.pathname === r.links!.at(-1), { timeout: 15_000 });
+      await expect(links).toHaveCount(r.links.length); // ومنها يعود
+    }
+
+    if (!r.student) { // الرابط القديم المحفوظ عنده يعيده إلى صفحته
+      await page.goto("/me");
+      await expect(page).toHaveURL(own, { timeout: 15_000 });
+    }
+  });
+}
+
+test("الخروج من القائمة في أيّ صفحة", async ({ browser, baseURL }) => {
+  const page = await pageAs(browser, baseURL, "journey-admin-auth");
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "الخروج" }).click();
+  await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
 });

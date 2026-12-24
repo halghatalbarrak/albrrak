@@ -28,7 +28,6 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   kMuddakir: "Аль-Муддакир: выполнили",
   kMuddakirSub: "Пропуск: {short} · По уважительной: {excused}",
   kRequests: "Ждут вашего решения",
-  kRequestsSub: "Приём {a} · Аль-Байдар {b} · Одобрения {c} · Аль-Муддакир {d}",
   kPoints: "Баллы за сегодня",
   kPointsSub: "Потрачено в Аль-Байдаре: {n}",
   upTitle: "Отчёты учителей — {month}",

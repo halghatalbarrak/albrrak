@@ -10,7 +10,7 @@ import { fmtDate } from "@/lib/format";
 import { AppShell, Skeleton } from "@/components/ui";
 import { useT, useLocale } from "@/i18n/useT";
 import { UploadTable } from "./_home/UploadTable";
-import { Attendance14, Baydar, CirclesToday, FollowUp, Kpis, MuddakirToday, NearestKhatmah, NextEvent, Notes, Programs, Requests, Stars, Week } from "./_home/Sections";
+import { Attendance14, Baydar, CirclesToday, FollowUp, Kpis, MuddakirToday, NearestKhatmah, NextEvent, Notes, Programs, Requests, Stars, Today, Week } from "./_home/Sections";
 import s from "./_home/home.module.css";
 
 const REFRESH_MS = 5 * 60_000;
@@ -44,6 +44,8 @@ export default function AdminHomePage() {
       {!data ? !error && <Loading /> : (
         <div className={s.grid}>
           <Hero data={data} name={me?.name ?? ""} />
+          <Today data={data} />
+          <Quick />
           <Kpis data={data} />
           <UploadTable data={data} onChanged={() => void load()} canEdit={!!me?.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER")} />
           <CirclesToday data={data} />
@@ -73,13 +75,19 @@ function Hero({ data, name }: { data: AdminHomeData; name: string }) {
         <h2>{fill(t("greeting"), { name })}</h2>
         <div className={s.muted}>{weekday(data.today, locale)} {fmtDate(data.today, locale)} · {fill(t("updatedAt"), { time: clock(data.now, locale) })}</div>
       </div>
-      <nav className={s.quick} aria-label={t("title")}>
-        <Link className={s.btnPrimary} href="/admin/unified">{t("qaUnified")}</Link>
-        <Link className={s.btn} href="/admin/attendance">{t("qaAttendance")}</Link>
-        <Link className={s.btn} href="/admin/students/new">{t("qaAddStudent")}</Link>
-        <Link className={s.btn} href="/admin/report">{t("qaReport")}</Link>
-      </nav>
     </div>
+  );
+}
+
+function Quick() {
+  const t = useT("adminHome");
+  return (
+    <nav className={`${s.quick} ${s.full}`} aria-label={t("title")}>
+      <Link className={s.btnPrimary} href="/admin/unified">{t("qaUnified")}</Link>
+      <Link className={s.btn} href="/admin/attendance">{t("qaAttendance")}</Link>
+      <Link className={s.btn} href="/admin/students/new">{t("qaAddStudent")}</Link>
+      <Link className={s.btn} href="/admin/report">{t("qaReport")}</Link>
+    </nav>
   );
 }
 

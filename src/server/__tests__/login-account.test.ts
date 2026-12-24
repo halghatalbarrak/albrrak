@@ -2,7 +2,6 @@ import { Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { emailVariants } from "@/lib/phone";
-import { landingAfterLogin } from "@/lib/home-for";
 import { type AuthProvider } from "../auth-provider";
 import { AuthorizationError, ValidationError } from "../errors";
 import { resolvePhoneInvite } from "../event-consent";
@@ -156,15 +155,5 @@ describe("دعوة الرحلة لوليٍّ مسجّل", () => {
     expect((await resolvePhoneInvite("t1", "https://example.test", prisma, auth.provider)).actionLink).toBe("magic:u966500000023@albrrak.app");
     expect((await prisma.user.findUniqueOrThrow({ where: { id: son.id } })).roles).not.toContain(Role.GUARDIAN);
     expect(await prisma.guardianLink.count({ where: { guardianId: g.id, studentId: student.id } })).toBe(1);
-  });
-});
-
-describe("أوّل صفحةٍ بعد الدخول", () => {
-  it("لكلٍّ صفحته", () => {
-    expect(landingAfterLogin({ roles: ["STUDENT"], isMuddakirHafiz: true })).toBe("/muddakir");
-    expect(landingAfterLogin({ roles: ["GUARDIAN"] })).toBe("/guardian");
-    expect(landingAfterLogin({ roles: ["STUDENT"] })).toBe("/me");
-    expect(landingAfterLogin({ roles: ["TEACHER", "GUARDIAN"] })).toBe("/me");
-    expect(landingAfterLogin({ roles: [], muddakirStaff: ["SUPERVISOR"] })).toBe("/me");
   });
 });

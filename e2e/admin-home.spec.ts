@@ -51,10 +51,11 @@ for (const role of ["SUPER_ADMIN", "TECH_ADMIN", "CIRCLE_MANAGER"]) {
   });
 }
 
-test("ثمانية مؤشّرات، ثمّ جدول الرفع مباشرةً", async ({ page }) => {
+test("ما يحتاجه اليوم أوّلاً، ثمّ المؤشّرات، ثمّ جدول الرفع", async ({ page }) => {
   await open(page, "/admin", ["SUPER_ADMIN"]);
   const kpis = page.getByTestId("home-kpis");
-  await expect(kpis.getByRole("link")).toHaveCount(8, { timeout: 10_000 });
+  await expect(kpis.getByRole("link")).toHaveCount(5, { timeout: 10_000 });
+  expect(await page.getByTestId("home-today").evaluate((el) => !!(el.compareDocumentPosition(document.querySelector("[data-testid=home-kpis]")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   expect(await kpis.evaluate((el) => (el.nextElementSibling as HTMLElement).dataset.testid)).toBe("upload-table");
 });
 
@@ -118,7 +119,7 @@ test("تاريخ الختمة في الرئيسيّة: هجريٌّ وميلاد
 // ── «طلبات تنتظرك» ──
 const waiting = (requests: Partial<typeof HOME.kpis.requests>, rows: object[] = []) =>
   ({ ...HOME, kpis: { ...HOME.kpis, requests: { ...HOME.kpis.requests, ...requests } }, requests: rows });
-const card = (page: Page) => page.getByTestId("home-kpis").getByRole("link", { name: /طلبات تنتظرك/ });
+const card = (page: Page) => page.getByTestId("kRequests").getByRole("link", { name: /طلبات تنتظرك/ });
 
 test("نوعٌ واحدٌ ينتظر: البطاقة تفتح صفحته، والصفحة تعرض العدد نفسه", async ({ page }) => {
   const others = [
@@ -148,6 +149,30 @@ test("أنواعٌ متعدّدة: البطاقة تنزل إلى قائمتها
   await expect(box).toBeInViewport();
   for (const [name, href] of [["قيد ٢", "/admin/applications"], ["للتسليم ١", "/admin/market/orders"], ["ثمرات للاعتماد ١", "/admin/market"], ["مُدَّكِر ٣", "/admin/muddakir/requests"]])
     await expect(box.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+});
+
+// ── «يحتاجك اليوم» ──
+test("بطاقات اليوم: حضورٌ وحلقاتٌ لم ترفع وطلبات، وكلٌّ تفتح تفاصيلها", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const circle = { teacherName: "معلّم تجريبي", timeSlot: "ASR", programKey: null, total: 10, present: 8, mastered: 5, tarseekhPct: null, reviewFaces: 0, points: 0, uploadedAt: null };
+  const circles = [
+    { ...circle, id: "c1", name: "حلقة تجريبية ١", upload: "ok", overdue: false },
+    { ...circle, id: "c2", name: "حلقة تجريبية ٢", upload: "today", overdue: false },
+    { ...circle, id: "c3", name: "حلقة تجريبية ٣", upload: "today", overdue: true },
+  ];
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", { ...waiting({ applications: 2, approvals: 1 }), circles });
+  const att = page.getByTestId("kAttendance"), missing = page.getByTestId("kNotUploaded"), requests = page.getByTestId("kRequests");
+  await expect(att.getByRole("link")).toHaveAttribute("href", "/admin/attendance", { timeout: 10_000 });
+  await expect(att).toContainText("٨٦٪");
+  await expect(att).toContainText("٢٤ من ٢٨");
+  // المتأخّرة أوّلاً، والتي رفعت لا تظهر، وكلّ حلقةٍ تفتح شاشتها.
+  expect(await missing.getByRole("link").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["#uploads", "/admin/unified?circle=c3", "/admin/unified?circle=c2"]);
+  await expect(missing.getByRole("link").first()).toContainText("٢");
+  expect(await requests.getByRole("link").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["#requests", "/admin/applications", "/admin/approvals"]);
+  await expect(requests.getByRole("link").first()).toContainText("٣");
+  await missing.getByRole("link").first().click();
+  await expect(page.getByTestId("upload-table")).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
 });
 
 // ── الجوال: شهرٌ كاملٌ وأسماءٌ طويلةٌ وهميّة ──
