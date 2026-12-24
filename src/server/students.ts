@@ -1,4 +1,4 @@
-import { Prisma, StudentState, type PrismaClient, type ProgramKey, type Role } from "@prisma/client";
+import { Prisma, StudentState, ProgramKey, type PrismaClient, type Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
 import { getStudentSetupStatusBatch } from "./student-setup";
@@ -52,10 +52,13 @@ export interface AdminStudentRow {
   /** هل الطالب معلَّق؟ (تاريخ التعليق). */
   suspendedAt: Date | null;
   program: ProgramKey | null;
-  /** ينقصه تسكين: بلا حلقة أو برنامج، أو في مراقي بلا موضعٍ أو مسار. */
+  /** بلا وليٍّ وهو يحتاجه: البالغ (١٨ فأكثر) لا يحتاجه. */
+  lacksGuardian: boolean;
+  /** ينقصه تسكين: بلا حلقة أو برنامج، أو في مراقي بلا موضعٍ أو مسار. والبالغ في المدّكر لا تلزمه حلقة. */
   needsPlacement: boolean;
 }
 
+const ADULT_AGE = 18;
 const SETTLED: readonly StudentState[] = [StudentState.WITHDRAWN, StudentState.COMPLETED, StudentState.GRADUATED, StudentState.REJECTED];
 
 export async function listStudentsForAdmin(
@@ -98,10 +101,13 @@ export async function listStudentsForAdmin(
   return rows.map((r) => {
     const g = r.guardians[0]?.guardian;
     const activeEnrollment = r.enrollments[0];
+    const age = r.user.birthDate ? computeAge(r.user.birthDate, asOf) : null;
+    const adult = age !== null && age >= ADULT_AGE;
+    const needsCircle = !(adult && activeEnrollment?.program?.key === ProgramKey.MUDDAKIR);
     return {
       id: r.id,
       name: r.user.nameAsInId,
-      age: r.user.birthDate ? computeAge(r.user.birthDate, asOf) : null,
+      age,
       state: r.state,
       gender: r.user.gender,
       circle: activeEnrollment?.circle?.nameAr ?? null,
@@ -110,7 +116,8 @@ export async function listStudentsForAdmin(
       enrollmentId: activeEnrollment?.id ?? null,
       suspendedAt: activeEnrollment?.suspendedAt ?? null,
       program: activeEnrollment?.program?.key ?? null,
-      needsPlacement: !SETTLED.includes(r.state) && (!activeEnrollment?.circle || setup.get(r.id)?.isComplete === false),
+      lacksGuardian: !g && !adult,
+      needsPlacement: !SETTLED.includes(r.state) && ((needsCircle && !activeEnrollment?.circle) || setup.get(r.id)?.isComplete === false),
     };
   });
 }

@@ -327,6 +327,8 @@ export async function buildFollowUp(
   }
 
   const hasTrack = new Set(trackRows.map((t) => t.studentId));
+  // البالغ (١٨ فأكثر) لا يحتاج وليّاً.
+  const adults = new Set((await db.student.findMany({ where: { id: { in: studentIds }, user: { birthDate: { lte: new Date(Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate())) } } }, select: { id: true } })).map((s) => s.id));
   const hasGuardian = new Set(guardianCounts.filter((g) => g._count.guardianId > 0).map((g) => g.studentId));
   const paceWaitSet = new Set(paceWaitIds);
 
@@ -380,7 +382,7 @@ export async function buildFollowUp(
     }
 
     // ٤. إعداد ناقص
-    if (!hasGuardian.has(s.studentId)) reasons.push("NO_GUARDIAN");
+    if (!hasGuardian.has(s.studentId) && !adults.has(s.studentId)) reasons.push("NO_GUARDIAN");
     if (!hasTrack.has(s.studentId) && IN_MARAQI_STATES.includes(s.state)) reasons.push("NO_TRACK");
     if (paceWaitSet.has(s.studentId)) reasons.push("AWAITING_PACE");
 

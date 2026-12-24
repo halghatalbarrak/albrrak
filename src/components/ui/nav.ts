@@ -80,8 +80,9 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabIntake", "/admin/applications"),
         tab("tabApprovals", "/admin/approvals"),
         tab("tabEnrollment", "/admin/enrollment"),
+        tab("tabPlacement", "/admin/placement"),
         ...(superAdmin ? [tab("tabStudentsImport", "/admin/students/import")] : []),
-      ]) : []),
+      ]) : [{ label: L("tabPlacement"), href: "/admin/placement" }]),
     ]);
   }
 
@@ -112,6 +113,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabMuddakirHafiz", "/admin/muddakir"),
         ...(supervises ? [tab("tabMuddakirOverview", "/admin/muddakir/overview")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
+        ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/placement")] : []),
         ...(hasStaff("MANAGER") && !managesUsers ? [tab("tabLoginLinks", "/admin/login-links")] : []),
         ...(supervises ? [tab("tabMuddakirSupervisors", "/admin/muddakir/supervisors"), tab("tabMuddakirExaminers", "/admin/muddakir/examiners")] : []),
         ...(full ? [tab("tabMuddakirStaff", "/admin/muddakir/staff")] : []),
