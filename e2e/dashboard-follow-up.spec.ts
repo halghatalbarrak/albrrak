@@ -121,3 +121,47 @@ test("لوحة العمل — ٣٦٠ بكسل: القسم قابل للقراء�
   // تحقّق أنّ الأسماء تظهر (لا تختفي)
   await expect(page.getByTestId("followup-name").first()).toBeVisible();
 });
+
+const PROFILE = {
+  joinedOn: "2026-02-01", circleName: "حلقة الفجر", teachers: ["أبو محمد"], program: "MARAQI", trackName: null, position: { surah: 2, ayah: 141 }, lesson: null, points: 120,
+  notes: [], badges: [], hasad: [], khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
+};
+const MONTH = {
+  first: "2026-04-18", prev: null, next: null, days: [],
+  summary: { present: 1, late: 1, absent: 0, excused: 0, left: 0, unrecorded: 1, mastered: 1, notMastered: 0, tarseekh: 1, murajaah: 1, points: 15 },
+};
+
+for (const width of [360, 1280])
+  test(`«فتح» يعرض مسيرة الطالب من أعلاها، والرجوع إلى المكان نفسه — ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 600 });
+    setupMocks(page);
+    const followUp = Array.from({ length: 14 }, (_, i) => ({ ...mockDashboard.followUp[1]!, studentId: `s${i}`, userId: `u${i}`, name: `طالب تجريبي ${i}` }));
+    await page.route("**/api/admin/dashboard*", (r) => r.fulfill({ json: { ...mockDashboard, followUp } }));
+    const asked: string[] = [];
+    await page.route("**/api/students/*/journey*", (r) => { const url = new URL(r.request().url()); asked.push(url.pathname); return r.fulfill({ json: url.searchParams.has("month") ? MONTH : PROFILE }); });
+    await page.goto("/admin/analytics");
+    const row = page.getByTestId("followup-row-s11");
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("dialog")).toHaveCount(0); // «أكمل اسمك» لمن لا اسم له وحده
+    // الجوال بطاقاتٌ بلا جدول، ولا تمرير أفقيّ
+    await expect(page.getByTestId("followup-section").locator("table")).toHaveCount(width < 900 ? 0 : 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    const button = row.getByRole("button", { name: "فتح" });
+    await button.scrollIntoViewIfNeeded();
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await button.click();
+
+    await expect(page.getByTestId("student-page").getByRole("heading", { name: "طالب تجريبي 11" })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/analytics\?student=s11$/);
+    await expect(page.getByTestId("dashboard-content")).toBeHidden();
+    await expect(page.getByTestId("student-page")).toContainText("البقرة"); // موضع حفظه من ملفّه
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => asked).toContain("/api/students/s11/journey");
+
+    await page.getByRole("button", { name: "رجوع" }).click();
+    await expect(row).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
+  });

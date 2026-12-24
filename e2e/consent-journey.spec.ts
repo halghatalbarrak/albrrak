@@ -135,8 +135,9 @@ test("شارة حضور الابن: لكلّ حالةٍ اسمها", async ({ br
   const badge = page.getByTestId(`attendance-${ids.one}`);
   await page.goto("/guardian");
   const date = makkahDayStart(new Date());
-  // الجمعة والسبت بلا حلقة: الشارة واحدةٌ ولو حُفظ في اليوم حضور.
-  const off = !isClassDay(date.toISOString().slice(0, 10));
+  // الجمعة والسبت والإجازات المُدخلة بلا حلقة: الشارة واحدةٌ ولو حُفظ في اليوم حضور.
+  const holidays = await db.annualHoliday.count({ where: { deletedAt: null, startsOn: { lte: date }, endsOn: { gte: date } } });
+  const off = holidays > 0 || !isClassDay(date.toISOString().slice(0, 10));
   await expect(badge).toHaveText(off ? "لا حلقة" : "لم يُسجَّل بعد");
   const labels: Record<AttendanceStatus, string> = {
     PRESENT: "حاضر", LATE: "متأخّر", LEFT_EARLY: "انصرف مبكّرًا", PRE_EXCUSED: "مستأذن",
