@@ -64,17 +64,17 @@ describe("طلب الاستئذان", () => {
 
   it("يرفض ما لا يصحّ", async () => {
     const s = await scaffold();
-    const bad: [Promise<unknown>, string][] = [
-      [s.ask("2026-05-09"), "preExcuseFutureOnly"],
-      [s.ask("2026-05-13", "2026-05-11"), "leaveEndBeforeStart"],
-      [s.ask("2026-05-10", "2026-09-11"), "leaveTooLong"],
-      [s.ask("2026-05-15", "2026-05-16"), "leaveNoClassDays"],
-      [s.ask("2026-05-12"), "leaveNoClassDays"],
-      [s.ask("2026-05-10", "2026-05-30", []), "leaveWeekdaysRequired"],
-      [s.ask("2026-05-10", "2026-05-30", [5]), "leaveWeekdaysRequired"],
-      [s.ask("2026-02-31"), "leaveDatesRequired"],
+    const bad: [() => Promise<unknown>, string][] = [
+      [() => s.ask("2026-05-09"), "preExcuseFutureOnly"],
+      [() => s.ask("2026-05-13", "2026-05-11"), "leaveEndBeforeStart"],
+      [() => s.ask("2026-05-10", "2026-09-11"), "leaveTooLong"],
+      [() => s.ask("2026-05-15", "2026-05-16"), "leaveNoClassDays"],
+      [() => s.ask("2026-05-12"), "leaveNoClassDays"],
+      [() => s.ask("2026-05-10", "2026-05-30", []), "leaveWeekdaysRequired"],
+      [() => s.ask("2026-05-10", "2026-05-30", [5]), "leaveWeekdaysRequired"],
+      [() => s.ask("2026-02-31"), "leaveDatesRequired"],
     ];
-    for (const [p, key] of bad) await expect(p).rejects.toMatchObject({ key });
+    for (const [ask, key] of bad) await expect(ask()).rejects.toMatchObject({ key });
     await s.ask("2026-05-10", "2026-09-10", [0]); // أربعة أشهرٍ تماماً
     await expect(s.ask("2026-05-17")).rejects.toMatchObject({ key: "leaveOverlaps" });
     await s.ask("2026-05-18"); // اثنين: لا يتقاطع مع كلّ أحد
