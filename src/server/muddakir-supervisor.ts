@@ -435,7 +435,7 @@ export async function confirmWeekRegularity(args: { actorUserId: string; student
 
     // اجتياز سرد المرحلة/الختاميّ في نافذة الأسبوع ⟵ نقاط MUDDAKIR_STAGE_COMPLETE (§٧) دفعةً، لا فوريّاً.
     const recitations = await tx.muddakirRecitation.findMany({
-      where: { studentId: args.studentId, passed: true, recitedOn: { gte: dateVal(weekStart), lte: dateVal(dayShift(weekStart, 6)) } },
+      where: { studentId: args.studentId, passed: true, isLegacy: false, recitedOn: { gte: dateVal(weekStart), lte: dateVal(dayShift(weekStart, 6)) } },
       select: { id: true },
     });
     for (const r of recitations) await grantAuto(tx, AutoEventType.MUDDAKIR_STAGE_COMPLETE, args.studentId, `${weekId}:recite:${r.id}`);

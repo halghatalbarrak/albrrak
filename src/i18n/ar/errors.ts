@@ -182,6 +182,8 @@ export const errorsAr = {
   tooYoungForMuddakir: "الحافظ دون ١٣ سنة — لا التحاق بمُدَّكِر.",
   importFileRequired: "ملف الاستيراد مطلوب.",
   importFileTooLarge: "ملف الاستيراد أكبر من ١ ميغابايت.",
+  positionByManager: "تعديل موضع الحافظ لمدير المُدَّكِر فقط.",
+  positionAfterMemorize: "الحافظ أتمّ الحفظ وهو في مرحلة التثبيت، فلا موضع حفظٍ له.",
   legacyStagesEmpty: "قائمة المراحل فارغة.",
   legacyStageInvalid: "رقم مرحلة غير صالح (١–٦).",
   hafizAlreadyGraduated: "الحافظ متخرّجٌ فعلاً.",

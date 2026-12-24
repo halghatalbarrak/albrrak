@@ -146,6 +146,30 @@ test("يومٌ أُتمّ من جهازٍ آخر يظهر تامّاً", async (
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
 });
 
+test.describe("تعديل المدير للموضع والشاشة مفتوحة", () => {
+  test.use({ serviceWorkers: "block" }); // وإلّا تولّى عامل الخدمة الطلب فتجاوز البيانات الوهميّة
+  test("يصل عند العودة إلى التطبيق ولا يُحسب عدٌّ سبقه، وتعذّر التحديث لا يمسح الشاشة", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" }).click();
+    await circle(page).click(); await circle(page).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "أكمل التكرار: ٢ من ٥" })).toBeVisible();
+    const comeBack = async () => {
+      const answered = page.waitForResponse("**/api/muddakir/today**");
+      await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+      await answered;
+    };
+    await page.route("**/api/muddakir/today**", (r) => r.fulfill({ status: 500, json: {} }));
+    await comeBack();
+    await page.waitForTimeout(300);
+    await expect(page.getByRole("button", { name: "أكمل التكرار: ٢ من ٥" })).toBeVisible();
+
+    await page.route("**/api/muddakir/today**", (r) => r.fulfill({ json: { ...VIEW, positionSetAt: new Date().toISOString() } }));
+    await comeBack();
+    await expect(page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" })).toBeVisible();
+  });
+});
+
 test("قضاء الأمس والعذر وتغيير المسار وموضع الخطأ", async ({ page }) => {
   const sent = await open(page, { ...VIEW, plan: { ...PLAN, makeup: { forDate: "2026-12-01", newFromPage: 5, newToPage: 5 } } });
   await page.getByRole("button", { name: "اقضِه الآن" }).click();

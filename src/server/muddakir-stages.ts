@@ -50,7 +50,7 @@ function isManager(roles: readonly Role[]): boolean {
 
 // ── حدود المراحل (مشتقّةٌ من بيانات المصحف، §١) ──
 
-async function loadStages(db: Db, programId: string): Promise<StageBound[]> {
+export async function loadStages(db: Db, programId: string): Promise<StageBound[]> {
   const juzSetting = await getProgramSetting(programId, "stageJuzCount", db as PrismaClient);
   const juzCount = typeof juzSetting === "number" && juzSetting > 0 ? juzSetting : 5;
   const hizb = (await db.hizbBoundary.findMany()) as unknown as HizbRow[];
@@ -88,17 +88,26 @@ export async function getStageProgress(studentId: string, db: PrismaClient = pri
   if (!profile) throw verr("hafizNotEnrolledInMuddakir");
   const programId = await muddakirProgramId(db);
   const stages = await loadStages(db, programId);
-  const stage = Math.min(LAST_STAGE, Math.max(1, Number(profile.currentStageId ?? "1") || 1));
+  let stage = Math.min(LAST_STAGE, Math.max(1, Number(profile.currentStageId ?? "1") || 1));
+  const memorizedIn = (b: StageBound) => db.muddakirFace.count({ where: { studentId, page: { gte: b.startPage, lte: b.endPage }, state: { not: MuddakirFaceState.NEW } } });
+  const size = (b: StageBound) => b.endPage - b.startPage + 1;
+  let memorized = await memorizedIn(stages[stage - 1]);
+  // أُرجع إلى مرحلةٍ اجتازها ثمّ أعاد حفظها: لا سردَ جديداً لها، فينتقل إلى ما بعدها.
+  while (stage < LAST_STAGE && memorized >= size(stages[stage - 1]) && (await stagePassed(db, studentId, stage))) {
+    stage += 1;
+    memorized = await memorizedIn(stages[stage - 1]);
+  }
   const s = stages[stage - 1];
-  const memorized = await db.muddakirFace.count({ where: { studentId, page: { gte: s.startPage, lte: s.endPage }, state: { not: MuddakirFaceState.NEW } } });
-  const total = s.endPage - s.startPage + 1;
+  const total = size(s);
+  // وجهٌ أُرجع ولم يُعَد حفظه بعد: لا سردَ ختاميّاً قبله.
+  const returned = await db.muddakirFace.count({ where: { studentId, state: MuddakirFaceState.NEW, OR: [{ firstMemorizedOn: { not: null } }, { reviewEnteredOn: { not: null } }] } });
   const sixPassed = await stagePassed(db, studentId, LAST_STAGE);
   const graduated = await finalPassed(db, studentId);
   const ready = memorized >= total && !(await stagePassed(db, studentId, stage));
   return {
     stage, startPage: s.startPage, endPage: s.endPage, memorized, total,
     ready, mode: profile.mode,
-    awaitingFinal: sixPassed && !graduated,
+    awaitingFinal: sixPassed && !graduated && returned === 0,
     graduated,
   };
 }

@@ -345,6 +345,23 @@ export const muddakirAr = {
   track1: "١ وجه/يوم",
   track2: "وجهان/يوم",
   track3: "٣ أوجه/يوم",
+  positionEdit: "تعديل موضع الحافظ",
+  positionCol: "الموضع",
+  positionNow: "موضعه الآن",
+  positionOld: "الموضع القديم",
+  positionNew: "الموضع الجديد",
+  positionPick: "الوجه الذي سيبدأ منه (١–٦٠٤)",
+  positionSurah: "أو اختر سورة",
+  positionRange: "اكتب رقماً من ١ إلى ٦٠٤.",
+  positionAllDone: "أتمّ حفظ المصحف كاملاً",
+  positionLast: "آخر تعديل",
+  positionCertify: "اعتماد المراحل السابقة",
+  positionNext: "التالي",
+  positionConfirm: "تأكيد التعديل",
+  positionBackBtn: "رجوع",
+  positionForward: "ما قبل الموضع الجديد يُعدّ محفوظاً ويدخل المراجعة",
+  positionBack: "الأوجه من الموضع الجديد تعود للحفظ",
+  positionKept: "تواريخها وأخطاؤها السابقة باقية.",
   enrollStartStage: "المرحلة الابتدائيّة",
   enrollStartPage: "الصفحة الابتدائيّة",
   enrollStartPageHint: "الصفحة التي سيبدأ منها الحافظ (ما قبلها محفوظٌ ومدخلٌ في الربط/المراجعة)",
@@ -493,3 +510,5 @@ export const faceCount = (n: number): string => count(n, "وجهاً", "وجهي
 export const timesCount = (n: number): string => count(n, "مرة", "مرتين", "مرات", "مرة");
 /** «خطوة واحدة» · «خطوتان» · «٣ خطوات». */
 export const stepsCount = (n: number): string => count(n, "خطوة واحدة", "خطوتان", "خطوات", "خطوة");
+/** رسالة نجاح تعديل الموضع. */
+export const positionMoved = (name: string, page: number): string => `عُدّل موضع ${name}: يبدأ من الوجه ${arNum(page)}.`;

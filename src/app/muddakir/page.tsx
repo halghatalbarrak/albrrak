@@ -43,6 +43,7 @@ interface TodayView {
   phase?: "MEMORIZE" | "TATHBIT" | "PERMANENT";
   ward?: WardView | null;
   dayDate: string; track: number; reviewOnly: boolean; status: string;
+  positionSetAt?: string | null; // ضبطُ المدير للموضع: عدّ الجديد قبله لا يُحسب
   stage: Stage | null; meeting: { day: string; facesToRead: number };
   plan: Plan; settings: { newReps: number; firstCleanReps: number; yesterdayReps: number; treatmentLineReps: number };
   trackChange: TrackChange;
@@ -64,6 +65,8 @@ const facesLabel = (a: number[]) =>
   a.length === 1 ? `${t("face")} ${arNum(a[0])}` : `${t("facesWord")} ${arNum(Math.min(...a))}–${arNum(Math.max(...a))} (${faceCount(a.length)})`;
 const fill = (text: string, vars: Record<string, string | number>) =>
   Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, typeof v === "number" ? arNum(v) : v), text);
+
+const NEW_COUNT = new Set(["NEW_REP", "NEW_ERROR", "NEW_UNDO"]);
 
 /** ما تعدّه شاشة التكرار: وجهٌ جديد، أو وجه أمس، أو موضع علاج. */
 type Counting = { kind: "NEW" | "YESTERDAY"; page: number } | { kind: "TREATMENT"; page: number; lineNo: number };
@@ -115,11 +118,11 @@ export default function MuddakirHafizPage() {
       if (!tok) { setStatus("unauth"); return; }
       const res = await fetch("/api/muddakir/today", { headers: { authorization: `Bearer ${tok}` } });
       if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
-      if (!res.ok) { setStatus("error"); return; }
+      if (!res.ok) throw new Error(`today-${res.status}`);
       setView((await res.json()) as TodayView);
       setStatus("ready");
-    } catch { setStatus(view ? "ready" : "error"); } // بلا إنترنت: أبقِ الكاش
-  }, [view]);
+    } catch { setStatus((s) => (s === "ready" ? s : "error")); } // تعذّر التحديث: تبقى الشاشة المعروضة
+  }, []);
 
   useEffect(() => {
     // الـService Worker الآن موحَّدٌ للمنصّة (مُسجَّلٌ من التخطيط العام في /sw.js، ويحوي
@@ -129,7 +132,7 @@ export default function MuddakirHafizPage() {
     void loadView();
     const onOnline = () => { setOnline(true); void flush(); void loadView(); };
     const onOffline = () => setOnline(false);
-    const onVisible = () => { if (document.visibilityState === "visible") { void flush(); } }; // مزامنة iOS عند الفتح
+    const onVisible = () => { if (document.visibilityState === "visible") { void flush(); if (navigator.onLine) void loadView(); } }; // مزامنة iOS عند الفتح
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisible);
@@ -145,7 +148,9 @@ export default function MuddakirHafizPage() {
   // ── العدّادات محليّةٌ وفوريّة: طيّ أحداث اليوم المحفوظة (تبقى بعد إعادة التحميل) ──
   const dayDate = view?.dayDate ?? makkahDayDate(new Date());
   const counters = useMemo(() => {
-    const todays = events.filter((e) => makkahDayDate(new Date(e.occurredAt)) === dayDate).map(toFoldEvent);
+    const setAt = view?.positionSetAt ? Date.parse(view.positionSetAt) : 0;
+    const todays = events.filter((e) => makkahDayDate(new Date(e.occurredAt)) === dayDate
+      && !(NEW_COUNT.has(e.type) && Date.parse(e.occurredAt) <= setAt)).map(toFoldEvent);
     return foldDay(todays, view?.settings.firstCleanReps ?? 3);
   }, [events, dayDate, view]);
   const treatCount = (page: number, lineNo: number) =>

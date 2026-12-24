@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { emailVariants, phoneVariants } from "@/lib/phone";
 import { verr } from "./errors";
 import { makkahDayDate } from "@/lib/muddakir";
+import { dateVal } from "./muddakir-day";
+import { setHafizPosition } from "./muddakir-position";
 
 // ═══════════════ المُدَّكِر — الحفّاظ القدامى (§١-أ) ═══════════════
 //
@@ -74,31 +76,12 @@ export async function isPositionLocked(studentId: string, db: Db = prisma): Prom
   return new Date() > endOfDayMakkah;
 }
 
-/**
- * يضع موضع البداية (startPage) للحافظ القديم.
- * يُرفض إن كان الموضع مقفلاً؛ استعمل performOrRequest لطلب التعديل بعد القفل.
- * يُرفض إن كانت الصفحة خارج المدى ١–٦٠٤.
- */
+/** موضع البداية عند الإلحاق أو الاستيراد أو باعتماد طلبه — يُطبَّق على الأوجه، لا يُحفظ رقماً فقط. */
 export async function setLegacyPosition(
   args: { studentId: string; page: number; actorId: string },
   db: PrismaClient = prisma,
 ): Promise<void> {
-  if (!Number.isInteger(args.page) || args.page < 1 || args.page > 604) throw verr("invalidStartPage");
-  const profile = await db.muddakirProfile.findUnique({ where: { studentId: args.studentId } });
-  if (!profile) throw verr("hafizNotEnrolledInMuddakir");
-  await db.muddakirProfile.update({
-    where: { studentId: args.studentId },
-    data: { startPage: args.page },
-  });
-  await db.auditLog.create({
-    data: {
-      action: "SET_START_POSITION",
-      entity: "MuddakirProfile",
-      entityId: args.studentId,
-      actorId: args.actorId,
-      label: String(args.page),
-    },
-  });
+  await setHafizPosition(args, db);
 }
 
 /**
@@ -115,7 +98,7 @@ export async function recordLegacyStagesCert(
   }
   const profile = await db.muddakirProfile.findUnique({ where: { studentId: args.studentId } });
   if (!profile) throw verr("hafizNotEnrolledInMuddakir");
-  const today = makkahDayDate(new Date());
+  const today = dateVal(makkahDayDate(new Date()));
   // سجّل كل مرحلةٍ كسردٍ ناجحٍ بمصدر «مدير البرنامج» (examinerId = actorId)
   await db.$transaction(async (tx) => {
     for (const stage of args.stages) {
