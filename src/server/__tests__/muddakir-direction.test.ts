@@ -117,7 +117,7 @@ describe("الموضع وما قبله", () => {
 describe("الحفظ يوماً بيوم", () => {
   it.each([[false, 1], [true, 6]])("من أوّله (من الناس = %s): الحصّة والرابطة والغد", async (fromNas, first) => {
     const s = await scaffold(2);
-    await setStartPosition({ studentId: s.id, actorId: s.manager.id, fromNas }, prisma, NOW);
+    await setStartPosition({ studentId: s.id, actorId: s.manager.id, fromNas }, prisma, next(0, 8));
     await prisma.muddakirDay.create({ data: { studentId: s.id, dayDate: dval(iso(next(-1))), status: MuddakirDayStatus.COMPLETE, completedAt: next(-1) } });
     const start = (await bounds(s))[first - 1].startPage;
     const p = await plan(s);
@@ -142,7 +142,7 @@ describe("الحفظ يوماً بيوم", () => {
   it("«من الناس»: بعد ٦٠٤ لا رابطة، ثمّ أوّل الخامسة من الغد", async () => {
     const s = await scaffold(3);
     const five = (await bounds(s))[4].startPage;
-    await move(s, 603, true);
+    await move(s, 603, true, next(0, 8));
     expect(await plan(s)).toMatchObject({ newFaces: [603, 604], linkingAyah: null });
     await recite(s, 603, NOW); await recite(s, 604, next(0, 10));
     const v = await getHafizTodayView(s.id, prisma, next(1));
