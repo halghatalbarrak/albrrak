@@ -1,7 +1,7 @@
 import { Role } from "@prisma/client";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
-import { getGuardianChildrenData, getGuardianDashboardCounts } from "@/server/guardian-page";
+import { getGuardianChildrenData, getGuardianDashboardCounts, type GuardianChildrenResponse } from "@/server/guardian-page";
 
 // GET /api/guardian/children?date=YYYY-MM-DD
 // يُرجع أبناء وليّ الأمر لليوم المحدّد (أو اليوم الحاليّ إن لم يُحدَّد).
@@ -18,7 +18,7 @@ export async function GET(req: Request): Promise<Response> {
       getGuardianChildrenData(actor.id, date),
       getGuardianDashboardCounts(actor.id),
     ]);
-    return Response.json({ children, ...counts });
+    return Response.json({ children, ...counts } satisfies GuardianChildrenResponse);
   } catch (e) {
     return errorResponse(e);
   }

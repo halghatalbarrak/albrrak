@@ -156,10 +156,10 @@ test("٢ — وليّ الأمر يوافق على طفلٍ ويرفض آخر ع
     r.fulfill({ json: { events: [MOCK_EVENT] } }),
   );
   await page.route("**/api/guardian/children", (r) =>
-    r.fulfill({ json: [
+    r.fulfill({ json: { children: [
       { studentId: "s1-flow", name: "عبدالله فلان" },
       { studentId: "s2-flow", name: "محمد فلان" },
-    ] }),
+    ], pendingEventsCount: 1, pendingMarketCount: 0 } }),
   );
 
   const consentHistory: { studentId: string; decision: string }[] = [];

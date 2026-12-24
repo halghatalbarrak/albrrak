@@ -88,7 +88,7 @@ async function setupGuardianPage(page: Parameters<typeof test>[1] extends (...ar
     r.fulfill({ json: { events: [MOCK_EVENT_OPEN, MOCK_EVENT_CLOSED] } }),
   );
   await page.route("**/api/guardian/children", (r) =>
-    r.fulfill({ json: [{ studentId: "s1", name: "محمد الابن" }] }),
+    r.fulfill({ json: { children: [{ studentId: "s1", name: "محمد الابن" }], pendingEventsCount: 1, pendingMarketCount: 0 } }),
   );
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
 }

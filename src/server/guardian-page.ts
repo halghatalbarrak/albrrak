@@ -1,4 +1,4 @@
-import { PurchaseRequestStatus, type PrismaClient } from "@prisma/client";
+import { PurchaseRequestStatus, type AttendanceStatus, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { getBalance } from "./economy";
@@ -6,10 +6,13 @@ import { roadmapsForStudent } from "./gamification/roadmap";
 import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { weekStartSunday } from "./guardian-messages";
 
+/** جواب GET /api/guardian/children — تقرؤه صفحتا الأبناء والموافقة. */
+export interface GuardianChildrenResponse { children: ChildData[]; pendingEventsCount: number; pendingMarketCount: number }
+
 // صفحة وليّ الأمر: أبناؤه المرتبطون، حضورهم في اليوم المحدّد، ما سُمِّعوا، نقاطهم، الخطوة القادمة.
 
 export interface ChildAttendance {
-  status: "PRESENT" | "LATE" | "LEFT_EARLY" | "EXCUSED" | "ABSENT" | null;
+  status: AttendanceStatus | null;
 }
 
 export interface ChildSession {
@@ -123,7 +126,7 @@ export async function getGuardianChildrenData(
       studentId: student.id,
       name: student.user.nameAsInId,
       programName: student.enrollments[0]?.program?.nameAr ?? null,
-      attendance: { status: attendStatus as ChildAttendance["status"] },
+      attendance: { status: attendStatus },
       session: sess
         ? {
             hifzFromSurah: sess.hifzFromSurah,

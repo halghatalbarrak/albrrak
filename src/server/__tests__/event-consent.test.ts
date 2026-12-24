@@ -180,6 +180,33 @@ describe("موافقة وليّ الأمر", () => {
     expect(hist).toHaveLength(2);
   });
 
+  it("الشروط: تُطلب إن كان لها نصّ، ولا تُطلب إن خلت منه", async () => {
+    const admin = await makeAdmin();
+    const { student, guardian } = await makeStudentWithGuardian();
+    const approve = async (consentText: string) => {
+      const { eventMetaId } = await makeEvent(admin.id, { consentText });
+      await publishEvent(admin.id, eventMetaId, prisma);
+      return submitConsent(guardian.id, { eventMetaId, studentId: student.id, decision: "APPROVED", emergencyPhone: "0500000001", acceptedTerms: false }, prisma);
+    };
+    await expect(approve("يلتزم بالموعد.")).rejects.toThrow(/الشروط/);
+    expect((await approve("")).consentId).toBeTruthy();
+  });
+
+  it("إعادة الموافقة على رحلةٍ بنقاط لا تخصم ثانيةً", async () => {
+    const admin = await makeAdmin();
+    const { eventMetaId } = await makeEvent(admin.id, { pricePoints: 10 });
+    await publishEvent(admin.id, eventMetaId, prisma);
+    const { student, guardian } = await makeStudentWithGuardian();
+    const send = (decision: "APPROVED" | "REJECTED") => submitConsent(guardian.id, { eventMetaId, studentId: student.id, decision, emergencyPhone: "0500000001", acceptedTerms: true }, prisma);
+
+    const first = await send("APPROVED");
+    expect(await send("APPROVED")).toEqual(first);
+    await send("REJECTED");
+    expect(await send("APPROVED")).toEqual(first);
+    expect(await prisma.pointTransaction.findMany({ where: { studentId: student.id } })).toMatchObject([{ amount: -10 }]);
+    expect(await prisma.purchase.count({ where: { studentId: student.id } })).toBe(1);
+  });
+
   it("يرفض الموافقة بلا رقم طوارئ", async () => {
     const admin = await makeAdmin();
     const { eventMetaId } = await makeEvent(admin.id);
