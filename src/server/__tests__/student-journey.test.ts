@@ -98,20 +98,20 @@ describe("الشهر الهجريّ", () => {
     const base = { studentId: s.student.id, circleId: s.circle.id };
     await prisma.attendance.createMany({ data: [
       { ...base, date: d("2026-05-10"), status: AttendanceStatus.PRESENT, recordedBy: s.own.user.id },
-      { ...base, date: d("2026-05-11"), status: AttendanceStatus.LATE, recordedBy: s.own.user.id },
+      { ...base, date: d("2026-05-11"), status: AttendanceStatus.LATE, lateMinutes: 10, recordedBy: s.own.user.id },
       { ...base, date: d("2026-05-12"), status: AttendanceStatus.ABSENT_UNEXCUSED, recordedBy: s.own.user.id },
     ] });
-    const session = await prisma.dailySession.create({ data: { ...base, date: d("2026-05-10"), hifzFromSurah: 2, hifzFromAyah: 1, hifzToSurah: 2, hifzToAyah: 5, hifzAttempts: 2, hifzMastered: true, tarseekhDone: true, murajaahDone: true, murajaahCount: 3 } });
+    const session = await prisma.dailySession.create({ data: { ...base, date: d("2026-05-10"), hifzFromSurah: 2, hifzFromAyah: 1, hifzToSurah: 2, hifzToAyah: 5, hifzAttempts: 2, hifzMastered: true, tarseekhDone: true, tarseekhGrade: "EXCELLENT", murajaahDone: true, murajaahCount: 3 } });
     await prisma.dailySession.create({ data: { ...base, date: d("2026-05-11"), tarseekhDone: false } });
     await prisma.reviewError.create({ data: { sessionId: session.id, recordedBy: s.own.user.id, date: d("2026-05-11") } });
 
     const m = await getJourneyMonth(s.as(s.own), s.student.id, null, prisma, NOW);
     expect(m.days.map((x) => x.date)).toEqual(["2026-05-14", "2026-05-13", "2026-05-12", "2026-05-11", "2026-05-10"]);
     const [today, , absent, late, first] = m.days;
-    expect(today).toMatchObject({ attendance: null, lesson: null, tarseekh: null, murajaah: null, errors: 0 });
+    expect(today).toMatchObject({ attendance: null, lateMinutes: null, lesson: null, tarseekh: null, tarseekhGrade: null, murajaah: null, murajaahGrade: null, errors: 0 });
     expect(absent).toMatchObject({ attendance: "ABSENT_UNEXCUSED", lesson: null });
-    expect(late).toMatchObject({ attendance: "LATE", lesson: null, tarseekh: false, murajaah: null, errors: 1 });
-    expect(first).toMatchObject({ attendance: "PRESENT", lesson: { mastered: true, range: [2, 1, 2, 5], attempts: 2 }, tarseekh: true, murajaah: { done: true, count: 3 }, errors: 0 });
+    expect(late).toMatchObject({ attendance: "LATE", lateMinutes: 10, lesson: null, tarseekh: false, murajaah: null, errors: 1 });
+    expect(first).toMatchObject({ attendance: "PRESENT", lesson: { mastered: true, range: [2, 1, 2, 5], attempts: 2 }, tarseekh: true, tarseekhGrade: "EXCELLENT", murajaah: { done: true, count: 3 }, murajaahGrade: null, errors: 0 });
     expect(m.summary).toEqual({ present: 1, late: 1, absent: 1, excused: 0, left: 0, unrecorded: 2, mastered: 1, notMastered: 0, tarseekh: 1, murajaah: 1, points: 0 });
     expect(m.next).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { AttendanceStatus, AutoEventType, ProgramKey, type PrismaClient, type QaidahEvalResult } from "@prisma/client";
+import { AttendanceStatus, AutoEventType, ProgramKey, type PrismaClient, type QaidahEvalResult, type RecitationGrade } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -48,6 +48,9 @@ export interface UnifiedStudent {
   todayPoints: number;
   hifzMastered: boolean | null;
   murajaahDone: boolean | null;
+  lateMinutes: number | null;
+  tarseekhGrade: RecitationGrade | null;
+  murajaahGrade: RecitationGrade | null;
   /** نتيجة درس القاعدة المدنية اليوم. */
   qaidahResult: QaidahEvalResult | null;
 }
@@ -190,7 +193,7 @@ export async function getUnifiedBoard(
 
   const day = dayKey(reviewDate);
   const [attRows, setupMap, dayLock, trackRows, pointRows, pointValues, dayPoints, sessions, evals, circleRow] = await Promise.all([
-    db.attendance.findMany({ where: { circleId, date: reviewDate }, select: { studentId: true, status: true } }),
+    db.attendance.findMany({ where: { circleId, date: reviewDate }, select: { studentId: true, status: true, lateMinutes: true } }),
     getStudentSetupStatusBatch(studentIds, db),
     getAttendanceDayLock(circleId, date, db),
     studentIds.length
@@ -205,14 +208,14 @@ export async function getUnifiedBoard(
       : Promise.resolve([]),
     getAutoPointValues(db),
     getDayPoints(studentIds, day, db),
-    db.dailySession.findMany({ where: { studentId: { in: studentIds }, date: reviewDate }, select: { studentId: true, hifzMastered: true, murajaahDone: true } }),
+    db.dailySession.findMany({ where: { studentId: { in: studentIds }, date: reviewDate }, select: { studentId: true, hifzMastered: true, murajaahDone: true, tarseekhGrade: true, murajaahGrade: true } }),
     db.qaidahDailyEval.findMany({ where: { studentId: { in: studentIds }, date: reviewDate }, select: { studentId: true, result: true } }),
     db.circle.findUnique({ where: { id: circleId }, select: { id: true, nameAr: true, timeSlot: true } }),
   ]);
   const [uploadRow] = circleRow ? await getUploadTable([{ ...circleRow, teacherName: "" }], [day], new Date(), db) : [];
   const sessionBy = new Map(sessions.map((s) => [s.studentId, s]));
   const evalBy = new Map(evals.map((e) => [e.studentId, e.result]));
-  const statusBy = new Map(attRows.map((r) => [r.studentId, r.status]));
+  const statusBy = new Map(attRows.map((r) => [r.studentId, r]));
   const withTrack = new Map(trackRows.map((r) => [r.studentId, r.track.nameAr]));
   const balanceMap = new Map(pointRows.map((r) => [r.studentId, r._sum.amount ?? 0]));
 
@@ -230,7 +233,7 @@ export async function getUnifiedBoard(
     tarseekhDone: s.tarseekhDone,
     deferredToday: s.deferredToday,
     mustRepeat: s.mustRepeat,
-    attendanceStatus: statusBy.get(s.studentId) ?? null,
+    attendanceStatus: statusBy.get(s.studentId)?.status ?? null,
     setupStatus: setupMap.get(s.studentId) ?? { studentId: s.studentId, isComplete: true, blockers: [], warnings: [] },
     noTrack: s.program === "MARAQI" && !withTrack.has(s.studentId),
     trackName: withTrack.get(s.studentId) ?? null,
@@ -238,6 +241,9 @@ export async function getUnifiedBoard(
     todayPoints: dayPoints.get(s.studentId) ?? 0,
     hifzMastered: sessionBy.get(s.studentId)?.hifzMastered ?? null,
     murajaahDone: sessionBy.get(s.studentId)?.murajaahDone ?? null,
+    lateMinutes: statusBy.get(s.studentId)?.lateMinutes ?? null,
+    tarseekhGrade: sessionBy.get(s.studentId)?.tarseekhGrade ?? null,
+    murajaahGrade: sessionBy.get(s.studentId)?.murajaahGrade ?? null,
     qaidahResult: evalBy.get(s.studentId) ?? null,
   }));
 

@@ -526,6 +526,12 @@ model TrackUnit {
 
 // ═══════════════ الجلسة اليومية — مراقي فقط ═══════════════
 
+enum RecitationGrade {
+  EXCELLENT
+  GOOD
+  WEAK
+}
+
 model DailySession {
   id        String   @id @default(cuid())
   studentId String
@@ -547,11 +553,13 @@ model DailySession {
   // الترسيخ — تمّ/لم يتم فقط
   tarseekhDone       Boolean?
   tarseekhListenerId String?
+  tarseekhGrade      RecitationGrade? // اختياريّة، ومع «تمّ» وحدها
 
   // المراجعة — الحكم ٤ الموسّع: المقدار المُسمَّع اليوم (مقاطع)، يتراكم أسبوعيًّا.
   murajaahDone       Boolean?
   murajaahCount      Int?
   murajaahListenerId String?
+  murajaahGrade      RecitationGrade?
 
   tajweedFlagged Boolean @default(false) // زرّ العريف: «أشِر للمعلم»
 
@@ -620,6 +628,7 @@ model Attendance {
   note             String? // م٢ — سبب العذر/الاستئذان أو تعليق المعلم
   excuseAcceptedBy String? // من قَبِل العذر — بأي تفويض
   excuseAcceptedAt DateTime?
+  lateMinutes      Int? // اختياريّة، ومع «متأخّر» وحدها — null = غير مسجّل
   uploadedAt       DateTime? // §٢: وقت رفع المعلّم للحضور — null = غير معروف (صفوف سابقة)
 
   @@unique([studentId, date])

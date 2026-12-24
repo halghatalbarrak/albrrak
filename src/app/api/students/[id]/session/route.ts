@@ -1,9 +1,10 @@
-import { Role } from "@prisma/client";
+import { RecitationGrade, Role } from "@prisma/client";
 import {
   getSessionView,
   recordHifz,
   recordMurajaah,
   recordTarseekh,
+  setRecitationGrade,
 } from "@/server/daily-session";
 import { deferSession } from "@/server/session-deferral";
 import { requireAuth, requireRoles } from "@/server/auth";
@@ -83,6 +84,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       await recordMurajaah({ studentId: id, date: b.date, count: b.count, actorId: actor.id, ...listener });
       t.endDb(); t.log("/api/students/[id]/session murajaah");
       return new Response(JSON.stringify({ ok: true }), { status: 201, headers: { "Content-Type": "application/json", "Server-Timing": t.header() } });
+    }
+
+    // درجةٌ اختياريّة لما سُجِّل «تمّ»؛ null تمسحها.
+    if (b.kind === "grade") {
+      if (b.task !== "tarseekh" && b.task !== "murajaah") throw verr("unknownSessionKind");
+      if (b.grade !== null && !Object.values(RecitationGrade).includes(b.grade as RecitationGrade)) throw verr("gradeInvalid");
+      await setRecitationGrade({ studentId: id, date: b.date, task: b.task, grade: b.grade as RecitationGrade | null, actorId: actor.id });
+      return Response.json({ ok: true }, { status: 201 });
     }
 
     throw verr("unknownSessionKind");

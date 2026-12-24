@@ -6,11 +6,12 @@ import { Skeleton } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 import { fill, num, percent } from "@/lib/ui-format";
 import { isHere, signed, type Result } from "./_lib";
-import type { GrantItem, MarkAttFn, PanelDetail, PointValues, PostFn, Student } from "./_types";
+import type { Grade, GrantItem, MarkAttFn, PanelDetail, PointValues, PostFn, Student } from "./_types";
 import { ConsolidationRow } from "./_ConsolidationRow";
 import { CorrectPosition } from "./_CorrectPosition";
 import { HifzCard, type HifzSave } from "./_HifzCard";
 import { NotesSection } from "./_NotesSection";
+import { QuickPick } from "./_QuickPick";
 import { QaidahPanel } from "./_QaidahPanel";
 import { TrackAssignInline } from "./_TrackAssignInline";
 import c from "./unified.module.css";
@@ -23,12 +24,13 @@ const ATTENDANCE: { status: string; event: string | null; on: string }[] = [
   { status: "ABSENT_UNEXCUSED", event: "ATTENDANCE_ABSENT", on: c.onNo },
   { status: "LEFT_NO_PERMISSION", event: "ATTENDANCE_LEFT_NO_PERMISSION", on: c.onNo },
 ];
+const LATE_MINUTES = [5, 10, 15, 30];
 const EXCUSED = ["PRE_EXCUSED", "ABSENT_EXCUSED"];
 const BLOCKED = ["hifzStudentStateBlocked", "hifzForMaraqiStudent"];
 
 /** لوحة الطالب: ١ الحضور · ٢ وجهة اليوم · ٣ التقدير · السابق والتالي. تُركَّب من جديد لكلّ طالب (key). */
-export function StudentPanel({ s, circleName, date, items, values, absentDefault, behalf, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
-  s: Student; circleName: string; date: string; items: GrantItem[]; values: PointValues; absentDefault: boolean;
+export function StudentPanel({ s, circleId, circleName, date, items, values, absentDefault, behalf, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
+  s: Student; circleId: string; circleName: string; date: string; items: GrantItem[]; values: PointValues; absentDefault: boolean;
   /** يرصد بالإنابة: بلا تحفيزٍ ولا ملاحظاتٍ ولا تعيين مسار. */
   behalf?: boolean;
   post: PostFn;
@@ -87,6 +89,8 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
     const r = await post(`/api/students/${sid}/session`, body, t(kind === "tarseekh" ? "tarseekhSaved" : "murajaahSaved"), sid);
     if (r.ok) setSaved((p) => ({ ...p, [kind]: done }));
   };
+  const setGrade = (task: "tarseekh" | "murajaah") => async (grade: Grade | null) =>
+    (await post(`/api/students/${sid}/session`, { kind: "grade", task, grade, date }, t("gradeSaved"), sid)).ok;
   const extra = async (kind: string) => (await post(`/api/students/${sid}/extra`, { kind, date }, t("extraSaved"), sid)).ok;
 
   const toggleGrant = async (id: string) => {
@@ -151,6 +155,7 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
             title={t("tarseekh")} hint={t("tarseekhHint")} bounds={tarseekh} studentId={sid} date={date} active={here}
             result={saved.tarseekh ?? s.tarseekhDone}
             points={{ yes: values.TARSEEKH_DONE, no: values.TARSEEKH_MISSED, extra: values.TARSEEKH_EXTRA }}
+            grade={s.tarseekhGrade ?? null} onGrade={setGrade("tarseekh")}
             onDone={(v) => void saveTask("tarseekh", v, tarseekh.length)} onExtra={() => extra("tarseekh")}
           />
         )}
@@ -162,6 +167,7 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
               bounds={slice} studentId={sid} date={date} active={here}
               result={saved.murajaah ?? s.murajaahDone ?? null}
               points={{ yes: values.MURAJAAH_DONE, no: values.MURAJAAH_MISSED, extra: values.MURAJAAH_EXTRA }}
+              grade={s.murajaahGrade ?? null} onGrade={setGrade("murajaah")}
               onDone={(v) => void saveTask("murajaah", v, slice.length)} onExtra={() => extra("murajaah")}
             />
           ))}
@@ -221,6 +227,10 @@ export function StudentPanel({ s, circleName, date, items, values, absentDefault
             );
           })}
         </div>
+        {s.attendanceStatus === "LATE" && !isPending && (
+          <QuickPick label={t("lateBy")} testId="late-pick" value={s.lateMinutes ?? null} options={LATE_MINUTES.map((x) => ({ value: x, text: fill(t("minutes"), { n: n(x) }) }))}
+            onPick={async (lateMinutes) => (await post(`/api/circles/${circleId}/mark-attendance`, { studentId: sid, status: "LATE", lateMinutes, date }, t("attSaved"))).ok} />
+        )}
       </section>
 
       <section className={c.sec}>

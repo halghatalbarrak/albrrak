@@ -320,7 +320,7 @@ export default function UnifiedPage() {
           <section className={c.panelBox}>
             {cur ? (
               <StudentPanel
-                key={cur.studentId} s={cur} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
+                key={cur.studentId} s={cur} circleId={circleId} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
                 values={board?.pointValues ?? NO_VALUES} absentDefault={!!board?.absentDefault} post={post}
                 detail={details.get(cur.studentId) ?? null} detailLoading={detailLoading.has(cur.studentId)}
                 markAtt={markAtt} isPending={pending.has(cur.studentId)} grantManual={grantManual}
