@@ -208,7 +208,7 @@ describe("الحكم ٥ — الترميم الموضعيّ (خطآن في ال�
     expect((await rerr(student.id, seg1.id, 12, 1, teacher.id)).reverted).toBe(false);
     // ١١ جلسة إضافية ⟵ خطأ اليوم ١٢ يخرج من نافذة آخر ١٠.
     for (let i = 13; i <= 23; i++) await addMastered(student.id, circle.id, i, i);
-    expect((await rerr(student.id, seg1.id, 23, 1, teacher.id)).reverted).toBe(false);
+    expect((await rerr(student.id, seg1.id, 25, 1, teacher.id)).reverted).toBe(false); // الأحد: ٢٣ يناير جمعة
     const row = await prisma.dailySession.findUniqueOrThrow({ where: { id: seg1.id } });
     expect(row.repairedAt).toBeNull(); // لم يُرمّم
   });

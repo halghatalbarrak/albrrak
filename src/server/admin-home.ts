@@ -29,6 +29,7 @@ import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { listPendingFor, type PendingViewer } from "./pending";
 import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings, type UploadRow } from "./upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
+import { classCalendar } from "./class-days";
 
 const LINES_PER_FACE = 15;
 const FACES_TOTAL = 604;
@@ -94,8 +95,11 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
   const weekStartIso = addDays(today, -todayDate.getUTCDay()); // الأحد
   const weekStart = makkahDayBounds(weekStartIso).start;
   const weekEnd = makkahDayBounds(addDays(weekStartIso, 7)).start;
-  const monthDays = hijriMonthDays(today);
-  const monthStart = makkahDayBounds(monthDays[0]).start;
+  const calendar = await classCalendar(db, now);
+  const off = !calendar.isClassDay(today);
+  const month = hijriMonthDays(today);
+  const monthDays = month.filter((d) => calendar.isClassDay(d));
+  const monthStart = makkahDayBounds(month[0]).start;
 
   const circles = (await db.circle.findMany({
     where: { deletedAt: null },
@@ -121,20 +125,20 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
   ] = await Promise.all([
     getUploadTable(circles.filter((c) => !disabled.has(c.id)), monthDays, now, db),
     getUploadDeadlineSettings(db),
-    db.attendance.findMany({ where: { studentId: { in: ids }, date: todayDate }, select: { studentId: true, status: true } }),
+    db.attendance.findMany({ where: { studentId: { in: ids }, date: calendar.dates({ gte: todayDate, lte: todayDate }) }, select: { studentId: true, status: true } }),
     db.dailySession.findMany({
-      where: { studentId: { in: ids }, date: { gte: new Date(`${weekStartIso}T00:00:00Z`), lte: todayDate } },
+      where: { studentId: { in: ids }, date: calendar.dates({ gte: new Date(`${weekStartIso}T00:00:00Z`), lte: todayDate }) },
       select: { studentId: true, date: true, hifzMastered: true, tarseekhDone: true, murajaahCount: true },
     }),
     db.qaidahDailyEval.findMany({
-      where: { studentId: { in: ids }, date: { gte: new Date(`${weekStartIso}T00:00:00Z`), lte: todayDate } },
+      where: { studentId: { in: ids }, date: calendar.dates({ gte: new Date(`${weekStartIso}T00:00:00Z`), lte: todayDate }) },
       select: { studentId: true, date: true, result: true },
     }),
     db.trackAssignment.findMany({ where: { studentId: { in: ids }, endedAt: null }, select: { studentId: true, track: { select: { linesPerDay: true } } } }),
     db.pointTransaction.findMany({ where: { createdAt: { gte: weekStart, lt: dayEnd }, amount: { gt: 0 }, pointItemId: { not: TRIP_REFUND_ITEM_ID } }, select: { studentId: true, amount: true, createdAt: true } }),
     db.purchase.findMany({ where: { createdAt: { gte: weekStart, lt: dayEnd } }, select: { id: true, pricePaid: true, createdAt: true } }).then((rows) => withoutRefunded(db, rows)),
     db.enrollment.findMany({ where: { studentId: { in: ids }, endedAt: null, startedAt: { gte: monthStart } }, select: { studentId: true }, distinct: ["studentId"] }),
-    db.attendance.groupBy({ by: ["date", "status"], where: { date: { gte: new Date(`${addDays(today, -30)}T00:00:00Z`), lte: todayDate } }, _count: { _all: true } }),
+    db.attendance.groupBy({ by: ["date", "status"], where: { date: calendar.dates({ gte: new Date(`${addDays(today, -30)}T00:00:00Z`), lte: todayDate }) }, _count: { _all: true } }),
     buildFollowUp(students, todayDate, db),
     db.student.findMany({
       where: { deletedAt: null, state: { in: [StudentState.AWAITING_READING_TEST, StudentState.PENDING_ACCEPTANCE] } },
@@ -188,7 +192,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     const sess = sessionsToday.filter((s) => mine.has(s.studentId));
     const tarseekh = sess.filter((s) => s.tarseekhDone !== null);
     const up = uploadToday.get(c.id);
-    const upload = up?.cell?.status ?? "none";
+    const upload = up?.cell?.status ?? (off ? "off" : "none");
     return {
       id: c.id, name: c.nameAr, teacherName: c.teacherName, timeSlot: c.timeSlot, programKey: c.programKey,
       total: mine.size,

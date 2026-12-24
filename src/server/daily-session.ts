@@ -26,6 +26,7 @@ import { maybeAutoAdvanceTrack } from "./maraqi-track-ladder";
 import { deferredStudentIdsForDate } from "./session-deferral";
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
+import { assertClassDay } from "./class-days";
 
 /** مفتاح اليوم (YYYY-MM-DD) بتوقيت مكّة — مرجع منع ازدواج المنح التلقائيّ للمهمّة (مرّةً لليوم). */
 const dayKey = (d: Date) => makkahDayDate(d);
@@ -277,6 +278,7 @@ async function priorUnmasteredRange(
  */
 export async function recordHifz(input: HifzInput, db: PrismaClient = prisma): Promise<void> {
   const sc = await assertTeachesStudent(input.teacherId, input.studentId, db, input.date);
+  await assertClassDay(input.date, db);
   if (sc.programKey !== ProgramKey.MARAQI) {
     throw verr("sessionDailyForMaraqi");
   }
@@ -381,6 +383,7 @@ export async function assertCanRecordListening(
 /** الترسيخ — «تمّ/لم يتم فقط» (§٨٫٣). تسميعٌ مرن: المعلّم يُسمِّع أو يُسنِد (الحكم ٦). */
 export async function recordTarseekh(input: ConsolidationInput, db: PrismaClient = prisma): Promise<void> {
   const sc = await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
+  await assertClassDay(input.date, db);
   const listener = input.listenerId ?? input.actorId;
   const date = toDateOnly(input.date);
   await db.$transaction(async (tx) => {
@@ -417,6 +420,7 @@ export interface MurajaahInput {
  */
 export async function recordMurajaah(input: MurajaahInput, db: PrismaClient = prisma): Promise<void> {
   const sc = await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
+  await assertClassDay(input.date, db);
   if (!Number.isInteger(input.count) || input.count < 0) {
     throw verr("murajaahAmountInvalid");
   }
@@ -448,6 +452,7 @@ export interface GradeInput { studentId: string; date: string | Date; task: "tar
 /** درجةٌ لما سُجِّل «تمّ»، وnull تمسحها. وصفٌ للتقرير: لا تمنح نقاطاً ولا تغيّر نتيجة. */
 export async function setRecitationGrade(input: GradeInput, db: PrismaClient = prisma): Promise<void> {
   await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
+  await assertClassDay(input.date, db);
   if (input.grade !== null && !Object.values(RecitationGrade).includes(input.grade)) throw verr("gradeInvalid");
   const mine = { studentId: input.studentId, date: toDateOnly(input.date) };
   await db.$transaction(async (tx) => {
@@ -483,6 +488,7 @@ export async function recordReviewError(
   db: PrismaClient = prisma,
 ): Promise<{ reverted: boolean }> {
   await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
+  await assertClassDay(input.date, db);
   if (!Number.isInteger(input.errorCount) || input.errorCount < 0) {
     throw verr("murajaahErrorsInvalid");
   }
@@ -578,6 +584,7 @@ export async function setUnitErrors(
   db: PrismaClient = prisma,
 ): Promise<SetUnitErrorsResult> {
   await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
+  await assertClassDay(input.date, db);
   if (!Number.isInteger(input.errorCount) || input.errorCount < 0 || input.errorCount > 3) {
     throw verr("murajaahErrorsInvalid");
   }

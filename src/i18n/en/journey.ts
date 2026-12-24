@@ -66,7 +66,6 @@ export const journeyEn: Record<JourneyKey, string> = {
   colTarseekh: "Cons.",
   colMurajaah: "Review",
   key: "✓ Done · ✗ Not done · — Not recorded",
-  holiday: "Holiday",
   range: "Lesson: {x}",
   tarseekhGrade: "Consolidation grade: {x}",
   murajaahGrade: "Review grade: {x}",

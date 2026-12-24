@@ -10,6 +10,9 @@ import {
   isActiveMuddakirSupervisor,
   reportToday,
 } from "@/server/report-daily";
+import { classCalendar } from "@/server/class-days";
+
+const STAFF: Role[] = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER, Role.TEACHER];
 
 // GET /api/report/daily?date=YYYY-MM-DD
 // يُعيد تقرير اليوم بحسب دور المستخدم.
@@ -32,6 +35,10 @@ export async function GET(req: Request): Promise<Response> {
         return Response.json(report);
       }
     }
+
+    // لا حلقة في هذا اليوم: لا تقرير حلقاتٍ له. الطالب يرى سجلّه، ومُدّكِر أسبوعه سبعة أيّام.
+    const noClass = (await classCalendar()).noClass(date);
+    if (noClass && roles.some((r) => STAFF.includes(r))) return Response.json({ kind: "none", date, noClass });
 
     if (roles.includes(Role.SUPER_ADMIN)) {
       const report = await getAdminReport(date);

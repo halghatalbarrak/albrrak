@@ -28,7 +28,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = scroller.current;
-    const now = box?.querySelector<HTMLElement>('[aria-current="date"]');
+    const now = box?.querySelector<HTMLElement>("[data-anchor]");
     if (!box || !now) return;
     const [name, ...days] = [...now.parentElement!.children].map((el) => el.getBoundingClientRect());
     const today = now.getBoundingClientRect();
@@ -38,6 +38,8 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
     const first = days.find((d) => (rtl ? d.right - today.left : today.right - d.left) <= room) ?? today;
     box.scrollLeft += rtl ? first.right - name.left : first.left - name.right;
   }, [data.today]);
+  // اليوم، أو آخر يوم حلقةٍ قبله إن كان اليوم إجازة.
+  const anchor = data.monthDays.filter((d) => d <= data.today).at(-1);
   const mark = (st: UploadStatus) => (st === "late" ? t("upLateMark") : MARK[st]);
 
   const describe = (row: UploadRow, c: UploadCell): string =>
@@ -60,7 +62,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
         {canEdit && <button type="button" className={s.more} onClick={() => setEditing(true)}>⚙ {t("upSettings")}</button>}
       </div>
       <div className={s.legend} style={{ marginBottom: 10 }}>
-        {(["ok", "late", "miss", "off", "today", "untimed"] as const).map((st) => (
+        {(["ok", "late", "miss", "today", "untimed"] as const).map((st) => (
           <span key={st}><b className={`${s.cell} ${s[`u_${st}`]}`} aria-hidden="true">{mark(st)}</b>{t(LABEL[st])}</span>
         ))}
         {data.uploads.some((u) => u.cells.some((x) => x.onBehalf)) && <span><b className={`${s.cell} ${s.u_ok} ${s.behalf}`} aria-hidden="true">✓</b>{t("upOnBehalf")}</span>}
@@ -73,7 +75,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
               <tr>
                 <th className={s.name} scope="col">{t("upColTeacher")}</th>
                 {data.monthDays.map((d) => (
-                  <th key={d} scope="col" aria-current={d === data.today ? "date" : undefined}>
+                  <th key={d} scope="col" aria-current={d === data.today ? "date" : undefined} data-anchor={d === anchor || undefined}>
                     {weekday(d, locale, "narrow")}<br />{num(hijriParts(d).day, locale)}
                   </th>
                 ))}

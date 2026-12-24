@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import type { HolidayRange } from "@/lib/circle-days";
 import { verr } from "./errors";
 
-// الإجازات السنويّة للمدارس: يدخلها المدير بنفسه (لا تواريخ في الكود)، وتُستثنى من حساب الختمة.
+// الإجازات السنويّة للمدارس: يدخلها المدير بنفسه (لا تواريخ في الكود)، وتُستثنى من أيّام الحلقات (class-days).
 
 export interface HolidayRow extends HolidayRange { id: string; nameAr: string }
 export interface HolidayInput { nameAr: unknown; startsOn: unknown; endsOn: unknown }
@@ -27,7 +27,7 @@ function parse(input: HolidayInput) {
   return { nameAr, startsOn, endsOn };
 }
 
-export async function listAnnualHolidays(db: PrismaClient = prisma): Promise<HolidayRow[]> {
+export async function listAnnualHolidays(db: Pick<PrismaClient, "annualHoliday"> = prisma): Promise<HolidayRow[]> {
   const rows = await db.annualHoliday.findMany({ where: { deletedAt: null }, orderBy: { startsOn: "asc" } });
   return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, startsOn: iso(r.startsOn), endsOn: iso(r.endsOn) }));
 }

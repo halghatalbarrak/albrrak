@@ -19,6 +19,7 @@ export default defineConfig({
     fileParallelism: false,
     // يُشعِل Postgres مدمجًا محليًّا مؤقّتًا (بلا Docker/إنترنت) ويطبّق الترحيلات.
     globalSetup: ["./vitest.global-setup.ts"],
+    setupFiles: ["./vitest.class-days.ts"],
     // بيئة الاختبار: القاعدة المحلية المؤقّتة (localhost ⟵ يقبلها صمّام الأمان)، وأسرارٌ
     // اختباريّة عابرة (ليست إنتاجيّة): تشفير الهوية، وسرّ JWT لاختبارات المصادقة.
     env: {

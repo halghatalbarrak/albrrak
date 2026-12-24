@@ -22,6 +22,7 @@ import { emitEvent } from "./events";
 import { notifyAbsence } from "./guardian-messages";
 import { stampUploadedAt } from "./upload-log";
 import { verr, aerr } from "./errors";
+import { assertClassDay } from "./class-days";
 
 // ═══════════════ الحضور والقياس (م٢ — DESIGN §١٠ و§١١) ═══════════════
 //
@@ -273,6 +274,7 @@ export async function recordSession(
 ): Promise<RecordSessionResult> {
   const date = toDateOnly(args.date);
   await assertCanRecordCircle(args.recorderId, args.circleId, db, args.date, args.now);
+  await assertClassDay(args.date, db);
   // §٣ (قفل الحضور): الرصد اللحظيّ يُرفض في يومٍ مقفل — في الخادم لا الواجهة.
   await assertAttendanceDayOpen(args.circleId, args.date, db, args.now);
 
@@ -406,6 +408,7 @@ export async function markStudentAttendance(
   db: PrismaClient = prisma,
 ): Promise<{ status: AttendanceStatus }> {
   await assertCanRecordCircle(args.recorderId, args.circleId, db, args.date, args.now);
+  await assertClassDay(args.date, db);
   if (!Object.values(AttendanceStatus).includes(args.status)) throw verr("unknownAttendanceStatus");
   if (args.lateMinutes != null && (args.status !== AttendanceStatus.LATE || !LATE_MINUTES.includes(args.lateMinutes))) throw verr("lateMinutesInvalid");
   const date = toDateOnly(args.date);

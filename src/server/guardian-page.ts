@@ -5,6 +5,7 @@ import { getBalance } from "./economy";
 import { roadmapsForStudent } from "./gamification/roadmap";
 import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { weekStartSunday } from "./guardian-messages";
+import { classCalendar } from "./class-days";
 
 /** جواب GET /api/guardian/children — تقرؤه صفحتا الأبناء والموافقة. */
 export interface GuardianChildrenResponse { children: ChildData[]; pendingEventsCount: number; pendingMarketCount: number }
@@ -13,6 +14,8 @@ export interface GuardianChildrenResponse { children: ChildData[]; pendingEvents
 
 export interface ChildAttendance {
   status: AttendanceStatus | null;
+  /** لا حلقة في هذا اليوم. */
+  noClass: boolean;
 }
 
 export interface ChildSession {
@@ -63,6 +66,7 @@ export async function getGuardianChildrenData(
   const nextDayStart = new Date(dayStart.getTime() + 86_400_000);
   const wkStart = weekStartSunday(dayStart);
 
+  const noClass = !!(await classCalendar(db)).noClass(dayStart);
   const [students, attendances, sessions, txns] = await Promise.all([
     db.student.findMany({
       where: { id: { in: studentIds }, deletedAt: null },
@@ -119,14 +123,14 @@ export async function getGuardianChildrenData(
       r.stations.filter((s) => s.state === "CURRENT").map((s) => s.label),
     )[0] ?? null;
 
-    const sess = sessionByStudent.get(student.id) ?? null;
-    const attendStatus = attendanceByStudent.get(student.id) ?? null;
+    const sess = (!noClass && sessionByStudent.get(student.id)) || null;
+    const attendStatus = (!noClass && attendanceByStudent.get(student.id)) || null;
 
     results.push({
       studentId: student.id,
       name: student.user.nameAsInId,
       programName: student.enrollments[0]?.program?.nameAr ?? null,
-      attendance: { status: attendStatus },
+      attendance: { status: attendStatus, noClass },
       session: sess
         ? {
             hifzFromSurah: sess.hifzFromSurah,

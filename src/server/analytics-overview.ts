@@ -12,6 +12,7 @@ import {
 } from "@prisma/client";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { prisma as defaultPrisma } from "@/lib/prisma";
+import { classCalendar, type ClassCalendar } from "./class-days";
 
 export type AnalyticsPeriod = "day" | "week" | "month";
 
@@ -68,17 +69,19 @@ export interface AnalyticsOverview {
   period: AnalyticsPeriod;
 }
 
-function generateBuckets(period: AnalyticsPeriod, now: Date) {
+/** أسبوعُ «اليوم» آخرُ سبعة أيّام؛ وللحلقات أيّامُها وحدها، ولمُدّكِر الأيّام كلّها. */
+function generateBuckets(period: AnalyticsPeriod, now: Date, calendar?: ClassCalendar) {
   const today = makkahDayStart(now);
   const buckets: { label: string; from: Date; to: Date }[] = [];
 
   if (period === "day") {
-    for (let i = 6; i >= 0; i--) {
+    for (let i = 0; buckets.length < 7; i++) {
       const from = new Date(today);
       from.setDate(from.getDate() - i);
+      if (calendar && !calendar.isClassDay(from)) continue;
       const to = new Date(from);
       to.setDate(to.getDate() + 1);
-      buckets.push({ label: makkahDayDate(from).slice(5), from, to });
+      buckets.unshift({ label: makkahDayDate(from).slice(5), from, to });
     }
   } else if (period === "week") {
     for (let i = 7; i >= 0; i--) {
@@ -116,19 +119,22 @@ async function buildCirclesOverview(
   buckets: ReturnType<typeof generateBuckets>,
   db: PrismaClient,
   donorMode: boolean,
+  calendar: ClassCalendar,
 ): Promise<CirclesOverview> {
   const rangeFrom = buckets[0].from;
   const rangeTo = buckets[buckets.length - 1].to;
+
+  const date = calendar.dates({ gte: rangeFrom, lt: rangeTo });
 
   const circleFilter = circleIds ? { in: circleIds } : undefined;
 
   const [attRows, sessRows, activeStudents, khatmCount, struggling] = await Promise.all([
     db.attendance.findMany({
-      where: { date: { gte: rangeFrom, lt: rangeTo }, ...(circleFilter ? { circleId: circleFilter } : {}) },
+      where: { date, ...(circleFilter ? { circleId: circleFilter } : {}) },
       select: { date: true, status: true, circleId: true },
     }),
     db.dailySession.findMany({
-      where: { date: { gte: rangeFrom, lt: rangeTo }, hifzMastered: true, ...(circleFilter ? { circleId: circleFilter } : {}) },
+      where: { date, hifzMastered: true, ...(circleFilter ? { circleId: circleFilter } : {}) },
       select: { date: true, circleId: true },
     }),
     db.student.count({
@@ -141,7 +147,7 @@ async function buildCirclesOverview(
     db.certificate.count({ where: { template: CertificateTemplate.KHATM, revokedAt: null } }),
     db.dailySession.count({
       where: {
-        date: { gte: rangeFrom, lt: rangeTo },
+        date,
         hifzAttempts: { gte: 2 },
         hifzMastered: false,
         ...(circleFilter ? { circleId: circleFilter } : {}),
@@ -241,16 +247,18 @@ export async function getAnalyticsOverview(
   const isTeacher = hasRole(Role.TEACHER) && !isAdmin;
   const isDonorOnly = hasRole(Role.DONOR) && !isAdmin && !isTeacher;
 
+  const calendar = await classCalendar(db, now);
   const buckets = generateBuckets(period, now);
+  const classBuckets = generateBuckets(period, now, calendar);
 
   if (isDonorOnly) {
-    const circles = await buildCirclesOverview(null, buckets, db, true);
+    const circles = await buildCirclesOverview(null, classBuckets, db, true, calendar);
     const muddakir = await buildMuddakirOverview(buckets, db);
     return { circles, muddakir, donorMode: true, period };
   }
 
   const circleIds = isTeacher ? await getTeacherCircleIds(actorId, db) : null;
-  const circles = await buildCirclesOverview(circleIds, buckets, db, false);
+  const circles = await buildCirclesOverview(circleIds, classBuckets, db, false, calendar);
   const muddakir = isAdmin ? await buildMuddakirOverview(buckets, db) : null;
 
   return { circles, muddakir, donorMode: false, period };

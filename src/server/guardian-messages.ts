@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { getConsolidation, getWeeklyReview } from "./tarseekh";
 import { arNum } from "@/lib/format";
+import { classCalendar } from "./class-days";
 
 // رسائل وليّ الأمر (الفكرة ٩): تقريرٌ أسبوعيّ + تنبيه غياب. القناة الآن داخل المنصّة
 // (صفٌّ في GuardianMessage)، والبريد لاحقًا (emailedAt) بلا إعادة بناء. بالحدود لا برقم
@@ -43,8 +44,12 @@ export async function renderWeeklyReport(studentId: string, weekStart: Date, db:
   const wkEnd = new Date(wkStart.getTime() + 4 * 86400000); // الخميس
   const subject = `تقرير الأسبوع — ${name}`;
 
-  // الحضور: أيّام حضورٍ فعليّ من خمسة.
-  const present = await db.attendance.count({ where: { studentId, status: { in: PRESENT_STATUSES }, date: { gte: wkStart, lte: wkEnd } } });
+  // الحضور: أيّام حضورٍ فعليّ من أيّام الحلقات في الأسبوع. أسبوع الإجازة لا تقرير له.
+  const calendar = await classCalendar(db);
+  const classDays = [0, 1, 2, 3, 4].filter((i) => calendar.isClassDay(new Date(wkStart.getTime() + i * 86400000))).length;
+  if (classDays === 0) return null;
+  const date = calendar.dates({ gte: wkStart, lte: wkEnd });
+  const present = await db.attendance.count({ where: { studentId, status: { in: PRESENT_STATUSES }, date } });
 
   // غائبٌ طول الأسبوع ⟵ رسالةٌ سائلةٌ مطمئنة لا معاتِبة (قرار محمد).
   if (present === 0) {
@@ -60,7 +65,7 @@ export async function renderWeeklyReport(studentId: string, weekStart: Date, db:
 
   // الحفظ الجديد هذا الأسبوع (بالحدود): من أوّل بداية إلى آخر نهاية.
   const hifz = await db.dailySession.findMany({
-    where: { studentId, hifzFromSurah: { not: null }, date: { gte: wkStart, lte: wkEnd } },
+    where: { studentId, hifzFromSurah: { not: null }, date },
     orderBy: { date: "asc" },
     select: { hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true },
   });
@@ -82,7 +87,7 @@ export async function renderWeeklyReport(studentId: string, weekStart: Date, db:
 
   // ملاحظة المعلّم (إن وُجدت): أحدث ملاحظة حضورٍ في الأسبوع.
   const noteRow = await db.attendance.findFirst({
-    where: { studentId, date: { gte: wkStart, lte: wkEnd }, note: { not: null } },
+    where: { studentId, date, note: { not: null } },
     orderBy: { date: "desc" }, select: { note: true },
   });
 
@@ -90,7 +95,7 @@ export async function renderWeeklyReport(studentId: string, weekStart: Date, db:
     "بسم الله الرحمن الرحيم",
     "السلام عليكم ورحمة الله وبركاته", "",
     `تقرير ابنكم ${name} في حلقة ${circle} لهذا الأسبوع:`, "",
-    `• الحضور: حضر ${arNum(present)} من ٥`,
+    `• الحضور: حضر ${arNum(present)} من ${arNum(classDays)}`,
     `• الحفظ الجديد: ${hifzLine}`,
     `• الترسيخ: ${tarLine}`,
     `• المراجعة: ${revLine}`,

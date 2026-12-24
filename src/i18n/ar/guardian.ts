@@ -14,6 +14,7 @@ export const guardianAr = {
   absentExcused: "غائب بعذر",
   leftNoPermission: "خرج بلا إذن",
   leftEarly: "انصرف مبكّرًا",
+  noClass: "لا حلقة",
   notRecorded: "لم يُسجَّل بعد",
   noSession: "لا جلسة اليوم",
   surah: "سورة",

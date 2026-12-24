@@ -9,6 +9,7 @@ import {
 } from "@prisma/client";
 import { makkahDayStart } from "@/lib/makkah-day";
 import { prisma as defaultPrisma } from "@/lib/prisma";
+import { classCalendar } from "./class-days";
 
 const ACTIVE_STATES: StudentState[] = [
   StudentState.IN_QAIDAH,
@@ -52,6 +53,7 @@ export async function getDonorStats(
   now: Date = new Date(),
   db: PrismaClient = defaultPrisma,
 ): Promise<DonorStats> {
+  const calendar = await classCalendar(db, now);
   const start30 = makkahDayStart(now);
   start30.setDate(start30.getDate() - 30);
 
@@ -65,11 +67,11 @@ export async function getDonorStats(
     db.student.count({ where: { deletedAt: null, state: { in: ACTIVE_STATES } } }),
     db.circle.count({ where: { deletedAt: null } }),
     db.attendance.findMany({
-      where: { date: { gte: start30 } },
+      where: { date: calendar.dates({ gte: start30 }) },
       select: { status: true },
     }),
     db.dailySession.count({
-      where: { date: { gte: start30 }, hifzMastered: true },
+      where: { date: calendar.dates({ gte: start30 }), hifzMastered: true },
     }),
     db.certificate.count({
       where: { template: CertificateTemplate.KHATM, revokedAt: null },
@@ -89,10 +91,10 @@ export async function getDonorStats(
     const to = monthStart(i, now);
     const [attRows, sessionCount] = await Promise.all([
       db.attendance.findMany({
-        where: { date: { gte: from, lt: to } },
+        where: { date: calendar.dates({ gte: from, lt: to }) },
         select: { status: true },
       }),
-      db.dailySession.count({ where: { date: { gte: from, lt: to } } }),
+      db.dailySession.count({ where: { date: calendar.dates({ gte: from, lt: to }) } }),
     ]);
     const label = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}`;
     monthlyTrend.push({

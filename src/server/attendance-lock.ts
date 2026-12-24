@@ -8,6 +8,7 @@ import { assertCapability } from "./authz";
 import { propose, decide } from "./approval";
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
+import { assertClassDay, classCalendar } from "./class-days";
 
 // ═══════════════ قفل يوم الحضور (المهمّة ٩ — docs/ATTENDANCE_LOCK_RULES.md) ═══════════════
 //
@@ -129,6 +130,7 @@ export async function approveAttendanceDay(
 ): Promise<DayLock> {
   const dateISO = toMakkahDay(date);
   await assertCanRecordCircle(actorId, circleId, db, dateISO, now);
+  await assertClassDay(dateISO, db);
   await emitEvent(db, { type: EV_APPROVED, subjectType: SUBJECT_TYPE, subjectId: dayId(circleId, dateISO), actorId, payload: { circleId, date: dateISO } });
   return getAttendanceDayLock(circleId, dateISO, db, now);
 }
@@ -149,6 +151,7 @@ export async function requestAttendanceUnlock(args: UnlockRequestArgs, db: Prism
   if (!reason) throw verr("unlockRequestReasonRequired");
   const dateISO = toMakkahDay(args.date);
 
+  await assertClassDay(dateISO, db);
   const lock = await getAttendanceDayLock(args.circleId, dateISO, db, now);
   if (!lock.locked) throw verr("dayNotLocked");
 
@@ -203,6 +206,7 @@ export async function unlockAttendanceDay(args: DirectUnlockArgs, db: PrismaClie
   const reason = args.reason?.trim();
   if (!reason) throw verr("unlockReasonRequired");
   const dateISO = toMakkahDay(args.date);
+  await assertClassDay(dateISO, db);
   await emitEvent(db, { type: EV_UNLOCKED, subjectType: SUBJECT_TYPE, subjectId: dayId(args.circleId, dateISO), actorId: args.actorId, payload: { circleId: args.circleId, date: dateISO, reason, via: "direct" } });
   return getAttendanceDayLock(args.circleId, dateISO, db, now);
 }
@@ -269,7 +273,7 @@ export async function listUnapprovedDays(actorId: string, db: PrismaClient = pri
 
   // أيّامٌ فيها رصدٌ (حلقة، يوم) ضمن النافذة.
   const att = await db.attendance.findMany({
-    where: { date: { gte: windowStart } },
+    where: { date: (await classCalendar(db, now)).dates({ gte: windowStart }) },
     select: { circleId: true, date: true },
     distinct: ["circleId", "date"],
   });

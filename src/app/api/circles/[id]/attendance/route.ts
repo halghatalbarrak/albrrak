@@ -3,6 +3,7 @@ import { assertCanRecordCircle, getSessionRoster, recordSession, type Attendance
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
+import { classCalendar } from "@/server/class-days";
 
 const RECORDER_ROLES = [Role.TEACHER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
 
@@ -14,8 +15,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const date = new URL(req.url).searchParams.get("date");
     if (!date) throw verr("dateRequired");
     await assertCanRecordCircle(actor.id, id, undefined, date);
-    const roster = await getSessionRoster(id, date);
-    return Response.json({ roster });
+    const noClass = (await classCalendar()).noClass(date);
+    return Response.json({ roster: noClass ? [] : await getSessionRoster(id, date), noClass });
   } catch (e) {
     return errorResponse(e);
   }

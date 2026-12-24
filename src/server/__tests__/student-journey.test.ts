@@ -129,12 +129,15 @@ describe("الشهر الهجريّ", () => {
     expect((await call(s.own.jwt, s.student.id, "?month=abc")).status).toBe(400);
   });
 
-  it("إجازةٌ سنويّة تُسمّى، ولا تُعدّ يوماً غير مسجّل", async () => {
+  it("الجمعة والسبت والإجازة لا تظهر ولا تُعدّ وإن سُجّل فيها", async () => {
     const s = await scaffold();
     await prisma.annualHoliday.create({ data: { nameAr: "إجازة تجريبية", startsOn: d("2026-05-12"), endsOn: d("2026-05-13"), createdBy: s.manager.user.id } });
+    const rows = ["2026-05-08", "2026-05-09", "2026-05-12", "2026-05-14"].map((x) => ({ studentId: s.student.id, circleId: s.circle.id, date: d(x), status: AttendanceStatus.ABSENT_UNEXCUSED, recordedBy: s.own.user.id }));
+    await prisma.attendance.createMany({ data: rows });
     const m = await getJourneyMonth(s.as(s.own), s.student.id, null, prisma, NOW);
-    expect(m.days.filter((x) => x.holiday).map((x) => x.date)).toEqual(["2026-05-13", "2026-05-12"]);
-    expect(m.summary.unrecorded).toBe(3);
+    expect(m.days.map((x) => x.date)).toEqual(["2026-05-14", "2026-05-11", "2026-05-10"]);
+    expect(m.summary).toMatchObject({ absent: 1, unrecorded: 2 });
+    expect(await prisma.attendance.count({ where: { studentId: s.student.id } })).toBe(4); // مخفيّةٌ لا محذوفة
   });
 });
 

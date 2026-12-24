@@ -3,7 +3,6 @@
 import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { useListPlace } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
@@ -23,8 +22,11 @@ import { StudentPanel } from "./_StudentPanel";
 import { SubstituteNotices } from "@/components/SubstituteNotices";
 import { Summary } from "./_Summary";
 import c from "./unified.module.css";
+import { NoClassNotice } from "@/components/NoClassNotice";
+import type { NoClass } from "@/server/class-days";
 
 interface Board {
+  noClass?: NoClass | null;
   students: Student[];
   absentDefault?: boolean;
   dayLock?: DayLock;
@@ -42,7 +44,6 @@ export default function UnifiedPage() {
   const t = useT("unified");
   const ts = useT("substitutes");
   const locale = useLocale();
-  const router = useRouter();
   const date = useMemo(() => makkahDayDate(new Date()), []);
 
   const [circles, setCircles] = useState<Circle[]>([]);
@@ -94,9 +95,10 @@ export default function UnifiedPage() {
     const url = new URL(window.location.href);
     if (id) url.searchParams.set("student", id);
     else url.searchParams.delete("student");
-    const go = narrow && id && !new URLSearchParams(window.location.search).get("student") ? router.push : router.replace;
-    go(url.pathname + url.search, { scroll: false });
-  }, [router, narrow]);
+    // متزامنٌ مع فتح اللوحة: رجوعٌ سريعٌ بعد الضغط يعود إلى القائمة، لا إلى ما قبل الصفحة.
+    if (narrow && id && !new URLSearchParams(window.location.search).get("student")) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+  }, [narrow]);
 
   const load = useCallback(async (cid: string) => {
     const seq = edits.current;
@@ -143,7 +145,7 @@ export default function UnifiedPage() {
   }, [narrow, selected, students]);
 
   const index = students?.findIndex((s) => s.studentId === selected) ?? -1;
-  const cur = index >= 0 ? students![index] : null;
+  const cur = index >= 0 && !board?.noClass ? students![index] : null;
   const curId = cur?.studentId;
   const curProgram = cur?.program ?? null;
   const known = curId ? details.has(curId) : true;
@@ -279,7 +281,7 @@ export default function UnifiedPage() {
         <div className={c.acts}>
           {!behalf && <Link className={c.btn} data-testid="add-student-btn" href={`/admin/students/new?circle=${circleId}`}>{t("addStudentBtn")}</Link>}
           {!behalf && <Link className={c.btn} href={`/admin/circles/${circleId}/weakness`}>{t("weaknessCircle")}</Link>}
-          <button type="button" className={c.btn} disabled={!students?.some((s) => s.attendanceStatus == null)} onClick={() => void markAllPresent()}>{t("allPresent")}</button>
+          <button type="button" className={c.btn} disabled={!!board?.noClass || !students?.some((s) => s.attendanceStatus == null)} onClick={() => void markAllPresent()}>{t("allPresent")}</button>
           {!behalf && <details className={c.more} ref={menu}>
             <summary className={c.btn} data-testid="more-tools">{t("moreTools")}</summary>
             <div className={c.menu}>
@@ -312,7 +314,7 @@ export default function UnifiedPage() {
         )}
       </div>
 
-      {!sorted ? <Skeleton height={320} /> : (
+      {!sorted ? <Skeleton height={320} /> : board?.noClass ? <NoClassNotice noClass={board.noClass} /> : (
         <div className={c.grid}>
           <StudentList
             students={sorted} details={details} date={date} selected={selected} checked={checked} pending={pending} khatm={khatm}

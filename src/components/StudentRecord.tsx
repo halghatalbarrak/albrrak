@@ -46,7 +46,7 @@ export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) 
   if (!data) return <Skeleton height={200} />;
 
   const go = (day: string) => { setOpen(null); setAt(day); };
-  const attendance = (d: JourneyDay): ReactNode => (!d.attendance && d.holiday ? <span className={s.none}>{t("holiday")}</span> : cell.attendance(d.attendance));
+  const attendance = (d: JourneyDay): ReactNode => cell.attendance(d.attendance);
   const lesson = (d: JourneyDay): ReactNode =>
     d.lesson?.mastered != null ? mark(d.lesson.mastered) : d.deferred ? <span className={s.mid}>{t("deferred")}</span> : none;
   const murajaah = (d: JourneyDay): ReactNode => cell.murajaah(d.murajaah?.done ?? null, d.murajaah?.count ?? null);
@@ -56,7 +56,6 @@ export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) 
     const range = d.lesson && (d.lesson.range ? formatAyah(...d.lesson.range) : d.lesson.name);
     const digits = (x: string) => (locale === "ar" ? x : x.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)));
     return [
-      d.holiday,
       range && fill(t("range"), { x: digits(range) }),
       d.lesson?.attempts != null && fill(t("attempts"), { n: n(d.lesson.attempts) }),
       d.lateMinutes !== null && fill(tu("lateFor"), { n: n(d.lateMinutes) }),
