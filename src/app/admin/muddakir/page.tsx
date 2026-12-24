@@ -7,6 +7,7 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Table, EmptyState, ui, sp, type Column } from "@/components/ui";
 import { tMuddakir, stageLabel, supervisorLoadLabel } from "@/i18n/ar/muddakir";
 import { EnrollSearch } from "./EnrollSearch";
+import { PositionDialog } from "./PositionDialog";
 
 // شاشة إدارة المُدَّكِر (المرحلة ٣): المدير (SUPER_ADMIN/CIRCLE_MANAGER) يُلحق ويُسند؛ المشرف
 // (ARIF) يرى حفّاظه للقراءة فقط. كل نصٍّ من قاموس i18n/ar/muddakir. الصلاحيّة مفروضةٌ في الخادم.
@@ -46,6 +47,7 @@ export default function MuddakirAdminPage() {
   const [enrollStartPage, setEnrollStartPage] = useState<string>("");
   const [transferingId, setTransferingId] = useState<string | null>(null);
   const [transferSupId, setTransferSupId] = useState("");
+  const [positionOf, setPositionOf] = useState<Hafiz | null>(null);
 
   // قراءة بيانات الإلحاق المسبقة من URL (من زرّ «فتح نموذج الإلحاق» في صفحة الطلبات).
   useEffect(() => {
@@ -100,6 +102,9 @@ export default function MuddakirAdminPage() {
   const manageColumns: Column<Hafiz>[] = [
     { key: "name", header: tMuddakir("colHafiz"), cell: (h) => <strong>{h.name}</strong> },
     { key: "stage", header: tMuddakir("colStage"), cell: (h) => stageLabel(h.stage) },
+    { key: "position", header: tMuddakir("positionCol"), cell: (h) => (
+      <Button type="button" size="sm" variant="ghost" onClick={() => setPositionOf(h)}>{tMuddakir("positionEdit")}</Button>
+    ) },
     {
       key: "supervisor", header: tMuddakir("colSupervisor"),
       cell: (h) => transferingId === h.studentId ? (
@@ -232,6 +237,10 @@ export default function MuddakirAdminPage() {
               : <Table columns={readColumns} rows={data.hafiz} empty={tMuddakir("noHafizYet")} />}
           </>
         )
+      )}
+      {canManage && positionOf && (
+        <PositionDialog hafiz={positionOf} onClose={() => setPositionOf(null)}
+          onSaved={(m) => { setPositionOf(null); void load().then(() => setMsg(m)); }} />
       )}
     </AppShell>
   );

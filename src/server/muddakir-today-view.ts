@@ -12,7 +12,7 @@ import {
 
 import { getProgramSetting } from "./settings";
 import { muddakirProgramId } from "./muddakir-profile";
-import { applyDueTrackChange, getDayStatus, latestTrackRequest, loadDayEngineSettings, todayPlan, type TodayPlan } from "./muddakir-day";
+import { applyDueTrackChange, getDayStatus, latestTrackRequest, loadDayEngineSettings, todayPlan, type TodayPlan, latestPositionChange, recent } from "./muddakir-day";
 import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { gamiSummary, type GamiSummary } from "./gamification/journey";
 import { deriveWard, getWardView } from "./muddakir-ward";
@@ -26,6 +26,8 @@ const isoOf = (d: Date): string => d.toISOString().slice(0, 10);
 
 export interface HafizTodayView {
   dayDate: string;
+  /** وقت آخر ضبطٍ للموضع: عدّادات الجديد قبله لا تُحسب على الجهاز. */
+  positionSetAt: string | null;
   track: number;
   reviewOnly: boolean;
   stage: { number: number; startJuz: number; endJuz: number; faceInStage: number; stageTotal: number; currentPage: number } | null;
@@ -79,7 +81,7 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
 
   // أوجهٌ سيقرؤها في اللقاء = محفوظُ آخر سبعة أيّام (§٦).
   const weekAgo = isoOf(new Date(new Date(`${today}T00:00:00Z`).getTime() - 6 * MS_DAY));
-  const facesToRead = faces.filter((f) => f.firstMemorizedOn && isoOf(f.firstMemorizedOn) >= weekAgo).length;
+  const facesToRead = faces.filter((f) => recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) >= weekAgo).length;
 
   const treat = await getProgramSetting(programId, "treatmentLineReps", db);
   const settings = {
@@ -135,7 +137,7 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
   }
 
   return {
-    dayDate: today, track: profile.track, reviewOnly: profile.mode === "REVIEW_ONLY",
+    dayDate: today, positionSetAt: (await latestPositionChange(db, studentId))?.at.toISOString() ?? null, track: profile.track, reviewOnly: profile.mode === "REVIEW_ONLY",
     stage, meeting: { day: meetingDay, facesToRead }, status, plan, settings, trackChange, stageProgress, gami,
     tilawaEnabled, tilawaModelSize, faceRanges, lineMapForTilawa,
   };

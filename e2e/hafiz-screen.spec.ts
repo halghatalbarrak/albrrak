@@ -146,6 +146,17 @@ test("يومٌ أُتمّ من جهازٍ آخر يظهر تامّاً", async (
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
 });
 
+test("بعد ضبط المدير للموضع لا يُحسب عدٌّ سبقه على الجهاز", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" }).click();
+  await circle(page).click(); await circle(page).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "أكمل التكرار: ٢ من ٥" })).toBeVisible();
+  await page.route("**/api/muddakir/today**", (r) => r.fulfill({ json: { ...VIEW, positionSetAt: new Date().toISOString() } }));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" })).toBeVisible({ timeout: 15_000 });
+});
+
 test("قضاء الأمس والعذر وتغيير المسار وموضع الخطأ", async ({ page }) => {
   const sent = await open(page, { ...VIEW, plan: { ...PLAN, makeup: { forDate: "2026-12-01", newFromPage: 5, newToPage: 5 } } });
   await page.getByRole("button", { name: "اقضِه الآن" }).click();

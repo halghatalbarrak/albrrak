@@ -52,7 +52,7 @@ export async function evaluateBadges(db: PrismaClient = prisma, studentId: strin
     }
   }
   if (kinds.has(BadgeConditionKind.STAGE_RECITATION_NO_ERROR)) {
-    const recs = await db.muddakirRecitation.findMany({ where: { studentId, kind: MuddakirRecitationKind.STAGE, passed: true }, select: { recitedOn: true } });
+    const recs = await db.muddakirRecitation.findMany({ where: { studentId, kind: MuddakirRecitationKind.STAGE, passed: true, isLegacy: false }, select: { recitedOn: true } });
     if (recs.length) {
       const exDays = new Set((await db.muddakirError.findMany({ where: { studentId, source: MuddakirErrorSource.EXAMINER }, select: { openedOn: true } })).map((e) => dateKey(e.openedOn)));
       stageReciteNoError = recs.some((r) => !exDays.has(dateKey(r.recitedOn)));
