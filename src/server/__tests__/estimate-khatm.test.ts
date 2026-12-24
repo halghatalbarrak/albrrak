@@ -1,6 +1,7 @@
 import { AttendanceStatus, Role, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import { isClassDay } from "@/lib/circle-days";
 import { hijriParts } from "@/lib/hijri-month";
 import { estimateKhatmDate, estimateKhatmDates } from "../estimate-khatm";
 import { prisma, resetDb } from "../testing/helpers";
@@ -52,7 +53,7 @@ async function scaffoldStudent(programId: string) {
   return { student, circle, teacher };
 }
 
-/** يُضيف سجلّات حضور. */
+/** يُضيف سجلّات حضورٍ في أيّام حلقةٍ متتالية. */
 async function addAttendance(
   studentId: string,
   circleId: string,
@@ -61,13 +62,13 @@ async function addAttendance(
   presentCount: number,
   startDate: Date,
 ) {
-  for (let i = 0; i < count; i++) {
-    const d = new Date(startDate);
-    d.setDate(d.getDate() + i);
+  const d = new Date(startDate);
+  for (let i = 0; i < count; i++, d.setUTCDate(d.getUTCDate() + 1)) {
+    while (!isClassDay(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() + 1);
     const status =
       i < presentCount ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT_UNEXCUSED;
     await prisma.attendance.create({
-      data: { studentId, circleId, date: d, status, recordedBy: teacherId },
+      data: { studentId, circleId, date: new Date(d), status, recordedBy: teacherId },
     });
   }
 }
