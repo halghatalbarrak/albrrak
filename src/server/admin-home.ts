@@ -4,6 +4,7 @@
  */
 import {
   ConsentDecision,
+  Gender,
   MarketItemApproval,
   MarketItemType,
   MuddakirDayStatus,
@@ -22,6 +23,7 @@ import { makkahDayBounds, makkahDayDate, makkahDayStart, dayDiff } from "@/lib/m
 import { maraqiKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
 import { TRIP_REFUND_ITEM_ID, withoutRefunded } from "./trip-refund";
+import { phoneForWhatsapp } from "./login-links";
 import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
@@ -51,7 +53,11 @@ export interface HomeCircle {
 
 export type HomeFollowCode = FollowUpCode | "AWAITING_READING" | "AWAITING_ACCEPTANCE";
 export interface HomeFollowUp {
-  studentId: string; name: string; circleName: string | null; code: HomeFollowCode; guardianPhone: string | null;
+  studentId: string; name: string; circleName: string | null; code: HomeFollowCode;
+  /** لا وليّ مرتبطاً، أو لا رقم صالحاً لأيّ وليّ ⟵ null. */
+  guardianPhone: string | null; hasGuardian: boolean; gender: Gender;
+  /** أيّام الحلقات للسبب: غيابه المتتالي، أو أيّامه بلا حفظٍ جديد. */
+  days: number | null;
 }
 
 export interface AdminHomeData {
@@ -143,7 +149,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     buildFollowUp(students, todayDate, db),
     db.student.findMany({
       where: { deletedAt: null, state: { in: [StudentState.AWAITING_READING_TEST, StudentState.PENDING_ACCEPTANCE] } },
-      select: { id: true, state: true, user: { select: { nameAsInId: true } } },
+      select: { id: true, state: true, user: { select: { nameAsInId: true, gender: true } } },
     }),
     db.dailySession.findMany({
       where: { studentId: { in: ids }, hifzMastered: true, hifzToSurah: { not: null } },
@@ -154,7 +160,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     db.student.findMany({
       where: { id: { in: ids } },
       select: {
-        id: true, user: { select: { birthDate: true } },
+        id: true, user: { select: { birthDate: true, gender: true } },
         guardians: { where: { status: "ACTIVE" }, select: { guardian: { select: { phone: true } } } },
       },
     }),
@@ -218,16 +224,23 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
   const attendance14 = [...perDay].sort(([a], [b]) => a.localeCompare(b)).slice(-14).map(([date, v]) => ({ date, pct: pct(v.p, v.t) ?? 0 }));
 
   // ── يحتاجون متابعة: الأشدّ أوّلاً، وسببٌ واحد لكلّ طالب ──
-  const phoneOf = new Map(people.map((p) => [p.id, p.guardians[0]?.guardian.phone ?? null]));
+  const personOf = new Map(people.map((p) => [p.id, p]));
   const order: HomeFollowCode[] = ["ABSENT_CONSECUTIVE", "REPEATED_SECTION", "AWAITING_READING", "AWAITING_ACCEPTANCE", "AWAITING_PACE", "NO_TRACK", "NO_GUARDIAN", "NO_HIFZ_PROGRESS"];
   const followUp: HomeFollowUp[] = [
-    ...follow.map((f) => ({
-      studentId: f.studentId, name: f.name, circleName: f.circleName,
-      code: order.find((o) => f.reasons.includes(o as FollowUpCode)) ?? f.reasons[0],
-      guardianPhone: phoneOf.get(f.studentId) ?? null,
-    })),
-    ...awaiting.map((s) => ({
-      studentId: s.id, name: s.user.nameAsInId, circleName: null, guardianPhone: null,
+    ...follow.map((f) => {
+      const code = order.find((o) => f.reasons.includes(o as FollowUpCode)) ?? f.reasons[0];
+      const person = personOf.get(f.studentId);
+      const guardians = person?.guardians ?? [];
+      return {
+        studentId: f.studentId, name: f.name, circleName: f.circleName, code, gender: person?.user.gender ?? Gender.MALE,
+        hasGuardian: guardians.length > 0,
+        guardianPhone: guardians.map((g) => g.guardian.phone && phoneForWhatsapp(g.guardian.phone)).find(Boolean) || null,
+        days: code === "ABSENT_CONSECUTIVE" ? f.absentDays : code === "NO_HIFZ_PROGRESS" ? f.daysWithoutHifz : null,
+      };
+    }),
+    // من ذُكر أعلاه لا يُكرَّر.
+    ...awaiting.filter((s) => !follow.some((f) => f.studentId === s.id)).map((s) => ({
+      studentId: s.id, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, gender: s.user.gender, days: null,
       code: s.state === StudentState.AWAITING_READING_TEST ? ("AWAITING_READING" as const) : ("AWAITING_ACCEPTANCE" as const),
     })),
   ].sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code));

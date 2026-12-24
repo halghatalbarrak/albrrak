@@ -155,6 +155,43 @@ for (const [locale, title] of [["en", "Circle comparison"], ["ru", "Сравне
   });
 }
 
+// ── راسل وليّه ──
+const follow = (id: string, name: string, more: object) => ({ studentId: id, name, circleName: "حلقة تجريبية", code: "ABSENT_CONSECUTIVE", guardianPhone: "966500000001", hasGuardian: true, gender: "MALE", days: 4, ...more });
+const FOLLOW = {
+  ...HOME, followUpTotal: 4,
+  followUp: [follow("s1", "طالب تجريبي", {}), follow("s2", "طالبة تجريبية", { gender: "FEMALE", code: "NO_HIFZ_PROGRESS", days: 12 }), follow("s3", "طالب بلا رقم", { guardianPhone: null }), follow("s4", "طالب بلا وليّ", { guardianPhone: null, hasGuardian: false })],
+};
+
+test("راسل وليّه: رسالةٌ جاهزة تُعدَّل ثم تُفتح في واتساب، ومن لا رقم له يظهر ذلك", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", FOLLOW);
+  await page.getByRole("button", { name: "راسل وليّه", exact: true }).click({ timeout: 10_000 });
+  const dialog = page.getByRole("dialog");
+  const text = dialog.getByRole("textbox");
+  await expect(text).toHaveValue(/ابنكم طالب تجريبي، غاب عن حلقة تجريبية من ٤ أيام/);
+  await expect(dialog).toContainText("لا تُرسل حتى تضغط");
+  await text.fill("نصٌّ عدّلته");
+  await expect(dialog.getByRole("link", { name: "افتح واتساب" })).toHaveAttribute("href", `https://wa.me/966500000001?text=${encodeURIComponent("نصٌّ عدّلته")}`);
+  await dialog.getByRole("button", { name: "إلغاء" }).click();
+  await page.getByRole("button", { name: "راسل وليّها" }).click();
+  await expect(text).toHaveValue(/ابنتكم طالبة تجريبية .* ما أخذت حفظ جديد من ١٢ يوم/);
+  await dialog.getByRole("button", { name: "إلغاء" }).click();
+  await expect(page.getByText("لا رقم لوليّ الأمر")).toBeVisible();
+  await expect(page.getByRole("link", { name: "أضف الرقم" })).toHaveAttribute("href", "/admin/students?student=s3");
+  await expect(page.getByText("لا وليّ أمر مرتبط")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+for (const [locale, button] of [["en", "Message guardian"], ["ru", "Написать опекуну"]]) {
+  test(`راسل وليّه بلغة ${locale}: الأزرار بلغة الواجهة والرسالة عربيّة`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await open(page, "/admin", ["SUPER_ADMIN"], locale, FOLLOW);
+    await page.getByRole("button", { name: button }).first().click({ timeout: 10_000 });
+    await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue(/^السلام عليكم/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+}
+
 // ── «طلبات تنتظرك» ──
 const waiting = (requests: Partial<typeof HOME.kpis.requests>, rows: object[] = []) =>
   ({ ...HOME, kpis: { ...HOME.kpis, requests: { ...HOME.kpis.requests, ...requests } }, requests: rows });

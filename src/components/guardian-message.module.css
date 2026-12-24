@@ -1,0 +1,5 @@
+.tap { min-height:44px; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+.text { font:inherit; font-size:16px; line-height:1.9; width:100%; box-sizing:border-box; resize:vertical; }
+.missing { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; text-align:center; }
+.missing b { color:var(--color-danger); font-size:13px; }
+.missing a { min-height:44px; display:inline-flex; align-items:center; color:var(--color-bronze-hover); }

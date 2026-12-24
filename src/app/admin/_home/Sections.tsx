@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/format";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { apiFetch } from "@/lib/api-fetch";
 import { useT, useLocale } from "@/i18n/useT";
+import { GuardianMessage } from "@/components/GuardianMessage";
 import { KhatmDate } from "@/components/KhatmDate";
 import s from "./home.module.css";
 
@@ -214,14 +215,18 @@ function Change({ value }: { value: number | null }) {
 function FollowAction({ row }: { row: HomeFollowUp }) {
   const { t } = useHome();
   const cls = `${s.btn} ${s.small}`;
-  const phone = row.guardianPhone?.replace(/\D/g, "").replace(/^0/, "966");
+  const weakness = <Link className={cls} href={`/admin/students/${row.studentId}/weakness`}>{t("aWeakness")}</Link>;
+  const message = row.days ? (
+    <GuardianMessage reason={row.code === "ABSENT_CONSECUTIVE" ? "ABSENT" : "NO_HIFZ"} studentId={row.studentId} name={row.name} circleName={row.circleName ?? ""}
+      days={row.days} female={row.gender === "FEMALE"} phone={row.guardianPhone} hasGuardian={row.hasGuardian} />
+  ) : null;
   switch (row.code) {
     case "ABSENT_CONSECUTIVE":
-      return phone
-        ? <a className={cls} href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer">{t("aMessage")}</a>
-        : <Link className={cls} href={`/admin/students?student=${row.studentId}`}>{t("aLink")}</Link>;
-    case "REPEATED_SECTION": case "NO_HIFZ_PROGRESS":
-      return <Link className={cls} href={`/admin/students/${row.studentId}/weakness`}>{t("aWeakness")}</Link>;
+      return message;
+    case "NO_HIFZ_PROGRESS":
+      return <span className={s.acts}>{message}{weakness}</span>;
+    case "REPEATED_SECTION":
+      return weakness;
     case "NO_GUARDIAN":
       return <Link className={cls} href={`/admin/students?student=${row.studentId}`}>{t("aLink")}</Link>;
     case "AWAITING_ACCEPTANCE":
@@ -232,7 +237,7 @@ function FollowAction({ row }: { row: HomeFollowUp }) {
 }
 
 export function FollowUp({ data }: P) {
-  const { t, n } = useHome();
+  const { t, n, f } = useHome();
   return (
     <Card span={s.s5} title={t("fTitle")} count={data.followUpTotal ? n(data.followUpTotal) : undefined} link={{ href: "/admin/students", label: t("fAll") }}>
       {data.followUp.length === 0 ? <p className={s.empty}>{t("fEmpty")}</p> : (
@@ -240,7 +245,7 @@ export function FollowUp({ data }: P) {
           {data.followUp.map((r) => (
             <div className={s.item} key={r.studentId}>
               <span className={s.avatar} aria-hidden="true">{r.name.charAt(0)}</span>
-              <div><b>{r.name}</b><span className={s.muted}>{[t(`f${r.code}`), r.circleName].filter(Boolean).join(" · ")}</span></div>
+              <div><b>{r.name}</b><span className={s.muted}>{[r.days && r.days > 2 && r.code !== "REPEATED_SECTION" ? f(`d${r.code}`, { n: n(r.days) }) : t(`f${r.code}`), r.circleName].filter(Boolean).join(" · ")}</span></div>
               <FollowAction row={r} />
             </div>
           ))}
