@@ -1,5 +1,5 @@
 /**
- * E2E — صفحة التقرير اليومي
+ * E2E — تبويب «حلقات اليوم» في صفحة التقارير
  *
  * ١) المعلّم يرى تقرير حلقته (الحضور + من سمّع + من لم يسمّع).
  * ٢) المشرف يرى ملخّص الحلقات.
@@ -82,13 +82,19 @@ test("المعلّم يرى تقرير حلقته", async ({ page }) => {
     r.fulfill({ json: TEACHER_REPORT }),
   );
 
+  await page.route("**/api/student-journey", (r) => r.fulfill({ json: { students: [] } }));
   await page.goto("/admin/report");
+  await page.getByRole("tab", { name: "حلقات اليوم" }).click();
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByText("حلقة الفجر").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("أحمد", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "حاضر", exact: true }).first()).toBeVisible(); // باسمها لا برمزها
+  await expect(page).toHaveURL(/report\/today$/);
   // من لم يُسمَّع
   await expect(page.getByText("خالد", { exact: true }).first()).toBeVisible();
+  await page.getByRole("tab", { name: "مسيرة الطالب" }).click();
+  await expect(page.getByText("لا طلاب.")).toBeVisible();
 });
 
 test("المشرف يرى ملخّص الحلقات", async ({ page }) => {
@@ -108,11 +114,13 @@ test("المشرف يرى ملخّص الحلقات", async ({ page }) => {
     r.fulfill({ json: SUPERVISOR_REPORT }),
   );
 
-  await page.goto("/admin/report");
+  await page.route("**/api/student-journey", (r) => r.fulfill({ json: { students: [] } }));
+  await page.goto("/admin/report/today");
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByText("حلقة الفجر").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("حلقة العشاء").first()).toBeVisible();
+  await expect(page.getByRole("tab", { name: "حلقات اليوم" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("الطالب يرى يومه", async ({ page }) => {
@@ -132,9 +140,11 @@ test("الطالب يرى يومه", async ({ page }) => {
     r.fulfill({ json: STUDENT_REPORT }),
   );
 
+  await page.route("**/api/student-journey", (r) => r.fulfill({ status: 403, json: { error: "x" } }));
   await page.goto("/admin/report");
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByText(/٢٥.*نقطة/).first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("3:1 → 3:5").first()).toBeVisible();
+  await expect(page).toHaveURL(/report\/today$/); // ليست له المسيرة
 });

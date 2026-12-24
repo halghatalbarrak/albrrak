@@ -51,3 +51,4 @@ export { substitutesRu as substitutes } from "./substitutes";
 export { khatmRu as khatm } from "./khatm";
 export { holidaysRu as holidays } from "./holidays";
 export { loginLinksRu as loginLinks } from "./login-links";
+export { journeyRu as journey } from "./journey";

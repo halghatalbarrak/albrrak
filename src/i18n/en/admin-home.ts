@@ -10,7 +10,7 @@ export const adminHomeEn: Record<AdminHomeKey, string> = {
   retry: "Try again",
   qaUnified: "Unified screen",
   qaAttendance: "Attendance",
-  qaReport: "Daily report",
+  qaReport: "Student journey",
   qaAddStudent: "+ Add student",
   kStudents: "Enrolled students",
   kStudentsSub: "New this month: {new} · Circles: {circles}",
