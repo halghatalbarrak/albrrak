@@ -189,6 +189,7 @@ async function upsertAttendance(
     status: AttendanceStatus;
     recordedBy: string;
     note?: string | null;
+    lateMinutes?: number | null;
     excuseAcceptedBy?: string | null;
     excuseAcceptedAt?: Date | null;
   },
@@ -203,6 +204,8 @@ async function upsertAttendance(
     circleId: args.circleId,
     recordedBy: args.recordedBy,
     ...(args.note !== undefined ? { note: args.note } : {}),
+    // الدقائق مع «متأخّر» وحدها: تغيير الحالة يمسحها، وإعادة «متأخّر» بلا دقائق لا تمسّها.
+    ...(args.status !== AttendanceStatus.LATE ? { lateMinutes: null } : args.lateMinutes !== undefined ? { lateMinutes: args.lateMinutes } : {}),
     ...(args.excuseAcceptedBy !== undefined ? { excuseAcceptedBy: args.excuseAcceptedBy } : {}),
     ...(args.excuseAcceptedAt !== undefined ? { excuseAcceptedAt: args.excuseAcceptedAt } : {}),
   };
@@ -373,10 +376,15 @@ export async function recordSession(
   return { total: roster.size, present: roster.size - absent, absent };
 }
 
+/** خيارات دقائق التأخّر على الشاشة. */
+export const LATE_MINUTES: readonly number[] = [5, 10, 15, 30];
+
 export interface MarkAttendanceArgs {
   circleId: string;
   studentId: string;
   status: AttendanceStatus;
+  /** مع «متأخّر» وحدها؛ null تمسحها، وغيابها لا يمسّ المحفوظ. */
+  lateMinutes?: number | null;
   date: string | Date;
   recorderId: string;
   /** اللحظة المرجعيّة لحساب قفل اليوم (اختبارات) — افتراضها الآن. */
@@ -394,6 +402,7 @@ export async function markStudentAttendance(
 ): Promise<{ status: AttendanceStatus }> {
   await assertCanRecordCircle(args.recorderId, args.circleId, db, args.date, args.now);
   if (!Object.values(AttendanceStatus).includes(args.status)) throw verr("unknownAttendanceStatus");
+  if (args.lateMinutes != null && (args.status !== AttendanceStatus.LATE || !LATE_MINUTES.includes(args.lateMinutes))) throw verr("lateMinutesInvalid");
   const date = toDateOnly(args.date);
   const enr = await db.enrollment.findFirst({
     where: { studentId: args.studentId, circleId: args.circleId, endedAt: null },
@@ -404,7 +413,7 @@ export async function markStudentAttendance(
   await assertAttendanceDayOpen(args.circleId, args.date, db, args.now);
   const dk = dateKey(date);
   await db.$transaction(async (tx) => {
-    await upsertAttendance(tx, { studentId: args.studentId, circleId: args.circleId, date, status: args.status, recordedBy: args.recorderId });
+    await upsertAttendance(tx, { studentId: args.studentId, circleId: args.circleId, date, status: args.status, lateMinutes: args.lateMinutes, recordedBy: args.recorderId });
     // م ج (ق٥): اعكس منح اليوم المتنافي أوّلاً (تغيير الحالة لا يُراكم)، ثمّ امنح الجديد.
     const evt = attendanceEvent(args.status);
     await reverseConflictingAutoGrants(tx, { studentId: args.studentId, dayKey: dk, group: ATTENDANCE_EVENT_GROUP, keepEvent: evt ?? undefined, actorId: args.recorderId });

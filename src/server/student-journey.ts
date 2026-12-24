@@ -4,7 +4,7 @@
  * ما لا يوجد في القاعدة يُرجَع null، والواجهة تكتبه «غير مسجّل»، ولا يُستنتج من غيره.
  * رقم الهويّة لا يخرج من هنا أبداً؛ كشفه من /reveal-id وحده، بسطرٍ في سجلّ الاطّلاع.
  */
-import { AttendanceStatus, ProgramKey, QaidahEvalResult, Role, type HasadResult, type NoteCategory, type PrismaClient } from "@prisma/client";
+import { AttendanceStatus, ProgramKey, QaidahEvalResult, Role, type HasadResult, type NoteCategory, type RecitationGrade, type PrismaClient } from "@prisma/client";
 
 import { addDays, hijriMonthDays, isCircleDay } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
@@ -131,11 +131,14 @@ export interface JourneyDay {
   /** اسم الإجازة السنويّة إن وقع فيها. */
   holiday: string | null;
   attendance: AttendanceStatus | null;
+  lateMinutes: number | null;
   note: string | null;
   deferred: boolean;
   lesson: null | { mastered: boolean | null; range: [number, number, number, number] | null; attempts: number | null; name: string | null };
   tarseekh: boolean | null;
+  tarseekhGrade: RecitationGrade | null;
   murajaah: null | { done: boolean; count: number | null };
+  murajaahGrade: RecitationGrade | null;
   /** أخطاء رُصدت في مقاطع الترسيخ والمراجعة ذلك اليوم. */
   errors: number;
 }
@@ -174,7 +177,7 @@ export async function getJourneyMonth(actor: JourneyActor, studentId: string, da
   const [joined, holidays, attendance, sessions, evals, deferred, ownSessions, points] = await Promise.all([
     inCircleSince(studentId, db),
     listAnnualHolidays(db),
-    db.attendance.findMany({ where: mine, select: { date: true, status: true, note: true } }),
+    db.attendance.findMany({ where: mine, select: { date: true, status: true, note: true, lateMinutes: true } }),
     db.dailySession.findMany({ where: mine }),
     db.qaidahDailyEval.findMany({ where: mine, select: { date: true, result: true, lessonId: true } }),
     db.deferredSession.findMany({ where: mine, select: { date: true } }),
@@ -197,6 +200,7 @@ export async function getJourneyMonth(actor: JourneyActor, studentId: string, da
       date: d,
       holiday: holidays.find((h) => h.startsOn <= d && d <= h.endsOn)?.nameAr ?? null,
       attendance: a?.status ?? null,
+      lateMinutes: a?.lateMinutes ?? null,
       note: a?.note ?? null,
       deferred: later.has(d) || e?.result === QaidahEvalResult.DEFERRED,
       lesson: hifz
@@ -205,7 +209,9 @@ export async function getJourneyMonth(actor: JourneyActor, studentId: string, da
           ? { mastered: e.result === QaidahEvalResult.MASTERED, range: null, attempts: null, name: lessons.find((l) => l.id === e.lessonId)?.nameAr ?? null }
           : null,
       tarseekh: s?.tarseekhDone ?? null,
+      tarseekhGrade: s?.tarseekhGrade ?? null,
       murajaah: s?.murajaahDone == null ? null : { done: s.murajaahDone, count: s.murajaahCount },
+      murajaahGrade: s?.murajaahGrade ?? null,
       errors: err.get(d)?._count._all ?? 0,
     }];
   });

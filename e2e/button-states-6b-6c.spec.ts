@@ -319,3 +319,46 @@ test.describe("الزي للحاضرين — الإجراء الجماعي", () 
   });
 
 });
+
+// ═══════════════════════════════════════════════════════════════
+// درجة الترسيخ والمراجعة ودقائق التأخّر — اختياريّة وبضغطةٍ واحدة
+// ═══════════════════════════════════════════════════════════════
+test("الدرجة بعد «تمّ» والدقائق بعد «متأخّر» وحدها، والضغط ثانيةً يمسح", async ({ page }) => {
+  const student = makeStudent({ attendanceStatus: "PRESENT", lateMinutes: null, tarseekhGrade: null, murajaahGrade: null });
+  const sent: Record<string, unknown>[] = [];
+  await setupBase(page, [student]);
+  await page.route("**/api/circles/c1/mark-attendance", (r) => {
+    const b = r.request().postDataJSON() as { status: string; lateMinutes?: number | null };
+    sent.push(b);
+    student.attendanceStatus = b.status;
+    Object.assign(student, { lateMinutes: b.status === "LATE" ? b.lateMinutes ?? null : null });
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/students/s1/session", (r) => {
+    const b = r.request().postDataJSON() as { kind: string; task?: string; grade?: string | null; done?: boolean };
+    sent.push(b);
+    Object.assign(student, b.kind === "grade" ? { [`${b.task}Grade`]: b.grade } : { tarseekhDone: b.done });
+    return r.fulfill({ status: 201, json: { ok: true } });
+  });
+  await openFirstCard(page);
+  const late = page.getByTestId("late-pick"), grade = page.getByTestId("grade-pick");
+  await expect(late).toHaveCount(0);
+  await expect(grade).toHaveCount(0);
+
+  await page.getByTestId("att-btn-LATE").click();
+  await expect(late.getByRole("button")).toHaveText(["٥ د", "١٠ د", "١٥ د", "٣٠ د"]);
+  await late.getByRole("button", { name: "١٠ د" }).click();
+  await expect(late.getByRole("button", { name: "١٠ د" })).toHaveAttribute("aria-pressed", "true");
+  expect(sent.at(-1)).toMatchObject({ studentId: "s1", status: "LATE", lateMinutes: 10 });
+
+  await page.getByTestId("consol-btn-done").first().click();
+  await expect(grade).toHaveCount(1); // المراجعة لم تُسجَّل بعد
+  await grade.getByRole("button", { name: "ممتاز" }).click();
+  await expect(grade.getByRole("button", { name: "ممتاز" })).toHaveAttribute("aria-pressed", "true");
+  expect(sent.at(-1)).toMatchObject({ kind: "grade", task: "tarseekh", grade: "EXCELLENT" });
+  await expect(grade.getByRole("button", { name: "ممتاز" })).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await grade.getByRole("button", { name: "ممتاز" }).click();
+  await expect.poll(() => sent.at(-1)).toMatchObject({ kind: "grade", grade: null });
+  await expect(grade.getByRole("button", { name: "ممتاز" })).toHaveAttribute("aria-pressed", "false");
+});

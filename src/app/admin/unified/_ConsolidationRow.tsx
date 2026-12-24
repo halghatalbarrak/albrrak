@@ -6,16 +6,21 @@ import { apiFetch } from "@/lib/api-fetch";
 import { fill, num } from "@/lib/ui-format";
 import { rangeText, type Result } from "./_lib";
 import { TaskCard } from "./_TaskCard";
-import type { Bound } from "./_types";
+import { QuickPick } from "./_QuickPick";
+import type { Bound, Grade } from "./_types";
 import c from "./unified.module.css";
 
+const GRADES: Grade[] = ["EXCELLENT", "GOOD", "WEAK"];
+
 /** بطاقة الترسيخ أو المراجعة: تمّ/لم يتمّ، و«+ زيادة»، وأخطاء الوحدات. */
-export function ConsolidationRow({ title, hint, bounds, studentId, date, active, result, points, onDone, onExtra }: {
+export function ConsolidationRow({ title, hint, bounds, studentId, date, active, result, points, grade, onGrade, onDone, onExtra }: {
   title: string; hint: string; bounds: Bound[];
   studentId: string; date: string;
   active: boolean;
   result: Result;
   points: { yes?: number; no?: number; extra?: number };
+  grade: Grade | null;
+  onGrade: (g: Grade | null) => Promise<boolean>;
   onDone: (done: boolean) => void;
   onExtra: () => Promise<boolean>;
 }) {
@@ -57,8 +62,12 @@ export function ConsolidationRow({ title, hint, bounds, studentId, date, active,
         </button>
       }
     >
-      {(extra === "done" || bounds.length > 0) && (
+      {((active && result === true) || extra === "done" || bounds.length > 0) && (
         <>
+          {active && result === true && (
+            <QuickPick label={t("grade")} testId="grade-pick" value={grade} onPick={onGrade}
+              options={GRADES.map((g) => ({ value: g, text: t(`grade${g}`) }))} />
+          )}
           {extra === "done" && <div className={c.pos} role="status">{t("extraSaved")}</div>}
           {bounds.length > 0 && (
             <button type="button" className={c.chip} data-testid="consol-btn-errors" aria-expanded={open} onClick={() => setOpen((v) => !v)}>

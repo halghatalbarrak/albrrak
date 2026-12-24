@@ -2,6 +2,7 @@ import {
   AutoEventType,
   ProgramKey,
   ProgressState,
+  RecitationGrade,
   Role,
   StageKind,
   StudentState,
@@ -386,6 +387,7 @@ export async function recordTarseekh(input: ConsolidationInput, db: PrismaClient
     await upsertSession(tx, input.studentId, sc.circleId, date, {
       studentId: input.studentId, circleId: sc.circleId, date,
       tarseekhDone: input.done, tarseekhListenerId: listener,
+      ...(input.done ? {} : { tarseekhGrade: null }), // لا درجة لما لم يتمّ
     });
     await emitEvent(tx, {
       type: "TARSEEKH_RECORDED", subjectType: "Student", subjectId: input.studentId,
@@ -424,6 +426,7 @@ export async function recordMurajaah(input: MurajaahInput, db: PrismaClient = pr
     await upsertSession(tx, input.studentId, sc.circleId, date, {
       studentId: input.studentId, circleId: sc.circleId, date,
       murajaahCount: input.count, murajaahDone: input.count > 0, murajaahListenerId: listener,
+      ...(input.count > 0 ? {} : { murajaahGrade: null }),
     });
     await emitEvent(tx, {
       type: "MURAJAAH_RECORDED", subjectType: "Student", subjectId: input.studentId,
@@ -435,6 +438,24 @@ export async function recordMurajaah(input: MurajaahInput, db: PrismaClient = pr
     const murajaahEvt = input.count > 0 ? AutoEventType.MURAJAAH_DONE : AutoEventType.MURAJAAH_MISSED;
     await reverseConflictingAutoGrants(tx, { studentId: input.studentId, dayKey: dayKey(date), group: MURAJAAH_EVENT_GROUP, keepEvent: murajaahEvt, actorId: input.actorId });
     await grantAuto(tx, murajaahEvt, input.studentId, dayKey(date));
+  });
+}
+
+// ═══════════════ درجة الترسيخ والمراجعة (اختياريّة) ═══════════════
+
+export interface GradeInput { studentId: string; date: string | Date; task: "tarseekh" | "murajaah"; grade: RecitationGrade | null; actorId: string }
+
+/** درجةٌ لما سُجِّل «تمّ»، وnull تمسحها. وصفٌ للتقرير: لا تمنح نقاطاً ولا تغيّر نتيجة. */
+export async function setRecitationGrade(input: GradeInput, db: PrismaClient = prisma): Promise<void> {
+  await assertCanRecordListening(input.actorId, input.studentId, db, input.date);
+  if (input.grade !== null && !Object.values(RecitationGrade).includes(input.grade)) throw verr("gradeInvalid");
+  const mine = { studentId: input.studentId, date: toDateOnly(input.date) };
+  await db.$transaction(async (tx) => {
+    const { count } = input.task === "tarseekh"
+      ? await tx.dailySession.updateMany({ where: { ...mine, tarseekhDone: true }, data: { tarseekhGrade: input.grade } })
+      : await tx.dailySession.updateMany({ where: { ...mine, murajaahDone: true }, data: { murajaahGrade: input.grade } });
+    if (count === 0) throw verr("gradeNeedsDone");
+    await emitEvent(tx, { type: "RECITATION_GRADED", subjectType: "Student", subjectId: input.studentId, actorId: input.actorId, payload: { task: input.task, grade: input.grade } });
   });
 }
 

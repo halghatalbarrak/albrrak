@@ -24,6 +24,8 @@ export interface Qaidah {
 export interface SetupStatus { isComplete: boolean; blockers: { key: string }[]; warnings: { key: string }[] }
 export interface TrackOption { id: string; nameAr: string; linesPerDay: number; ordinal: number }
 
+export type Grade = "EXCELLENT" | "GOOD" | "WEAK";
+
 /** بيانات القائمة — محضَرةٌ دفعةً واحدة عند تحميل الشاشة (بلا today/qaidah). */
 export interface Student {
   studentId: string; name: string;
@@ -46,6 +48,9 @@ export interface Student {
   todayPoints?: number;
   hifzMastered?: boolean | null;
   murajaahDone?: boolean | null;
+  lateMinutes?: number | null;
+  tarseekhGrade?: Grade | null;
+  murajaahGrade?: Grade | null;
   qaidahResult?: "MASTERED" | "NOT_MASTERED" | "DEFERRED" | null;
 }
 

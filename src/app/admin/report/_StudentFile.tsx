@@ -15,6 +15,7 @@ import s from "./journey.module.css";
 const PROGRAM: Record<string, string> = { MARAQI: "maraqi", QAIDAH_MADANIYYAH: "civilBase", MUDDAKIR: "grpMuddakir", WEEKLY: "weekly" };
 const ATT_TONE: Record<string, string> = { PRESENT: s.good, LEFT_EARLY: s.good, LATE: s.mid, ABSENT_UNEXCUSED: s.bad, LEFT_NO_PERMISSION: s.bad };
 const RANK_TONE = { EXCELLENT: s.good, PASS: s.good, FAIL: s.bad };
+const GRADE_TONE = { EXCELLENT: s.good, GOOD: s.mid, WEAK: s.bad };
 const SUMMARY: [keyof JourneySummary, string][] = [
   ["present", "sPresent"], ["late", "sLate"], ["absent", "sAbsent"], ["excused", "sExcused"], ["left", "sLeft"], ["unrecorded", "sUnrecorded"],
   ["mastered", "sMastered"], ["notMastered", "sNotMastered"], ["tarseekh", "sTarseekh"], ["murajaah", "sMurajaah"], ["points", "sPoints"],
@@ -138,6 +139,7 @@ function Month({ id }: { id: string }) {
       </>
     );
   };
+  const grade = (g: JourneyDay["tarseekhGrade"]) => g && <div className={GRADE_TONE[g]}>{tu(`grade${g}`)}</div>;
   const yes = (ok: boolean, text: string) => <span className={ok ? s.good : s.bad}>{text}</span>;
 
   return (
@@ -158,13 +160,14 @@ function Month({ id }: { id: string }) {
               <tr key={d.date} data-testid="journey-day">
                 <td>{weekday(d.date, locale)} {hijriDayMonth(d.date, locale)}{d.holiday && <div className={s.muted}>{d.holiday}</div>}{d.errors > 0 && <div className={s.muted}>{fill(t("recallErrors"), { n: n(d.errors) })}</div>}</td>
                 <td data-label={t("attendance")}>
-                  {d.attendance ? <span className={ATT_TONE[d.attendance]}>{tu(`att${d.attendance}`)}</span> : missing}
+                  {d.attendance ? <span className={ATT_TONE[d.attendance]}>{d.attendance === "LATE" && d.lateMinutes !== null ? fill(tu("lateFor"), { n: n(d.lateMinutes) }) : tu(`att${d.attendance}`)}</span> : missing}
                   {d.note && <div className={s.muted}>{d.note}</div>}
                 </td>
                 <td data-label={t("lesson")}>{lesson(d)}</td>
-                <td data-label={t("tarseekh")}>{d.tarseekh === null ? missing : yes(d.tarseekh, t(d.tarseekh ? "done" : "notDone"))}</td>
+                <td data-label={t("tarseekh")}>{d.tarseekh === null ? missing : yes(d.tarseekh, t(d.tarseekh ? "done" : "notDone"))}{grade(d.tarseekhGrade)}</td>
                 <td data-label={t("murajaah")}>
                   {!d.murajaah ? missing : yes(d.murajaah.done, !d.murajaah.done ? t("notDone") : d.murajaah.count === null ? t("done") : fill(t("doneCount"), { n: n(d.murajaah.count) }))}
+                  {grade(d.murajaahGrade)}
                 </td>
               </tr>
             ))}

@@ -16,13 +16,13 @@ const PROFILE = {
   badges: [], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب ١", result: "PASS", decision: null, errors: 2 }],
   khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
 };
-const empty = { holiday: null, attendance: null, note: null, deferred: false, lesson: null, tarseekh: null, murajaah: null, errors: 0 };
+const empty = { holiday: null, attendance: null, lateMinutes: null as number | null, note: null, deferred: false, lesson: null, tarseekh: null, tarseekhGrade: null as string | null, murajaah: null, murajaahGrade: null as string | null, errors: 0 };
 const MONTH = {
   first: "2026-04-18", prev: "2026-04-17", next: null as string | null,
   days: [
     { ...empty, date: "2026-05-14" },
-    { ...empty, date: "2026-05-11", attendance: "LATE", tarseekh: false, errors: 1 },
-    { ...empty, date: "2026-05-10", attendance: "PRESENT", lesson: { mastered: true, range: [2, 1, 2, 5], attempts: 2, name: null }, tarseekh: true, murajaah: { done: true, count: 3 } },
+    { ...empty, date: "2026-05-11", attendance: "LATE", lateMinutes: 10, tarseekh: false, errors: 1 },
+    { ...empty, date: "2026-05-10", attendance: "PRESENT", lesson: { mastered: true, range: [2, 1, 2, 5], attempts: 2, name: null }, tarseekh: true, tarseekhGrade: "EXCELLENT", murajaah: { done: true, count: 3 }, murajaahGrade: "WEAK" },
   ],
   summary: { present: 1, late: 1, absent: 0, excused: 0, left: 0, unrecorded: 1, mastered: 1, notMastered: 0, tarseekh: 1, murajaah: 1, points: 15 },
 };
@@ -83,6 +83,9 @@ test("الملفّ والشهر: المحفوظ يظهر، والناقص «غي
   await expect(days.nth(0).getByText("غير مسجّل")).toHaveCount(4);
   await expect(days.nth(1)).toContainText("أخطاء الترسيخ والمراجعة: ١");
   await expect(days.nth(2)).toContainText("تمّت (٣)");
+  await expect(days.nth(1)).toContainText("متأخّر ١٠ د");
+  await expect(days.nth(2).getByText("ممتاز")).toBeVisible();
+  await expect(days.nth(2).getByText("ضعيف")).toBeVisible();
   await expect(page.getByRole("button", { name: "الشهر التالي" })).toBeDisabled();
   expect(await wide(page)).toBeLessThanOrEqual(0);
 
