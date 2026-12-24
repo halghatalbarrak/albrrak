@@ -15,6 +15,7 @@
 /* اسم الحالة وحده قد ينكسر إن ضاق العرض، ضمن ارتفاع السطر نفسه — فلا يفيض الجدول. */
 .days td:first-of-type { white-space:normal; line-height:1.25; }
 .days th[scope="row"] { text-align:start; font-weight:500; padding:2px; white-space:nowrap; }
+.days th.wrapName { white-space:normal; overflow-wrap:anywhere; padding-block:8px; line-height:1.4; }
 .days thead th:first-child { text-align:start; }
 .days tr + tr:not(.week) { border-top:1px solid var(--color-border); }
 .week th { text-align:start; font-size:12px; font-weight:600; color:var(--color-muted); background:var(--color-soft); padding:5px 8px; border-radius:8px; }

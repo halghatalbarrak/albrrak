@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { useListPlace } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -86,6 +87,8 @@ export default function UnifiedPage() {
     return () => { window.removeEventListener("popstate", read); mq.removeEventListener("change", onSize); };
   }, []);
 
+  useListPlace(narrow && !!selected);
+
   const select = useCallback((id: string | null) => {
     setSelected(id);
     const url = new URL(window.location.href);
@@ -93,7 +96,6 @@ export default function UnifiedPage() {
     else url.searchParams.delete("student");
     const go = narrow && id && !new URLSearchParams(window.location.search).get("student") ? router.push : router.replace;
     go(url.pathname + url.search, { scroll: false });
-    if (narrow) window.scrollTo({ top: 0 });
   }, [router, narrow]);
 
   const load = useCallback(async (cid: string) => {

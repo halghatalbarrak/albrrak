@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useOpenedInView } from "@/lib/useListPlace";
 
 import { arNum } from "@/lib/format";
 import { tMuddakir as t } from "@/i18n/ar/muddakir";
@@ -74,12 +75,13 @@ export function Steps({ items, finished }: { items: StepItem[]; finished: boolea
   const current = finished ? null : items.find((s) => !s.done)?.key ?? null;
   const [picked, setPicked] = useState<{ key: string | null; during: string | null } | null>(null);
   const open = picked && picked.during === current ? picked.key : current;
+  const opened = useOpenedInView<HTMLLIElement>(picked?.key ?? null);
   return (
     <ol className={css.steps}>
       {items.map((s, i) => {
         const isOpen = s.key === open;
         return (
-          <li key={s.key} className={`${css.step}${s.key === current ? ` ${css.current}` : ""}`} data-testid={`step-${s.key}`} aria-current={s.key === current ? "step" : undefined}>
+          <li key={s.key} ref={isOpen ? opened : undefined} className={`${css.step}${s.key === current ? ` ${css.current}` : ""}`} data-testid={`step-${s.key}`} aria-current={s.key === current ? "step" : undefined}>
             <button type="button" className={css.stepHead} aria-expanded={isOpen} onClick={() => setPicked({ key: isOpen ? null : s.key, during: current })}>
               <span className={`${css.num}${s.done ? ` ${css.doneNum}` : ""}`}>{s.done ? <Icon d="M5 12.5l4.5 4.5L19 7.5" /> : arNum(i + 1)}</span>
               <span className={css.stepText}><h3>{s.title}</h3><span className={css.sub}>{s.sub}</span></span>

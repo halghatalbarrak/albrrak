@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
+import { AppShell, Card, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { tR } from "@/i18n/ar/report";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { RecordTiles, useRecordMarks } from "@/components/RecordMarks";
+import { StudentRecord } from "@/components/StudentRecord";
+import rec from "@/components/student-record.module.css";
+import { bothCalendars, fill, num } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
 import { makkahDayDate } from "@/lib/makkah-day";
 import type {
@@ -51,8 +55,21 @@ function AttGrid({ att }: { att: { total: number; present: number; late: number;
   );
 }
 
+/** جدول يومٍ واحدٍ بهيئة السجلّ اليوميّ: سطرٌ لكلّ اسم، بلا تمريرٍ أفقيّ. */
+function DayTable({ head, rows }: { head: string[]; rows: { key: string; name: string; cells: ReactNode[] }[] }) {
+  return (
+    <table className={rec.days} style={{ marginBottom: sp(3) }}>
+      <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.key}><th scope="row" className={rec.wrapName}>{r.name}</th>{r.cells.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
+
 function TeacherReportView({ reports }: { reports: TeacherDailyReport[] }) {
-  const tu = useT("unified");
+  const t = useT("journey");
+  const locale = useLocale();
+  const n = (x: number) => num(x, locale);
+  const { markOrNone, attendance, murajaah } = useRecordMarks();
   if (reports.length === 0)
     return <Card><p style={{ color: ui.color.muted, margin: 0 }}>{tR("noCirclesAssigned")}</p></Card>;
 
@@ -61,7 +78,17 @@ function TeacherReportView({ reports }: { reports: TeacherDailyReport[] }) {
       {reports.map((r) => (
         <Card key={r.circleId} style={{ marginBottom: sp(4) }}>
           <h3 style={{ margin: `0 0 ${sp(2)} 0`, fontSize: ui.text.base }}>{r.circleName}</h3>
-          <AttGrid att={r.attendance} />
+          <RecordTiles items={[
+            [t("sumAttendance"), fill(t("ofDays"), { n: n(r.attendance.present + r.attendance.late + r.attendance.leftEarly), total: n(r.attendance.total) })],
+            [t("tarseekh"), n(r.students.filter((s) => s.tarseekhDone).length)],
+            [t("murajaah"), n(r.students.filter((s) => s.murajaahDone).length)],
+          ]} />
+
+          <DayTable head={[tR("studentName"), t("colAttendance"), t("lesson"), t("colTarseekh"), t("colMurajaah")]}
+            rows={r.students.map((s) => ({
+              key: s.studentId, name: s.name,
+              cells: [attendance(s.attendanceStatus), markOrNone(s.hifzMastered), markOrNone(s.tarseekhDone), murajaah(s.murajaahDone, s.murajaahCount)],
+            }))} />
 
           {/* من لم يُسمَّع */}
           <div style={{ marginBottom: sp(3) }}>
@@ -80,30 +107,6 @@ function TeacherReportView({ reports }: { reports: TeacherDailyReport[] }) {
               </div>
             </div>
           )}
-
-          {/* جدول الطلاب */}
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", fontSize: ui.text.xs, borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ borderBottom: `1px solid ${ui.color.border}` }}>
-                  {[tR("studentName"), tR("attendanceCol"), tR("hifzCol"), tR("tarseekhCol"), tR("murajaahCol")].map((h) => (
-                    <th key={h} style={{ padding: `${sp(1)} ${sp(2)}`, textAlign: "start", fontWeight: 600 }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {r.students.map((s) => (
-                  <tr key={s.studentId} style={{ borderBottom: `1px solid ${ui.color.border}` }}>
-                    <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{s.name}</td>
-                    <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{s.attendanceStatus ? tu(`att${s.attendanceStatus}` as never) : tR("notRecorded")}</td>
-                    <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{s.hifzRange ?? tR("noSession")}</td>
-                    <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{s.tarseekhDone ? tR("done") : tR("notDone")}</td>
-                    <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{s.murajaahDone ? tR("done") : tR("notDone")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
 
           {/* ملاحظات المعلّمين */}
           <div style={{ marginTop: sp(3) }}>
@@ -135,27 +138,8 @@ function SupervisorReportView({ report }: { report: SupervisorDailyReport }) {
     <Card>
       <h3 style={{ margin: `0 0 ${sp(2)} 0`, fontSize: ui.text.base }}>{tR("attendanceSummary")}</h3>
       <AttGrid att={report.totals} />
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", fontSize: ui.text.xs, borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${ui.color.border}` }}>
-              {[tR("circleName"), tR("present"), tR("absent"), tR("sessions")].map((h) => (
-                <th key={h} style={{ padding: `${sp(1)} ${sp(2)}`, textAlign: "start", fontWeight: 600 }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {report.circles.map((c) => (
-              <tr key={c.circleId} style={{ borderBottom: `1px solid ${ui.color.border}` }}>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{c.circleName}</td>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{arNum(c.present)}</td>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{arNum(c.absent)}</td>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{arNum(c.sessions)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DayTable head={[tR("circleName"), tR("present"), tR("absent"), tR("sessions")]}
+        rows={report.circles.map((c) => ({ key: c.circleId, name: c.circleName, cells: [arNum(c.present), arNum(c.absent), arNum(c.sessions)] }))} />
     </Card>
   );
 }
@@ -179,33 +163,18 @@ function AdminReportView({ report }: { report: AdminDailyReport }) {
   );
 }
 
+/** الطالب: نقاط يومه، ثم سجلّه اليوميّ نفسه الذي في صفحته. */
 function StudentReportView({ report }: { report: StudentDailyReport }) {
-  const tu = useT("unified");
-  const statusTone = (s: StudentDailyReport["attendanceStatus"]): "success" | "danger" | "bronze" | "neutral" => {
-    if (s === "PRESENT") return "success";
-    if (s === "ABSENT_UNEXCUSED" || s === "ABSENT_EXCUSED") return "danger";
-    if (s === "LATE" || s === "PRE_EXCUSED" || s === "LEFT_EARLY") return "bronze";
-    return "neutral";
-  };
   return (
     <Card>
-      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: `${sp(2)} ${sp(6)}`, fontSize: ui.text.xs }}>
-        <span style={{ color: ui.color.muted }}>{tR("myAttendance")}</span>
-        <span>
-          <Badge tone={statusTone(report.attendanceStatus)}>
-            {report.attendanceStatus ? tu(`att${report.attendanceStatus}` as never) : tR("notRecorded")}
-          </Badge>
-        </span>
-        <span style={{ color: ui.color.muted }}>{tR("mySession")}</span>
-        <span>{report.hifzRange ?? tR("noSession")}</span>
-        <span style={{ color: ui.color.muted }}>{tR("myPoints")}</span>
-        <span>{arNum(report.pointsToday)} {tR("pointsUnit")}</span>
-      </div>
+      <p style={{ margin: `0 0 ${sp(3)}`, fontSize: ui.text.base }}>{tR("myPoints")}: <b>{arNum(report.pointsToday)}</b> {tR("pointsUnit")}</p>
+      <StudentRecord src="/api/me/record" />
     </Card>
   );
 }
 
 function MuddakirReportView({ report }: { report: MuddakirDailyReport }) {
+  const { none, markOrNone } = useRecordMarks();
   return (
     <Card>
       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: sp(3) }}>
@@ -214,27 +183,8 @@ function MuddakirReportView({ report }: { report: MuddakirDailyReport }) {
           {tR("muddakirCompleted")}: {arNum(report.completed)}/{arNum(report.total)}
         </span>
       </div>
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", fontSize: ui.text.xs, borderCollapse: "collapse" }}>
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${ui.color.border}` }}>
-              {[tR("studentName"), tR("newPagesCol"), tR("ribatCol"), tR("reviewCol")].map((h) => (
-                <th key={h} style={{ padding: `${sp(1)} ${sp(2)}`, textAlign: "start", fontWeight: 600 }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {report.rows.map((r) => (
-              <tr key={r.studentId} style={{ borderBottom: `1px solid ${ui.color.border}` }}>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{r.name}</td>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{r.newPages ?? tR("notDone")}</td>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{r.ribatDone ? tR("done") : tR("notDone")}</td>
-                <td style={{ padding: `${sp(1)} ${sp(2)}` }}>{r.reviewDone ? tR("done") : tR("notDone")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DayTable head={[tR("studentName"), tR("newPagesCol"), tR("ribatCol"), tR("reviewCol")]}
+        rows={report.rows.map((r) => ({ key: r.studentId, name: r.name, cells: [r.newPages ? arNum(r.newPages) : none, markOrNone(r.ribatDone), markOrNone(r.reviewDone)] }))} />
     </Card>
   );
 }
@@ -301,7 +251,7 @@ export default function TodayCirclesPage() {
           {tR("prevDay")}
         </button>
         <span style={{ fontWeight: 600, fontSize: ui.text.xs }}>
-          {isToday ? tR("today") : date}
+          {isToday ? tR("today") : bothCalendars(date, "ar")}
         </span>
         <button onClick={() => setDate(nextDay(date))} disabled={isToday}
           style={{ background: "none", border: `1px solid ${ui.color.border}`, borderRadius: 6, padding: `${sp(1)} ${sp(3)}`, minHeight: 44, cursor: isToday ? "default" : "pointer", color: isToday ? ui.color.muted : ui.color.text, opacity: isToday ? 0.5 : 1 }}>

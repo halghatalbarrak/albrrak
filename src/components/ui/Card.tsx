@@ -1,9 +1,9 @@
-import type { HTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 import { ui, sp } from "./tokens";
 
 /** بطاقةٌ بيضاء بحوافّ ناعمةٍ وظلٍّ خفيف (المرحلة ١). */
-export function Card({ style, ...props }: HTMLAttributes<HTMLDivElement>) {
+export function Card({ style, ...props }: ComponentProps<"div">) {
   return (
     <div
       {...props}

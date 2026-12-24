@@ -9,6 +9,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { fill, hijriDayMonth, num } from "@/lib/ui-format";
+import { useListPlace } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
 import { AutoEventSelect, SettingsDialog } from "./_Settings";
 import { Draw } from "./_Draw";
@@ -31,6 +32,7 @@ export default function HasadPage() {
   const [failed, setFailed] = useState<"auth" | "load" | null>(null);
   const [mode, setMode] = useState<HasadKind>("AUTO");
   const [open, setOpen] = useState<Open | null>(null);
+  useListPlace(!!open);
   const [settings, setSettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,6 @@ export default function HasadPage() {
     const faces = toFaces(await res.json());
     if (faces.length === 0) { setError(t("noFaces")); return; }
     setOpen({ ...rest, faces });
-    window.scrollTo({ top: 0 });
   };
   const single = (b: unknown) => (b as { pages: number[] }).pages.map((page) => ({ page, group: 0, label: "" }));
   const body = (r: SessionResult) => ({ errors: r.errors.map(plain), hesitations: r.hesitations.map((h) => ({ faceNo: h.faceNo })), decision: r.decision, restartFrom: r.restartFrom });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useListPlace } from "@/lib/useListPlace";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah, count, linesPerDay } from "@/lib/format";
@@ -23,6 +24,7 @@ export function PreparedTracksPanel() {
   const [tracks, setTracks] = useState<Track[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState<Track | null>(null);
+  useListPlace(!!open);
   const [units, setUnits] = useState<Unit[] | null>(null);
   const [edit, setEdit] = useState<Record<string, { t: string; r: string }>>({});
 

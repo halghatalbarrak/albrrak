@@ -32,11 +32,11 @@ const TEACHER_REPORT = [
     circleId: "circle-1",
     attendance: { total: 5, present: 3, late: 1, excused: 0, absent: 1, leftEarly: 0, notRecorded: 0 },
     students: [
-      { studentId: "s1", name: "أحمد", attendanceStatus: "PRESENT", hasSession: true, hifzRange: "2:1 → 2:10", hifzAttempts: 1, tarseekhDone: true, murajaahDone: false },
-      { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null },
+      { studentId: "s1", name: "أحمد", attendanceStatus: "PRESENT", hasSession: true, hifzRange: "2:1 → 2:10", hifzMastered: true, hifzAttempts: 1, tarseekhDone: true, murajaahDone: true, murajaahCount: 12 },
+      { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzMastered: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null, murajaahCount: null },
     ],
     notRecited: [
-      { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null },
+      { studentId: "s2", name: "خالد", attendanceStatus: "PRESENT", hasSession: false, hifzRange: null, hifzMastered: null, hifzAttempts: null, tarseekhDone: null, murajaahDone: null, murajaahCount: null },
     ],
     repeated: [],
     notes: [],
@@ -90,6 +90,8 @@ test("المعلّم يرى تقرير حلقته", async ({ page }) => {
   await expect(page.getByText("حلقة الفجر").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("أحمد", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("cell", { name: "حاضر", exact: true }).first()).toBeVisible(); // باسمها لا برمزها
+  await expect(page.getByRole("row", { name: /أحمد/ }).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "١٢"]); // بتصميم السجلّ اليوميّ
+  await expect(page.getByRole("row", { name: /خالد/ }).getByRole("cell")).toHaveText(["حاضر", "—", "—", "—"]);
   await expect(page).toHaveURL(/report\/today$/);
   // من لم يُسمَّع
   await expect(page.getByText("خالد", { exact: true }).first()).toBeVisible();
@@ -141,10 +143,11 @@ test("الطالب يرى يومه", async ({ page }) => {
   );
 
   await page.route("**/api/student-journey", (r) => r.fulfill({ status: 403, json: { error: "x" } }));
+  await page.route("**/api/me/record**", (r) => r.fulfill({ json: { first: "2026-04-18", prev: "2026-04-17", next: null, days: [], summary: { present: 0, late: 0, absent: 0, excused: 0, left: 0, unrecorded: 0, mastered: 0, notMastered: 0, tarseekh: 0, murajaah: 0, points: 0 } } }));
   await page.goto("/admin/report");
   await page.waitForLoadState("networkidle");
 
   await expect(page.getByText(/٢٥.*نقطة/).first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText("3:1 → 3:5").first()).toBeVisible();
+  await expect(page.getByTestId("student-month")).toContainText("ذو القعدة ١٤٤٧"); // سجلّه نفسه الذي في صفحته
   await expect(page).toHaveURL(/report\/today$/); // ليست له المسيرة
 });
