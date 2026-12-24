@@ -8,8 +8,6 @@ export {
   stageForPage,
   stageSequence,
   memorizationOrder,
-  nextInOrder,
-  portionInOrder,
   type MushafFaceData,
   type StageBound,
 } from "./mushaf-faces";
@@ -34,3 +32,4 @@ export {
   type LadderLocation,
 } from "./ward";
 export { foldWardDays, type WardDayEntry, type WardDayResult, type WardFold, type WardDayStatus } from "./ward-fold";
+export { dayPortion, isWhole, pagesOf, pathFrom, remainingFaces, sharedFaces, stagesFrom, toRanges, type FaceRange } from "./path";

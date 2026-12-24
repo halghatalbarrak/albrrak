@@ -182,6 +182,8 @@ export const errorsAr = {
   tooYoungForMuddakir: "الحافظ دون ١٣ سنة — لا التحاق بمُدَّكِر.",
   importFileRequired: "ملف الاستيراد مطلوب.",
   importFileTooLarge: "ملف الاستيراد أكبر من ١ ميغابايت.",
+  invalidMemorizedRange: "نطاق المحفوظ غير صحيح: من وجهٍ إلى وجهٍ بعده، بين ١ و٦٠٤.",
+  startPageMemorized: "الوجه الذي يبدأ منه الجديد داخلٌ في المحفوظ. اختر وجهاً غير محفوظ.",
   positionByManager: "تعديل موضع الحافظ لمدير المُدَّكِر فقط.",
   positionAfterMemorize: "الحافظ أتمّ الحفظ وهو في مرحلة التثبيت، فلا موضع حفظٍ له.",
   legacyStagesEmpty: "قائمة المراحل فارغة.",

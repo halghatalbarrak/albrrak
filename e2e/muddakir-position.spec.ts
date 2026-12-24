@@ -1,16 +1,20 @@
 /** «تعديل موضع الحافظ» في صفحة المُدَّكِر: الاختيار والتأكيد، ولمدير البرنامج وحده. بيانات وهميّة. */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({
   access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyLTEiLCJleHAiOjk5OTk5OTk5OTl9.x",
   refresh_token: "mock", expires_at: 9999999999, token_type: "bearer", user: { id: "user-1" },
 });
-const face = (page: number, fromSurah: number, fromAyah: number, toSurah: number, toAyah: number) => ({ page, fromSurah, fromAyah, toSurah, toAyah });
-const POSITION = {
-  page: 24, fromNas: false, passedStages: [], last: { from: 1, to: 24, at: "2026-05-10T09:00:00.000Z", by: "مدير تجريبي" },
-  faces: [face(20, 2, 127, 2, 134), face(24, 2, 154, 2, 163), face(249, 13, 1, 13, 5), face(250, 13, 6, 13, 13), face(420, 33, 16, 33, 22)],
-  stages: [[1, 1, 101], [2, 102, 201], [3, 202, 301], [4, 302, 401], [5, 402, 502], [6, 503, 604]].map(([stage, startPage, endPage]) => ({ stage, startJuz: stage * 5 - 4, endJuz: stage * 5, startPage, endPage })),
+// مصحفٌ حقيقيٌّ من بيانات المستودع، والحدود بالصفحات كما يشتقّها الخادم.
+const FACES = (JSON.parse(readFileSync("mushaf_faces.json", "utf8")) as { page: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }[]).sort((a, b) => a.page - b.page);
+const STAGE_PAGES = [[1, 1, 101], [2, 102, 201], [3, 202, 301], [4, 302, 401], [5, 402, 502], [6, 503, 604]];
+const MAP = {
+  faces: FACES,
+  stages: STAGE_PAGES.map(([stage, startPage, endPage]) => ({ stage, startJuz: stage * 5 - 4, endJuz: stage * 5, startPage, endPage })),
+  juz: [{ juz: 30, startPage: 582, endPage: 604 }],
 };
+const POSITION = { ...MAP, page: 24, fromNas: false, memorized: [[1, 23]], passedStages: [], last: { from: 1, to: 24, at: "2026-05-10T09:00:00.000Z", by: "مدير تجريبي" } };
 const HAFIZ = { studentId: "h1", name: "حافظ تجريبي", stage: 1, supervisorId: null, supervisorName: null, deliveryMode: "IN_PERSON", track: 1, mode: "ACTIVE", tilawaEnabled: false };
 
 async function open(page: Page, canManage = true): Promise<object[]> {
@@ -33,70 +37,92 @@ async function open(page: Page, canManage = true): Promise<object[]> {
   return sent;
 }
 
-test("التقدّم: السورة والآية تظهران، والتأكيد يعرض القديم والجديد، والاعتماد غير مفعّل", async ({ page }) => {
+const START = "من: الوجه";
+const startBox = (page: Page) => page.getByRole("region", { name: "يبدأ الجديد من" });
+
+test("المتّصل: «كلّ ما قبل البداية محفوظ» بضغطة، والخلاصة قبل الحفظ", async ({ page }) => {
   const sent = await open(page);
   await page.getByRole("button", { name: "تعديل موضع الحافظ" }).click();
-  const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("البقرة ١٥٤ – ١٦٣");
+  const dialog = page.getByRole("dialog"), next = dialog.getByRole("button", { name: "التالي" });
   await expect(dialog).toContainText("مدير تجريبي");
-  await expect(dialog.getByRole("button", { name: "التالي" })).toBeDisabled(); // لم يتغيّر شيء
-  await dialog.getByLabel("الوجه الذي سيبدأ منه").fill("٦٠٥");
+  await expect(next).toBeDisabled(); // لم يتغيّر شيء
+  await startBox(page).getByLabel(START).fill("٦٠٥");
   await expect(dialog).toContainText("اكتب رقماً من ١ إلى ٦٠٤.");
-  await dialog.getByLabel("أو اختر سورة").selectOption("13");
-  await expect(page.getByTestId("position-new")).toContainText("الوجه ٢٤٩");
-  await dialog.getByLabel("الوجه الذي سيبدأ منه").fill("250");
-  await expect(page.getByTestId("position-new")).toContainText("الرعد ٦ – ١٣");
-  await expect(page.getByTestId("position-new")).toContainText("المرحلة ٣");
-  await expect(dialog.getByRole("checkbox")).not.toBeChecked();
-  await dialog.getByRole("button", { name: "التالي" }).click();
-  await expect(dialog).toContainText("الموضع القديم");
-  await expect(dialog).toContainText("الوجه ٢٤ ·");
-  await expect(dialog).toContainText("الوجه ٢٥٠ ·");
-  await expect(page.getByTestId("position-done").getByRole("listitem")).toHaveText(["المرحلة ١ كاملة", "المرحلة ٢ كاملة", "المرحلة ٣: من الوجه ٢٠٢ إلى ٢٤٩"]);
-  await expect(page.getByTestId("position-left").getByRole("listitem")).toHaveText(["المرحلة ٣: من الوجه ٢٥٠ إلى ٣٠١", "المرحلة ٤ كاملة", "المرحلة ٥ كاملة", "المرحلة ٦ كاملة"]);
+  await startBox(page).getByLabel(START).fill("250");
+  await expect(page.getByTestId("position-new")).toContainText("الوجه ٢٥٠ · الرعد");
+  await startBox(page).getByRole("button", { name: "كلّ ما قبل البداية محفوظ" }).click();
+  await next.click();
+  await expect(page.getByTestId("position-done")).toContainText("الأوجه ١–٢٤٩");
+  await expect(page.getByTestId("position-done")).toContainText("المرحلة ١ كاملة، المرحلة ٢ كاملة");
+  await expect(page.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة ٣: الأوجه ٢٥٠–٣٠١");
   expect(sent).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await dialog.getByRole("button", { name: "تأكيد التعديل" }).click();
   await expect(page.getByText("عُدّل موضع حافظ تجريبي: يبدأ من الوجه ٢٥٠.")).toBeVisible();
-  expect(sent).toEqual([{ studentId: "h1", page: 250, certifyPrevious: false, fromNas: false }]);
+  expect(sent).toEqual([{ studentId: "h1", page: 250, certifyPrevious: false, fromNas: false, memorized: [[1, 249]] }]);
 });
 
-test("الرجوع يذكر بقاء السجلّ، والاعتماد يُرسل عند اختياره وحده", async ({ page }) => {
+test("إنقاص المحفوظ يذكر بقاء السجلّ، والاعتماد يُرسل عند اختياره وحده", async ({ page }) => {
   const sent = await open(page);
   await page.getByRole("button", { name: "تعديل موضع الحافظ" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("الوجه الذي سيبدأ منه").fill("20");
-  await expect(dialog.getByRole("checkbox")).toHaveCount(0); // لا مرحلة قبلها
+  await dialog.getByLabel("إلى: الوجه").fill("19");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(0); // لا مرحلة كاملة
   await dialog.getByRole("button", { name: "التالي" }).click();
   await expect(dialog).toContainText("٤ أوجه");
   await expect(dialog).toContainText("تواريخها وأخطاؤها السابقة باقية.");
   await dialog.getByRole("button", { name: "رجوع" }).click();
-  await dialog.getByLabel("الوجه الذي سيبدأ منه").fill("250");
+  await dialog.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "المرحلة ٢" });
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "التالي" }).click();
-  await expect(dialog).toContainText("اعتماد المراحل السابقة: ١، ٢");
+  await expect(dialog).toContainText("اعتماد المراحل المحفوظة كاملةً: ٢");
   await dialog.getByRole("button", { name: "تأكيد التعديل" }).click();
-  await expect.poll(() => sent).toEqual([{ studentId: "h1", page: 250, certifyPrevious: true, fromNas: false }]);
+  await expect.poll(() => sent).toEqual([{ studentId: "h1", page: 24, certifyPrevious: true, fromNas: false, memorized: [[1, 19], [102, 201]] }]);
 });
 
-test("«من الناس»: يبدأ من أوّل السادسة، والتأكيد يعرض المحفوظ وغير المحفوظ بترتيبه", async ({ page }) => {
+test("حالةٌ متفرّقة «من الناس»: ق–الناس ثمّ الأحقاف–الوجه ٥٠٨، والوجه المشترك بقرار المدير", async ({ page }) => {
   const sent = await open(page);
   await page.getByRole("button", { name: "تعديل موضع الحافظ" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog"), next = dialog.getByRole("button", { name: "التالي" });
   await dialog.getByRole("radio", { name: "من الناس" }).check();
-  await expect(dialog.getByLabel("الوجه الذي سيبدأ منه")).toHaveValue("٥٠٣");
-  await dialog.getByLabel("الوجه الذي سيبدأ منه").fill("420");
-  await expect(page.getByTestId("position-new")).toContainText("الأحزاب ١٦ – ٢٢ · المرحلة ٥");
-  await dialog.getByRole("checkbox").check();
-  await dialog.getByRole("button", { name: "التالي" }).click();
+  await dialog.getByRole("button", { name: "حذف النطاق" }).click();
+  const range = page.getByTestId("memorized-range");
+  await dialog.getByRole("button", { name: "إضافة نطاق" }).click();
+  await range.nth(0).getByLabel("من: السورة").selectOption({ label: "ق" });
+  await range.nth(0).getByLabel("إلى: السورة").selectOption({ label: "الناس" });
+  await expect(page.getByTestId("shared-502")).toHaveCount(0); // ق أوّل وجهها: لا مشترك
+  await dialog.getByRole("button", { name: "إضافة نطاق" }).click();
+  await range.nth(1).getByLabel("من: السورة").selectOption({ label: "الأحقاف" });
+  await range.nth(1).getByLabel("إلى: الوجه").fill("508");
+  await expect(range.nth(1)).toContainText("الأوجه ٥٠٢–٥٠٨");
+  await expect(range.nth(1).getByLabel("من: السورة")).toHaveValue("46"); // تبقى السورة ظاهرة
+  await expect(range.nth(1).getByLabel("إلى: السورة")).toHaveValue("47");
+  // الوجه ٥٠٢: الجاثية والأحقاف. لا يُكمل حتى يقرّره.
+  await expect(page.getByTestId("shared-502")).toContainText("الجاثية");
+  await expect(next).toBeDisabled();
+  await page.getByTestId("shared-502").getByRole("radio", { name: "غير محفوظ" }).check();
+  await expect(startBox(page).getByLabel(START)).toHaveValue("٥٠٩"); // أوّل الباقي تلقائيّاً
+  await next.click();
+  await expect(page.getByTestId("position-done").getByRole("listitem")).toHaveText([/الأوجه ٥٠٣–٥٠٨ · الأحقاف ٦ – محمد ١٩/, /الأوجه ٥١٨–٦٠٤ · ق ١ – الناس ٦/]);
+  const left = page.getByTestId("position-left").getByRole("listitem");
+  await expect(left.nth(0)).toHaveText(/المرحلة ٦: الأوجه ٥٠٩–٥١٧ · محمد ٢٠ – الحجرات ١٨/);
+  await expect(left.nth(1)).toHaveText(/المرحلة ٥ كاملة/);
+  await expect(left).toHaveCount(6);
   // رأس النافذة الطويلة لا تغطّيه ترويسة الصفحة.
   await dialog.getByRole("button", { name: "إغلاق" }).click({ trial: true });
-  await expect(page.getByTestId("position-done").getByRole("listitem")).toHaveText(["المرحلة ٦ كاملة", "المرحلة ٥: من الوجه ٤٠٢ إلى ٤١٩"]);
-  await expect(page.getByTestId("position-left").getByRole("listitem")).toHaveText(["المرحلة ٥: من الوجه ٤٢٠ إلى ٥٠٢", "المرحلة ٤ كاملة", "المرحلة ٣ كاملة", "المرحلة ٢ كاملة", "المرحلة ١ كاملة"]);
-  await expect(dialog).toContainText("اعتماد المراحل السابقة: ٦");
-  await expect(dialog).toContainText("أوجهٌ تعود للحفظ");
   await dialog.getByRole("button", { name: "تأكيد التعديل" }).click();
-  await expect.poll(() => sent).toEqual([{ studentId: "h1", page: 420, certifyPrevious: true, fromNas: true }]);
+  await expect.poll(() => sent).toEqual([{ studentId: "h1", page: 509, certifyPrevious: false, fromNas: true, memorized: [[503, 508], [518, 604]] }]);
+});
+
+test("الإلحاق: محفوظٌ سابق بخلاصته قبل الحفظ", async ({ page }) => {
+  const sent = await open(page);
+  await page.getByText("له محفوظٌ سابق").click();
+  const box = page.getByTestId("enroll-position");
+  await box.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "الجزء ٣٠" });
+  await expect(box.getByTestId("position-done")).toContainText("الأوجه ٥٨٢–٦٠٤");
+  await expect(box.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة ١ كاملة");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(sent).toEqual([]);
 });
 
 test("المشرف لا يرى الزرّ", async ({ page }) => {

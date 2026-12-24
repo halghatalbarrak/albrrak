@@ -13,10 +13,7 @@ import {
 } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import {
-  makkahDayDate,
-  type StageBound,
-} from "@/lib/muddakir";
+import { isWhole, makkahDayDate, remainingFaces, stageSequence, toRanges, type FaceRange } from "@/lib/muddakir";
 
 import { emitEvent } from "./events";
 import { getWardView, recordTathbitFinal } from "./muddakir-ward";
@@ -25,7 +22,7 @@ import { assertCanExamine, canExamine } from "./examiner-eligibility";
 import { verr, aerr } from "./errors";
 import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 import { dateVal } from "./muddakir-day";
-import { loadStages } from "./muddakir-order";
+import { latestPositionChange, loadStages } from "./muddakir-order";
 
 // ═══════════════ المُدَّكِر — ختام المرحلة والسرد والتخرّج (المرحلة ٧، §١/§٢/§٧) ═══════════════
 //
@@ -56,7 +53,8 @@ export interface StageProgress {
   mode: MuddakirMode;
   awaitingFinal: boolean; // اجتاز آخر مراحله ⟵ جاهزٌ للسرد الختاميّ
   graduated: boolean;     // اجتاز السرد الختاميّ ⟵ شهادة البرنامج
-  nextStage: number | null; // التالية في اتجاه حفظه — null في آخر مراحله
+  nextStage: number | null; // التالية في مساره — null في آخر مراحله
+  left: FaceRange[];      // ما بقي من المرحلة، بترتيب مجيئه
 }
 
 async function stagePassed(db: Db, studentId: string, stage: number): Promise<boolean> {
@@ -75,26 +73,30 @@ export async function getStageProgress(studentId: string, db: PrismaClient = pri
   const programId = await muddakirProgramId(db);
   const stages = await loadStages(db, programId);
   let stage = Math.min(LAST_STAGE, Math.max(1, Number(profile.currentStageId ?? "1") || 1));
-  const last = profile.fromNas ? 1 : LAST_STAGE;
-  const step = profile.fromNas ? -1 : 1;
-  const memorizedIn = (b: StageBound) => db.muddakirFace.count({ where: { studentId, page: { gte: b.startPage, lte: b.endPage }, state: { not: MuddakirFaceState.NEW } } });
-  const size = (b: StageBound) => b.endPage - b.startPage + 1;
-  let memorized = await memorizedIn(stages[stage - 1]);
+  const change = await latestPositionChange(db, studentId);
+  // المراحل بترتيب سردها. ومن اختار المدير بدايته قد تعود إليه مرحلةٌ سابقة بقي فيها ناقص.
+  const plain = stageSequence(stages, profile.fromNas).map((b) => b.stage);
+  const seq = change?.stages?.includes(stage) ? change.stages : plain;
+  const last = seq[seq.length - 1];
+  const done = new Set((await db.muddakirFace.findMany({ where: { studentId, state: { not: MuddakirFaceState.NEW } }, select: { page: true } })).map((f) => f.page));
+  const closed = async (n: number) => isWhole(stages[n - 1], done) && (await stagePassed(db, studentId, n));
+  const after = (n: number): number => seq[seq.indexOf(n) + 1];
   // أُرجع إلى مرحلةٍ اجتازها ثمّ أعاد حفظها: لا سردَ جديداً لها، فينتقل إلى ما بعدها.
-  while (stage !== last && memorized >= size(stages[stage - 1]) && (await stagePassed(db, studentId, stage))) {
-    stage += step;
-    memorized = await memorizedIn(stages[stage - 1]);
-  }
+  while (stage !== last && (await closed(stage))) stage = after(stage);
   const s = stages[stage - 1];
-  const total = size(s);
+  const total = s.endPage - s.startPage + 1;
+  const left = remainingFaces(stages, profile.fromNas, done, change?.start ?? null).filter((p) => p >= s.startPage && p <= s.endPage);
+  const memorized = total - left.length;
+  let nextStage = stage === last ? null : after(stage);
+  while (nextStage !== null && nextStage !== last && (await closed(nextStage))) nextStage = after(nextStage);
   // وجهٌ أُرجع ولم يُعَد حفظه بعد: لا سردَ ختاميّاً قبله.
   const returned = await db.muddakirFace.count({ where: { studentId, state: MuddakirFaceState.NEW, OR: [{ firstMemorizedOn: { not: null } }, { reviewEnteredOn: { not: null } }] } });
-  const lastPassed = await stagePassed(db, studentId, last);
+  const lastPassed = await stagePassed(db, studentId, last) && (!change?.stages || (stage === last && left.length === 0));
   const graduated = await finalPassed(db, studentId);
   const ready = memorized >= total && !(await stagePassed(db, studentId, stage));
   return {
     stage, startPage: s.startPage, endPage: s.endPage, memorized, total,
-    ready, mode: profile.mode, nextStage: stage === last ? null : stage + step,
+    ready, mode: profile.mode, nextStage, left: toRanges(left),
     awaitingFinal: lastPassed && !graduated && returned === 0,
     graduated,
   };

@@ -19,9 +19,9 @@ import { addCircleDays } from "@/lib/circle-days";
 import { addDays } from "@/lib/hijri-month";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { maraqiKey } from "@/lib/maraqi-order";
-import { portionInOrder } from "@/lib/muddakir";
+import { dayPortion, remainingFaces } from "@/lib/muddakir";
 import { listAnnualHolidays } from "./annual-holidays";
-import { loadOrder } from "./muddakir-order";
+import { latestPositionChanges, loadPathStages } from "./muddakir-order";
 
 export type KhatmResult =
   | {
@@ -133,18 +133,16 @@ async function estimateHafiz(ids: string[], today: string, db: PrismaClient): Pr
     db.muddakirFace.findMany({ where: { ...mine, state: { not: MuddakirFaceState.NEW } }, select: { studentId: true, page: true } }),
     db.muddakirDay.findMany({ where: { ...mine, dayDate: { gte: new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`), lt: new Date(`${today}T00:00:00Z`) } }, select: { studentId: true, dayDate: true, status: true } }),
   ]);
-  const orders = new Map<boolean, number[]>();
-  for (const fromNas of new Set(profiles.map((p) => p.fromNas))) orders.set(fromNas, await loadOrder(db, fromNas).catch(() => []));
+  const [bounds, moved] = await Promise.all([loadPathStages(db).catch(() => []), latestPositionChanges(db, profiles.map((p) => p.studentId))]);
 
   const one = (p: (typeof profiles)[number]): KhatmResult => {
     if (p.phase !== "MEMORIZE") return { kind: "COMPLETE" };
-    const order = orders.get(p.fromNas)!;
-    if (!order.length) return { kind: "INSUFFICIENT_DATA" };
+    if (!bounds.length) return { kind: "INSUFFICIENT_DATA" };
     const known = new Set(done.filter((f) => f.studentId === p.studentId).map((f) => f.page));
-    const left = order.filter((page) => !known.has(page));
+    const left = remainingFaces(bounds, p.fromNas, known, moved.get(p.studentId)?.start ?? null);
     if (!left.length) return { kind: "COMPLETE" };
     let need = 0;
-    for (let i = 0; i < left.length; need++) i += portionInOrder(left, left[i], p.track).length;
+    for (let i = 0; i < left.length; need++) i += dayPortion(left, p.track, i).length;
 
     const rows = days.filter((d) => d.studentId === p.studentId);
     if (!rows.length || p.mode !== "ACTIVE") return { kind: "INSUFFICIENT_DATA" };
