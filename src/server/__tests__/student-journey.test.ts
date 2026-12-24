@@ -2,8 +2,10 @@ import { AttendanceStatus, GuardianLinkStatus, NoteCategory, PointGrantSource, P
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { GET as journey } from "@/app/api/students/[id]/journey/route";
+import { GET as childRecord } from "@/app/api/guardian/children/[studentId]/record/route";
+import { GET as myRecord } from "@/app/api/me/record/route";
 import { GET as list } from "@/app/api/student-journey/route";
-import { getJourneyMonth, getJourneyProfile, listJourneyStudents } from "../student-journey";
+import { getChildMonth, getJourneyMonth, getJourneyProfile, getMyMonth, listJourneyStudents } from "../student-journey";
 import { mintJwt } from "../testing/auth";
 import { createCircle, createGuardianRelation, createProgram, createStudent, createUser } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
@@ -133,5 +135,47 @@ describe("الشهر الهجريّ", () => {
     const m = await getJourneyMonth(s.as(s.own), s.student.id, null, prisma, NOW);
     expect(m.days.filter((x) => x.holiday).map((x) => x.date)).toEqual(["2026-05-13", "2026-05-12"]);
     expect(m.summary.unrecorded).toBe(3);
+  });
+});
+
+describe("السجلّ نفسه للطالب ووليّه", () => {
+  async function recorded() {
+    const s = await scaffold();
+    const base = { studentId: s.student.id, circleId: s.circle.id, date: d("2026-05-10") };
+    // يومٌ «غائب» وفيه ترسيخٌ ومراجعة: مسموحٌ (الحضور والتقييم مستقلّان)، فيُعرض كما سُجّل.
+    await prisma.attendance.create({ data: { ...base, status: AttendanceStatus.ABSENT_UNEXCUSED, note: "ملاحظة الراصد", recordedBy: s.own.user.id } });
+    const session = await prisma.dailySession.create({ data: { ...base, hifzFromSurah: 2, hifzFromAyah: 1, hifzToSurah: 2, hifzToAyah: 5, hifzMastered: true, tarseekhDone: true, tarseekhGrade: "WEAK", murajaahDone: true, murajaahCount: 3, murajaahGrade: "GOOD" } });
+    await prisma.reviewError.create({ data: { sessionId: session.id, recordedBy: s.own.user.id, date: base.date } });
+    const guardian = await actor([Role.GUARDIAN]);
+    const relation = await createGuardianRelation(prisma);
+    const link = await prisma.guardianLink.create({ data: { studentId: s.student.id, guardianId: guardian.user.id, relationId: relation.id, status: GuardianLinkStatus.ACTIVE } });
+    return { ...s, guardian, link };
+  }
+
+  it("يطابق ما عند المعلّم، بلا ملاحظة الراصد ولا الدرجات ولا الأخطاء", async () => {
+    const s = await recorded();
+    const staff = await getJourneyMonth(s.as(s.own), s.student.id, null, prisma, NOW);
+    const [mine, child] = [await getMyMonth(s.user.id, null, prisma, NOW), await getChildMonth(s.guardian.user.id, s.student.id, null, prisma, NOW)];
+    expect(child).toEqual(mine);
+    expect(child.summary).toEqual(staff.summary);
+    expect(child.days.map((x) => [x.date, x.attendance])).toEqual(staff.days.map((x) => [x.date, x.attendance]));
+    expect(staff.days.at(-1)).toMatchObject({ note: "ملاحظة الراصد", tarseekhGrade: "WEAK", murajaahGrade: "GOOD", errors: 1 });
+    expect(child.days.at(-1)).toMatchObject({
+      attendance: "ABSENT_UNEXCUSED", lesson: { mastered: true }, tarseekh: true, murajaah: { done: true, count: 3 },
+      note: null, tarseekhGrade: null, murajaahGrade: null, errors: 0,
+    });
+  });
+
+  it("الوليّ لابنه وحده، والطالب لنفسه، ومن لا سجلّ له null", async () => {
+    const s = await recorded();
+    const child = (jwt: string) => childRecord(new Request("http://x/api", { headers: { authorization: `Bearer ${jwt}` } }), { params: Promise.resolve({ studentId: s.student.id }) });
+    expect((await child(s.guardian.jwt)).status).toBe(200);
+    for (const a of [await actor([Role.GUARDIAN]), await actor([Role.STUDENT]), s.own]) expect((await child(a.jwt)).status).toBe(403);
+    await prisma.guardianLink.update({ where: { id: s.link.id }, data: { status: GuardianLinkStatus.UNLINKED } });
+    expect((await child(s.guardian.jwt)).status).toBe(403);
+
+    const mine = await myRecord(new Request("http://x/api", { headers: { authorization: `Bearer ${s.own.jwt}` } }));
+    expect([mine.status, await mine.json()]).toEqual([200, null]);
+    expect((await myRecord(new Request("http://x/api"))).status).toBe(401);
   });
 });

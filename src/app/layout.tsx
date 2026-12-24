@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import "./globals.css";
 import "./legacy.css";
@@ -13,7 +14,17 @@ const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
   weight: ["300", "400", "500", "600", "700"],
   display: "swap",
-  variable: "--font-sans",
+  variable: "--font-arabic",
+});
+// الخطّ العربيّ بلا حروفٍ روسيّة: شقيقه IBM Plex Sans (رخصة OFL) يكمّلها، ولا يُنزَّل إلا حين تظهر.
+const ibmPlexCyrillic = localFont({
+  src: "./ibm-plex-sans-cyrillic.woff2",
+  weight: "400 700",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  variable: "--font-cyrillic",
+  declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
 
 export const metadata: Metadata = {
@@ -37,7 +48,7 @@ export default async function RootLayout({
   // التوطين (PR-1): اللغة والاتّجاه من cookie اللغة (العربية افتراضيّاً RTL) — خادميّاً بلا وميض.
   const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
   return (
-    <html lang={locale} dir={dirFor(locale)} className={ibmPlexArabic.variable}>
+    <html lang={locale} dir={dirFor(locale)} className={`${ibmPlexArabic.variable} ${ibmPlexCyrillic.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <RegisterSW />

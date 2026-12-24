@@ -12,6 +12,7 @@ import { pointOfKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
 import { listAnnualHolidays } from "./annual-holidays";
 import { aerr, verr } from "./errors";
+import { assertGuardianOwnsStudent } from "./guardian-summary";
 import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { listStudentBadges } from "./gamification/badges";
 import { displayBoundary } from "./maraqi";
@@ -163,9 +164,29 @@ const GROUP: Record<AttendanceStatus, keyof JourneySummary> = {
   ABSENT_EXCUSED: "excused", PRE_EXCUSED: "excused", LEFT_NO_PERMISSION: "left",
 };
 
-/** الشهر الهجريّ الذي يقع فيه `day`: أيّام الحلقة المنقضية منذ قيده، وما سواها إن كان فيه رصد. */
+/** سجلّ الشهر للمعلّم والإدارة، كاملاً. */
 export async function getJourneyMonth(actor: JourneyActor, studentId: string, day: string | null, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyMonth> {
   await assertCanView(actor, studentId, db);
+  return monthOf(studentId, day, db, now);
+}
+
+/** ما يراه الطالب ووليّه: السجلّ نفسه بلا ملاحظة الراصد ولا الدرجات ولا عدد الأخطاء. */
+const forFamily = (m: JourneyMonth): JourneyMonth => ({ ...m, days: m.days.map((d) => ({ ...d, note: null, tarseekhGrade: null, murajaahGrade: null, errors: 0 })) });
+
+/** سجلّ الطالب عن نفسه. null لمن لا سجلّ طالبٍ له. */
+export async function getMyMonth(userId: string, day: string | null, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyMonth | null> {
+  const student = await db.student.findFirst({ where: { userId, deletedAt: null }, select: { id: true } });
+  return student && forFamily(await monthOf(student.id, day, db, now));
+}
+
+/** سجلّ الابن لوليّه المرتبط به وحده. */
+export async function getChildMonth(guardianId: string, studentId: string, day: string | null, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyMonth> {
+  await assertGuardianOwnsStudent(guardianId, studentId, db);
+  return forFamily(await monthOf(studentId, day, db, now));
+}
+
+/** الشهر الهجريّ الذي يقع فيه `day`: أيّام الحلقة المنقضية منذ قيده، وما سواها إن كان فيه رصد. */
+async function monthOf(studentId: string, day: string | null, db: PrismaClient, now: Date): Promise<JourneyMonth> {
   const today = makkahDayDate(now);
   const asked = day ?? today;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asked) || Number.isNaN(Date.parse(asked)) || asked > "2100" || asked < "2000") throw verr("dateRequired");
