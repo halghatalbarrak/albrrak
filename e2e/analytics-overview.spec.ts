@@ -54,15 +54,6 @@ const DASHBOARD_ADMIN = {
   students: [],
   circleComparison: [],
   charts: [],
-  muddakirFollowUp: [
-    {
-      studentId: "m1",
-      userId: "mu1",
-      name: "عبدالله الحافظ",
-      supervisorName: "المشرف فهد",
-      reasons: ["MUDDAKIR_SHORTFALL"],
-    },
-  ],
 };
 
 const DASHBOARD_DONOR = {
@@ -73,7 +64,6 @@ const DASHBOARD_DONOR = {
   students: [],
   circleComparison: [],
   charts: [],
-  muddakirFollowUp: [],
 };
 
 async function setupPage(page: Page, roles: string[], dashboard: object) {
@@ -90,7 +80,7 @@ async function setupPage(page: Page, roles: string[], dashboard: object) {
 }
 
 // ═══ ١) صفحة التحليلات تظهر للمدير ═══
-test("صفحة التحليلات تظهر مع قسمَي المتابعة ومُدّكِر للمدير", async ({ page }) => {
+test("صفحة التحليلات تظهر بالمتابعة للمدير، بلا أرقام المُدَّكِر", async ({ page }) => {
   await setupPage(page, ["CIRCLE_MANAGER"], DASHBOARD_ADMIN);
   await page.goto("/admin/analytics");
 
@@ -100,8 +90,8 @@ test("صفحة التحليلات تظهر مع قسمَي المتابعة وم
   await expect(page.locator("[data-testid='followup-section']")).toBeVisible();
   // اسم الطالب في المتابعة
   await expect(page.getByTestId("followup-name").filter({ hasText: "محمد الغائب" })).toBeVisible();
-  // قسم مُدّكِر موجود
-  await expect(page.locator("[data-testid='muddakir-section']")).toBeVisible();
+  // للمُدَّكِر وضعه: لا تختلط أرقامه بالحلقات
+  await expect(page.getByTestId("dashboard-content")).not.toContainText("مُدَّكِر");
 });
 
 // ═══ ٢) وضع المانح — لا أسماء ═══

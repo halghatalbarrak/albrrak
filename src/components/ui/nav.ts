@@ -4,7 +4,8 @@
 
 import type { NavKey } from "@/i18n/ar/nav";
 import { navText } from "@/i18n/shell";
-import { ADMIN_HOME, isAdminHome } from "@/lib/home-for";
+import { ADMIN_HOME, MUDDAKIR_HOME, isAdminHome } from "@/lib/home-for";
+import type { AdminMode } from "@/lib/admin-mode";
 import type { Locale } from "@/lib/locale";
 
 export interface NavTab  { label: string; href: string }
@@ -36,7 +37,15 @@ export interface NavOptions {
   /** أله سجلّ طالب؟ «صفحتي» و«رحلتي» لصاحب السجلّ وحده. غير معروفٍ ⟵ يُحكم بالدور. */
   hasStudent?: boolean;
   locale?: Locale;
+  /** وضع من له الجانبان: تظهر أقسامه وحده. غير مذكورٍ ⟵ لا يُحجب شيء. */
+  mode?: AdminMode;
 }
+
+/** أقسام كلّ جانب؛ وما عداها (الإدارة والأسرة والبيدر…) مشترك. «الرئيسية» للحلقات، والمُدَّكِر رئيسيّته أوّل تبويباته. */
+const SIDE: Record<AdminMode, string[]> = {
+  circles: ["home", "operate", "follow", "motivate"],
+  muddakir: ["muddakirAdmin", "muddakir", "muddakirExam"],
+};
 
 /** أقسام الشريط بحسب الدور — اتّحاد الأدوار لا إقصاء. المجموعة الفارغة تُخفى. */
 export function navSections(roles: string[], muddakirStaff: string[] = [], options?: NavOptions): NavSection[] {
@@ -56,9 +65,12 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   const reciter = has("RECITER");
   const student = options?.hasStudent ?? has("STUDENT");
 
+  const mode = options?.mode;
+  const hidden = mode ? SIDE[mode === "circles" ? "muddakir" : "circles"] : [];
+
   const sections: NavSection[] = [];
   const push = (key: string, label: NavKey, icon: string, items: NavItem[]) => {
-    if (items.length) sections.push({ key, label: L(label), icon, items });
+    if (items.length && !hidden.includes(key)) sections.push({ key, label: L(label), icon, items });
   };
 
   if (supervises || teacher || reciter || managesUsers) push("home", "grpHome", "home", [{ label: L("home"), href: isAdminHome(roles) ? ADMIN_HOME : "/" }]);
@@ -110,8 +122,9 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     const full = supervises || hasStaff("MANAGER");
     push("muddakirAdmin", "grpMuddakir", "book", [
       ...group("muddakirAdmin", [
+        tab("tabMuddakirOverview", MUDDAKIR_HOME),
         tab("tabMuddakirHafiz", "/admin/muddakir"),
-        ...(supervises ? [tab("tabMuddakirOverview", "/admin/muddakir/overview")] : []),
+        ...(mode === "muddakir" && supervises ? [tab("tabMuddakirRecords", "/admin/students")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
         ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/placement")] : []),
         ...(hasStaff("MANAGER") && !managesUsers ? [tab("tabLoginLinks", "/admin/login-links")] : []),
@@ -125,7 +138,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         { label: L("tabMuddakirMeeting"), href: "/muddakir/supervisor" },
         { label: L("muddakirRecitation"), href: "/muddakir/recitation" },
       ] : []),
-      ...(hasStaff("MANAGER") && !supervises ? [{ label: L("eventsTrips"), href: "/admin/events" }] : []),
+      ...(full && (hasStaff("MANAGER") && !supervises || mode === "muddakir") ? [{ label: L("eventsTrips"), href: "/admin/events" }] : []),
     ]);
   }
   if ((has("ARIF") || hasStaff("SUPERVISOR")) && !supervises) {

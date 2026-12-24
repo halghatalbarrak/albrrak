@@ -23,8 +23,6 @@ export const dashboardAr = {
   reasonNoGuardian: "بلا وليّ أمر",
   reasonNoTrack: "بلا مسار",
   reasonPaceTest: "ينتظر اختبار الوتيرة",
-  reasonMuddakirShortfall: "نقص في أيّام المدّكر",
-  reasonMuddakirUnconfirmed: "أسبوع مدّكر غير مؤكَّد",
 
   // ── القسم ٢: اليوم في الحلقات ───────────────────────────────────────────
   s2Title: "اليوم في الحلقات",
@@ -79,11 +77,8 @@ export const dashboardAr = {
   noChartData: "لا بيانات بعد.",
 
   // ── قسم المدّكِر ─────────────────────────────────────────────────────────
-  muddTitle: "مُدَّكِر — يحتاجون متابعة",
   muddEmpty: "لا حفّاظ يحتاجون متابعةً الآن.",
-  colHafiz: "الحافظ",
   colSupervisor: "المشرف",
-  colMuddReasons: "السبب",
 
   // ── طباعة ────────────────────────────────────────────────────────────────
   btnPrint: "طباعة / PDF",

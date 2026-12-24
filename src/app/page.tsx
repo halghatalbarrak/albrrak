@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { homeFor, landingAfterLogin } from "@/lib/home-for";
+import { savedModeHome } from "@/lib/admin-mode";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
 import { tHome } from "@/i18n/ar/home";
 
@@ -39,7 +40,7 @@ export default function Home() {
             const meJson = (await meRes.json()) as Me;
             setMe(meJson);
             // كلّ دورٍ يفتح على صفحته. و«/» تبقى لمن تتوقّف وجهته على حلقاته، ولمن لا صفحة لدوره.
-            const landing = landingAfterLogin(meJson);
+            const landing = savedModeHome(meJson) ?? landingAfterLogin(meJson);
             if (landing !== "/") { setRedirecting(true); router.replace(landing); return; }
             const sumRes = await fetch("/api/summary", { headers: auth });
             if (sumRes.ok) {

@@ -15,7 +15,6 @@ import type {
   StudentRow,
   CircleCompRow,
   ChartPoint,
-  MuddakirFollowUp,
   FollowUpCode,
 } from "@/server/dashboard";
 
@@ -39,8 +38,6 @@ function reasonLabel(code: FollowUpCode): string {
     NO_GUARDIAN: tD("reasonNoGuardian"),
     NO_TRACK: tD("reasonNoTrack"),
     AWAITING_PACE: tD("reasonPaceTest"),
-    MUDDAKIR_SHORTFALL: tD("reasonMuddakirShortfall"),
-    MUDDAKIR_UNCONFIRMED: tD("reasonMuddakirUnconfirmed"),
   };
   return map[code] ?? code;
 }
@@ -425,45 +422,6 @@ function ChartsSection({ points }: { points: ChartPoint[] }) {
   );
 }
 
-// ─── قسم المدّكِر ────────────────────────────────────────────────────────────
-
-function MuddakirSection({ rows }: { rows: MuddakirFollowUp[] }) {
-  if (rows.length === 0) return null;
-  return (
-    <section data-testid="muddakir-section" style={{ marginBottom: sp(8) }}>
-      <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, marginBottom: sp(4) }}>{tD("muddTitle")}</h2>
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", fontSize: ui.text.xs, borderCollapse: "collapse" }}>
-          <thead>
-            <tr>
-              {[tD("colHafiz"), tD("colSupervisor"), tD("colMuddReasons")].map((h) => (
-                <th key={h} style={{ padding: `${sp(2)} ${sp(2)}`, textAlign: "start", color: ui.color.muted, borderBottom: `1px solid ${ui.color.border}`, fontWeight: 600 }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.studentId}>
-                <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}`, fontWeight: 600 }}>{r.name}</td>
-                <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{r.supervisorName ?? "—"}</td>
-                <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>
-                  <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap" }}>
-                    {r.reasons.map((code) => (
-                      <span key={code} style={{ background: ui.color.border, borderRadius: ui.radius.sm, padding: `0 ${sp(2)}` }}>
-                        {code === "SHORTFALL" ? tD("reasonMuddakirShortfall") : tD("reasonMuddakirUnconfirmed")}
-                      </span>
-                    ))}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 // ─── الصفحة الرئيسيّة ────────────────────────────────────────────────────────
 
 export default function AnalyticsPage() {
@@ -544,7 +502,6 @@ export default function AnalyticsPage() {
                   <StudentsSection rows={data.students} />
                   <CircleCompSection rows={data.circleComparison} />
                   <ChartsSection points={data.charts} />
-                  {data.muddakirFollowUp.length > 0 && <MuddakirSection rows={data.muddakirFollowUp} />}
                 </>
               )}
           </div>

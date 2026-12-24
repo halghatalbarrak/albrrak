@@ -22,6 +22,10 @@ export const ADMIN_HOME = "/admin";
 export const isAdminHome = (roles: readonly string[]): boolean =>
   roles.some((r) => r === "TECH_ADMIN" || r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER");
 
+/** رئيسيّة المُدَّكِر: لمن يدير البرنامج (مديره وإداريّه، وإدارة المنصّة). */
+export const MUDDAKIR_HOME = "/admin/muddakir/overview";
+export const runsProgram = (staff: readonly string[]): boolean => staff.includes("MANAGER") || staff.includes("ADMIN");
+
 /** أله «صفحتي»؟ — لصاحب سجلّ الطالب وحده، ولو حمل الدور بلا سجلّ. */
 export const hasStudentPage = (me: Pick<HomeForInput, "roles" | "student">): boolean =>
   me.student === undefined ? me.roles.includes("STUDENT") : me.student !== null;
@@ -38,7 +42,7 @@ export function roleHomes(me: HomeForInput): RoleHome[] {
   const homes: RoleHome[] = [];
   if (isAdminHome(me.roles)) homes.push({ key: "admin", href: ADMIN_HOME });
   if (circleFirst) homes.push(circle);
-  if (runsMuddakir) homes.push({ key: "muddakir", href: "/admin/muddakir" });
+  if (runsMuddakir) homes.push({ key: "muddakir", href: runsProgram(staff) ? MUDDAKIR_HOME : "/admin/muddakir" });
   if (teacher && !circleFirst) homes.push(circle);
   if (has("RECITER")) homes.push({ key: "reciter", href: "/admin/hasad" });
   if (staff.includes("EXAMINER")) homes.push({ key: "exam", href: "/muddakir/recitation" });

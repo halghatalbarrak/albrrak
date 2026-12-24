@@ -107,7 +107,7 @@ describe("navSections — أدوار المدّكر المُحصَّرة", () =>
   });
 
   it("الإداريّ (ADMIN) ⟵ بلا طاقمٍ ولا لقاءٍ ولا سرد، وطلباته «طلباتي»", () => {
-    expect(hrefs([], ["ADMIN"])).toEqual(["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/tathbit"]);
+    expect(hrefs([], ["ADMIN"])).toEqual(["/admin/muddakir/overview", "/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/tathbit"]);
     expect(item(L.muddakirAdmin, [], ["ADMIN"])!.tabs!.find((t) => t.href === "/admin/muddakir/requests")!.label).toBe(L.muddakirMyRequests);
   });
 
@@ -157,5 +157,22 @@ describe("navSections — سلامة الروابط والنشط واللغات"
       expect(Object.values(dict).filter((v) => !v || /[؀-ۿ]/.test(v))).toEqual([]);
     }
     expect(navSections(["TEACHER"], [], { locale: "en" })[0].label).toBe("Home");
+  });
+});
+
+describe("وضعا الإدارة: «الحلقات» و«المُدَّكِر»", () => {
+  const admin = (mode: "circles" | "muddakir"): Args => [["SUPER_ADMIN"], [], { mode }];
+
+  it("كلّ وضعٍ أقسامه وحدها، والإدارة مشتركة", () => {
+    expect(keys(...admin("circles"))).toEqual(["home", "operate", "follow", "motivate", "adminSettings"]);
+    expect(keys(...admin("muddakir"))).toEqual(["muddakirAdmin", "adminSettings"]);
+    expect(keys(["TEACHER"], ["MANAGER"], { mode: "muddakir" })).toEqual(["muddakirAdmin"]);
+    expect(keys(["TEACHER"], ["MANAGER"], { mode: "circles" })).toEqual(["home", "operate", "follow"]);
+  });
+
+  it("المُدَّكِر يفتح على «نظرة عامّة»، وفيه بيانات الحفّاظ والفعاليّات", () => {
+    expect(item(L.muddakirAdmin, ...admin("muddakir"))!.href).toBe("/admin/muddakir/overview");
+    for (const h of ["/admin/students", "/admin/events"]) expect(hrefs(...admin("muddakir"))).toContain(h);
+    expect(hrefs(...admin("circles")).filter((h) => h.includes("muddakir"))).toEqual([]);
   });
 });

@@ -98,7 +98,6 @@ export function Kpis({ data }: P) {
     { key: "kStudents", href: "/admin/students", value: n(k.students), sub: f("kStudentsSub", { new: n(k.newThisMonth), circles: n(k.circles) }) },
     { key: "kMastered", href: "/admin/unified", value: <>{n(k.mastered)} <small>/ {n(k.present)}</small></>, sub: f("kMasteredSub", { pct: pc(k.present ? ratio(k.mastered, k.present) : null) }), bar: ratio(k.mastered, k.present) },
     { key: "kFaces", href: "/admin/report", value: <>{n(k.hifzFaces)} <small>{t("kFacesUnit")}</small></>, sub: f("kFacesSub", { n: n(k.reviewFaces) }) },
-    { key: "kMuddakir", href: "/admin/muddakir", value: <>{n(k.muddakir.done)} <small>/ {n(k.muddakir.total)}</small></>, sub: f("kMuddakirSub", { short: n(k.muddakir.shortfall), excused: n(k.muddakir.excused) }), bar: ratio(k.muddakir.done, k.muddakir.total) },
     { key: "kPoints", href: "/admin/economy", value: n(k.points), sub: f("kPointsSub", { n: n(k.pointsSpent) }) },
   ];
   return (
@@ -255,38 +254,6 @@ export function FollowUp({ data }: P) {
   );
 }
 
-export function MuddakirToday({ data }: P) {
-  const { t, n, pc, f } = useHome();
-  const m = data.muddakir;
-  const { done, total } = data.kpis.muddakir;
-  const parts = [["mDone", m.done, s.cDone], ["mMadeUp", m.madeUp, s.cMade], ["mShort", m.shortfall, s.cShort], ["mExcused", m.excused, s.cExcused], ["mOpen", m.open, s.cOpen]] as const;
-  return (
-    <Card span={s.s4} title={t("mTitle")} link={{ href: "/admin/muddakir", label: t("mAll") }}>
-      {total === 0 ? <p className={s.empty}>{t("mEmpty")}</p> : (
-        <>
-          <b style={{ fontSize: 28 }}>{pc(ratio(done, total))}</b>
-          <div className={s.muted}>{f("mSummary", { done: n(done), total: n(total) })}</div>
-          <div className={s.stack} aria-hidden="true">{parts.map(([k, v, c]) => v > 0 && <i key={k} className={c} style={{ flex: v }} />)}</div>
-          <div className={s.legend}>{parts.map(([k, v, c]) => <span key={k}><i className={`${s.dot} ${c}`} />{t(k)} {n(v)}</span>)}</div>
-          {m.behind.length > 0 && (
-            <>
-              <h3 style={{ fontSize: 15, margin: "12px 0 0" }}>{t("mBehind")}</h3>
-              <div className={s.list}>
-                {m.behind.map((b) => (
-                  <div className={s.item} key={b.studentId}>
-                    <div><b>{b.name}</b>{b.supervisorName && <span className={s.muted}>{f("mSupervisor", { name: b.supervisorName })}</span>}</div>
-                    <span className={`${s.pill} ${b.days > 1 ? s.pBad : s.pWarn}`}>{f("mDays", { n: n(b.days) })}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
-    </Card>
-  );
-}
-
 export function NearestKhatmah({ data }: P) {
   const { t, n, pc, f } = useHome();
   const [first, ...rest] = data.khatmah;
@@ -373,12 +340,12 @@ export function NextEvent({ data }: P) {
 
 type RequestKind = AdminHomeData["requests"][number]["kind"];
 const REQUEST_HREF: Record<RequestKind, string> = {
-  application: "/admin/applications", approval: "/admin/approvals", purchase: "/admin/market/orders", gift: "/admin/market", muddakir: "/admin/muddakir/requests",
+  application: "/admin/applications", approval: "/admin/approvals", purchase: "/admin/market/orders", gift: "/admin/market",
 };
 
 /** الأنواع التي فيها ما ينتظر، بأعدادها. نوعٌ واحد ⟵ المؤشّر يفتح صفحته؛ أكثر ⟵ يفتح قائمتها هنا. */
 function waitingKinds({ kpis: { requests: r } }: AdminHomeData): { kind: RequestKind; count: number }[] {
-  const all: [RequestKind, number][] = [["application", r.applications], ["approval", r.approvals], ["purchase", r.deliveries], ["gift", r.gifts], ["muddakir", r.muddakir]];
+  const all: [RequestKind, number][] = [["application", r.applications], ["approval", r.approvals], ["purchase", r.deliveries], ["gift", r.gifts]];
   return all.filter(([, count]) => count > 0).map(([kind, count]) => ({ kind, count }));
 }
 

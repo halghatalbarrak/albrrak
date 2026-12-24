@@ -1,122 +1,119 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-import { supabaseBrowser } from "@/lib/supabase-browser";
+import { useState } from "react";
+import Link from "next/link";
+import type { MuddakirOverview, OverviewHafiz } from "@/server/muddakir-overview";
+import { AppShell, Skeleton } from "@/components/ui";
+import c from "@/components/ui/manage.module.css";
+import { useLocale, useT } from "@/i18n/useT";
+import { normalizeArabic } from "@/lib/normalize-arabic";
+import { bothCalendars, fill, num } from "@/lib/ui-format";
+import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
-import { arNum } from "@/lib/format";
-import { AppShell, Card, Button, Badge, EmptyState, ui, sp } from "@/components/ui";
-import { tMuddakir, stageLabel } from "@/i18n/ar/muddakir";
+import s from "../../_home/home.module.css";
 
-interface Hafiz {
-  studentId: string; name: string; stage: number;
-  supervisorId: string | null; supervisorName: string | null;
-}
-interface Supervisor { id: string; name: string; load: number; max: number; full: boolean }
-interface Payload { canManage: boolean; hafiz: Hafiz[]; supervisors: Supervisor[] }
+const PILL: Record<OverviewHafiz["today"], string> = { done: s.pOk, open: s.pWarn, excused: "" };
 
-async function token(): Promise<string | null> {
-  const { data: { session } } = await supabaseBrowser().auth.getSession();
-  return session?.access_token ?? null;
-}
-
+/** رئيسيّة وضع «المُدَّكِر»: ورد اليوم، والمتأخّرون، والحفّاظ، والمشرفون. */
 export default function MuddakirOverviewPage() {
   const { me } = useMe();
-  const [data, setData] = useState<Payload | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
+  const t = useT("muddakirOverview");
+  const locale = useLocale();
+  const n = (x: number) => num(x, locale);
+  const f = (key: Parameters<typeof t>[0], v: Record<string, string>) => fill(t(key), v);
+  const { data, state, retry } = useLoad<MuddakirOverview>("/api/muddakir/overview");
+  const [search, setSearch] = useState("");
 
-  const load = useCallback(async () => {
-    setStatus("loading");
-    try {
-      const t = await token();
-      if (!t) { setStatus("unauth"); return; }
-      const res = await fetch("/api/muddakir", { headers: { authorization: `Bearer ${t}` } });
-      if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
-      if (!res.ok) { setStatus("error"); return; }
-      setData((await res.json()) as Payload);
-      setStatus("ready");
-    } catch { setStatus("error"); }
-  }, []);
+  const stageOf = (h: OverviewHafiz) => (h.phase === "MEMORIZE" ? f("stage", { n: n(h.stage) }) : t(`ph${h.phase}`));
+  const inState = (st: OverviewHafiz["today"]) => (data?.hafiz ?? []).filter((h) => h.today === st);
+  const late = (data?.hafiz ?? []).filter((h) => h.missed > 0).sort((a, b) => b.missed - a.missed);
+  const q = normalizeArabic(search);
+  const shown = (data?.hafiz ?? []).filter((h) => !q || normalizeArabic(h.name).includes(q));
 
-  useEffect(() => { void load(); }, [load]);
-
-  const statCard = (label: string, value: number, tone?: "bronze" | "danger") => (
-    <Card style={{ padding: sp(4), textAlign: "center", minWidth: 120, flex: "1 1 120px" }}>
-      <div style={{ fontSize: "2rem", fontWeight: 800, color: tone === "danger" ? ui.color.danger : tone === "bronze" ? ui.color.bronze : ui.color.primary }}>
-        {arNum(value)}
-      </div>
-      <div style={{ fontSize: ui.text.xs, color: ui.color.muted, marginTop: sp(1) }}>{label}</div>
-    </Card>
-  );
-
-  if (status === "unauth")
+  const group = (st: OverviewHafiz["today"], title: string) => {
+    const rows = inState(st);
+    if (st === "excused" && !rows.length) return null;
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
-        <p>{tMuddakir("needLogin")}</p>
-        <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tMuddakir("login")}</a>
-      </main>
+      <div data-testid={`ward-${st}`}>
+        <h3 style={{ fontSize: 15, margin: "12px 0 6px" }}>{title} <span className={`${s.pill} ${PILL[st]}`}>{n(rows.length)}</span></h3>
+        {rows.length ? <div className={c.badges}>{rows.map((h) => <span key={h.studentId} className={`${s.pill} ${PILL[st]}`} style={{ whiteSpace: "normal" }}>{h.name}</span>)}</div> : <p className={s.empty}>{t("nobody")}</p>}
+      </div>
     );
-
-  const totalHafiz = data?.hafiz.length ?? 0;
-  const withoutSupervisor = data?.hafiz.filter((h) => !h.supervisorId).length ?? 0;
-  const totalSupervisors = data?.supervisors.length ?? 0;
-  const fullSupervisors = data?.supervisors.filter((s) => s.full).length ?? 0;
-
-  const byStage = new Map<number, number>();
-  for (const h of data?.hafiz ?? []) byStage.set(h.stage, (byStage.get(h.stage) ?? 0) + 1);
+  };
 
   return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} userName={me?.name}
-      activeHref="/admin/muddakir/overview"
-      title="مركز إعداد مُدَّكِر"
-      crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: "مركز إعداد مُدَّكِر" }]}>
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/overview" title={t("title")} crumbs={[{ label: t("crumb") }]}>
+      {state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
+      {!data ? state !== "failed" && <Skeleton height={320} /> : (
+        <div className={s.grid}>
+          <section className={`${s.card} ${s.full}`} data-testid="ward-today">
+            <div className={s.head}><h2>{t("todayTitle")}</h2><span className={s.muted}>{bothCalendars(data.today, locale)}</span></div>
+            <b style={{ fontSize: 24 }}>{f("doneOf", { n: n(inState("done").length), total: n(data.hafiz.length) })}</b>
+            <div className={s.stack} aria-hidden="true">
+              {([["done", s.cDone], ["excused", s.cExcused], ["open", s.cOpen]] as const).map(([k, cls]) => inState(k).length > 0 && <i key={k} className={cls} style={{ flex: inState(k).length }} />)}
+            </div>
+            {group("done", t("gDone"))}
+            {group("open", t("gOpen"))}
+            {group("excused", t("gExcused"))}
+            <p className={s.muted} style={{ margin: "12px 0 0" }}>{t("dayEnds")}</p>
+            {data.pendingRequests > 0 && <Link className={c.btn} style={{ marginTop: 12, minHeight: 44 }} href="/admin/muddakir/requests">{f("requests", { n: n(data.pendingRequests) })}</Link>}
+          </section>
 
-      {status === "loading" && <p style={{ color: ui.color.muted }}>{tMuddakir("loading")}</p>}
-      {status === "error" && <p style={{ color: ui.color.danger }}>{tMuddakir("loadFailed")} <Button variant="ghost" size="sm" onClick={() => void load()}>{tMuddakir("retry")}</Button></p>}
+          <section className={`${s.card} ${s.s6}`} data-testid="late">
+            <div className={s.head}><h2>{t("lateTitle")}</h2></div>
+            {late.length === 0 ? <p className={s.empty}>{t("lateNone")}</p> : (
+              <>
+                <p className={s.muted} style={{ margin: 0 }}>{t("lateNote")}</p>
+                <div className={s.list}>
+                  {late.map((h) => (
+                    <div key={h.studentId} className={s.item}>
+                      <div>
+                        <b>{h.name}</b>
+                        <span className={s.muted}>{[h.supervisorName ?? t("noSupervisor"), h.unrecorded > 0 && f("lateUnrecorded", { n: n(h.unrecorded) })].filter(Boolean).join(" · ")}</span>
+                      </div>
+                      <span className={`${s.pill} ${h.missed > 1 ? s.pBad : s.pWarn}`}>{f("lateDays", { n: n(h.missed) })}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
 
-      {status === "ready" && data && (
-        <>
-          {/* بطاقات الأرقام */}
-          <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", marginBottom: sp(4) }}>
-            {statCard("حفّاظ ملتحقون", totalHafiz)}
-            {statCard("بلا مشرف", withoutSupervisor, withoutSupervisor > 0 ? "danger" : undefined)}
-            {statCard("مشرفون", totalSupervisors)}
-            {statCard("مشرفون ممتلئون", fullSupervisors, fullSupervisors > 0 ? "bronze" : undefined)}
-          </div>
-
-          {/* توزيع الحفّاظ على المراحل */}
-          {byStage.size > 0 && (
-            <>
-              <h2 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` }}>{tMuddakir("overviewStageDist")}</h2>
-              <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", marginBottom: sp(4) }}>
-                {[...byStage.entries()].sort(([a], [b]) => a - b).map(([stage, count]) => (
-                  <Badge key={stage} tone="neutral" style={{ fontSize: ui.text.xs, padding: `${sp(1)} ${sp(2)}` }}>
-                    {`${stageLabel(stage)}: ${arNum(count)}`}
-                  </Badge>
+          <section className={`${s.card} ${s.s6}`} data-testid="supervisors">
+            <div className={s.head}><h2>{f("supTitle", { n: n(data.supervisors.length) })}</h2></div>
+            {data.supervisors.length === 0 ? <p className={s.empty}>{t("supNone")}</p> : (
+              <div className={s.list}>
+                {data.supervisors.map((x) => (
+                  <div key={x.id} className={s.item}>
+                    <div><b>{x.name}</b></div>
+                    <span className={`${s.pill} ${x.full ? s.pWarn : s.pOk}`}>{f("supLoad", { n: n(x.load), max: n(x.max) })}</span>
+                  </div>
                 ))}
               </div>
-            </>
-          )}
+            )}
+          </section>
 
-          {/* الحفّاظ بلا مشرف */}
-          {withoutSupervisor > 0 && (
-            <>
-              <h2 style={{ fontSize: ui.text.base, fontWeight: 700, color: ui.color.danger, margin: `0 0 ${sp(2)}` }}>
-                {`${tMuddakir("overviewNoSuperTitle")} (${arNum(withoutSupervisor)})`}
-              </h2>
-              <div style={{ display: "flex", flexDirection: "column", gap: sp(1), marginBottom: sp(3) }}>
-                {data.hafiz.filter((h) => !h.supervisorId).map((h) => (
-                  <Card key={h.studentId} style={{ padding: `${sp(2)} ${sp(3)}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontSize: ui.text.xs }}>{`${h.name} — ${stageLabel(h.stage)}`}</span>
-                    <a href="/admin/muddakir" style={{ fontSize: ui.text.xs, color: ui.color.primary }}>{tMuddakir("overviewAssignLink")}</a>
-                  </Card>
-                ))}
-              </div>
-            </>
-          )}
-
-          {totalHafiz === 0 && <EmptyState title={tMuddakir("noHafizYet")} />}
-        </>
+          <section className={`${s.card} ${s.full}`} data-testid="all-hafiz">
+            <div className={s.head}><h2>{f("hafizTitle", { n: n(data.hafiz.length) })}</h2></div>
+            {data.hafiz.length === 0 ? <p className={s.empty}>{t("noHafiz")}</p> : (
+              <>
+                <div className={c.head}><input type="search" placeholder={t("search")} aria-label={t("search")} value={search} onChange={(e) => setSearch(e.target.value)} style={{ height: 44 }} /></div>
+                {shown.length === 0 && <p className={s.empty}>{t("noMatch")}</p>}
+                <div className={s.list}>
+                  {shown.map((h) => (
+                    <div key={h.studentId} className={s.item} data-testid="hafiz-row">
+                      <div>
+                        <b>{h.name}</b>
+                        <span className={s.muted}>{stageOf(h)} · {h.supervisorName ?? <Link className={c.link} href="/admin/muddakir">{t("noSupervisor")} — {t("assign")}</Link>}</span>
+                      </div>
+                      <span className={`${s.pill} ${PILL[h.today]}`}>{t(`t_${h.today}`)}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+        </div>
       )}
     </AppShell>
   );

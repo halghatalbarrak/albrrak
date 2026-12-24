@@ -1,7 +1,7 @@
 /* تقرير مسيرة الطالب: أسماءٌ تحت بعض، والملفّ يُفتح صفحةً كاملة. */
 .list { display:flex; flex-direction:column; gap:6px; }
 .item { background:var(--color-surface); border:1px solid var(--color-border); border-radius:14px; min-width:0; }
-.bar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; padding:10px 0; background:var(--color-bg); }
+.bar { position:sticky; top:var(--shell-top,60px); z-index:5; display:flex; align-items:center; gap:12px; padding:10px 0; background:var(--color-bg); }
 .bar h2 { margin:0; font-size:18px; font-weight:700; min-width:0; overflow-wrap:anywhere; }
 .bar button { min-height:44px; flex:none; }
 .name { width:100%; min-height:48px; box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px; color:var(--color-text); font:700 15px var(--font-sans); text-align:start; cursor:pointer; }

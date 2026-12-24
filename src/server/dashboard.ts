@@ -5,7 +5,6 @@
 import { estimateKhatmDates, type KhatmResult } from "./estimate-khatm";
 import {
   AttendanceStatus,
-  MuddakirDayStatus,
   PrismaClient,
   Role,
   StudentState,
@@ -14,6 +13,7 @@ import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { addDays } from "@/lib/hijri-month";
 import { surahName } from "@/lib/surah-names";
 import { prisma as defaultPrisma } from "@/lib/prisma";
+import { CIRCLES_MODE } from "./admin-modes";
 import { classCalendar, type ClassCalendar } from "./class-days";
 
 // ─── الثوابت ─────────────────────────────────────────────────────────────────
@@ -55,9 +55,7 @@ export type FollowUpCode =
   | "NO_HIFZ_PROGRESS"
   | "NO_GUARDIAN"
   | "NO_TRACK"
-  | "AWAITING_PACE"
-  | "MUDDAKIR_SHORTFALL"
-  | "MUDDAKIR_UNCONFIRMED";
+  | "AWAITING_PACE";
 
 export interface FollowUpStudent {
   studentId: string;
@@ -126,21 +124,12 @@ export interface ChartPoint {
   mastered: number;
 }
 
-export interface MuddakirFollowUp {
-  studentId: string;
-  userId: string;
-  name: string;
-  supervisorName: string | null;
-  reasons: ("SHORTFALL" | "UNCONFIRMED")[];
-}
-
 export interface DashboardData {
   followUp: FollowUpStudent[];
   todayCircles: TodayCircleCard[];
   students: StudentRow[];
   circleComparison: CircleCompRow[];
   charts: ChartPoint[];
-  muddakirFollowUp: MuddakirFollowUp[];
   donorMode: boolean;
   todayIso: string;
 }
@@ -773,84 +762,6 @@ async function buildCharts(
     }));
 }
 
-// ─── قسم المدّكِر ────────────────────────────────────────────────────────────
-
-async function buildMuddakirFollowUp(
-  _supervisorId: string | null,
-  today: Date,
-  db: PrismaClient,
-): Promise<MuddakirFollowUp[]> {
-  const sevenDaysAgo = new Date(makkahDayStart(today));
-  sevenDaysAgo.setUTCDate(sevenDaysAgo.getUTCDate() - 7);
-
-  const todayMs = makkahDayStart(today).getTime();
-  const dow = new Date(todayMs).getUTCDay();
-  const weekStart = new Date(todayMs - dow * 86_400_000);
-
-  const [shortfallDays, unconfirmedWeeks] = await Promise.all([
-    db.muddakirDay.findMany({
-      where: { status: MuddakirDayStatus.SHORTFALL, dayDate: { gte: sevenDaysAgo } },
-      select: { studentId: true },
-      distinct: ["studentId"],
-    }),
-    db.muddakirWeek.findMany({
-      where: { weekStart: { gte: weekStart }, regularityConfirmedAt: null },
-      select: { studentId: true },
-      distinct: ["studentId"],
-    }),
-  ]);
-
-  const needingFollow = new Map<string, Set<"SHORTFALL" | "UNCONFIRMED">>();
-  for (const d of shortfallDays) {
-    if (!needingFollow.has(d.studentId)) needingFollow.set(d.studentId, new Set());
-    needingFollow.get(d.studentId)!.add("SHORTFALL");
-  }
-  for (const w of unconfirmedWeeks) {
-    if (!needingFollow.has(w.studentId)) needingFollow.set(w.studentId, new Set());
-    needingFollow.get(w.studentId)!.add("UNCONFIRMED");
-  }
-
-  if (needingFollow.size === 0) return [];
-
-  const hafizIds = Array.from(needingFollow.keys());
-
-  // جلب الأسماء من Student→User (جدول بلا FK)
-  const students = await db.student.findMany({
-    where: { id: { in: hafizIds } },
-    select: { id: true, user: { select: { id: true, nameAsInId: true } } },
-  });
-  const studentNameMap = new Map(students.map((s) => [s.id, { userId: s.user.id, name: s.user.nameAsInId }]));
-
-  // جلب المشرفين (supervisorId = User.id)
-  const supervisions = await db.muddakirSupervision.findMany({
-    where: { studentId: { in: hafizIds }, endedAt: null },
-    select: { studentId: true, supervisorId: true },
-  });
-  const supervisorUserIds = [...new Set(supervisions.map((s) => s.supervisorId))];
-  const supervisorUsers = supervisorUserIds.length > 0
-    ? await db.user.findMany({
-        where: { id: { in: supervisorUserIds } },
-        select: { id: true, nameAsInId: true },
-      })
-    : [];
-  const supervisorNameMap = new Map(supervisorUsers.map((u) => [u.id, u.nameAsInId]));
-  const supervisorByStudent = new Map(supervisions.map((s) => [s.studentId, s.supervisorId]));
-
-  return hafizIds
-    .filter((id) => studentNameMap.has(id))
-    .map((id) => {
-      const info = studentNameMap.get(id)!;
-      const supId = supervisorByStudent.get(id);
-      return {
-        studentId: id,
-        userId: info.userId,
-        name: info.name,
-        supervisorName: supId ? (supervisorNameMap.get(supId) ?? null) : null,
-        reasons: Array.from(needingFollow.get(id) ?? []),
-      };
-    });
-}
-
 // ─── الدالّة الرئيسيّة ────────────────────────────────────────────────────────
 
 export async function getDashboardData(
@@ -859,7 +770,7 @@ export async function getDashboardData(
   now: Date = new Date(),
   db: PrismaClient = defaultPrisma,
 ): Promise<DashboardData> {
-  const { isAdmin, isTeacher, isDonor } = roleFlags(actorRoles);
+  const { isTeacher, isDonor } = roleFlags(actorRoles);
   const today = makkahDayStart(now);
   const todayIso = makkahDayDate(now);
 
@@ -873,25 +784,25 @@ export async function getDashboardData(
       students: [],
       circleComparison: [],
       charts,
-      muddakirFollowUp: [],
       donorMode: true,
       todayIso,
     };
   }
 
-  const circleIds = isTeacher ? await getTeacherCircleIds(actorId, db) : null;
+  const circleIds = isTeacher
+    ? await getTeacherCircleIds(actorId, db)
+    : (await db.circle.findMany({ where: CIRCLES_MODE, select: { id: true } })).map((c) => c.id);
 
   const [circles, students] = await Promise.all([
     getActiveCircles(circleIds, db),
     getActiveStudentsInCircles(circleIds, db),
   ]);
 
-  const [followUp, todayCircles, studentRows, charts, muddakirFollowUp] = await Promise.all([
+  const [followUp, todayCircles, studentRows, charts] = await Promise.all([
     buildFollowUp(students, today, db),
     buildTodayCircles(circles, today, db),
     buildStudentsTable(students, today, db),
     buildCharts(circleIds, today, db),
-    isAdmin ? buildMuddakirFollowUp(null, today, db) : Promise.resolve<MuddakirFollowUp[]>([]),
   ]);
 
   const circleComparison = buildCircleComparison(circles, studentRows);
@@ -902,7 +813,6 @@ export async function getDashboardData(
     students: studentRows,
     circleComparison,
     charts,
-    muddakirFollowUp,
     donorMode: false,
     todayIso,
   };

@@ -416,9 +416,6 @@ export const muddakirAr = {
   assignExaminerBtn: "تعيين مختبِر",
   supervisorAssigned: "عُيِّن المشرف",
   examinerAssigned: "عُيِّن المختبِر",
-  overviewStageDist: "توزيع المراحل",
-  overviewNoSuperTitle: "بلا مشرف",
-  overviewAssignLink: "إسناد ←",
 
   // نقل المشرف وإلحاق من طلب
   transferSupervisor: "نقل",

@@ -1,4 +1,4 @@
-import { ApplicationStatus, ApprovalKind, MarketItemApproval, Role } from "@prisma/client";
+import { ApplicationStatus, ApprovalKind, MarketItemApproval, ProgramKey, Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { GET as homeGET } from "@/app/api/admin/home/route";
@@ -8,11 +8,12 @@ import { GET as applicationsGET } from "@/app/api/applications/route";
 import { GET as ordersGET } from "@/app/api/admin/market/orders/route";
 import { GET as giftsGET } from "@/app/api/admin/market/gifts/route";
 import { GET as muddakirGET } from "@/app/api/muddakir/requests/route";
+import { getMuddakirOverview } from "../muddakir-overview";
 import type { AdminHomeData } from "../admin-home";
 import { submitApplication } from "../application";
 import { getSummary } from "../summary";
 import { mintJwt } from "../testing/auth";
-import { buildApplicationInput, createCircle, createStudent, createUser } from "../testing/factories";
+import { buildApplicationInput, createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
 beforeEach(resetDb);
@@ -85,7 +86,9 @@ describe("«طلبات تنتظرك»: كلّ عددٍ يساوي ما تعرض�
     expect(kpis.requests.gifts).toBe((await call<{ gifts: unknown[] }>(giftsGET)).gifts.length);
 
     const { pending } = await call<{ pending: unknown[] }>(muddakirGET);
-    expect(kpis.requests.muddakir).toBe(pending.length);
+    if (!(await prisma.program.findUnique({ where: { key: ProgramKey.MUDDAKIR } }))) await createProgram(prisma, ProgramKey.MUDDAKIR);
+    expect((await getMuddakirOverview(prisma)).pendingRequests).toBe(pending.length); // في وضع المُدَّكِر وحده
+    expect(kpis.requests).not.toHaveProperty("muddakir");
     expect(pending).toHaveLength(1);
 
     const cards = (await getSummary({ id: user.id, roles: [role] }, prisma)).cards;
@@ -98,6 +101,6 @@ describe("«طلبات تنتظرك»: كلّ عددٍ يساوي ما تعرض�
     const { call } = await login(Role.TECH_ADMIN);
     const home = await call<AdminHomeData>(homeGET);
     expect(home.kpis.requests).toMatchObject({ applications: 0, deliveries: 0, gifts: 0, approvals: 0 });
-    expect(home.requests.filter((r) => r.kind !== "muddakir")).toEqual([]);
+    expect(home.requests).toEqual([]);
   });
 });

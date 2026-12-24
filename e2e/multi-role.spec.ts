@@ -84,8 +84,7 @@ test("٢ — معلّم بلا حلقة + مدير مُدّكِر → تحويل
   await page.route("**/admin/muddakir**", (route) => route.fulfill({ status: 200, body: "<html><body>muddakir page</body></html>" }));
 
   await page.goto("/");
-  await page.waitForURL("**/admin/muddakir", { timeout: 8000 });
-  expect(page.url()).toContain("/admin/muddakir");
+  await page.waitForURL("**/admin/muddakir/overview", { timeout: 8000 });
 });
 
 test("٣ — معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى المُدَّكِر يفتحه", async ({ page }) => {
@@ -93,12 +92,11 @@ test("٣ — معلّم بحلقة + مدير مُدّكِر → حلقته، و
   await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
 
   await page.goto("/");
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { canManage: false, hafiz: [], supervisors: [] } }));
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
   await expect(page).toHaveURL(/\/admin\/unified$/, { timeout: 10_000 });
-  const switcher = page.getByTestId("role-switcher");
-  await expect(switcher.getByRole("link")).toHaveCount(2);
-  await switcher.getByRole("link", { name: "المُدَّكِر" }).click();
-  await expect(page).toHaveURL(/\/admin\/muddakir$/, { timeout: 10_000 });
+  await expect(page.getByTestId("role-switcher")).toHaveCount(0); // المفتاح يغني عنه
+  await page.getByTestId("mode-switch").getByRole("link", { name: "المدكر" }).click();
+  await expect(page).toHaveURL(/\/admin\/muddakir\/overview$/, { timeout: 10_000 });
   await expect(page.locator(".appshell-aside").getByText("إدارة المُدَّكِر")).toBeVisible();
 });
 

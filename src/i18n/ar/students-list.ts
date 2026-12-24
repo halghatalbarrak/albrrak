@@ -1,6 +1,8 @@
 // نصوص قائمة الطلاب (§٤).
 export const studentsListAr = {
   title: "الطلاب",
+  titleHafiz: "بيانات الحفّاظ",
+  emptyHafiz: "لا حفّاظ هنا",
   crumbHome: "الرئيسة",
   crumbAdmin: "الإدارة",
   noPermission: "هذه الشاشة للإدارة والمسجّل.",

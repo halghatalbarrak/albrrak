@@ -102,6 +102,17 @@ async function wardEntries(db: Db, studentId: string, start: string, today: stri
   return entries;
 }
 
+/** أيّام الورد كلّها منذ بدء التثبيت بحالاتها. قراءةٌ فقط؛ فارغةٌ لمن لم يختم. */
+export async function wardHistory(db: Db, studentId: string, now: Date): Promise<{ date: string; status: MuddakirDayStatus; phase: MuddakirPhase }[]> {
+  const start = await tathbitStart(db, studentId);
+  if (!start) return [];
+  const today = makkahDayDate(now), permanent = await permanentStart(db, studentId);
+  const part = async (phase: MuddakirPhase, from: string, to: string) =>
+    from > to ? [] : foldWardDays(await wardEntries(db, studentId, from, to, now)).days.map((d) => ({ date: d.dayDate, status: toDayStatus(d.status), phase }));
+  const last = permanent && permanent <= today ? dayShift(permanent, -1) : today;
+  return [...await part(MuddakirPhase.TATHBIT, start, last), ...(permanent ? await part(MuddakirPhase.PERMANENT, permanent, today) : [])];
+}
+
 const toDayStatus = (s: WardDayStatus): MuddakirDayStatus =>
   s === "MADE_UP" ? MuddakirDayStatus.MADE_UP
   : s === "SHORTFALL" ? MuddakirDayStatus.SHORTFALL
