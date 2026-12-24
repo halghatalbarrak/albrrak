@@ -66,10 +66,9 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
   // يجب أن يصل إلى /admin/muddakir (رئيسيّة المدّكر)
   await expect(page).toHaveURL(/admin\/muddakir/, { timeout: 10_000 });
 
-  // مبدّل الأدوار مرئيٌّ (سياقان: حلقات + مُدّكِر)
+  // مبدّل الأدوار مرئيٌّ (حلقتي والمُدَّكِر)
   await expect(page.getByTestId("role-switcher")).toBeVisible({ timeout: 5_000 });
-  const switcherBtns = page.getByTestId("role-switcher").locator("button");
-  await expect(switcherBtns).toHaveCount(2);
+  await expect(page.getByTestId("role-switcher").getByRole("link")).toHaveCount(2);
 });
 
 // — اختبار ٢: مشرف مُدّكِر فقط (بلا دور معلّم) يُعاد توجيهه لمركز المدّكر —

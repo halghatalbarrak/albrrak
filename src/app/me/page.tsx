@@ -6,6 +6,8 @@ import type { KhatmResult } from "@/server/estimate-khatm";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { tMe as tm } from "@/i18n/ar/me";
 import { tMarket } from "@/i18n/ar/market";
+import { hasStudentPage } from "@/lib/home-for";
+import { signOut } from "@/lib/sign-out";
 import { AppShell, Button, Card, Stat, Badge, Skeleton, TodayTargetView, type TTData, ui, sp } from "@/components/ui";
 import { arNum, hijri } from "@/lib/format";
 import { CodeSection } from "./CodeSection";
@@ -54,6 +56,8 @@ export default function MePage() {
         const res = await fetch("/api/me", { headers: auth });
         if (!res.ok) { setErr("تعذّر جلب صفحتك."); return; }
         const meData = (await res.json()) as MyPage;
+        // بلا سجلّ طالبٍ لا «صفحتي»: يُفتح ما يخصّ دوره.
+        if (!hasStudentPage(meData)) { window.location.replace("/"); return; }
         setMe(meData);
         const sres = await fetch("/api/me/session", { headers: auth });
         if (sres.ok) setSess((await sres.json()) as MySession);
@@ -86,13 +90,6 @@ export default function MePage() {
 
   if (err) return <main dir="rtl" style={centered}>{err}</main>;
   if (!me) return <main dir="rtl" style={centered}>{tm("loading")}</main>;
-
-  const signOut = async () => {
-    // امسح كاش الـAPI في الـService Worker (خطّة المُدَّكِر المخزَّنة) حتى لا يراها الداخل بعده.
-    try { navigator.serviceWorker?.controller?.postMessage({ type: "clearApi" }); } catch { /* لا بأس */ }
-    await supabaseBrowser().auth.signOut();
-    window.location.href = "/login";
-  };
 
   return (
     <AppShell roles={me.roles} isHafiz={me.isMuddakirHafiz} userName={me.name} activeHref="/me"
@@ -305,7 +302,7 @@ export default function MePage() {
       )}
 
       <div style={{ marginTop: sp(8) }}>
-        <Button variant="ghost" onClick={signOut}>{tm("logout")}</Button>
+        <Button variant="ghost" onClick={() => void signOut()}>{tm("logout")}</Button>
       </div>
     </AppShell>
   );

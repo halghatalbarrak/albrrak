@@ -7,8 +7,8 @@ export const homeAr = {
   loginPrompt: "سجّل الدخول لعرض لوحتك.",
   greetingPrefix: "مرحبًا، ",
 
-  // شاشة إعادة التوجيه إلى المدّكر
-  muddakirRedirect: "…جارٍ التحويل إلى المدّكر",
+  // شاشة التحويل إلى صفحة الدور
+  redirecting: "جارٍ فتح صفحتك…",
 
   // شريط الخطوة التالية
   nextStepLabel: "الخطوة التالية",
