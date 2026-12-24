@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useOpenedInView } from "@/lib/useListPlace";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
@@ -31,6 +32,7 @@ export default function DisplayAdminPage() {
   const [screens, setScreens] = useState<ScreenRow[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
+  const opened = useOpenedInView<HTMLDivElement>(detail?.id ?? null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [linkOnce, setLinkOnce] = useState<string | null>(null);
@@ -154,7 +156,7 @@ export default function DisplayAdminPage() {
       {/* قائمة الشاشات */}
       <SectionTitle>{t("screens")}</SectionTitle>
       {screens.length === 0 ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t("noScreens")}</p> : screens.map((s) => (
-        <Card key={s.id} style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
+        <Card key={s.id} ref={detail?.id === s.id ? opened : undefined} style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
           <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
             <strong>{s.nameAr}</strong>
             <Badge tone={s.kind === "MOSQUE" ? "primary" : "bronze"}>{s.kind === "MOSQUE" ? t("kindMosque") : t("kindHome")}</Badge>

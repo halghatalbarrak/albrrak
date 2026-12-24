@@ -20,9 +20,11 @@ export interface StudentRow {
   attendanceStatus: AttendanceStatus | null;
   hasSession: boolean;
   hifzRange: string | null;
+  hifzMastered: boolean | null;
   hifzAttempts: number | null;
   tarseekhDone: boolean | null;
   murajaahDone: boolean | null;
+  murajaahCount: number | null;
 }
 
 function isPresent(s: AttendanceStatus): boolean {
@@ -90,7 +92,7 @@ export async function getTeacherReport(
       }),
       db.dailySession.findMany({
         where: { circleId, date: dayStart },
-        select: { studentId: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzAttempts: true, tarseekhDone: true, murajaahDone: true },
+        select: { studentId: true, hifzMastered: true, murajaahCount: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzAttempts: true, tarseekhDone: true, murajaahDone: true },
       }),
       db.studentNote.findMany({
         where: { circleId, createdAt: { gte: dayStart } },
@@ -125,9 +127,11 @@ export async function getTeacherReport(
         attendanceStatus: status,
         hasSession: !!sess,
         hifzRange,
+        hifzMastered: sess?.hifzMastered ?? null,
         hifzAttempts: sess?.hifzAttempts ?? null,
         tarseekhDone: sess?.tarseekhDone ?? null,
         murajaahDone: sess?.murajaahDone ?? null,
+        murajaahCount: sess?.murajaahCount ?? null,
       };
     });
 

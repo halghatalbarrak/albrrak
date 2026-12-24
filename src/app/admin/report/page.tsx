@@ -8,12 +8,13 @@ import m from "@/components/ui/manage.module.css";
 import { apiFetch } from "@/lib/api-fetch";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 import { fill, num } from "@/lib/ui-format";
+import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
 import { useLocale, useT } from "@/i18n/useT";
 import { StudentFile } from "./_StudentFile";
 import s from "./journey.module.css";
 
-/** تقرير مسيرة الطالب: الأسماء تحت بعض، والضغط على الاسم يفتح ملفّه تحته، ولا يُفتح إلا واحد. */
+/** تقرير مسيرة الطالب: الأسماء تحت بعض، والضغط على الاسم يفتح ملفّه صفحةً كاملةً من أعلاها، والرجوع إلى المكان نفسه. */
 export default function JourneyPage() {
   const { me } = useMe();
   const t = useT("journey");
@@ -23,7 +24,7 @@ export default function JourneyPage() {
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState("");
   const [circle, setCircle] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
+  const { id: openId, open, close } = useOpenInUrl("student");
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -38,13 +39,25 @@ export default function JourneyPage() {
   const q = normalizeArabic(search);
   const shown = (rows ?? []).filter((r) => (!circle || r.circleId === circle) && (!q || normalizeArabic(r.name).includes(q)));
 
+  const student = rows?.find((r) => r.id === openId) ?? null;
+  useListPlace(!!student);
+
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/report" title={t("title")}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbFollow") }, { label: t("title") }]}>
       {failed && <p className={m.error}>{t("loadFailed")} <button type="button" className={m.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {!rows && !failed && <Skeleton height={320} />}
+      {student && (
+        <article data-testid="student-page">
+          <header className={s.bar}>
+            <button type="button" className={m.btn} onClick={close}>{t("back")}</button>
+            <h2>{student.name}</h2>
+          </header>
+          <StudentFile key={student.id} id={student.id} canReveal={!!me?.roles.includes("SUPER_ADMIN")} />
+        </article>
+      )}
       {rows && (
-        <>
+        <div hidden={!!student} data-testid="journey-list">
           <div className={m.head}>
             <input type="search" placeholder={t("search")} aria-label={t("search")} value={search} onChange={(e) => setSearch(e.target.value)} />
             {circles.length > 1 && (
@@ -57,19 +70,13 @@ export default function JourneyPage() {
           </div>
           {shown.length === 0 && <p className={m.empty}>{t(rows.length ? "noMatch" : "empty")}</p>}
           <div className={s.list}>
-            {shown.map((r) => {
-              const on = open === r.id;
-              return (
-                <section key={r.id} className={`${s.item} ${on ? s.open : ""}`} data-testid="journey-student">
-                  <button type="button" className={s.name} aria-expanded={on} onClick={() => setOpen(on ? null : r.id)}>
-                    <span>{r.name}</span><small>{r.circleName ?? t("missing")} {on ? "▴" : "▾"}</small>
-                  </button>
-                  {on && <StudentFile id={r.id} canReveal={!!me?.roles.includes("SUPER_ADMIN")} />}
-                </section>
-              );
-            })}
+            {shown.map((r) => (
+              <button key={r.id} type="button" className={`${s.item} ${s.name}`} data-testid="journey-student" onClick={() => open(r.id)}>
+                <span>{r.name}</span><small>{r.circleName ?? t("missing")} ›</small>
+              </button>
+            ))}
           </div>
-        </>
+        </div>
       )}
     </AppShell>
   );

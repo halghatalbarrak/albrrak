@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useOpenedInView } from "@/lib/useListPlace";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Badge, EmptyState, Skeleton, ui, sp } from "@/components/ui";
@@ -19,6 +20,7 @@ export default function MessagesPage() {
   const { me } = useMe();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const opened = useOpenedInView<HTMLButtonElement>(open);
 
   const load = useCallback(async () => {
     const t = await token();
@@ -46,7 +48,7 @@ export default function MessagesPage() {
 
       {msgs && msgs.map((m) => (
         <Card key={m.id} style={{ marginBottom: sp(3), padding: 0, overflow: "hidden" }}>
-          <button onClick={() => void openMsg(m)}
+          <button ref={open === m.id ? opened : undefined} onClick={() => void openMsg(m)}
             style={{ width: "100%", textAlign: "start", background: "transparent", border: "none", cursor: "pointer", fontFamily: ui.font, color: ui.color.text, padding: sp(4), display: "flex", flexDirection: "column", gap: sp(1) }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(3), flexWrap: "wrap" }}>
               <strong style={{ fontSize: ui.text.base }}>{m.subject}</strong>

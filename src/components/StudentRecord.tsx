@@ -3,6 +3,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import type { JourneyDay, JourneyMonth, JourneySummary } from "@/server/student-journey";
 import { Skeleton } from "@/components/ui";
+import { RecordTiles, useRecordMarks } from "@/components/RecordMarks";
 import m from "@/components/ui/manage.module.css";
 import { formatAyah } from "@/lib/format";
 import { useLoad } from "@/lib/useLoad";
@@ -10,9 +11,6 @@ import { fill, fullDate, hijriDayMonth, hijriMonthYear, num, weekday } from "@/l
 import { useLocale, useT } from "@/i18n/useT";
 import s from "./student-record.module.css";
 
-const ATT_TONE: Record<NonNullable<JourneyDay["attendance"]>, string> = {
-  PRESENT: s.good, LEFT_EARLY: s.good, LATE: s.mid, ABSENT_EXCUSED: s.mid, PRE_EXCUSED: s.mid, ABSENT_UNEXCUSED: s.bad, LEFT_NO_PERMISSION: s.bad,
-};
 const TOTALS: [keyof JourneySummary, string][] = [
   ["present", "sPresent"], ["late", "sLate"], ["absent", "sAbsent"], ["excused", "sExcused"], ["left", "sLeft"], ["unrecorded", "sUnrecorded"],
   ["mastered", "sMastered"], ["notMastered", "sNotMastered"], ["points", "sPoints"],
@@ -41,20 +39,17 @@ export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) 
   const n = (x: number) => num(x, locale);
   const [at, setAt] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const { none, mark, markOrNone, ...cell } = useRecordMarks();
   const { data, state, retry } = useLoad<JourneyMonth>(`${src}?month=${at}`);
 
   if (state === "failed") return <p className={m.error} style={{ margin: 0 }}>{t("loadFailed")} <button type="button" className={m.btn} onClick={retry}>{t("retry")}</button></p>;
   if (!data) return <Skeleton height={200} />;
 
   const go = (day: string) => { setOpen(null); setAt(day); };
-  const none = <span className={s.none} role="img" aria-label={t("missing")}>—</span>;
-  const mark = (ok: boolean) => <span className={ok ? s.good : s.bad} role="img" aria-label={t(ok ? "done" : "notDone")}>{ok ? "✓" : "✗"}</span>;
-  const attendance = (d: JourneyDay): ReactNode =>
-    d.attendance ? <span className={ATT_TONE[d.attendance]}>{tu(`att${d.attendance}`)}</span> : d.holiday ? <span className={s.none}>{t("holiday")}</span> : none;
+  const attendance = (d: JourneyDay): ReactNode => (!d.attendance && d.holiday ? <span className={s.none}>{t("holiday")}</span> : cell.attendance(d.attendance));
   const lesson = (d: JourneyDay): ReactNode =>
     d.lesson?.mastered != null ? mark(d.lesson.mastered) : d.deferred ? <span className={s.mid}>{t("deferred")}</span> : none;
-  const murajaah = (d: JourneyDay): ReactNode =>
-    !d.murajaah ? none : d.murajaah.done && d.murajaah.count !== null ? <b className={s.good}><bdi>{n(d.murajaah.count)}</bdi></b> : mark(d.murajaah.done);
+  const murajaah = (d: JourneyDay): ReactNode => cell.murajaah(d.murajaah?.done ?? null, d.murajaah?.count ?? null);
 
   /** ما لا يتّسع له السطر. */
   const details = (d: JourneyDay): string[] => {
@@ -86,10 +81,11 @@ export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) 
         <button type="button" className={m.btn} aria-label={t("nextMonth")} disabled={!data.next || loading} onClick={() => go(data.next!)}>{locale === "ar" ? "←" : "→"}</button>
       </div>
 
-      <div className={s.sum} data-testid="month-summary">
-        {([["sumAttendance", recorded ? fill(t("ofDays"), { n: n(attended), total: n(recorded) }) : "—"], ["sumTarseekh", n(sum.tarseekh)], ["sumMurajaah", n(sum.murajaah)]] as const)
-          .map(([label, value]) => <div key={label}><b>{value}</b><span>{t(label)}</span></div>)}
-      </div>
+      <RecordTiles testId="month-summary" items={[
+        [t("sumAttendance"), recorded ? fill(t("ofDays"), { n: n(attended), total: n(recorded) }) : "—"],
+        [t("sumTarseekh"), n(sum.tarseekh)],
+        [t("sumMurajaah"), n(sum.murajaah)],
+      ]} />
 
       {data.days.length === 0 ? <p className={s.none}>{t("noDays")}</p> : (
         <>
@@ -112,7 +108,7 @@ export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) 
                           </th>
                           <td>{attendance(d)}</td>
                           <td>{lesson(d)}</td>
-                          <td>{d.tarseekh === null ? none : mark(d.tarseekh)}</td>
+                          <td>{markOrNone(d.tarseekh)}</td>
                           <td>{murajaah(d)}</td>
                         </tr>
                         {on && (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useListPlace } from "@/lib/useListPlace";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah } from "@/lib/format";
@@ -41,6 +42,7 @@ export default function MuddakirSupervisorPage() {
   const { me } = useMe();
   const [list, setList] = useState<Indicators[] | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
+  useListPlace(!!detail);
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
   const [msg, setMsg] = useState<string | null>(null);
   const [errModal, setErrModal] = useState(false);

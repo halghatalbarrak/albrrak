@@ -50,7 +50,7 @@ async function open(page: Page, { roles = ["TEACHER"], locale = "ar" } = {}): Pr
 }
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-test("الأسماء والبحث والتصفية، ولا يُحمَّل ملفٌّ قبل فتحه، ولا يُفتح إلا واحد", async ({ page }) => {
+test("الأسماء والبحث والتصفية، ولا يُحمَّل ملفٌّ قبل فتحه، والرجوع إلى القائمة نفسها", async ({ page }) => {
   const calls = await open(page);
   const rows = page.getByTestId("journey-student");
   expect(calls).toEqual([]);
@@ -60,19 +60,20 @@ test("الأسماء والبحث والتصفية، ولا يُحمَّل مل�
   await page.getByRole("combobox", { name: "الحلقة" }).selectOption("c1");
   await expect(rows).toHaveCount(2);
 
-  await rows.nth(0).getByRole("button").first().click();
+  // الملفّ صفحةٌ كاملةٌ باسم الطالب، والرجوع يُبقي التصفية.
+  await rows.nth(0).click();
   await expect(page.getByTestId("student-month")).toBeVisible();
   expect([...new Set(calls)].sort()).toEqual(["s1", "s1?month="]);
-  await rows.nth(1).getByRole("button").first().click();
-  await expect(page.getByTestId("student-file")).toHaveCount(1);
-  await expect(rows.nth(0).getByRole("button").first()).toHaveAttribute("aria-expanded", "false");
-  await rows.nth(1).getByRole("button").first().click();
+  await expect(page.getByTestId("student-page").getByRole("heading", { level: 2 }).first()).toHaveText("طالب تجريبي أول");
+  await expect(page.getByTestId("journey-list")).toBeHidden();
+  await page.getByRole("button", { name: "رجوع" }).click();
   await expect(page.getByTestId("student-file")).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
 });
 
 test("الملفّ والشهر: المحفوظ يظهر، والناقص «غير مسجّل»، والتنقّل بين الشهور", async ({ page }) => {
   await open(page);
-  await page.getByTestId("journey-student").first().getByRole("button").first().click();
+  await page.getByTestId("journey-student").first().click();
   const file = page.getByTestId("student-file");
   await expect(file).toContainText("تاريخ تسجيله في المنصة");
   await expect(file).toContainText("البقرة، آية ١٤١");
@@ -103,7 +104,7 @@ test("الملفّ والشهر: المحفوظ يظهر، والناقص «غي
 test("رقم الهويّة للأدمن: مخفيٌّ حتى يضغط «إظهار»", async ({ page }) => {
   await open(page, { roles: ["SUPER_ADMIN"] });
   await page.route("**/api/students/s1/reveal-id", (r) => r.fulfill({ json: { nationalId: "1000000008" } }));
-  await page.getByTestId("journey-student").first().getByRole("button").first().click();
+  await page.getByTestId("journey-student").first().click();
   await expect(page.getByTestId("student-file")).toContainText("مخفي");
   await expect(page.getByText("1000000008")).toHaveCount(0);
   await page.getByRole("button", { name: "إظهار" }).click();
@@ -113,7 +114,7 @@ test("رقم الهويّة للأدمن: مخفيٌّ حتى يضغط «إظه�
 for (const locale of ["en", "ru"]) {
   test(`${locale}: بلا تمريرٍ أفقيّ ولا نصٍّ عربيٍّ في العناوين`, async ({ page }) => {
     await open(page, { locale });
-    await page.getByTestId("journey-student").first().getByRole("button").first().click();
+    await page.getByTestId("journey-student").first().click();
     await expect(page.getByTestId("journey-day")).toHaveCount(3);
     const labels = await page.getByTestId("student-file").locator("h2, dt, thead th, [data-testid=month-summary] span").allTextContents();
     expect(labels.filter((x) => /[\u0600-\u06FF]/.test(x))).toEqual([]);
@@ -145,7 +146,7 @@ for (const v of VIEWS) for (const locale of ["ar", "en", "ru"]) {
     await page.route("**/api/guardian/children/s1", (r) => r.fulfill({ json: { studentId: "s1", name: "طالب تجريبي أول", history: [], circleAvgRate: 0.8, presentCount: 0, absentCount: 0, totalDays: 0 } }));
     await page.route(v.api, (r) => r.fulfill({ json: RECORD }));
     await page.goto(v.url);
-    if (v.url === "/admin/report") await page.getByTestId("journey-student").first().getByRole("button").first().click();
+    if (v.url === "/admin/report") await page.getByTestId("journey-student").first().click();
 
     const record = page.getByTestId("student-month");
     const days = record.getByTestId("journey-day");

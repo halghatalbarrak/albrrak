@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useOpenedInView } from "@/lib/useListPlace";
 import Link from "next/link";
 import { useMe } from "@/lib/useMe";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -88,6 +89,8 @@ export default function AdminEventsPage() {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedInvites, setSelectedInvites] = useState<string | null>(null);
+  const opened = useOpenedInView<HTMLDivElement>(selected);
+  const openedInvites = useOpenedInView<HTMLDivElement>(selectedInvites);
 
   const load = useCallback(async () => {
     const t = await tok();
@@ -338,7 +341,7 @@ export default function AdminEventsPage() {
 
       <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
         {events?.map((ev) => (
-          <Card key={ev.eventMetaId} style={{ borderRight: `4px solid ${ev.publishedAt ? ui.color.success : ui.color.muted}` }}>
+          <Card key={ev.eventMetaId} ref={selected === ev.eventMetaId ? opened : selectedInvites === ev.eventMetaId ? openedInvites : undefined} style={{ borderRight: `4px solid ${ev.publishedAt ? ui.color.success : ui.color.muted}` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: sp(2) }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{ev.nameAr}</h3>

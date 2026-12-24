@@ -9,6 +9,7 @@ export const journeyAr = {
   count: "الطلاب: {n}",
   empty: "لا طلاب.",
   noMatch: "لا طالب بهذا الاسم.",
+  back: "→ رجوع",
   loadFailed: "لم تُحمَّل البيانات.",
   retry: "أعد المحاولة",
   missing: "غير مسجّل",

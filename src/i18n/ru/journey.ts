@@ -10,6 +10,7 @@ export const journeyRu: Record<JourneyKey, string> = {
   count: "Учеников: {n}",
   empty: "Учеников нет.",
   noMatch: "Ученика с таким именем нет.",
+  back: "← Назад",
   loadFailed: "Не удалось загрузить данные.",
   retry: "Повторить",
   missing: "Не записано",
