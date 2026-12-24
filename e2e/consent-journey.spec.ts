@@ -48,9 +48,9 @@ async function pageAs(browser: Browser, baseURL: string | undefined, who: string
 }
 
 /** المدير ينشئ رحلةً وينشرها بالمسارين الفعليّين. */
-async function trip(browser: Browser, baseURL: string | undefined, name: string, consentText: string): Promise<string> {
+async function trip(browser: Browser, baseURL: string | undefined, name: string, consentText: string, pricePoints = 0): Promise<string> {
   const admin = (await browser.newContext({ baseURL, extraHTTPHeaders: await headers("admin") })).request;
-  const res = await admin.post("/api/events", { data: { nameAr: name, place: "المكتبة العامّة", pricePoints: 0, consentText, departureAt: new Date(Date.now() + 7 * DAY), consentDeadline: new Date(Date.now() + 5 * DAY) } });
+  const res = await admin.post("/api/events", { data: { nameAr: name, place: "المكتبة العامّة", pricePoints, consentText, departureAt: new Date(Date.now() + 7 * DAY), consentDeadline: new Date(Date.now() + 5 * DAY) } });
   expect(res.status(), await res.text()).toBe(201);
   const { eventMetaId } = (await res.json()) as { eventMetaId: string };
   events.push(eventMetaId);
@@ -109,6 +109,23 @@ test("ابنان ورحلةٌ بلا نصّ شروط: لا بدّ من الاخ�
   await expect(page.getByText("تمّ تسجيل الرفض")).toBeVisible();
   const saved = await db.eventConsent.findMany({ where: { eventMetaId: id } });
   expect(Object.fromEntries(saved.map((c) => [c.studentId, c.decision]))).toEqual({ [ids.big]: "APPROVED", [ids.small]: "REJECTED" });
+});
+
+test("رحلةٌ بنقاط: رفض بعد الموافقة يعيد النقاط ويُخبر وليَّ الأمر", async ({ browser, baseURL }) => {
+  const name = `رحلة البحر ${run}`;
+  await trip(browser, baseURL, name, "", 15);
+  const page = await pageAs(browser, baseURL, "one");
+  const amounts = async () => (await db.pointTransaction.findMany({ where: { studentId: ids.one }, orderBy: { createdAt: "asc" } })).map((t) => t.amount);
+  await openConsent(page, name);
+  await page.locator("input[type='tel']").fill("0500000001");
+  await page.getByRole("button", { name: "تأكيد" }).click();
+  await expect(page.getByText("تمّت الموافقة بنجاح")).toBeVisible();
+  expect(await amounts()).toEqual([-15]);
+  await openConsent(page, name);
+  await page.getByRole("button", { name: "رفض ✗" }).click();
+  await page.getByRole("button", { name: "تأكيد" }).click();
+  await expect(page.getByText("عادت النقاط كاملةً إلى رصيد ابنك: ١٥.")).toBeVisible();
+  expect(await amounts()).toEqual([-15, 15]);
 });
 
 test("شارة حضور الابن: لكلّ حالةٍ اسمها", async ({ browser, baseURL }) => {

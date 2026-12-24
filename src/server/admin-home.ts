@@ -21,6 +21,7 @@ import { hijriMonthDays, addDays } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate, makkahDayStart, dayDiff } from "@/lib/makkah-day";
 import { maraqiKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
+import { TRIP_REFUND_ITEM_ID, withoutRefunded } from "./trip-refund";
 import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
@@ -130,8 +131,8 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       select: { studentId: true, date: true, result: true },
     }),
     db.trackAssignment.findMany({ where: { studentId: { in: ids }, endedAt: null }, select: { studentId: true, track: { select: { linesPerDay: true } } } }),
-    db.pointTransaction.findMany({ where: { createdAt: { gte: weekStart, lt: dayEnd }, amount: { gt: 0 } }, select: { studentId: true, amount: true, createdAt: true } }),
-    db.purchase.findMany({ where: { createdAt: { gte: weekStart, lt: dayEnd } }, select: { pricePaid: true, createdAt: true } }),
+    db.pointTransaction.findMany({ where: { createdAt: { gte: weekStart, lt: dayEnd }, amount: { gt: 0 }, pointItemId: { not: TRIP_REFUND_ITEM_ID } }, select: { studentId: true, amount: true, createdAt: true } }),
+    db.purchase.findMany({ where: { createdAt: { gte: weekStart, lt: dayEnd } }, select: { id: true, pricePaid: true, createdAt: true } }).then((rows) => withoutRefunded(db, rows)),
     db.enrollment.findMany({ where: { studentId: { in: ids }, endedAt: null, startedAt: { gte: monthStart } }, select: { studentId: true }, distinct: ["studentId"] }),
     db.attendance.groupBy({ by: ["date", "status"], where: { date: { gte: new Date(`${addDays(today, -30)}T00:00:00Z`), lte: todayDate } }, _count: { _all: true } }),
     buildFollowUp(students, todayDate, db),

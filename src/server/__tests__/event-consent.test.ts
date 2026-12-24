@@ -12,6 +12,8 @@ import {
   resolveInvite,
 } from "../event-consent";
 import { AuthorizationError, ValidationError } from "../errors";
+import { getBalance } from "../economy";
+import { listUndeliveredPurchases } from "../market";
 import { prisma, resetDb } from "../testing/helpers";
 import { createUser, createStudent } from "../testing/factories";
 
@@ -192,19 +194,79 @@ describe("موافقة وليّ الأمر", () => {
     expect((await approve("")).consentId).toBeTruthy();
   });
 
-  it("إعادة الموافقة على رحلةٍ بنقاط لا تخصم ثانيةً", async () => {
-    const admin = await makeAdmin();
-    const { eventMetaId } = await makeEvent(admin.id, { pricePoints: 10 });
-    await publishEvent(admin.id, eventMetaId, prisma);
-    const { student, guardian } = await makeStudentWithGuardian();
-    const send = (decision: "APPROVED" | "REJECTED") => submitConsent(guardian.id, { eventMetaId, studentId: student.id, decision, emergencyPhone: "0500000001", acceptedTerms: true }, prisma);
+  describe("رحلةٌ بنقاط", () => {
+    async function paidTrip(price = 10) {
+      const admin = await makeAdmin();
+      const { eventMetaId } = await makeEvent(admin.id, { pricePoints: price });
+      await publishEvent(admin.id, eventMetaId, prisma);
+      const { student, guardian } = await makeStudentWithGuardian();
+      const send = (decision: "APPROVED" | "REJECTED") => submitConsent(guardian.id, { eventMetaId, studentId: student.id, decision, emergencyPhone: "0500000001", acceptedTerms: true }, prisma);
+      const ledger = async () => (await prisma.pointTransaction.findMany({ where: { studentId: student.id }, orderBy: { createdAt: "asc" } }));
+      const amounts = async () => (await ledger()).map((t) => t.amount);
+      return { admin, eventMetaId, student, send, ledger, amounts };
+    }
 
-    const first = await send("APPROVED");
-    expect(await send("APPROVED")).toEqual(first);
-    await send("REJECTED");
-    expect(await send("APPROVED")).toEqual(first);
-    expect(await prisma.pointTransaction.findMany({ where: { studentId: student.id } })).toMatchObject([{ amount: -10 }]);
-    expect(await prisma.purchase.count({ where: { studentId: student.id } })).toBe(1);
+    it("موافقة ← رفض: تعود كاملةً بحركةٍ جديدة، والخصم الأوّل كما هو، ولا تعود مرّتين", async () => {
+      const t = await paidTrip();
+      expect((await t.send("APPROVED")).refundedPoints).toBe(0);
+      const [charge] = await t.ledger();
+      expect(await t.send("REJECTED")).toMatchObject({ refundedPoints: 10, purchaseId: null });
+      expect((await t.send("REJECTED")).refundedPoints).toBe(0);
+      expect(await t.amounts()).toEqual([-10, 10]);
+      expect((await t.ledger())[0]).toEqual(charge);
+      expect(await getBalance(t.student.id, prisma)).toBe(0);
+      expect(await prisma.purchase.count({ where: { studentId: t.student.id } })).toBe(1); // سجلّ الشراء باقٍ
+      expect(await listUndeliveredPurchases(prisma)).toEqual([]); // وليس طلباً قائماً
+    });
+
+    it("تعود بما دُفع لا بالسعر الجديد", async () => {
+      const t = await paidTrip();
+      await t.send("APPROVED");
+      await prisma.marketItem.updateMany({ data: { pricePoints: 25 } });
+      expect((await t.send("REJECTED")).refundedPoints).toBe(10);
+    });
+
+    it("وافق ثانيةً: خصمٌ واحد جديد، ولو كرّر، ثمّ رفضٌ يعيده", async () => {
+      const t = await paidTrip();
+      for (const d of ["APPROVED", "REJECTED", "APPROVED", "APPROVED"] as const) await t.send(d);
+      expect(await t.amounts()).toEqual([-10, 10, -10]);
+      expect(await listUndeliveredPurchases(prisma)).toHaveLength(1);
+      await t.send("REJECTED");
+      expect(await t.amounts()).toEqual([-10, 10, -10, 10]);
+    });
+
+    it("ضغطاتٌ متزامنة: خصمٌ واحد وإعادةٌ واحدة", async () => {
+      const t = await paidTrip();
+      await Promise.all([t.send("APPROVED"), t.send("APPROVED"), t.send("APPROVED")]);
+      expect(await t.amounts()).toEqual([-10]);
+      await Promise.all([t.send("REJECTED"), t.send("REJECTED"), t.send("REJECTED")]);
+      expect(await t.amounts()).toEqual([-10, 10]);
+    });
+
+    it("بعد آخر موعد: لا يتغيّر القرار ولا تعود النقاط", async () => {
+      const t = await paidTrip();
+      await t.send("APPROVED");
+      await prisma.eventMeta.update({ where: { id: t.eventMetaId }, data: { consentDeadline: new Date(Date.now() - 1000) } });
+      await expect(t.send("REJECTED")).rejects.toBeInstanceOf(ValidationError);
+      expect(await t.amounts()).toEqual([-10]);
+    });
+
+    it("من رُفض قبل هذا الحكم لا يُمسّ: لا إعادة، ولا خصمَ ثانٍ إن وافق", async () => {
+      const t = await paidTrip();
+      await t.send("APPROVED");
+      await prisma.eventConsent.updateMany({ data: { decision: ConsentDecision.REJECTED } });
+      await t.send("REJECTED");
+      await t.send("APPROVED");
+      expect(await t.amounts()).toEqual([-10]);
+    });
+
+    it("المجانيّة والرفض أوّلاً: لا حركة نقاط", async () => {
+      const free = await paidTrip(0), paid = await paidTrip();
+      await free.send("APPROVED");
+      expect((await free.send("REJECTED")).refundedPoints).toBe(0);
+      expect((await paid.send("REJECTED")).refundedPoints).toBe(0);
+      expect(await prisma.pointTransaction.count()).toBe(0);
+    });
   });
 
   it("يرفض الموافقة بلا رقم طوارئ", async () => {

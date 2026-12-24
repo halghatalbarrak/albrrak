@@ -17,6 +17,7 @@ import { prisma } from "@/lib/prisma";
 
 import { getBalance } from "./economy";
 import { emitEvent } from "./events";
+import { withoutRefunded } from "./trip-refund";
 import { verr, aerr } from "./errors";
 
 // ═══════════════ الاقتصاد — السوق الحقيقيّ بالكود (م٦ب) ═══════════════
@@ -907,11 +908,11 @@ export async function listStudentPurchases(
   if (!u?.student) throw verr("marketNoStudentRecord");
   const studentId = u.student.id;
 
-  const rows = await db.purchase.findMany({
+  const rows = await withoutRefunded(db, await db.purchase.findMany({
     where: { studentId },
     orderBy: { createdAt: "desc" },
     select: { id: true, pricePaid: true, createdAt: true, deliveredAt: true, marketItemId: true },
-  });
+  }));
   if (rows.length === 0) return [];
 
   const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
@@ -1037,11 +1038,11 @@ export function listUndeliveredPurchases(db: PrismaClient = prisma): Promise<Adm
 
 /** غير المسلَّم أوّلاً، ثم الأحدث. */
 async function loadPurchases(where: Prisma.PurchaseWhereInput, db: PrismaClient): Promise<AdminPurchase[]> {
-  const rows = await db.purchase.findMany({
+  const rows = await withoutRefunded(db, await db.purchase.findMany({
     where,
     orderBy: [{ deliveredAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
     select: { id: true, pricePaid: true, createdAt: true, deliveredAt: true, marketItemId: true, studentId: true },
-  });
+  }));
   if (rows.length === 0) return [];
 
   const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
