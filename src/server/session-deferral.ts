@@ -6,6 +6,7 @@ import { canSubstitute } from "./circle-substitute";
 import { COUNTED_STATUSES } from "./attendance";
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
+import { assertClassDay } from "./class-days";
 
 /**
  * يومٌ بلا وقت (منتصف ليل UTC) — مفتاح «مؤجَّل». محلّيٌّ UTC (سلوكٌ غير متغيّر: كلّ مدخلاته
@@ -65,6 +66,7 @@ export async function deferSession(
   db: PrismaClient = prisma,
 ): Promise<{ date: Date }> {
   await assertActorTeachesStudent(args.actorId, args.studentId, db, args.date ?? new Date());
+  await assertClassDay(args.date ?? new Date(), db);
   const date = toDateOnly(args.date ?? new Date());
 
   // يتطلّب حضوراً: حالة حضور الطالب لهذا اليوم محسوبةٌ حضورًا (لا يُسجَّل لغائب).

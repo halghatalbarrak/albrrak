@@ -13,6 +13,7 @@ import {
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { surahName } from "@/lib/surah-names";
 import { prisma as defaultPrisma } from "@/lib/prisma";
+import { classCalendar, type ClassCalendar } from "./class-days";
 
 // ─── الثوابت ─────────────────────────────────────────────────────────────────
 
@@ -34,18 +35,12 @@ export const PRESENT_STATUSES: AttendanceStatus[] = [
   AttendanceStatus.LEFT_EARLY,
 ];
 
-/** يوم دراسيّ في المملكة (الأحد-الخميس). التاريخ @db.Date = منتصف ليل UTC. */
-function isSchoolDay(date: Date): boolean {
-  const dow = date.getUTCDay(); // 0=الأحد…6=السبت
-  return dow >= 0 && dow <= 4;
-}
-
-/** آخر N يوم دراسيّ قبل اليوم (بما فيه اليوم إن كان دراسيّاً). */
-function lastNSchoolDays(today: Date, n: number): Date[] {
+/** آخر N يوم حلقةٍ قبل اليوم (بما فيه اليوم إن كان منها). */
+function lastNClassDays(today: Date, n: number, calendar: ClassCalendar): Date[] {
   const days: Date[] = [];
   const d = new Date(today);
   while (days.length < n) {
-    if (isSchoolDay(d)) days.push(new Date(d));
+    if (calendar.isClassDay(d)) days.push(new Date(d));
     d.setUTCDate(d.getUTCDate() - 1);
   }
   return days;
@@ -278,17 +273,18 @@ export async function buildFollowUp(
   const fourteenDaysAgo = new Date(today);
   fourteenDaysAgo.setUTCDate(fourteenDaysAgo.getUTCDate() - 14);
 
+  const calendar = await classCalendar(db, today);
   // جلب الحضور والجلسات دفعةً واحدة
   const [attRows, sessRows, trackRows, guardianCounts, paceWaitIds] = await Promise.all([
     db.attendance.findMany({
-      where: { studentId: { in: studentIds }, date: { gte: fourteenDaysAgo } },
+      where: { studentId: { in: studentIds }, date: calendar.dates({ gte: fourteenDaysAgo }) },
       select: { studentId: true, date: true, status: true },
       orderBy: { date: "desc" },
     }),
     db.dailySession.findMany({
       where: {
         studentId: { in: studentIds },
-        date: { gte: fourteenDaysAgo },
+        date: calendar.dates({ gte: fourteenDaysAgo }),
         hifzFromSurah: { not: null },
       },
       select: {
@@ -335,7 +331,7 @@ export async function buildFollowUp(
   const paceWaitSet = new Set(paceWaitIds);
 
   // آخر ٧ أيّام دراسيّة
-  const last7SchoolDays = lastNSchoolDays(makkahDayStart(today), 7);
+  const last7Days = lastNClassDays(makkahDayStart(today), 7, calendar);
 
   const result: FollowUpStudent[] = [];
 
@@ -344,7 +340,7 @@ export async function buildFollowUp(
 
     // ١. غياب متتالٍ ≥ ٢ أيّام دراسيّة
     const att = attByStudent.get(s.studentId) ?? [];
-    const schoolDayAtt = last7SchoolDays.map((d) => {
+    const schoolDayAtt = last7Days.map((d) => {
       const a = att.find((a) => a.date.getTime() === d.getTime());
       return a ? a.isPresent : null; // null = لا سجلّ
     });
@@ -377,7 +373,7 @@ export async function buildFollowUp(
 
     // ٣. لا تقدّم ٧ أيام دراسيّة (IN_MARAQI فقط)
     if (IN_MARAQI_STATES.includes(s.state)) {
-      const hasProgressInLast7 = last7SchoolDays.some((d) =>
+      const hasProgressInLast7 = last7Days.some((d) =>
         sess.some((x) => x.hifzFromSurah != null && x.date.getTime() === d.getTime()),
       );
       if (!hasProgressInLast7) reasons.push("NO_HIFZ_PROGRESS");
@@ -412,7 +408,7 @@ async function buildTodayCircles(
   db: PrismaClient,
 ): Promise<TodayCircleCard[]> {
   const circleIds = circles.map((c) => c.id);
-  if (circleIds.length === 0) return [];
+  if (circleIds.length === 0 || (await classCalendar(db, today)).noClass(today)) return [];
 
   const todayMs = makkahDayStart(today).getTime();
   const tomorrowMs = todayMs + 86_400_000;
@@ -487,6 +483,7 @@ async function buildStudentsTable(
   const thirtyDaysAgo = new Date(makkahDayStart(today));
   thirtyDaysAgo.setUTCDate(thirtyDaysAgo.getUTCDate() - 30);
 
+  const calendar = await classCalendar(db, today);
   // جلب كل البيانات دفعةً واحدة
   const [placements, lastSessions, monthlySess, allSessForMastery, att30, tracks, stages] = await Promise.all([
     db.maraqiPlacement.findMany({
@@ -505,7 +502,7 @@ async function buildStudentsTable(
     db.dailySession.findMany({
       where: {
         studentId: { in: studentIds },
-        date: { gte: monthStart },
+        date: calendar.dates({ gte: monthStart }),
         hifzMastered: true,
       },
       select: { studentId: true },
@@ -513,13 +510,14 @@ async function buildStudentsTable(
     db.dailySession.findMany({
       where: {
         studentId: { in: studentIds },
+        date: calendar.dates(),
         hifzMastered: { not: null },
         hifzAttempts: { not: null },
       },
       select: { studentId: true, hifzMastered: true, hifzAttempts: true },
     }),
     db.attendance.findMany({
-      where: { studentId: { in: studentIds }, date: { gte: thirtyDaysAgo } },
+      where: { studentId: { in: studentIds }, date: calendar.dates({ gte: thirtyDaysAgo }) },
       select: { studentId: true, status: true },
     }),
     db.trackAssignment.findMany({
@@ -707,14 +705,15 @@ async function buildCharts(
   const todayMs = makkahDayStart(today).getTime();
   const startMs = Math.max(firstDate.getTime(), todayMs - 56 * 86_400_000); // آخر ٨ أسابيع فقط
   const circleFilter = circleIds ? { circleId: { in: circleIds } } : {};
+  const date = (await classCalendar(db, today)).dates({ gte: new Date(startMs) });
 
   const [attAll, sessAll] = await Promise.all([
     db.attendance.findMany({
-      where: { ...circleFilter, date: { gte: new Date(startMs) } },
+      where: { ...circleFilter, date },
       select: { date: true, status: true },
     }),
     db.dailySession.findMany({
-      where: { ...circleFilter, date: { gte: new Date(startMs) }, hifzMastered: true },
+      where: { ...circleFilter, date, hifzMastered: true },
       select: { date: true },
     }),
   ]);

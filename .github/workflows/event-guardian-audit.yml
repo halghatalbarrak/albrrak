@@ -41,3 +41,6 @@ jobs:
       # أيّامٌ «غائب» وفيها عملٌ مسجَّل (أثر خلل شاشة الحضور) — أعدادٌ فقط.
       - name: Run absent-with-work stats (read-only)
         run: node scripts/absent-with-work-stats.mjs
+      # ما سُجّل في الجمعة والسبت والإجازات، والنقاط المخصومة بسببه — أعدادٌ فقط.
+      - name: Run non-class-days stats (read-only)
+        run: node scripts/non-class-days-stats.mjs

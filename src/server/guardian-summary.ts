@@ -5,6 +5,7 @@
 import { AttendanceStatus, PrismaClient } from "@prisma/client";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 import { prisma as defaultPrisma } from "@/lib/prisma";
+import { classCalendar } from "./class-days";
 
 export interface AttendanceDay {
   date: string;
@@ -54,6 +55,8 @@ export async function getChildSummary(
   const from = new Date(today);
   from.setDate(from.getDate() - 29); // آخر ٣٠ يومًا
 
+  const calendar = await classCalendar(db, now);
+  const date = calendar.dates({ gte: from, lte: today });
   const [student, attRows] = await Promise.all([
     db.student.findUniqueOrThrow({
       where: { id: studentId },
@@ -67,7 +70,7 @@ export async function getChildSummary(
       },
     }),
     db.attendance.findMany({
-      where: { studentId, date: { gte: from, lte: today } },
+      where: { studentId, date },
       select: { date: true, status: true },
       orderBy: { date: "asc" },
     }),
@@ -75,12 +78,13 @@ export async function getChildSummary(
 
   const attMap = new Map(attRows.map((a) => [makkahDayDate(a.date), a.status]));
 
-  // بناء مصفوفة ٣٠ يومًا
+  // أيّام الحلقات من آخر ٣٠ يومًا
   const history: AttendanceDay[] = [];
   for (let i = 29; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
     const iso = makkahDayDate(d);
+    if (!calendar.isClassDay(iso)) continue;
     const status = attMap.get(iso) ?? null;
     history.push({ date: iso, status: status as AttendanceDay["status"] });
   }
@@ -93,7 +97,7 @@ export async function getChildSummary(
   const circleId = student.enrollments[0]?.circleId;
   if (circleId) {
     const circleAtt = await db.attendance.findMany({
-      where: { circleId, date: { gte: from, lte: today } },
+      where: { circleId, date },
       select: { status: true },
     });
     const cTotal = circleAtt.length;

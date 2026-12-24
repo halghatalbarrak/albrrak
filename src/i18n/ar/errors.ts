@@ -38,6 +38,7 @@ export const errorsAr = {
   studentNotInThisCircle: "الطالب ليس من هذه الحلقة.",
   excuseReasonRequired: "سبب العذر مطلوب.",
   preExcuseFutureOnly: "الاستئذان المسبق لتاريخٍ لم يأتِ بعد (§١٠٫٢).",
+  notClassDay: "لا حلقات في هذا اليوم (نهاية أسبوع أو إجازة)، فلا يُسجَّل فيه شيء.",
   dayRequestPending: "لهذا اليوم طلبٌ معلّقٌ بالفعل.",
   excuseRequestNotFound: "طلب عذرٍ غير موجود.",
   excusePayloadCorrupt: "حمولة طلب العذر تالفة.",

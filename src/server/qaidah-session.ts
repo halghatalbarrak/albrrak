@@ -20,6 +20,7 @@ import { grantAuto, reverseConflictingAutoGrants, QAIDAH_LESSON_EVENT_GROUP } fr
 import { scheduleTransition, nextDay } from "./program-placement";
 import { emitEvent } from "./events";
 import { verr } from "./errors";
+import { assertClassDay } from "./class-days";
 
 // ═══════════════ جلسة القاعدة المدنية (QAIDAH_RULES.md) — مُدمجةٌ في الشاشة الموحّدة (م ج) ═══════════════
 //
@@ -243,6 +244,7 @@ export async function recordQaidahSession(
 ): Promise<QaidahPosition> {
   const result = resolveResult(args);
   const sc = await assertTeachesStudent(args.actorId, args.studentId, db, args.date ?? new Date());
+  await assertClassDay(args.date ?? new Date(), db);
   if (sc.programKey !== ProgramKey.QAIDAH_MADANIYYAH) {
     throw verr("qaidahSessionForQaidahStudents");
   }

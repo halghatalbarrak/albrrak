@@ -6,11 +6,11 @@
  */
 import { AttendanceStatus, ProgramKey, QaidahEvalResult, Role, type HasadResult, type NoteCategory, type RecitationGrade, type PrismaClient } from "@prisma/client";
 
-import { addDays, hijriMonthDays, isCircleDay } from "@/lib/hijri-month";
+import { addDays, hijriMonthDays } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { pointOfKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
-import { listAnnualHolidays } from "./annual-holidays";
+import { classCalendar } from "./class-days";
 import { aerr, verr } from "./errors";
 import { assertGuardianOwnsStudent } from "./guardian-summary";
 import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
@@ -129,8 +129,6 @@ export async function getJourneyProfile(actor: JourneyActor, studentId: string, 
 
 export interface JourneyDay {
   date: string;
-  /** اسم الإجازة السنويّة إن وقع فيها. */
-  holiday: string | null;
   attendance: AttendanceStatus | null;
   lateMinutes: number | null;
   note: string | null;
@@ -195,9 +193,9 @@ async function monthOf(studentId: string, day: string | null, db: PrismaClient, 
   const date = { gte: new Date(`${first}T00:00:00Z`), lte: new Date(`${last}T00:00:00Z`) };
   const mine = { studentId, date };
 
-  const [joined, holidays, attendance, sessions, evals, deferred, ownSessions, points] = await Promise.all([
+  const [joined, calendar, attendance, sessions, evals, deferred, ownSessions, points] = await Promise.all([
     inCircleSince(studentId, db),
-    listAnnualHolidays(db),
+    classCalendar(db, now),
     db.attendance.findMany({ where: mine, select: { date: true, status: true, note: true, lateMinutes: true } }),
     db.dailySession.findMany({ where: mine }),
     db.qaidahDailyEval.findMany({ where: mine, select: { date: true, result: true, lessonId: true } }),
@@ -212,14 +210,13 @@ async function monthOf(studentId: string, day: string | null, db: PrismaClient, 
   const by = <T extends { date: Date }>(rows: T[]) => new Map(rows.map((r) => [iso(r.date), r]));
   const att = by(attendance), sess = by(sessions), ev = by(evals), err = by(errors), later = by(deferred);
 
-  const days = month.flatMap((d): JourneyDay[] => {
+  const days = month.filter((d) => calendar.isClassDay(d)).flatMap((d): JourneyDay[] => {
     const a = att.get(d), s = sess.get(d), e = ev.get(d);
     const recorded = !!(a || s || e || later.has(d) || err.has(d));
-    if (!recorded && (d > today || !isCircleDay(d) || !joined || d < joined)) return [];
+    if (!recorded && (d > today || !joined || d < joined)) return [];
     const hifz = s?.hifzFromSurah != null && s.hifzToSurah != null;
     return [{
       date: d,
-      holiday: holidays.find((h) => h.startsOn <= d && d <= h.endsOn)?.nameAr ?? null,
       attendance: a?.status ?? null,
       lateMinutes: a?.lateMinutes ?? null,
       note: a?.note ?? null,
@@ -240,7 +237,7 @@ async function monthOf(studentId: string, day: string | null, db: PrismaClient, 
   const summary: JourneySummary = { present: 0, late: 0, absent: 0, excused: 0, left: 0, unrecorded: 0, mastered: 0, notMastered: 0, tarseekh: 0, murajaah: 0, points: 0 };
   for (const d of days) {
     if (d.attendance) summary[GROUP[d.attendance]]++;
-    else if (!d.holiday) summary.unrecorded++;
+    else summary.unrecorded++;
     if (d.lesson?.mastered === true) summary.mastered++;
     if (d.lesson?.mastered === false) summary.notMastered++;
     if (d.tarseekh) summary.tarseekh++;

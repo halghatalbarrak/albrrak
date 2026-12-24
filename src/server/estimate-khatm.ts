@@ -22,6 +22,7 @@ import { maraqiKey } from "@/lib/maraqi-order";
 import { dayPortion, remainingFaces } from "@/lib/muddakir";
 import { listAnnualHolidays } from "./annual-holidays";
 import { latestPositionChanges, loadPathStages } from "./muddakir-order";
+import { classCalendar } from "./class-days";
 
 export type KhatmResult =
   | {
@@ -53,6 +54,7 @@ export async function estimateKhatmDate(studentId: string, now: Date = new Date(
 export async function estimateKhatmDates(studentIds: string[], now: Date = new Date(), db: PrismaClient = prisma): Promise<Map<string, KhatmResult>> {
   const today = makkahDayDate(now);
   const mine = { studentId: { in: studentIds } };
+  const calendar = await classCalendar(db, now);
   const [assignments, tracks, sessions, placements, attendance, holidays] = await Promise.all([
     db.trackAssignment.findMany({
       where: { ...mine, endedAt: null }, orderBy: { startedAt: "asc" },
@@ -63,7 +65,7 @@ export async function estimateKhatmDates(studentIds: string[], now: Date = new D
     db.maraqiPlacement.findMany({ where: { ...mine, reachedSurah: { not: null } }, select: { studentId: true, reachedSurah: true, reachedAyah: true } }),
     db.attendance.groupBy({
       by: ["studentId", "status"], _count: { _all: true },
-      where: { ...mine, date: { gte: new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) } },
+      where: { ...mine, date: calendar.dates({ gte: new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`), lte: new Date(`${today}T00:00:00Z`) }) },
     }),
     listAnnualHolidays(db),
   ]);

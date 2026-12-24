@@ -9,6 +9,8 @@ import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
 import { attendanceLockAr as tLock } from "@/i18n/ar/attendance-lock";
 import { useT, useLocale } from "@/i18n/useT";
 import { fill, num } from "@/lib/ui-format";
+import { NoClassNotice } from "@/components/NoClassNotice";
+import type { NoClass } from "@/server/class-days";
 
 
 interface Circle { id: string; nameAr: string; }
@@ -68,6 +70,7 @@ export default function AttendancePage() {
   const [cardData, setCardData] = useState<Record<string, CardData>>({});
   const [pageReady, setPageReady] = useState(false);
   const [pageErr, setPageErr] = useState<string | null>(null);
+  const [noClass, setNoClass] = useState<NoClass | null>(null);
   const [pending, setPending] = useState(0);
   const [pendingMsg, setPendingMsg] = useState<string | null>(null);
   const [lockedDays, setLockedDays] = useState<{ circleId: string; date: string }[]>([]);
@@ -96,8 +99,9 @@ export default function AttendancePage() {
           body: JSON.stringify({ date: s.date, exceptions: marks }),
         });
         if (!res.ok) {
-          remain.push(s);
           const j = (await res.json().catch(() => ({}))) as { error?: string; key?: string };
+          if (j.key === "notClassDay") { setPendingMsg(j.error ?? null); continue; } // لن يُقبل أبداً، فلا يبقى معلّقاً
+          remain.push(s);
           if (isLockError(j.key)) markLocked(s.circleId, s.date);
         }
       } catch { remain.push(s); }
@@ -139,7 +143,8 @@ export default function AttendancePage() {
             headers: { authorization: `Bearer ${token}` },
           });
           if (res.ok) {
-            const j = (await res.json()) as { roster?: RosterRow[] };
+            const j = (await res.json()) as { roster?: RosterRow[]; noClass?: NoClass | null };
+            setNoClass(j.noClass ?? null);
             updateCard(circle.id, { roster: j.roster ?? [], loadState: "ready" });
           } else {
             updateCard(circle.id, { loadState: "error" });
@@ -244,7 +249,8 @@ export default function AttendancePage() {
       ))}
 
       {/* ملخّص الصفحة */}
-      {readyCircles.length > 0 && (
+      {noClass && <NoClassNotice noClass={noClass} />}
+      {!noClass && readyCircles.length > 0 && (
         <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", marginBottom: sp(4) }}>
           <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: `${sp(2)} ${sp(4)}`, display: "flex", gap: sp(2), alignItems: "baseline" }}>
             <span style={{ fontSize: 24, fontWeight: 700, color: ui.color.success }}>{n(totalPresent)}</span>
@@ -269,7 +275,7 @@ export default function AttendancePage() {
 
       {/* شبكة البطاقات (١–٣ أعمدة) */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: sp(4) }}>
-        {circles.map((circle) => {
+        {!noClass && circles.map((circle) => {
           const c: CardData = cardData[circle.id] ?? { roster: [], loadState: "loading", saved: false, saving: false, err: null, msg: null };
           return (
             <div key={circle.id} style={{

@@ -19,6 +19,9 @@ import type {
   StudentDailyReport,
   MuddakirDailyReport,
 } from "@/server/report-daily";
+import { NoClassNotice } from "@/components/NoClassNotice";
+import { isClassDay } from "@/lib/circle-days";
+import type { NoClass } from "@/server/class-days";
 
 type DailyReport =
   | TeacherDailyReport[]
@@ -26,7 +29,7 @@ type DailyReport =
   | AdminDailyReport
   | StudentDailyReport
   | MuddakirDailyReport
-  | { kind: "none"; date: string };
+  | { kind: "none"; date: string; noClass?: NoClass };
 
 // ─── مكوّنات العرض ──────────────────────────────────────────────────────────
 
@@ -195,6 +198,7 @@ function ReportContent({ report }: { report: DailyReport }) {
   if (report.kind === "admin") return <AdminReportView report={report} />;
   if (report.kind === "student") return <StudentReportView report={report} />;
   if (report.kind === "muddakir") return <MuddakirReportView report={report} />;
+  if (report.noClass) return <NoClassNotice noClass={report.noClass} />;
   return <Card><p style={{ color: ui.color.muted, margin: 0 }}>{tR("noReport")}</p></Card>;
 }
 
@@ -240,20 +244,27 @@ export default function TodayCirclesPage() {
   useEffect(() => { void load(date); }, [date, load]);
 
   const isToday = date === todayStr;
+  // الجمعة والسبت ليسا من أيّام الحلقات فيُتخطّيان، إلا لمشرف مُدّكِر.
+  const everyDay = !!report && !Array.isArray(report) && report.kind === "muddakir";
+  const move = (step: (d: string) => string) => {
+    let d = step(date);
+    while (!everyDay && d !== todayStr && !isClassDay(d)) d = step(d);
+    setDate(d);
+  };
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/report/today" title={t("tabTodayCircles")}
       crumbs={[{ label: t("home"), href: "/" }, { label: t("tabTodayCircles") }]}>
       {/* شريط التنقل */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: sp(3), marginBottom: sp(4) }}>
-        <button onClick={() => setDate(prevDay(date))}
+        <button onClick={() => move(prevDay)}
           style={{ background: "none", border: `1px solid ${ui.color.border}`, borderRadius: 6, padding: `${sp(1)} ${sp(3)}`, minHeight: 44, cursor: "pointer", color: ui.color.text }}>
           {tR("prevDay")}
         </button>
         <span style={{ fontWeight: 600, fontSize: ui.text.xs }}>
           {isToday ? tR("today") : bothCalendars(date, "ar")}
         </span>
-        <button onClick={() => setDate(nextDay(date))} disabled={isToday}
+        <button onClick={() => move(nextDay)} disabled={isToday}
           style={{ background: "none", border: `1px solid ${ui.color.border}`, borderRadius: 6, padding: `${sp(1)} ${sp(3)}`, minHeight: 44, cursor: isToday ? "default" : "pointer", color: isToday ? ui.color.muted : ui.color.text, opacity: isToday ? 0.5 : 1 }}>
           {tR("nextDay")}
         </button>

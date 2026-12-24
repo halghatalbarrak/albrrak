@@ -65,7 +65,6 @@ export const journeyAr = {
   colTarseekh: "الترسيخ",
   colMurajaah: "المراجعة",
   key: "✓ تمّ · ✗ لم يتمّ · — غير مسجّل",
-  holiday: "إجازة",
   range: "الدرس: {x}",
   tarseekhGrade: "درجة الترسيخ: {x}",
   murajaahGrade: "درجة المراجعة: {x}",

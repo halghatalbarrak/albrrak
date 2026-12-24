@@ -9,6 +9,7 @@ import { muddakirProgramId } from "./muddakir-profile";
 import { getStudentPosition, getHifzGate } from "./daily-session";
 import { getConsolidation, getWeeklyReview } from "./tarseekh";
 import { todayTarget, type TodayTarget } from "./today-target";
+import { classCalendar } from "./class-days";
 
 // صفحة المستخدم عن نفسه — بلا رقم هوية، بلا بيانات غيره.
 export interface MyPage {
@@ -125,16 +126,17 @@ export async function getMyStudentSession(
     };
   }
 
+  const off = !!(await classCalendar(db)).noClass(today);
   const [cons, weekly, gate, target] = await Promise.all([
     getConsolidation(student.id, db),
     getWeeklyReview(student.id, today, db),
     getHifzGate(student.id, today, db),
     todayTarget(student.id, today, db),
   ]);
-  const memorize = gate.mustRepeat && gate.range
+  const memorize = off ? "لا حلقة اليوم" : gate.mustRepeat && gate.range
     ? `أعِد مقطع أمس مع معلّمك (${rangeStr(gate.range)})`
     : "حفظٌ جديد مع معلّمك";
-  const review = cons.review.khums > 0
+  const review = off ? "—" : cons.review.khums > 0
     ? `راجِع خُمس محفوظك اليوم (≈ ${cons.review.khums} مقاطع)`
     : "لا مراجعة اليوم";
 
@@ -145,6 +147,6 @@ export async function getMyStudentSession(
     today: { mustRepeat: gate.mustRepeat, repeatRange: gate.range ? rangeStr(gate.range) : null, tarseekhCount: cons.tarseekh.segments.length, khums: cons.review.khums },
     weekly: { done: weekly.done, required: weekly.required, percent: weekly.percent, complete: weekly.complete },
     suggestions: { memorize, review },
-    target,
+    target: off ? null : target,
   };
 }

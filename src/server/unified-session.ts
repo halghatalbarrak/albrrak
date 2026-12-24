@@ -11,6 +11,7 @@ import { getStudentSetupStatusBatch, type StudentSetupStatus } from "./student-s
 import { nextUnitForStudent } from "./track-units";
 import { todayTarget, type AyahBound, type TodayTarget } from "./today-target";
 import { getUploadTable } from "./upload-log";
+import { assertClassDay, classCalendar, type NoClass } from "./class-days";
 
 // ═══════════════ الشاشة الموحّدة (م ج) — لوحةٌ واحدة + الزيادة ═══════════════
 //
@@ -106,6 +107,8 @@ export interface UnifiedBoard {
   pointValues: Partial<Record<AutoEventType, number>>;
   /** موعد رفع اليوم ووقت رفعه إن رُفع (ISO). */
   upload: { deadline: string; uploadedAt: string | null } | null;
+  /** لا حلقة في هذا اليوم (نهاية الأسبوع أو إجازة). */
+  noClass: NoClass | null;
 }
 
 // ─── تفاصيل بطاقة الطالب (محضَرةٌ عند الفتح فقط) ───
@@ -212,7 +215,8 @@ export async function getUnifiedBoard(
     db.qaidahDailyEval.findMany({ where: { studentId: { in: studentIds }, date: reviewDate }, select: { studentId: true, result: true } }),
     db.circle.findUnique({ where: { id: circleId }, select: { id: true, nameAr: true, timeSlot: true } }),
   ]);
-  const [uploadRow] = circleRow ? await getUploadTable([{ ...circleRow, teacherName: "" }], [day], new Date(), db) : [];
+  const noClass = (await classCalendar(db)).noClass(day);
+  const [uploadRow] = circleRow && !noClass ? await getUploadTable([{ ...circleRow, teacherName: "" }], [day], new Date(), db) : [];
   const sessionBy = new Map(sessions.map((s) => [s.studentId, s]));
   const evalBy = new Map(evals.map((e) => [e.studentId, e.result]));
   const statusBy = new Map(attRows.map((r) => [r.studentId, r]));
@@ -254,6 +258,7 @@ export async function getUnifiedBoard(
     absentDefault: defaultStatusFor(date) === AttendanceStatus.ABSENT_UNEXCUSED,
     dayLock,
     pointValues,
+    noClass,
     upload: uploadRow ? { deadline: uploadRow.todayDeadline, uploadedAt: uploadRow.cells[0].uploadedAt } : null,
   };
 }
@@ -267,6 +272,7 @@ export interface ExtraResult {
 
 export async function recordExtra(args: ExtraArgs, db: PrismaClient = prisma): Promise<ExtraResult> {
   await assertCanRecordListening(args.actorId, args.studentId, db, args.date);
+  await assertClassDay(args.date, db);
   const next = await nextUnitForStudent(args.studentId, db);
   if (!next) return { unit: null };
   const dk = dayKey(toDateOnly(args.date));

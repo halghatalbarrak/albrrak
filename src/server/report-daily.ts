@@ -1,6 +1,7 @@
 import { type PrismaClient, AttendanceStatus, MuddakirDayStatus, type NoteCategory, type NoteStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
+import { classCalendar } from "./class-days";
 
 // ─── أنواع مشتركة ───────────────────────────────────────────────────────────
 
@@ -293,9 +294,10 @@ export async function getStudentReport(
   }
 
   const dayEnd = new Date(dayStart.getTime() + 86400000);
+  const calendar = await classCalendar(db);
   const [att, sess, txns] = await Promise.all([
-    db.attendance.findFirst({ where: { studentId: student.id, date: dayStart }, select: { status: true } }),
-    db.dailySession.findFirst({ where: { studentId: student.id, date: dayStart }, select: { hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzAttempts: true, tarseekhDone: true, murajaahDone: true } }),
+    db.attendance.findFirst({ where: { studentId: student.id, date: calendar.dates({ gte: dayStart, lte: dayStart }) }, select: { status: true } }),
+    db.dailySession.findFirst({ where: { studentId: student.id, date: calendar.dates({ gte: dayStart, lte: dayStart }) }, select: { hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzAttempts: true, tarseekhDone: true, murajaahDone: true } }),
     db.pointTransaction.findMany({ where: { studentId: student.id, createdAt: { gte: dayStart, lt: dayEnd } }, select: { amount: true } }),
   ]);
 

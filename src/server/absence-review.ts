@@ -6,6 +6,7 @@ import { getAttendanceDayLock } from "./attendance-lock";
 import { actorHasCapability } from "./authz";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
+import { classCalendar } from "./class-days";
 
 // ═══════════════ مراجعة سجلّات «غائب» المشكوك فيها ═══════════════
 //
@@ -65,10 +66,11 @@ export async function getAbsenceReview(actorId: string, db: PrismaClient = prism
   if (saved.size === 0) return { pending: 0, canUnlock, circles: [] };
 
   const pairs = [...saved].flatMap(([circleId, days]) => [...days].map((date) => ({ circleId, date: new Date(`${date}T00:00:00Z`) })));
-  const all = await db.attendance.findMany({
+  const calendar = await classCalendar(db, now);
+  const all = (await db.attendance.findMany({
     where: { OR: pairs },
     select: { studentId: true, circleId: true, date: true, status: true, student: { select: { user: { select: { nameAsInId: true } } } } },
-  });
+  })).filter((a) => calendar.isClassDay(a.date));
   const decisions = await db.event.findMany({
     where: { type: { in: [EV_ATTENDANCE_CORRECTED, EV_ABSENCE_CONFIRMED] }, subjectId: { in: all.map((a) => attendanceRecordId(a.studentId, iso(a.date))) } },
     orderBy: { createdAt: "asc" },

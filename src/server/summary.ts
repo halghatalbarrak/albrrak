@@ -10,6 +10,7 @@ import { type Actor } from "./auth";
 import { countPendingApplications } from "./application";
 import { listReadyForHasad } from "./hasad";
 import { listPendingApprovals } from "./pending";
+import { classCalendar } from "./class-days";
 
 // ملخّص الصفحة الرئيسة (المرحلة ٥): أرقامٌ قليلةٌ حسب الدور، وكلٌّ منها بابٌ لإجراء،
 // مع «خطوةٍ تالية» واحدةٍ يقترحها النظام — لا يعرض أرقامًا فقط، ولا يترك الشاشة فارغة.
@@ -78,13 +79,15 @@ export async function getSummary(actor: Pick<Actor, "id" | "roles">, db: PrismaC
   const has = (r: Role) => actor.roles.includes(r);
   const today = makkahDayStart(new Date()); // يوم مكّة (مفتاح DailySession.date وعدّ حضور اليوم)
 
-  if (has(Role.CIRCLE_MANAGER) || has(Role.SUPER_ADMIN)) return managerSummary(db, today);
-  if (has(Role.TEACHER)) return teacherSummary(db, actor.id, today);
+  const off = !!(await classCalendar(db)).noClass(today);
+
+  if (has(Role.CIRCLE_MANAGER) || has(Role.SUPER_ADMIN)) return managerSummary(db, today, off);
+  if (has(Role.TEACHER)) return teacherSummary(db, actor.id, today, off);
   if (has(Role.RECITER)) return reciterSummary(db, actor.id);
   return studentSummary(db, actor.id);
 }
 
-async function managerSummary(db: PrismaClient, today: Date): Promise<Summary> {
+async function managerSummary(db: PrismaClient, today: Date, off: boolean): Promise<Summary> {
   const [students, circlesTotal, { pending: pendingApps }, pendingApprovals, recordedRows] = await Promise.all([
     db.student.count({ where: { deletedAt: null, state: { in: ACTIVE_STUDENT_STATES } } }),
     db.circle.count({ where: { deletedAt: null } }),
@@ -93,14 +96,14 @@ async function managerSummary(db: PrismaClient, today: Date): Promise<Summary> {
     db.attendance.findMany({ where: { date: today }, select: { circleId: true }, distinct: ["circleId"] }),
   ]);
   const recorded = recordedRows.length;
-  const missing = Math.max(0, circlesTotal - recorded);
+  const missing = off ? 0 : Math.max(0, circlesTotal - recorded);
 
   const cards: SummaryCard[] = [
     { key: "students", label: "الطلاب", value: ar(students), hint: "في مسار التعلّم", tone: "primary", href: "/admin/students" },
     { key: "circles", label: "الحلقات", value: ar(circlesTotal), tone: "bronze", href: "/admin/circles" },
     { key: "apps", label: "طلبات معلّقة", value: ar(pendingApps), hint: pendingApps ? "بانتظار القبول" : "لا جديد", tone: pendingApps ? "danger" : "success", href: "/admin/applications" },
     { key: "approvals", label: "اعتمادات معلّقة", value: ar(pendingApprovals), hint: pendingApprovals ? "بانتظار قرارك" : "لا جديد", tone: pendingApprovals ? "danger" : "success", href: "/admin/approvals" },
-    { key: "attendance", label: "حضور اليوم", value: frac(recorded, circlesTotal), hint: "حلقاتٌ رُصدت", tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
+    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circlesTotal), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
   ];
 
   let nextStep: NextStep;
@@ -117,7 +120,7 @@ async function managerSummary(db: PrismaClient, today: Date): Promise<Summary> {
   return { scope: "manager", greeting: "لوحة الإدارة", nextStep, cards };
 }
 
-async function teacherSummary(db: PrismaClient, teacherId: string, today: Date): Promise<Summary> {
+async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, off: boolean): Promise<Summary> {
   const myCircles = await db.circleTeacher.findMany({ where: { teacherId, endedAt: null }, select: { circleId: true } });
   const circleIds = myCircles.map((c) => c.circleId);
 
@@ -127,13 +130,13 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date):
     db.dailySession.count({ where: { circleId: { in: circleIds }, date: today } }),
   ]);
   const recorded = recordedRows.length;
-  const missing = Math.max(0, circleIds.length - recorded);
+  const missing = off ? 0 : Math.max(0, circleIds.length - recorded);
 
   const cards: SummaryCard[] = [
     { key: "circles", label: "حلقاتي", value: ar(circleIds.length), tone: "bronze", href: "/admin/circles" },
     { key: "students", label: "طلاب حلقاتي", value: ar(studentsCount), tone: "primary", href: "/admin/circles" },
-    { key: "attendance", label: "حضور اليوم", value: frac(recorded, circleIds.length), hint: "حلقاتٌ رُصدت", tone: circleIds.length > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
-    { key: "session", label: "جلسات اليوم", value: ar(sessionsToday), hint: "سُجّلت", tone: "bronze", href: "/admin/session" },
+    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circleIds.length), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circleIds.length > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
+    { key: "session", label: "جلسات اليوم", value: off ? "—" : ar(sessionsToday), hint: "سُجّلت", tone: "bronze", href: "/admin/session" },
   ];
 
   let nextStep: NextStep;
@@ -141,6 +144,8 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date):
     nextStep = { title: "لم تُسنَد إليك حلقةٌ بعد", cta: "راجِع الحلقات", href: "/admin/circles", tone: "primary" };
   } else if (missing > 0) {
     nextStep = { title: `${ar(missing)} من حلقاتك لم يُرصد حضورها اليوم`, cta: "سجّل الحضور", href: "/admin/attendance", tone: "primary" };
+  } else if (off) {
+    nextStep = { title: "لا حلقات اليوم", cta: "مسيرة الطالب", href: "/admin/report", tone: "success" };
   } else {
     nextStep = { title: "حضور اليوم مكتمل — تابِع الجلسة", cta: "افتح الجلسة اليومية", href: "/admin/session", tone: "bronze" };
   }

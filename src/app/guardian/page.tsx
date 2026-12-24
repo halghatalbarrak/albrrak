@@ -14,6 +14,7 @@ import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse
 import type { ChildSummary } from "@/server/guardian-summary";
 import { KhatmDate } from "@/components/KhatmDate";
 import { StudentRecord } from "@/components/StudentRecord";
+import { isClassDay } from "@/lib/circle-days";
 
 // ── أنواع داخليّة ───────────────────────────────────────────────
 
@@ -134,7 +135,7 @@ function ChildCard({ child }: { child: ChildData }) {
           )}
         </div>
         <Badge tone={status ? ATTENDANCE[status].tone : "neutral"} data-testid={`attendance-${child.studentId}`}>
-          {status ? ATTENDANCE[status].label : tG("notRecorded")}
+          {status ? ATTENDANCE[status].label : tG(child.attendance.noClass ? "noClass" : "notRecorded")}
         </Badge>
       </div>
       <div
@@ -198,6 +199,13 @@ function nextDay(date: string): string {
   const d = new Date(`${date}T12:00:00+03:00`);
   d.setDate(d.getDate() + 1);
   return makkahDayDate(d);
+}
+
+/** اليوم التالي في الاتجاه نفسه بلا جمعةٍ ولا سبت. */
+function classDay(date: string, step: (d: string) => string, today: string): string {
+  let d = step(date);
+  while (d !== today && !isClassDay(d)) d = step(d);
+  return d;
 }
 
 // ── الصفحة الرئيسيّة ─────────────────────────────────────────────
@@ -405,7 +413,7 @@ export default function GuardianPage() {
             }}
           >
             <button
-              onClick={() => setDate(prevDay(date))}
+              onClick={() => setDate(classDay(date, prevDay, todayStr))}
               style={{
                 background: "none",
                 border: `1px solid ${ui.color.border}`,
@@ -421,7 +429,7 @@ export default function GuardianPage() {
               {isToday ? tG("today") : date}
             </span>
             <button
-              onClick={() => setDate(nextDay(date))}
+              onClick={() => setDate(classDay(date, nextDay, todayStr))}
               disabled={isToday}
               style={{
                 background: "none",

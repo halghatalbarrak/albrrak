@@ -5,6 +5,14 @@ const ms = (iso: string): number => Date.parse(`${iso}T00:00:00Z`);
 /** إجازةٌ شاملةُ الطرفين، YYYY-MM-DD. */
 export interface HolidayRange { startsOn: string; endsOn: string }
 
+// اختبارات الخادم تسجّل في «اليوم» الحقيقيّ، وقد يوافق جمعةً؛ فتُعدّ هذه الأيّام أيّامَ حلقةٍ فيها وحدها.
+let testDays: ReadonlySet<string> = new Set();
+export const setTestClassDays = (days: Iterable<string>): void => { testDays = new Set(days); };
+
+/** أيومُ حلقةٍ هذا (YYYY-MM-DD)؟ لا جمعةَ ولا سبتَ ولا إجازةً مُدخلة. ولا يسري على مُدّكِر: أسبوعه سبعة أيّام. */
+export const isClassDay = (day: string, holidays: readonly HolidayRange[] = []): boolean =>
+  testDays.has(day) || (new Date(ms(day)).getUTCDay() <= 4 && !holidays.some((h) => h.startsOn <= day && day <= h.endsOn));
+
 const works = (t: number, off: readonly [number, number][]): boolean =>
   new Date(t).getUTCDay() <= 4 && !off.some(([a, b]) => t >= a && t <= b);
 

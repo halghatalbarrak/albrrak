@@ -16,7 +16,7 @@ const PROFILE = {
   badges: [], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب ١", result: "PASS", decision: null, errors: 2 }],
   khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
 };
-const empty = { holiday: null, attendance: null, lateMinutes: null as number | null, note: null, deferred: false, lesson: null, tarseekh: null, tarseekhGrade: null as string | null, murajaah: null, murajaahGrade: null as string | null, errors: 0 };
+const empty = { attendance: null, lateMinutes: null as number | null, note: null, deferred: false, lesson: null, tarseekh: null, tarseekhGrade: null as string | null, murajaah: null, murajaahGrade: null as string | null, errors: 0 };
 const MONTH = {
   first: "2026-04-18", prev: "2026-04-17", next: null as string | null,
   days: [
