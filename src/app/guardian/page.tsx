@@ -1,23 +1,19 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
+import { percent } from "@/lib/ui-format";
 import { tG } from "@/i18n/ar/guardian";
 import { useMe } from "@/lib/useMe";
 import { CodeSection } from "@/app/me/CodeSection";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { surahName } from "@/lib/surah-names";
 import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse } from "@/server/guardian-page";
-import type { ChildSummary, AttendanceDay } from "@/server/guardian-summary";
+import type { ChildSummary } from "@/server/guardian-summary";
 import { KhatmDate } from "@/components/KhatmDate";
-
-const AnalyticsBar = dynamic(
-  () => import("@/components/analytics/AnalyticsBar").then((m) => m.AnalyticsBar),
-  { ssr: false },
-);
+import { StudentRecord } from "@/components/StudentRecord";
 
 // ── أنواع داخليّة ───────────────────────────────────────────────
 
@@ -41,15 +37,6 @@ const ATTENDANCE: Record<Status, { label: string; tone: "success" | "bronze" | "
   ABSENT_UNEXCUSED: { label: tG("absent"), tone: "danger" },
   LEFT_NO_PERMISSION: { label: tG("leftNoPermission"), tone: "danger" },
 };
-
-// ── خلفيّة مربّع سجل الحضور ────────────────────────────────────
-
-function dayColor(s: AttendanceDay["status"]): string {
-  if (!s) return ui.color.border;
-  if (s === "PRESENT" || s === "LATE" || s === "LEFT_EARLY") return ui.color.success;
-  if (s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED") return ui.color.warning;
-  return ui.color.danger;
-}
 
 // ── مكوّنات ──────────────────────────────────────────────────────
 
@@ -186,96 +173,15 @@ function ChildCard({ child }: { child: ChildData }) {
   );
 }
 
-/** شبكة مربّعات الحضور — ٣٠ خليّة */
-function AttendanceGrid({ history }: { history: AttendanceDay[] }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: sp(2) }}>
-      {history.map((d) => (
-        <div
-          key={d.date}
-          title={d.date}
-          style={{
-            width: 18,
-            height: 18,
-            borderRadius: 3,
-            background: dayColor(d.status),
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/** لوحة ملخّص الابن (تبويب محدَّد) */
+/** لوحة ملخّص الابن (تبويب محدَّد): سجلّه اليوميّ، ومتوسّط حلقته. */
 function ChildSummaryPanel({ summary }: { summary: ChildSummary }) {
-  const pct = (n: number) => `${Math.round(n * 100)}٪`;
-
-  const barData = summary.history.map((d) => ({
-    label: d.date.slice(5),
-    حاضر: d.status === "PRESENT" || d.status === "LATE" || d.status === "LEFT_EARLY" ? 1 : 0,
-  }));
-
   return (
     <Card style={{ marginBottom: sp(4) }}>
-      <div style={{ marginBottom: sp(3), fontWeight: 700, fontSize: ui.text.base }}>
-        {tG("attendanceHistory")}
-      </div>
-
-      <AttendanceGrid history={summary.history} />
-
-      <AnalyticsBar
-        data={barData}
-        bars={[{ key: "حاضر", label: tG("present"), color: ui.color.success }]}
-        height={120}
-      />
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr 1fr",
-          gap: sp(3),
-          marginTop: sp(3),
-        }}
-      >
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: ui.color.success }}>
-            {arNum(summary.presentCount)}
-          </div>
-          <div style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tG("statsPresent")}</div>
-        </div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: ui.color.danger }}>
-            {arNum(summary.absentCount)}
-          </div>
-          <div style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tG("statsAbsent")}</div>
-        </div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: ui.text.lg, fontWeight: 700 }}>
-            {arNum(summary.totalDays)}
-          </div>
-          <div style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tG("statsTotal")}</div>
-        </div>
-      </div>
-
+      <StudentRecord key={summary.studentId} src={`/api/guardian/children/${summary.studentId}/record`} />
       {summary.circleAvgRate !== null && (
-        <div
-          data-testid="circle-avg"
-          style={{
-            marginTop: sp(3),
-            padding: sp(2),
-            background: ui.color.surface,
-            borderRadius: 6,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>
-            {tG("circleAvgLabel")}
-          </span>
-          <span style={{ fontWeight: 700, fontSize: ui.text.base }}>
-            {pct(summary.circleAvgRate)}
-          </span>
+        <div data-testid="circle-avg" style={{ marginTop: sp(3), display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(2) }}>
+          <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tG("circleAvgLabel")}</span>
+          <span style={{ fontWeight: 700, fontSize: ui.text.base }}>{percent(Math.round(summary.circleAvgRate * 100), "ar")}</span>
         </div>
       )}
     </Card>

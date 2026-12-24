@@ -1,0 +1,43 @@
+/* سجلّ المتابعة اليوميّ: سطرٌ لكلّ يوم، مجموعٌ بالأسابيع، ويتّسع له ٣٦٠px بلا تمرير. */
+.record { min-width:0; }
+.month { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.month h2 { margin:0; font-size:16px; font-weight:700; }
+.month button { min-width:44px; min-height:44px; }
+
+.sum { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+.sum > div { background:var(--color-soft); border-radius:12px; padding:10px 6px; text-align:center; min-width:0; }
+.sum b { display:block; font-size:18px; line-height:1.4; }
+.sum span { display:block; font-size:12px; color:var(--color-muted); overflow-wrap:anywhere; }
+
+.days { width:100%; border-collapse:collapse; font-size:14px; }
+.days thead th { font-size:12px; font-weight:600; color:var(--color-muted); padding:4px 2px; text-align:center; }
+.days td { height:38px; padding:2px; text-align:center; line-height:1.4; white-space:nowrap; }
+.days th[scope="row"] { text-align:start; font-weight:500; padding:2px; white-space:nowrap; }
+.days thead th:first-child { text-align:start; }
+.days tr + tr:not(.week) { border-top:1px solid var(--color-border); }
+.week th { text-align:start; font-size:12px; font-weight:600; color:var(--color-muted); background:var(--color-soft); padding:5px 8px; border-radius:8px; }
+.tap { cursor:pointer; }
+.tap button { min-height:38px; padding:0; border:0; background:none; color:inherit; font:inherit; cursor:pointer; text-decoration:underline dotted var(--color-bronze); text-underline-offset:5px; }
+.days .more { border-top:0; }
+.days .more td { height:auto; padding:4px 8px 10px; white-space:normal; text-align:start; font-size:13px; color:var(--color-muted); }
+.more span { display:block; overflow-wrap:anywhere; }
+
+.good { color:var(--color-success); font-weight:600; }
+.bad { color:var(--color-danger); font-weight:600; }
+.mid { color:var(--color-bronze-hover); font-weight:600; }
+.none { color:var(--color-muted); }
+.key { margin:8px 0 0; font-size:12px; color:var(--color-muted); }
+
+.totals { margin-top:12px; font-size:14px; }
+.totals summary { padding:10px 0; font-weight:600; cursor:pointer; }
+.totals dl { margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:4px 16px; }
+.totals dl > div { display:flex; justify-content:space-between; gap:8px; }
+.totals dt { color:var(--color-muted); }
+.totals dd { margin:0; font-weight:600; }
+
+@media (max-width:480px) {
+  .days { font-size:13px; }
+  .days:not(:lang(ar)) { font-size:12px; }
+  .days td, .days thead th { padding-inline:1px; }
+  .days thead th { font-size:11px; }
+}

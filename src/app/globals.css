@@ -3,9 +3,10 @@
 @tailwind utilities;
 
 /* ═══════════════ هوية المنصّة — tokens (المرحلة ١) ═══════════════ */
-/* الخطّ: IBM Plex Sans Arabic — يُحمَّل عبر next/font/google، متغيّر --font-sans مُعرَّفٌ في <html>. */
+/* الخطّ: IBM Plex Sans Arabic — يُحمَّل عبر next/font/google، وشقيقه IBM Plex Sans للروسيّة (متغيّراهما في <html>). */
 
 :root {
+  --font-sans:var(--font-arabic),var(--font-cyrillic),system-ui,sans-serif;
   /* هوية البراك البصريّة المعتمدة — طبقة redesign 2026 */
   --color-primary:#3B2A1E;  --color-primary-hover:#2B1F16;   /* بنّيّ قوقازيّ داكن */
   --color-bronze:#C29A6F;   --color-bronze-hover:#a67d4f;    /* ذهبيّ فاتح مميِّز */

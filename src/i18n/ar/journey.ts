@@ -35,7 +35,6 @@ export const journeyAr = {
   attempts: "المحاولات: {n}",
   done: "تمّ",
   notDone: "لم يتمّ",
-  doneCount: "تمّت ({n})",
   errors: "أخطاء: {n}",
   recallErrors: "أخطاء الترسيخ والمراجعة: {n}",
   deferred: "مؤجّل",
@@ -57,6 +56,20 @@ export const journeyAr = {
   noBadges: "لا أوسمة بعد.",
   hasad: "نتائج الحصاد",
   noHasad: "لا حصاد مسجّل.",
+  sumAttendance: "الحضور",
+  ofDays: "{n} من {total}",
+  sumTarseekh: "أيام الترسيخ",
+  sumMurajaah: "أيام المراجعة",
+  colAttendance: "الحضور",
+  colTarseekh: "الترسيخ",
+  colMurajaah: "المراجعة",
+  key: "✓ تمّ · ✗ لم يتمّ · — غير مسجّل",
+  holiday: "إجازة",
+  range: "الدرس: {x}",
+  tarseekhGrade: "درجة الترسيخ: {x}",
+  murajaahGrade: "درجة المراجعة: {x}",
+  note: "ملاحظة: {x}",
+  monthTotals: "تفاصيل الشهر",
 } as const;
 
 export type JourneyKey = keyof typeof journeyAr;

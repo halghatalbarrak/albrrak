@@ -80,12 +80,17 @@ test("الملفّ والشهر: المحفوظ يظهر، والناقص «غي
   await expect(file.getByText("رقم الهوية")).toHaveCount(0); // للأدمن وحده
   const days = page.getByTestId("journey-day");
   await expect(days).toHaveCount(3);
-  await expect(days.nth(0).getByText("غير مسجّل")).toHaveCount(4);
-  await expect(days.nth(1)).toContainText("أخطاء الترسيخ والمراجعة: ١");
-  await expect(days.nth(2)).toContainText("تمّت (٣)");
-  await expect(days.nth(1)).toContainText("متأخّر ١٠ د");
-  await expect(days.nth(2).getByText("ممتاز")).toBeVisible();
-  await expect(days.nth(2).getByText("ضعيف")).toBeVisible();
+  await expect(days.nth(0).getByRole("img", { name: "غير مسجّل" })).toHaveCount(4);
+  await expect(days.nth(1).getByRole("cell")).toHaveText(["متأخّر", "—", "✗", "—"]);
+  await expect(days.nth(2).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "٣"]); // رقم المراجعة كما هو
+  // التفاصيل تحت اليوم عند الضغط، ويومٌ واحدٌ يُفتح.
+  await days.nth(1).getByRole("button").click();
+  await expect(page.getByTestId("journey-details")).toContainText("أخطاء الترسيخ والمراجعة: ١");
+  await expect(page.getByTestId("journey-details")).toContainText("متأخّر ١٠ د");
+  await days.nth(2).getByRole("button").click();
+  await expect(page.getByTestId("journey-details")).toHaveCount(1);
+  await expect(page.getByTestId("journey-details")).toContainText("درجة الترسيخ: ممتاز");
+  await expect(page.getByTestId("journey-details")).toContainText("درجة المراجعة: ضعيف");
   await expect(page.getByRole("button", { name: "الشهر التالي" })).toBeDisabled();
   expect(await wide(page)).toBeLessThanOrEqual(0);
 
@@ -110,8 +115,60 @@ for (const locale of ["en", "ru"]) {
     await open(page, { locale });
     await page.getByTestId("journey-student").first().getByRole("button").first().click();
     await expect(page.getByTestId("journey-day")).toHaveCount(3);
-    const labels = await page.getByTestId("student-file").locator("h2, dt, [data-testid=month-summary] span").allTextContents();
+    const labels = await page.getByTestId("student-file").locator("h2, dt, thead th, [data-testid=month-summary] span").allTextContents();
     expect(labels.filter((x) => /[\u0600-\u06FF]/.test(x))).toEqual([]);
     expect(await wide(page)).toBeLessThanOrEqual(0);
+  });
+}
+
+// ── السجلّ نفسه عند الطالب ووليّه، على ٣٦٠px بثلاث لغات ──
+const ATT = { PRESENT: "حاضر", LATE: "متأخّر", LEFT_EARLY: "خرج مبكّراً", PRE_EXCUSED: "مستأذن", ABSENT_EXCUSED: "غائب بعذر", ABSENT_UNEXCUSED: "غائب", LEFT_NO_PERMISSION: "خرج بلا إذن" };
+const RECORD = {
+  first: "2026-04-18", prev: "2026-04-17", next: null,
+  days: ["2026-05-14", "2026-05-13", "2026-05-12", "2026-05-11", "2026-05-10", "2026-05-07", "2026-05-06"].map((date, i) => ({
+    ...empty, date, attendance: Object.keys(ATT)[i], tarseekh: i % 2 === 0, murajaah: { done: true, count: 12 + i }, lesson: { mastered: true, range: [2, 1, 2, 5], attempts: null, name: null },
+  })),
+  summary: { ...MONTH.summary, present: 2, late: 1, absent: 1, excused: 2, left: 1, unrecorded: 0, tarseekh: 4, murajaah: 7 },
+};
+const VIEWS = [
+  { who: "الطالب", url: "/me", api: "**/api/me/record**", roles: ["STUDENT"], student: { id: "s1", state: "IN_MARAQI" } },
+  { who: "وليّ الأمر", url: "/guardian", api: "**/api/guardian/children/s1/record**", roles: ["GUARDIAN"], student: null },
+  { who: "المعلّم", url: "/admin/report", api: "**/api/students/s1/journey?month=", roles: ["TEACHER"], student: null },
+];
+for (const v of VIEWS) for (const locale of ["ar", "en", "ru"]) {
+  test(`السجلّ عند ${v.who} على ٣٦٠px (${locale})`, async ({ page }) => {
+    await open(page, { roles: ["TEACHER"], locale });
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.route("**/api/me", (r) => r.fulfill({ json: { userId: "u1", name: "مستخدم تجريبي", roles: v.roles, muddakirStaff: [], isMuddakirHafiz: false, student: v.student } }));
+    await page.route("**/api/me/session", (r) => r.fulfill({ json: { hasStudent: true, program: null, state: "IN_QAIDAH" } }));
+    await page.route("**/api/guardian/children", (r) => r.fulfill({ json: { children: [{ studentId: "s1", name: "طالب تجريبي أول", programName: null, attendance: { status: null }, session: null, points: 0, todayPoints: 0, weekPoints: 0, nextStationLabel: null, khatmEstimate: null }], pendingEventsCount: 0, pendingMarketCount: 0 } }));
+    await page.route("**/api/guardian/children/s1", (r) => r.fulfill({ json: { studentId: "s1", name: "طالب تجريبي أول", history: [], circleAvgRate: 0.8, presentCount: 0, absentCount: 0, totalDays: 0 } }));
+    await page.route(v.api, (r) => r.fulfill({ json: RECORD }));
+    await page.goto(v.url);
+    if (v.url === "/admin/report") await page.getByTestId("journey-student").first().getByRole("button").first().click();
+
+    const record = page.getByTestId("student-month");
+    const days = record.getByTestId("journey-day");
+    await expect(days).toHaveCount(7, { timeout: 15_000 });
+    await expect(record.getByTestId("journey-week")).toHaveCount(2);
+    const n = (x: string) => (locale === "ar" ? x.replace(/\d/g, (c) => "٠١٢٣٤٥٦٧٨٩"[Number(c)]) : x);
+    await expect(record.getByTestId("month-summary").locator("b")).toHaveText([{ ar: "٣ من ٧", en: "3 of 7", ru: "3 из 7" }[locale]!, n("4"), n("7")]);
+    if (locale === "ar") for (const [i, name] of Object.values(ATT).entries()) await expect(days.nth(i).getByRole("cell").first()).toHaveText(name);
+    else expect((await record.getByRole("columnheader").allTextContents()).concat(await days.nth(6).allTextContents()).filter((x) => /[\u0600-\u06FF]/.test(x))).toEqual([]);
+    await expect(days.nth(0).getByRole("cell").last()).toHaveText(n("12"));
+
+    // لا يفيض شيءٌ عن السجلّ ولا يعلو نصٌّ نصّاً، والخطّ واحد.
+    await page.evaluate(() => document.fonts.ready);
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    const bad = await record.locator("table").evaluate((table) => [...table.querySelectorAll("th, td")].filter((c) => {
+      const range = document.createRange(); range.selectNodeContents(c);
+      const own = c.getBoundingClientRect();
+      return [...range.getClientRects()].some((r) => r.left < own.left - 1 || r.right > own.right + 1);
+    }).map((c) => c.textContent));
+    expect(bad).toEqual([]);
+    const [outer, inner] = [await record.boundingBox(), await record.locator("table").boundingBox()];
+    expect(inner!.width).toBeLessThanOrEqual(outer!.width + 0.5);
+    for (const day of await days.all()) expect((await day.boundingBox())!.height).toBeLessThan(46); // سطرٌ واحد
+    expect(await record.locator("table").evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/IBM[ _]Plex[ _]Sans[ _]Arabic/);
   });
 }

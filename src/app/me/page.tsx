@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { KhatmDate } from "@/components/KhatmDate";
+import { StudentRecord } from "@/components/StudentRecord";
 import type { KhatmResult } from "@/server/estimate-khatm";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { tMe as tm } from "@/i18n/ar/me";
@@ -300,6 +301,8 @@ export default function MePage() {
           </div>
         </>
       )}
+
+      {me.student && !me.isMuddakirHafiz && <Card style={{ marginTop: sp(6) }}><StudentRecord src="/api/me/record" /></Card>}
 
       <div style={{ marginTop: sp(8) }}>
         <Button variant="ghost" onClick={() => void signOut()}>{tm("logout")}</Button>

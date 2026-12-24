@@ -11,29 +11,12 @@
 .facts dt { font-size:13px; color:var(--color-muted); }
 .facts dd { margin:2px 0 0; font-weight:600; overflow-wrap:anywhere; }
 .muted, .missing { color:var(--color-muted); font-weight:400; font-size:13px; }
-.month { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
-.month h2 { margin:0; }
-.sum { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:6px; margin-bottom:10px; }
-.sum > div { background:var(--color-soft); border-radius:10px; padding:7px 9px; min-width:0; }
-.sum span { display:block; font-size:12px; color:var(--color-muted); overflow-wrap:anywhere; }
-.sum b { font-size:16px; }
-.days { width:100%; border-collapse:collapse; font-size:14px; }
-.days th { text-align:start; font-size:13px; color:var(--color-muted); font-weight:600; padding:6px 8px; }
-.days td { padding:8px; border-top:1px solid var(--color-border); vertical-align:top; overflow-wrap:anywhere; }
 .good { color:var(--color-success); font-weight:600; }
 .bad { color:var(--color-danger); font-weight:600; }
-.mid { color:var(--color-bronze-hover); font-weight:600; }
 .rows { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
 .rows li { background:var(--color-soft); border-radius:10px; padding:8px 10px; font-size:14px; overflow-wrap:anywhere; }
 @media (max-width:899px) { .facts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:640px) {
   .name { flex-direction:column; align-items:flex-start; gap:2px; }
   .name small { max-width:100%; text-align:start; }
-  .days thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
-  .days, .days tbody { display:block; }
-  .days tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; padding:10px 0; border-top:1px solid var(--color-border); }
-  .days td { display:block; padding:0; border:0; }
-  .days td::before { content:attr(data-label); display:block; font-size:12px; color:var(--color-muted); }
-  .days td:first-child { grid-column:1/-1; font-weight:700; }
-  .days td:first-child::before { display:none; }
-}
+              }
