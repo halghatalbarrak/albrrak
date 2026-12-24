@@ -55,6 +55,7 @@
 .item:last-child { border-bottom:0; }
 .item > div:first-of-type { flex:1; min-width:0; }
 .item b { display:block; font-size:14px; overflow-wrap:anywhere; }
+.acts { display:flex; flex-direction:column; gap:6px; }
 .avatar { width:34px; height:34px; border-radius:50%; background:var(--color-soft); display:grid; place-items:center; font-weight:700; color:var(--color-bronze-hover); flex-shrink:0; font-size:14px; }
 .pill { display:inline-flex; white-space:nowrap; border-radius:999px; padding:2px 9px; font-size:12.5px; font-weight:600; background:var(--color-soft); color:var(--color-text); }
 .pOk { background:var(--color-ok-bg); color:var(--color-success); }

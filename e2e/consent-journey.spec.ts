@@ -4,6 +4,7 @@
  */
 import { PrismaClient, type AttendanceStatus } from "@prisma/client";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { isClassDay } from "../src/lib/circle-days";
 import { makkahDayStart } from "../src/lib/makkah-day";
 import { mint } from "./support/fake-auth";
 
@@ -133,8 +134,10 @@ test("شارة حضور الابن: لكلّ حالةٍ اسمها", async ({ br
   const circle = await db.circle.create({ data: { nameAr: `حلقة ${run}`, timeSlot: "MAGHRIB", gender: "MALE" } });
   const badge = page.getByTestId(`attendance-${ids.one}`);
   await page.goto("/guardian");
-  await expect(badge).toHaveText("لم يُسجَّل بعد");
   const date = makkahDayStart(new Date());
+  // الجمعة والسبت بلا حلقة: الشارة واحدةٌ ولو حُفظ في اليوم حضور.
+  const off = !isClassDay(date.toISOString().slice(0, 10));
+  await expect(badge).toHaveText(off ? "لا حلقة" : "لم يُسجَّل بعد");
   const labels: Record<AttendanceStatus, string> = {
     PRESENT: "حاضر", LATE: "متأخّر", LEFT_EARLY: "انصرف مبكّرًا", PRE_EXCUSED: "مستأذن",
     ABSENT_EXCUSED: "غائب بعذر", ABSENT_UNEXCUSED: "غائب", LEFT_NO_PERMISSION: "خرج بلا إذن",
@@ -142,6 +145,6 @@ test("شارة حضور الابن: لكلّ حالةٍ اسمها", async ({ br
   for (const [status, label] of Object.entries(labels) as [AttendanceStatus, string][]) {
     await db.attendance.upsert({ where: { studentId_date: { studentId: ids.one, date } }, update: { status }, create: { studentId: ids.one, circleId: circle.id, date, status, recordedBy: "test" } });
     await page.goto("/guardian");
-    await expect(badge).toHaveText(label);
+    await expect(badge).toHaveText(off ? "لا حلقة" : label);
   }
 });

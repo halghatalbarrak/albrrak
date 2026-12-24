@@ -11,6 +11,7 @@ import {
   StudentState,
 } from "@prisma/client";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
+import { addDays } from "@/lib/hijri-month";
 import { surahName } from "@/lib/surah-names";
 import { prisma as defaultPrisma } from "@/lib/prisma";
 import { classCalendar, type ClassCalendar } from "./class-days";
@@ -63,6 +64,10 @@ export interface FollowUpStudent {
   userId: string;
   name: string;
   reasons: FollowUpCode[];
+  /** أيّام الحلقات (بلا إجازات) التي غابها متتاليةً بلا عذرٍ إلى آخر ما رُصد. */
+  absentDays: number;
+  /** أيّام الحلقات منذ آخر حفظٍ جديد، أو منذ التحاقه إن لم يحفظ. */
+  daysWithoutHifz: number;
   circleId: string;
   circleName: string;
   teacherName: string;
@@ -311,13 +316,10 @@ export async function buildFollowUp(
     ),
   ]);
 
-  const attByStudent = new Map<string, { date: Date; isPresent: boolean }[]>();
+  const attByStudent = new Map<string, { date: Date; status: AttendanceStatus }[]>();
   for (const a of attRows) {
     if (!attByStudent.has(a.studentId)) attByStudent.set(a.studentId, []);
-    attByStudent.get(a.studentId)!.push({
-      date: a.date,
-      isPresent: PRESENT_STATUSES.includes(a.status as AttendanceStatus),
-    });
+    attByStudent.get(a.studentId)!.push(a);
   }
 
   const sessByStudent = new Map<string, typeof sessRows[0][]>();
@@ -341,20 +343,8 @@ export async function buildFollowUp(
     const reasons: FollowUpCode[] = [];
 
     // ١. غياب متتالٍ ≥ ٢ أيّام دراسيّة
-    const att = attByStudent.get(s.studentId) ?? [];
-    const schoolDayAtt = last7Days.map((d) => {
-      const a = att.find((a) => a.date.getTime() === d.getTime());
-      return a ? a.isPresent : null; // null = لا سجلّ
-    });
-    let consecutiveAbsent = 0;
-    for (const p of schoolDayAtt) {
-      if (p === false) {
-        consecutiveAbsent++;
-      } else if (p === true) {
-        consecutiveAbsent = 0;
-      }
-      // null (لا سجلّ) → لا تُعدّ غياباً
-    }
+    const window = new Set(last7Days.map((d) => d.getTime()));
+    const consecutiveAbsent = absentStreak((attByStudent.get(s.studentId) ?? []).filter((a) => window.has(a.date.getTime())));
     if (consecutiveAbsent >= 2) reasons.push("ABSENT_CONSECUTIVE");
 
     // ٢. مقطع متكرّر (٣ محاولات فأكثر، نفس المقطع، يومَين فأكثر)
@@ -392,6 +382,8 @@ export async function buildFollowUp(
         userId: s.userId,
         name: s.name,
         reasons,
+        absentDays: 0,
+        daysWithoutHifz: 0,
         circleId: s.circleId,
         circleName: s.circleName,
         teacherName: s.teacherName,
@@ -399,7 +391,35 @@ export async function buildFollowUp(
     }
   }
 
+  // العدد الحقيقيّ قد يجاوز الأيّام السبعة: يُحسب من السجلّ كلّه لمن ظهر في القائمة وحده.
+  const flagged = (code: FollowUpCode) => result.filter((f) => f.reasons.includes(code)).map((f) => f.studentId);
+  const stalled = flagged("NO_HIFZ_PROGRESS");
+  const [absences, lastHifz, joined] = await Promise.all([
+    db.attendance.findMany({ where: { studentId: { in: flagged("ABSENT_CONSECUTIVE") }, date: calendar.dates({ lte: makkahDayStart(today) }) }, select: { studentId: true, date: true, status: true }, orderBy: { date: "desc" } }),
+    db.dailySession.groupBy({ by: ["studentId"], where: { studentId: { in: stalled }, hifzFromSurah: { not: null }, date: calendar.dates({ lte: makkahDayStart(today) }) }, _max: { date: true } }),
+    db.enrollment.groupBy({ by: ["studentId"], where: { studentId: { in: stalled }, endedAt: null }, _min: { startedAt: true } }),
+  ]);
+  const todayIso = makkahDayDate(today);
+  const lastOf = new Map(lastHifz.map((x) => [x.studentId, x._max.date]));
+  const joinedOf = new Map(joined.map((x) => [x.studentId, x._min.startedAt]));
+  for (const f of result) {
+    f.absentDays = absentStreak(absences.filter((a) => a.studentId === f.studentId));
+    const last = lastOf.get(f.studentId), start = joinedOf.get(f.studentId);
+    if (!last && !start) continue;
+    // ما بين آخر حفظٍ واليوم؛ واليوم نفسه لم ينته فلا يُعدّ.
+    for (let d = last ? addDays(makkahDayDate(last), 1) : makkahDayDate(start!); d < todayIso; d = addDays(d, 1)) if (calendar.isClassDay(d)) f.daysWithoutHifz++;
+  }
   return result;
+}
+
+/** الغياب بلا عذرٍ من الأحدث: يقف عند أوّل يومٍ جاء فيه، ويتخطّى يوم العذر. */
+function absentStreak(newestFirst: { status: AttendanceStatus }[]): number {
+  let n = 0;
+  for (const { status } of newestFirst) {
+    if (status === AttendanceStatus.ABSENT_UNEXCUSED) n++;
+    else if (status !== AttendanceStatus.ABSENT_EXCUSED && status !== AttendanceStatus.PRE_EXCUSED) break;
+  }
+  return n;
 }
 
 // ─── القسم ٢: اليوم في الحلقات ───────────────────────────────────────────────
