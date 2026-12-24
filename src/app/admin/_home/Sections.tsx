@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { AdminHomeData, HomeFollowUp } from "@/server/admin-home";
+import type { CompareMetric } from "@/server/circles-comparison";
 import { clock, fill, hijriDayMonth, num, percent, weekday } from "@/lib/ui-format";
 import { fmtDate } from "@/lib/format";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -115,7 +116,7 @@ export function CirclesToday({ data }: P) {
   const { t, locale, n, pc, f } = useHome();
   const sum = (k: "present" | "total" | "mastered" | "reviewFaces") => n(data.circles.reduce((a, c) => a + c[k], 0));
   return (
-    <Card span={s.s8} title={t("cTitle")} link={{ href: "/admin/circles", label: t("cAll") }}>
+    <Card span={s.full} title={t("cTitle")} link={{ href: "/admin/circles", label: t("cAll") }}>
       {data.circles.length === 0 ? <p className={s.empty}>{t("upEmpty")}</p> : (
         <>
           <div className={s.scroll}>
@@ -151,25 +152,63 @@ export function CirclesToday({ data }: P) {
   );
 }
 
-export function Attendance14({ data }: P) {
-  const { t, locale, n, pc, f, day } = useHome();
-  const rows = data.attendance14;
-  const by = [...rows].sort((a, b) => b.pct - a.pct);
-  const label = (d: { date: string; pct: number }) => `${weekday(d.date, locale)} ${pc(d.pct)}`;
+export function CirclesCompare({ data }: P) {
+  const { t, locale, n, pc, f } = useHome();
+  const [period, setPeriod] = useState<"week" | "month">("week");
+  const rows = data.comparison[period];
+  const partial = rows.filter((c) => c.uploadedDays < c.classDays);
+  const sorted = (m: CompareMetric) => rows.flatMap((c) => (c.pct[m] === null ? [] : [{ id: c.circleId, name: c.name, pct: c.pct[m], change: c.change[m] }]))
+    .sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, "ar"));
+  const names = partial.map((c) => f("xPartial", { name: c.name, n: n(c.uploadedDays), of: n(c.classDays) })).join(locale === "ar" ? "، " : ", ");
   return (
-    <Card span={s.s4} title={t("aTitle")}>
-      {rows.length === 0 ? <p className={s.empty}>{t("aEmpty")}</p> : (
-        <>
-          <div className={s.days} role="img" aria-label={rows.map((d) => `${day(d.date)}: ${pc(d.pct)}`).join("، ")}>
-            {rows.map((d) => (
-              <div key={d.date} title={`${weekday(d.date, locale)} ${day(d.date)}: ${pc(d.pct)}`}><span>{n(d.pct)}</span><i style={{ height: `${d.pct * 0.72}%` }} /><span>{weekday(d.date, locale, "narrow")}</span></div>
-            ))}
-          </div>
-          <p className={s.muted} style={{ margin: "8px 0 0" }}>{f("aRange", { hi: label(by[0]), lo: label(by[by.length - 1]) })}</p>
-        </>
+    <section className={s.full} data-testid="circles-compare">
+      <div className={s.head}><h2>{t("xTitle")}</h2></div>
+      <div className={s.quick} role="group" aria-label={t("xPeriod")}>
+        {(["week", "month"] as const).map((p) => (
+          <button key={p} type="button" aria-pressed={period === p} className={`${period === p ? s.btnPrimary : s.btn} ${s.round}`} onClick={() => setPeriod(p)}>{t(p === "week" ? "xWeek" : "xMonth")}</button>
+        ))}
+      </div>
+      {rows.every((c) => c.uploadedDays === 0) ? <p className={s.empty}>{t(period === "week" ? "xEmptyWeek" : "xEmptyMonth")}</p> : (
+        <div className={s.compare}>
+          {(["attendance", "hifz", "tarseekh", "murajaah"] as const).map((m) => {
+            const list = sorted(m);
+            const last = list[list.length - 1];
+            return (
+              <div key={m} className={s.card} data-testid={`compare-${m}`}>
+                <h3>{t(`x_${m}`)}</h3>
+                {list.map((c) => {
+                  // الأوّل أخضر، والأخير من ثلاثٍ فأكثر أحمر، ومن ساوى الأوّل فهو أوّل.
+                  const tone = c.pct === list[0].pct ? "" : list.length > 2 && c.pct === last.pct ? s.red : s.tan;
+                  return (
+                    <div key={c.id} className={s.cmpRow}>
+                      <Link href={`/admin/circles/${c.id}`}>{c.name}</Link>
+                      <span className={`${s.bar} ${tone}`}><i style={{ width: `${c.pct}%` }} /></span>
+                      <b>{pc(c.pct)}</b>
+                      <Change value={c.change} />
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
       )}
-    </Card>
+      <p className={s.how}>▲ ▼ {t(period === "week" ? "xChangeWeek" : "xChangeMonth")}</p>
+      <div className={s.how}>
+        <b>{t("xHow")}</b>
+        <ul>{["xHowAttendance", "xHowHifz", "xHowTarseekh", "xHowMurajaah", "xHowDays"].map((k) => <li key={k}>{t(k)}</li>)}</ul>
+        {names && <p>{f("xPartialList", { list: names })}</p>}
+      </div>
+    </section>
   );
+}
+
+function Change({ value }: { value: number | null }) {
+  const { t, n, f } = useHome();
+  if (value === null) return <span className={s.muted} title={t("xNoPrevious")}>—</span>;
+  if (value === 0) return <span className={s.muted} aria-label={t("xSame")}>=</span>;
+  const up = value > 0;
+  return <span className={up ? s.up1 : s.down1} aria-label={f(up ? "xUp" : "xDown", { n: n(Math.abs(value)) })}>{up ? "▲" : "▼"} {n(Math.abs(value))}</span>;
 }
 
 function FollowAction({ row }: { row: HomeFollowUp }) {

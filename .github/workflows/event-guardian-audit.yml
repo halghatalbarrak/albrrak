@@ -44,3 +44,6 @@ jobs:
       # ما سُجّل في الجمعة والسبت والإجازات، والنقاط المخصومة بسببه — أعدادٌ فقط.
       - name: Run non-class-days stats (read-only)
         run: node scripts/non-class-days-stats.mjs
+      # من أتقن ولم يُحسب حاضراً، والأسماء المكرّرة، والحلقات بأوقاتها — أعدادٌ ومعرّفاتٌ مقتطعة فقط.
+      - name: Run circles stats (read-only)
+        run: node scripts/circles-audit-stats.mjs
