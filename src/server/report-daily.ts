@@ -1,269 +1,88 @@
-import { type PrismaClient, AttendanceStatus, MuddakirDayStatus, type NoteCategory, type NoteStatus } from "@prisma/client";
+import { type PrismaClient, AttendanceStatus, MuddakirDayStatus, QaidahEvalResult } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 import { classCalendar } from "./class-days";
 import { approvedLeaves } from "./leave";
 
-// ─── أنواع مشتركة ───────────────────────────────────────────────────────────
+// ─── حلقات اليوم ─────────────────────────────────────────────────────────────
 
-export interface AttendanceSummary {
-  total: number;
-  present: number;
-  late: number;
-  excused: number;
-  absent: number;
-  leftEarly: number;
-  notRecorded: number;
-}
-
-export interface StudentRow {
+export interface CircleDayStudent {
   studentId: string;
   name: string;
   attendanceStatus: AttendanceStatus | null;
-  hasSession: boolean;
-  hifzRange: string | null;
+  /** أتقن درسه (حفظاً أو قاعدةً)، أو لم يتقنه، أو null إن لم يُسجَّل. */
   hifzMastered: boolean | null;
-  hifzAttempts: number | null;
   tarseekhDone: boolean | null;
   murajaahDone: boolean | null;
   murajaahCount: number | null;
 }
 
-function isPresent(s: AttendanceStatus): boolean {
-  return s === AttendanceStatus.PRESENT || s === AttendanceStatus.LATE || s === AttendanceStatus.LEFT_EARLY;
-}
-
-function isAbsent(s: AttendanceStatus): boolean {
-  return s === AttendanceStatus.ABSENT_UNEXCUSED || s === AttendanceStatus.ABSENT_EXCUSED;
-}
-
-function isExcused(s: AttendanceStatus): boolean {
-  return s === AttendanceStatus.ABSENT_EXCUSED || s === AttendanceStatus.PRE_EXCUSED;
-}
-
-// ─── تقرير المعلّم ───────────────────────────────────────────────────────────
-
-export interface NoteRow {
-  id: string;
-  studentName: string;
-  category: NoteCategory;
-  body: string;
-  status: NoteStatus;
-  authorId: string;
-}
-
-export interface TeacherDailyReport {
-  kind: "teacher";
-  date: string;
-  circleName: string;
-  circleId: string;
-  attendance: AttendanceSummary;
-  students: StudentRow[];
-  notRecited: StudentRow[];
-  repeated: StudentRow[];
-  notes: NoteRow[];
-}
-
-export async function getTeacherReport(
-  teacherUserId: string,
-  date: string,
-  db: PrismaClient = prisma,
-): Promise<TeacherDailyReport[]> {
-  const dayStart = makkahDayStart(new Date(`${date}T12:00:00+03:00`));
-
-  const assignments = await db.circleTeacher.findMany({
-    where: { teacherId: teacherUserId, endedAt: null },
-    select: { circleId: true, circle: { select: { nameAr: true } } },
-  });
-
-  const reports: TeacherDailyReport[] = [];
-
-  for (const { circleId, circle } of assignments) {
-    const enrollments = await db.enrollment.findMany({
-      where: { circleId, endedAt: null },
-      select: { studentId: true, student: { select: { user: { select: { nameAsInId: true } } } } },
-    });
-
-    const studentIds = enrollments.map((e) => e.studentId);
-    const nameMap = new Map(enrollments.map((e) => [e.studentId, e.student.user.nameAsInId]));
-
-    const [attendances, sessions, noteRows] = await Promise.all([
-      db.attendance.findMany({
-        where: { circleId, date: dayStart },
-        select: { studentId: true, status: true },
-      }),
-      db.dailySession.findMany({
-        where: { circleId, date: dayStart },
-        select: { studentId: true, hifzMastered: true, murajaahCount: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzAttempts: true, tarseekhDone: true, murajaahDone: true },
-      }),
-      db.studentNote.findMany({
-        where: { circleId, createdAt: { gte: dayStart } },
-        select: { id: true, studentId: true, category: true, body: true, status: true, authorId: true },
-        orderBy: { createdAt: "desc" },
-      }),
-    ]);
-
-    const leaveFor = await approvedLeaves(studentIds, db);
-    const attendMap = new Map(attendances.map((a) => [a.studentId, a.status]));
-    const sessMap = new Map(sessions.map((s) => [s.studentId, s]));
-
-    const summary: AttendanceSummary = { total: studentIds.length, present: 0, late: 0, excused: 0, absent: 0, leftEarly: 0, notRecorded: 0 };
-
-    const rows: StudentRow[] = studentIds.map((sid) => {
-      const status = attendMap.get(sid) ?? (leaveFor(sid, date) ? AttendanceStatus.PRE_EXCUSED : null);
-      const sess = sessMap.get(sid) ?? null;
-      if (!status) summary.notRecorded++;
-      else {
-        if (status === AttendanceStatus.PRESENT) summary.present++;
-        else if (status === AttendanceStatus.LATE) summary.late++;
-        else if (isExcused(status)) summary.excused++;
-        else if (isAbsent(status)) summary.absent++;
-        else if (status === AttendanceStatus.LEFT_EARLY) summary.leftEarly++;
-      }
-      const hifzRange =
-        sess?.hifzFromSurah != null && sess.hifzToSurah != null
-          ? `${sess.hifzFromSurah}:${sess.hifzFromAyah ?? 1} → ${sess.hifzToSurah}:${sess.hifzToAyah ?? 1}`
-          : null;
-      return {
-        studentId: sid,
-        name: nameMap.get(sid) ?? sid,
-        attendanceStatus: status,
-        hasSession: !!sess,
-        hifzRange,
-        hifzMastered: sess?.hifzMastered ?? null,
-        hifzAttempts: sess?.hifzAttempts ?? null,
-        tarseekhDone: sess?.tarseekhDone ?? null,
-        murajaahDone: sess?.murajaahDone ?? null,
-        murajaahCount: sess?.murajaahCount ?? null,
-      };
-    });
-
-    const presentRows = rows.filter((r) => r.attendanceStatus !== null && isPresent(r.attendanceStatus));
-
-    const notes: NoteRow[] = noteRows.map((n) => ({
-      id: n.id,
-      studentName: nameMap.get(n.studentId) ?? n.studentId,
-      category: n.category,
-      body: n.body,
-      status: n.status,
-      authorId: n.authorId,
-    }));
-
-    reports.push({
-      kind: "teacher",
-      date,
-      circleName: circle.nameAr,
-      circleId,
-      attendance: summary,
-      students: rows,
-      notRecited: presentRows.filter((r) => !r.hasSession),
-      repeated: rows.filter((r) => (r.hifzAttempts ?? 0) > 1),
-      notes,
-    });
-  }
-
-  return reports;
-}
-
-// ─── تقرير المشرف ────────────────────────────────────────────────────────────
-
-export interface CircleRow {
+/** حلقةٌ في يوم: كلّ عددٍ منها من أصل `total` = طلاب الحلقة. */
+export interface CircleDay {
   circleId: string;
   circleName: string;
   total: number;
-  present: number;
-  absent: number;
-  sessions: number;
+  attended: number;
+  mastered: number;
+  tarseekh: number;
+  murajaah: number;
+  /** سُجّل فيها شيءٌ في ذلك اليوم. */
+  uploaded: boolean;
+  students: CircleDayStudent[];
 }
 
-export interface SupervisorDailyReport {
-  kind: "supervisor";
-  date: string;
-  circles: CircleRow[];
-  totals: AttendanceSummary;
-  totalSessions: number;
-}
+export interface CirclesDayReport { kind: "circles"; date: string; circles: CircleDay[] }
 
-export async function getSupervisorReport(
-  date: string,
-  db: PrismaClient = prisma,
-): Promise<SupervisorDailyReport> {
-  const dayStart = makkahDayStart(new Date(`${date}T12:00:00+03:00`));
+const ATTENDED: AttendanceStatus[] = [AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.LEFT_EARLY];
 
+/** حلقات المعلّم وحده، أو كلّ الحلقات للإدارة (teacherId = null). */
+export async function getCirclesDay(teacherId: string | null, date: string, db: PrismaClient = prisma): Promise<CirclesDayReport> {
+  const day = makkahDayStart(new Date(`${date}T12:00:00+03:00`));
   const circles = await db.circle.findMany({
-    where: { deletedAt: null },
-    select: { id: true, nameAr: true },
+    where: { deletedAt: null, ...(teacherId ? { teachers: { some: { teacherId, endedAt: null } } } : {}) },
+    orderBy: { nameAr: "asc" },
+    select: {
+      id: true, nameAr: true,
+      enrollments: { where: { endedAt: null, student: { deletedAt: null } }, select: { studentId: true, student: { select: { user: { select: { nameAsInId: true } } } } } },
+    },
   });
-
-  const totals: AttendanceSummary = { total: 0, present: 0, late: 0, excused: 0, absent: 0, leftEarly: 0, notRecorded: 0 };
-  let totalSessions = 0;
-  const circleRows: CircleRow[] = [];
-
-  for (const circle of circles) {
-    const [enrollCount, att, sesCount] = await Promise.all([
-      db.enrollment.count({ where: { circleId: circle.id, endedAt: null } }),
-      db.attendance.findMany({
-        where: { circleId: circle.id, date: dayStart },
-        select: { status: true },
-      }),
-      db.dailySession.count({ where: { circleId: circle.id, date: dayStart } }),
-    ]);
-
-    if (enrollCount === 0) continue;
-
-    let present = 0, absent = 0;
-    for (const a of att) {
-      totals.total++;
-      if (a.status === AttendanceStatus.PRESENT) { totals.present++; present++; }
-      else if (a.status === AttendanceStatus.LATE) { totals.late++; present++; }
-      else if (a.status === AttendanceStatus.LEFT_EARLY) { totals.leftEarly++; present++; }
-      else if (isExcused(a.status)) totals.excused++;
-      else if (isAbsent(a.status)) { totals.absent++; absent++; }
-    }
-    const notRec = enrollCount - att.length;
-    totals.notRecorded += notRec;
-    totals.total += notRec;
-
-    totalSessions += sesCount;
-    circleRows.push({ circleId: circle.id, circleName: circle.nameAr, total: enrollCount, present: present + notRec, absent, sessions: sesCount });
-  }
-
-  return { kind: "supervisor", date, circles: circleRows, totals, totalSessions };
-}
-
-// ─── تقرير الإدارة ───────────────────────────────────────────────────────────
-
-export interface AdminDailyReport {
-  kind: "admin";
-  date: string;
-  totalStudents: number;
-  present: number;
-  absent: number;
-  sessions: number;
-  attendanceRate: number;
-}
-
-export async function getAdminReport(
-  date: string,
-  db: PrismaClient = prisma,
-): Promise<AdminDailyReport> {
-  const dayStart = makkahDayStart(new Date(`${date}T12:00:00+03:00`));
-
-  const [totalStudents, att, sessions] = await Promise.all([
-    db.student.count({ where: { deletedAt: null, enrollments: { some: { endedAt: null } } } }),
-    db.attendance.groupBy({ by: ["status"], where: { date: dayStart }, _count: true }),
-    db.dailySession.count({ where: { date: dayStart } }),
+  const ids = [...new Set(circles.flatMap((c) => c.enrollments.map((e) => e.studentId)))];
+  const mine = { studentId: { in: ids }, date: day };
+  const [attendance, sessions, evals, leaveFor] = await Promise.all([
+    db.attendance.findMany({ where: mine, select: { studentId: true, status: true } }),
+    db.dailySession.findMany({ where: mine, select: { studentId: true, hifzMastered: true, tarseekhDone: true, murajaahDone: true, murajaahCount: true } }),
+    db.qaidahDailyEval.findMany({ where: mine, select: { studentId: true, result: true } }),
+    approvedLeaves(ids, db),
   ]);
+  const status = new Map(attendance.map((a) => [a.studentId, a.status]));
+  const session = new Map(sessions.map((x) => [x.studentId, x]));
+  const lesson = new Map(evals.filter((e) => e.result !== QaidahEvalResult.DEFERRED).map((e) => [e.studentId, e.result === QaidahEvalResult.MASTERED]));
 
-  const present = att
-    .filter((a) => isPresent(a.status))
-    .reduce((s, a) => s + a._count, 0);
-  const absent = att
-    .filter((a) => isAbsent(a.status))
-    .reduce((s, a) => s + a._count, 0);
-  const attendanceRate = totalStudents > 0 ? Math.round((present / totalStudents) * 100) : 0;
-
-  return { kind: "admin", date, totalStudents, present, absent, sessions, attendanceRate };
+  return {
+    kind: "circles", date,
+    circles: circles.filter((c) => c.enrollments.length > 0).map((c) => {
+      const names = new Map(c.enrollments.map((e) => [e.studentId, e.student.user.nameAsInId]));
+      const students = [...names].map(([studentId, name]): CircleDayStudent => {
+        const x = session.get(studentId);
+        return {
+          studentId, name,
+          attendanceStatus: status.get(studentId) ?? (leaveFor(studentId, date) ? AttendanceStatus.PRE_EXCUSED : null),
+          hifzMastered: x?.hifzMastered ?? lesson.get(studentId) ?? null,
+          tarseekhDone: x?.tarseekhDone ?? null, murajaahDone: x?.murajaahDone ?? null, murajaahCount: x?.murajaahCount ?? null,
+        };
+      }).sort((a, b) => a.name.localeCompare(b.name, "ar"));
+      const count = (ok: (x: CircleDayStudent) => boolean) => students.filter(ok).length;
+      return {
+        circleId: c.id, circleName: c.nameAr, total: students.length,
+        attended: count((x) => !!x.attendanceStatus && ATTENDED.includes(x.attendanceStatus)),
+        mastered: count((x) => x.hifzMastered === true),
+        tarseekh: count((x) => x.tarseekhDone === true),
+        murajaah: count((x) => x.murajaahDone === true),
+        uploaded: students.some((x) => status.has(x.studentId) || session.has(x.studentId) || lesson.has(x.studentId)),
+        students,
+      };
+    }),
+  };
 }
 
 // ─── تقرير الطالب ────────────────────────────────────────────────────────────
@@ -386,9 +205,7 @@ export async function getMuddakirReport(
 }
 
 export type DailyReport =
-  | TeacherDailyReport[]
-  | SupervisorDailyReport
-  | AdminDailyReport
+  | CirclesDayReport
   | StudentDailyReport
   | MuddakirDailyReport;
 
