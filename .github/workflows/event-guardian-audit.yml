@@ -35,3 +35,6 @@ jobs:
         run: npx prisma generate
       - name: Run audit (read-only)
         run: node scripts/event-guardian-audit.mjs
+      # من رفض رحلةً بعد الموافقة وبقيت نقاطه مخصومة — أعدادٌ فقط.
+      - name: Run trip refund stats (read-only)
+        run: node scripts/trip-refund-stats.mjs
