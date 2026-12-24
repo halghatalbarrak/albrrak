@@ -67,6 +67,7 @@ export const eventsAr = {
   successPageTitle: "تمّ تسجيل الموافقة",
   successApproved: "تمّت الموافقة بنجاح",
   successRejected: "تمّ تسجيل الرفض",
+  pointsReturned: "عادت النقاط كاملةً إلى رصيد ابنك: {n}.",
   successThanks: "شكرًا لتجاوبك.",
   consentFormHeading: "تسجيل الموافقة",
   lblEventPlace: "المكان",

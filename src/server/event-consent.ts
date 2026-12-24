@@ -18,6 +18,7 @@ import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { emailVariants, phoneVariants } from "@/lib/phone";
 import { ensureLogin } from "./login-account";
 import { emitEvent } from "./events";
+import { refundTrip } from "./trip-refund";
 import { verr, aerr } from "./errors";
 
 // ═══════════════ نظام الأحداث (الرحلات) ═══════════════
@@ -333,10 +334,13 @@ export interface SubmitConsentInput {
 export interface ConsentResult {
   consentId: string;
   purchaseId: string | null;
+  /** نقاطٌ أُعيدت لتحوّل الموافقة إلى رفض — ٠ إن لم يكن. */
+  refundedPoints: number;
 }
 
 /**
  * يسجّل موافقة وليّ الأمر (أو رفضه) على حدثٍ لأحد أبنائه.
+ * موافقةٌ مدفوعة تحوّلت إلى رفض ⟵ تعود نقاطها كاملةً بحركةٍ جديدة (وبعد آخر موعدٍ لا يتغيّر القرار أصلاً).
  * إذا APPROVED ومجانيّ ⟵ Purchase فوريّة. إذا مدفوع ⟵ تُنشأ حركةٌ سالبة + Purchase.
  */
 export async function submitConsent(
@@ -382,10 +386,12 @@ export async function submitConsent(
   const price = item?.pricePoints ?? 0;
 
   return db.$transaction(async (tx) => {
+    // قرارا الابن نفسه في الرحلة نفسها يتتابعان ولا يتداخلان: فلا خصمَ ولا إعادةَ مرّتين
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${input.eventMetaId}:${input.studentId}`}))`;
     // upsert الموافقة (تعديلٌ إن سبق وقدّم، إنشاءٌ إن لا)
     const existing = await tx.eventConsent.findUnique({
       where: { eventMetaId_studentId: { eventMetaId: input.eventMetaId, studentId: input.studentId } },
-      select: { id: true, purchaseId: true },
+      select: { id: true, purchaseId: true, decision: true },
     });
 
     let consentId: string;
@@ -425,7 +431,18 @@ export async function submitConsent(
       data: { consentId, decision: decisionVal, ip: input.ip ?? null },
     });
 
-    // شراءٌ عند الموافقة (مجانيّ أو مدفوع)، مرّةً واحدة: إعادة الموافقة لا تخصم ثانيةً
+    // من الموافقة إلى الرفض: تعود النقاط، ويُفكّ الشراء عن القرار، فإن وافق ثانيةً خُصمت مرّةً واحدة.
+    // (من كان مرفوضاً قبل هذا الحكم لا يُمسّ: لا تحوّلَ من موافقةٍ فيه.)
+    let refundedPoints = 0;
+    if (input.decision === "REJECTED" && existing?.decision === ConsentDecision.APPROVED && purchaseId) {
+      refundedPoints = await refundTrip(tx, purchaseId, guardianUserId);
+      if (refundedPoints > 0) {
+        purchaseId = null;
+        await tx.eventConsent.update({ where: { id: consentId }, data: { purchaseId } });
+      }
+    }
+
+    // شراءٌ عند الموافقة (مجانيّ أو مدفوع)، مرّةً واحدة: تكرار الموافقة لا يخصم ثانيةً
     if (input.decision === "APPROVED" && !purchaseId) {
       if (price > 0) {
         // خصمٌ من الرصيد
@@ -475,7 +492,7 @@ export async function submitConsent(
       subjectType: "EventConsent",
       subjectId: consentId,
       actorId: guardianUserId,
-      payload: { eventMetaId: input.eventMetaId, studentId: input.studentId },
+      payload: { eventMetaId: input.eventMetaId, studentId: input.studentId, ...(refundedPoints && { refundedPoints }) },
     });
 
     await tx.auditLog.create({
@@ -488,7 +505,7 @@ export async function submitConsent(
       },
     });
 
-    return { consentId, purchaseId };
+    return { consentId, purchaseId, refundedPoints };
   });
 }
 
