@@ -122,7 +122,7 @@ test("الخطوات: الحاليّة وحدها مفتوحة، وغيرها ب
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
   await early.getByRole("button", { name: "أتمم اليوم مع ذلك" }).click();
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
-  await expect(page.getByTestId("hafiz-hero")).toContainText("٥/٥");
+  await expect(page.getByTestId("hafiz-hero")).toContainText("٢/٥"); // ما لم يُنجز لا يُعلَّم تامّاً
   await expect.poll(() => sent.length).toBe(5);
   sent.sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
   expect(sent.map((e) => e.type)).toEqual(["REVIEW_DONE", "YESTERDAY_REP", "YESTERDAY_REP", "TREATMENT_REP", "DAY_COMPLETE"]);
@@ -138,6 +138,12 @@ test("الإتمام بعد إكمال الخطوات بلا رسالة، وال
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
   await expect.poll(() => sent.map((e) => e.type).sort()).toEqual(["DAY_COMPLETE", "RIBAT_DONE"]);
+});
+
+test("يومٌ أُتمّ من جهازٍ آخر يظهر تامّاً", async ({ page }) => {
+  await open(page, { ...VIEW, status: "COMPLETE" });
+  await expect(page.getByTestId("hafiz-hero")).toContainText("٤/٤");
+  await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
 });
 
 test("قضاء الأمس والعذر وتغيير المسار وموضع الخطأ", async ({ page }) => {

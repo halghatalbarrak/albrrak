@@ -277,8 +277,10 @@ export default function MuddakirHafizPage() {
       )),
     },
   ];
+  // أُتمّ اليوم من جهازٍ آخر: لا تفصيل هنا لما أُنجز، فتُعرض الخطوات تامّة. وإلا فالمُنجَز وحده.
+  const doneElsewhere = completed && counters.completedAtMs == null;
   let reached = true;
-  for (const s of steps) { s.done = completed || s.done || (!!s.empty && reached); reached = reached && s.done; }
+  for (const s of steps) { s.done = doneElsewhere || s.done || (!!s.empty && reached); reached = reached && s.done; }
   const doneSteps = steps.filter((s) => s.done).length;
   /** الباقي عليه فعلاً: الخطوة الفارغة لا تُعدّ. */
   const remaining = steps.filter((s) => !s.done && !s.empty);
