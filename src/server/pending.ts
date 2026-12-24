@@ -11,6 +11,9 @@ import { listPendingGuardianGifts, listUndeliveredPurchases } from "./market";
 import { listPendingRequests } from "./muddakir-requests";
 import { muddakirCaps } from "./muddakir-staff";
 import { listPendingStageTransitions, type PendingStageTransition } from "./stage-transition";
+import { leaveDays, type LeaveSpan } from "@/lib/leave";
+import { listAnnualHolidays } from "./annual-holidays";
+import { leaveOf } from "./leave";
 
 /** اعتمادٌ معلَّقٌ ليس له جدولٌ خاصّ في الصفحة (عذر غياب، فتح يوم، قرار تسكين…). */
 export interface OtherApproval {
@@ -20,6 +23,8 @@ export interface OtherApproval {
   name: string;
   date: string | null;
   reason: string | null;
+  /** مدّة الاستئذان وعدد أيّام الحلقات فيها. */
+  leave: (LeaveSpan & { days: number }) | null;
   proposedAt: string;
 }
 
@@ -46,7 +51,8 @@ export async function listPendingApprovals(db: PrismaClient = prisma): Promise<P
   const rest = rows
     .filter((r) => !listed.has(r.id))
     .map((r) => ({ ...r, p: (r.payload ?? {}) as Record<string, unknown> }));
-  const [students, circles] = await Promise.all([
+  const [holidays, students, circles] = await Promise.all([
+    listAnnualHolidays(db),
     db.student.findMany({
       where: { id: { in: rest.map((r) => text(r.p.studentId) ?? r.subjectId) } },
       select: { id: true, user: { select: { nameAsInId: true } } },
@@ -55,6 +61,10 @@ export async function listPendingApprovals(db: PrismaClient = prisma): Promise<P
   ]);
   const studentName = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
   const circleName = new Map(circles.map((c) => [c.id, c.nameAr]));
+  const leave = (payload: unknown): OtherApproval["leave"] => {
+    const l = leaveOf(payload);
+    return l && { from: l.from, to: l.to, weekdays: l.weekdays, cancelledFrom: null, days: leaveDays(l, holidays).length };
+  };
   return {
     transitions, graduations,
     others: rest.map((r) => ({
@@ -63,6 +73,7 @@ export async function listPendingApprovals(db: PrismaClient = prisma): Promise<P
         ? circleName.get(text(r.p.circleId) ?? "")
         : studentName.get(text(r.p.studentId) ?? r.subjectId)) ?? "—",
       date: text(r.p.date), reason: text(r.p.reason) ?? text(r.p.notes),
+      leave: r.kind === ApprovalKind.ABSENCE_EXCUSE ? leave(r.payload) : null,
       proposedAt: r.proposedAt.toISOString(),
     })),
   };

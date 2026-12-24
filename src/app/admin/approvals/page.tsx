@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import type { OtherApproval } from "@/server/pending";
+import { LeaveText } from "@/components/LeaveText";
+import { fill, num } from "@/lib/ui-format";
 import { AppShell, Button, Input, Badge, EmptyState, Table, ui, sp, type Column } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { surahName } from "@/lib/surah-names";
@@ -14,7 +17,7 @@ import { tApprovals as tr } from "@/i18n/ar/approvals";
 
 interface Transition { approvalId: string; studentName: string; mainStageLabel: string; finalRank: string | null; restartAt: { surah: number; ayah: number } | null }
 interface Graduation { approvalId: string; studentName: string }
-interface Other { approvalId: string; kind: string; name: string; date: string | null; reason: string | null }
+type Other = OtherApproval;
 /** نقطة البتّ لكلّ نوع. */
 const DECIDE: Record<string, (id: string) => string> = {
   ABSENCE_EXCUSE: (id) => `/api/attendance/excuse/${id}/decision`,
@@ -31,6 +34,12 @@ async function token(): Promise<string | null> {
 }
 
 const sectionTitle: React.CSSProperties = { fontSize: ui.text.lg, fontWeight: 700, marginTop: sp(6) };
+
+function LeaveCell({ leave }: { leave: NonNullable<Other["leave"]> }) {
+  const t = useT("leave");
+  const locale = useLocale();
+  return <span data-testid="leave-span"><LeaveText leave={leave} />{leave.days > 1 && <><br />{fill(t("days"), { n: num(leave.days, locale) })}</>}</span>;
+}
 
 export default function ApprovalsPage() {
   const { me } = useMe();
@@ -100,7 +109,7 @@ export default function ApprovalsPage() {
   const oCols: Column<Other>[] = [
     { key: "kind", header: tr("colKind"), cell: (it) => tk(`ap${it.kind}`) },
     { key: "name", header: tr("colAbout"), cell: (it) => <strong>{it.name}</strong> },
-    { key: "date", header: tr("colDate"), cell: (it) => (it.date ? arNum(it.date) : "—") },
+    { key: "date", header: tr("colDate"), cell: (it) => (it.leave ? <LeaveCell leave={it.leave} /> : it.date ? arNum(it.date) : "—") },
     { key: "reason", header: tr("colReason"), cell: (it) => it.reason ?? "—" },
     { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
     { key: "act", header: tr("colActions"), cell: (it) => actionCell(it.kind, it.approvalId) },

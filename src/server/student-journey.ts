@@ -18,6 +18,7 @@ import { listStudentBadges } from "./gamification/badges";
 import { displayBoundary } from "./maraqi";
 import { memorizedFrontier } from "./maraqi-consolidation";
 import { getQaidahPosition } from "./qaidah-session";
+import { approvedLeaves } from "./leave";
 
 export interface JourneyActor { id: string; roles: Role[] }
 const isManager = (a: JourneyActor) => a.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER);
@@ -203,6 +204,7 @@ async function monthOf(studentId: string, day: string | null, db: PrismaClient, 
     db.dailySession.findMany({ where: { studentId, hifzFromSurah: { not: null } }, select: { id: true } }),
     db.pointTransaction.findMany({ where: { studentId, createdAt: { gte: makkahDayBounds(first).start, lt: makkahDayBounds(last).end } }, select: { amount: true } }),
   ]);
+  const leaveFor = await approvedLeaves([studentId], db);
   const [errors, lessons] = await Promise.all([
     db.reviewError.groupBy({ by: ["date"], where: { date, sessionId: { in: ownSessions.map((s) => s.id) } }, _count: { _all: true } }),
     db.stage.findMany({ where: { id: { in: evals.map((e) => e.lessonId) } }, select: { id: true, nameAr: true } }),
@@ -217,7 +219,7 @@ async function monthOf(studentId: string, day: string | null, db: PrismaClient, 
     const hifz = s?.hifzFromSurah != null && s.hifzToSurah != null;
     return [{
       date: d,
-      attendance: a?.status ?? null,
+      attendance: a?.status ?? (d <= today && leaveFor(studentId, d) ? AttendanceStatus.PRE_EXCUSED : null),
       lateMinutes: a?.lateMinutes ?? null,
       note: a?.note ?? null,
       deferred: later.has(d) || e?.result === QaidahEvalResult.DEFERRED,

@@ -12,6 +12,7 @@ import { nextUnitForStudent } from "./track-units";
 import { todayTarget, type AyahBound, type TodayTarget } from "./today-target";
 import { getUploadTable } from "./upload-log";
 import { assertClassDay, classCalendar, type NoClass } from "./class-days";
+import { approvedLeaves } from "./leave";
 
 // ═══════════════ الشاشة الموحّدة (م ج) — لوحةٌ واحدة + الزيادة ═══════════════
 //
@@ -216,6 +217,7 @@ export async function getUnifiedBoard(
     db.circle.findUnique({ where: { id: circleId }, select: { id: true, nameAr: true, timeSlot: true } }),
   ]);
   const noClass = (await classCalendar(db)).noClass(day);
+  const leaveFor = await approvedLeaves(studentIds, db);
   const [uploadRow] = circleRow && !noClass ? await getUploadTable([{ ...circleRow, teacherName: "" }], [day], new Date(), db) : [];
   const sessionBy = new Map(sessions.map((s) => [s.studentId, s]));
   const evalBy = new Map(evals.map((e) => [e.studentId, e.result]));
@@ -237,7 +239,7 @@ export async function getUnifiedBoard(
     tarseekhDone: s.tarseekhDone,
     deferredToday: s.deferredToday,
     mustRepeat: s.mustRepeat,
-    attendanceStatus: statusBy.get(s.studentId)?.status ?? null,
+    attendanceStatus: statusBy.get(s.studentId)?.status ?? (leaveFor(s.studentId, day) ? AttendanceStatus.PRE_EXCUSED : null),
     setupStatus: setupMap.get(s.studentId) ?? { studentId: s.studentId, isComplete: true, blockers: [], warnings: [] },
     noTrack: s.program === "MARAQI" && !withTrack.has(s.studentId),
     trackName: withTrack.get(s.studentId) ?? null,

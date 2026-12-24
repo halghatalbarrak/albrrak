@@ -23,6 +23,8 @@ import { notifyAbsence } from "./guardian-messages";
 import { stampUploadedAt } from "./upload-log";
 import { verr, aerr } from "./errors";
 import { assertClassDay } from "./class-days";
+import { leaveCovers } from "@/lib/leave";
+import { approvedLeaves, assertStudentOrGuardian, leaveOf } from "./leave";
 
 // ═══════════════ الحضور والقياس (م٢ — DESIGN §١٠ و§١١) ═══════════════
 //
@@ -137,26 +139,6 @@ export async function assertCanRecordCircle(
   }
 }
 
-/** صاحب الطلب طالبٌ عن نفسه أو وليٌّ مرتبطٌ به (§١٠٫٢: الطالب/الولي يقدّم). */
-async function assertStudentOrGuardian(
-  actorId: string,
-  studentId: string,
-  db: PrismaClient | Prisma.TransactionClient,
-): Promise<void> {
-  const student = await db.student.findUnique({
-    where: { id: studentId },
-    select: { userId: true },
-  });
-  if (!student) throw verr("studentNotFound");
-  if (student.userId === actorId) return;
-  const link = await db.guardianLink.findFirst({
-    where: { studentId, guardianId: actorId, status: "ACTIVE" },
-    select: { id: true },
-  });
-  if (!link) {
-    throw aerr("excuseByStudentOrGuardian");
-  }
-}
 
 // ═══════════════ عدّاد أيام الحضور — بالانتقال (idempotent) ═══════════════
 
@@ -257,11 +239,8 @@ export interface RecordSessionResult {
   absent: number;
 }
 
-interface PreExcusePayload {
-  targetStatus: "PRE_EXCUSED";
-  date: string;
-  reason: string;
-}
+/** ما يصير «مستأذن» في يوم استئذانٍ معتمَد. */
+const IS_AWAY: ReadonlySet<AttendanceStatus> = new Set([AttendanceStatus.ABSENT_UNEXCUSED, AttendanceStatus.PRE_EXCUSED]);
 
 /**
  * يرصد جلسة حلقةٍ ليوم. المعلم يرسل الاستثناءات، والخادم يشتقّ البقية حضورًا،
@@ -300,43 +279,30 @@ export async function recordSession(
     marks.set(m.studentId, m);
   }
 
-  // «مستأذن مسبقًا» المعتمَد لهذا اليوم (تحويلٌ كسول) — لمن لم يُرصد استثناءً صريحًا.
+  // الاستئذان المعتمَد لهذا اليوم: من لم يُرصد حاضراً يُحفظ «مستأذن» بلا خصم.
   const dk = dateKey(date);
-  const approvedPreExcuses = await db.approval.findMany({
-    where: {
-      kind: ApprovalKind.ABSENCE_EXCUSE,
-      status: ApprovalStatus.APPROVED,
-      subjectId: { in: [...roster] },
-    },
-    select: { subjectId: true, decidedBy: true, payload: true },
-  });
-  const preExcuse = new Map<string, { by: string | null; reason: string }>();
-  for (const a of approvedPreExcuses) {
-    const p = a.payload as unknown as PreExcusePayload | null;
-    if (p?.targetStatus === "PRE_EXCUSED" && p.date === dk) {
-      preExcuse.set(a.subjectId, { by: a.decidedBy, reason: p.reason });
-    }
-  }
+  const leaveFor = await approvedLeaves([...roster], db);
+  const unexcused: string[] = [];
 
   let absent = 0;
   await db.$transaction(async (tx) => {
     for (const studentId of roster) {
       const mark = marks.get(studentId);
-      const pre = preExcuse.get(studentId);
+      const pre = leaveFor(studentId, dk);
 
       let status: AttendanceStatus;
       let note: string | null | undefined;
       let excuseBy: string | null | undefined;
       let excuseAt: Date | null | undefined;
 
-      if (mark) {
+      if (mark && !(pre && IS_AWAY.has(mark.status))) {
         status = mark.status;
         note = mark.note ?? null;
       } else if (pre) {
         status = AttendanceStatus.PRE_EXCUSED;
         note = pre.reason;
         excuseBy = pre.by;
-        excuseAt = new Date();
+        excuseAt = pre.at;
       } else {
         // الأصل بحسب عتبة القلب (م ج): ماضٍ ← حاضر، اليوم/مستقبل ← غياب. لا أثر رجعيّ.
         status = defaultStatusFor(date);
@@ -344,6 +310,7 @@ export async function recordSession(
       }
 
       if (!isCounted(status)) absent += 1;
+      if (mark && status === AttendanceStatus.ABSENT_UNEXCUSED) unexcused.push(studentId);
 
       await upsertAttendance(tx, {
         studentId,
@@ -374,10 +341,8 @@ export async function recordSession(
   });
 
   // تنبيه وليّ الأمر بالغياب غير المبرَّر فقط (الفكرة ٩) — بعد الرصد، بلا تعطيلٍ إن فشل.
-  for (const m of marks.values()) {
-    if (m.status === AttendanceStatus.ABSENT_UNEXCUSED) {
-      try { await notifyAbsence(m.studentId, dk, db); } catch { /* التنبيه إضافةٌ لا تُعطّل الرصد */ }
-    }
+  for (const studentId of unexcused) {
+    try { await notifyAbsence(studentId, dk, db); } catch { /* التنبيه إضافةٌ لا تُعطّل الرصد */ }
   }
 
   return { total: roster.size, present: roster.size - absent, absent };
@@ -420,19 +385,21 @@ export async function markStudentAttendance(
   // §٣ (قفل الحضور): التأشير اللحظيّ يُرفض في يومٍ مقفل — في الخادم.
   await assertAttendanceDayOpen(args.circleId, args.date, db, args.now);
   const dk = dateKey(date);
+  const leave = IS_AWAY.has(args.status) ? (await approvedLeaves([args.studentId], db))(args.studentId, dk) : null;
+  const status = leave ? AttendanceStatus.PRE_EXCUSED : args.status;
   await db.$transaction(async (tx) => {
     // ضغطتان معاً: الثانية تنتظر الأولى وترى حالتها، فلا يُحسب اليوم ولا تعود النقاط مرّتين.
     await tx.$queryRaw`SELECT 1 FROM "Attendance" WHERE "studentId" = ${args.studentId} AND "date" = ${dk}::date FOR UPDATE`;
-    const before = await upsertAttendance(tx, { studentId: args.studentId, circleId: args.circleId, date, status: args.status, lateMinutes: args.lateMinutes, recordedBy: args.recorderId });
-    if (before && before !== args.status && dk < makkahDayDate(args.now ?? new Date())) {
-      await emitEvent(tx, { type: EV_ATTENDANCE_CORRECTED, subjectType: "AttendanceRecord", subjectId: attendanceRecordId(args.studentId, dk), actorId: args.recorderId, payload: { circleId: args.circleId, date: dk, from: before, to: args.status } });
+    const before = await upsertAttendance(tx, { studentId: args.studentId, circleId: args.circleId, date, status, lateMinutes: args.lateMinutes, recordedBy: args.recorderId, ...(leave ? { note: leave.reason, excuseAcceptedBy: leave.by, excuseAcceptedAt: leave.at } : {}) });
+    if (before && before !== status && dk < makkahDayDate(args.now ?? new Date())) {
+      await emitEvent(tx, { type: EV_ATTENDANCE_CORRECTED, subjectType: "AttendanceRecord", subjectId: attendanceRecordId(args.studentId, dk), actorId: args.recorderId, payload: { circleId: args.circleId, date: dk, from: before, to: status } });
     }
     // م ج (ق٥): اعكس منح اليوم المتنافي أوّلاً (تغيير الحالة لا يُراكم)، ثمّ امنح الجديد.
-    const evt = attendanceEvent(args.status);
+    const evt = attendanceEvent(status);
     await reverseConflictingAutoGrants(tx, { studentId: args.studentId, dayKey: dk, group: ATTENDANCE_EVENT_GROUP, keepEvent: evt ?? undefined, actorId: args.recorderId });
     if (evt) await grantAuto(tx, evt, args.studentId, dk);
   });
-  return { status: args.status };
+  return { status };
 }
 
 export interface RecordableCircle {
@@ -497,14 +464,16 @@ export async function getSessionRoster(
     select: { studentId: true, status: true, note: true },
   });
   const byStudent = new Map(rows.map((r) => [r.studentId, r]));
+  const leaveFor = await approvedLeaves(enrollments.map((e) => e.student.id), db);
   return enrollments
     .map((e) => {
       const rec = byStudent.get(e.student.id);
+      const leave = rec ? null : leaveFor(e.student.id, dateKey(d));
       return {
         studentId: e.student.id,
         name: e.student.user.nameAsInId,
-        status: rec?.status ?? defaultStatusFor(d), // م ج: الفراغ = غياب من العتبة فصاعدًا
-        note: rec?.note ?? null,
+        status: rec?.status ?? (leave ? AttendanceStatus.PRE_EXCUSED : defaultStatusFor(d)), // م ج: الفراغ = غياب من العتبة فصاعدًا
+        note: rec?.note ?? leave?.reason ?? null,
         programKey: e.program?.key ?? null,
       };
     })
@@ -531,6 +500,7 @@ async function proposeAbsenceExcuse(
   const reason = args.reason?.trim();
   if (!reason) throw verr("excuseReasonRequired");
   const date = toDateOnly(args.date);
+  await assertClassDay(date, db);
 
   if (target === "PRE_EXCUSED") {
     const today = toDateOnly(new Date());
@@ -595,6 +565,24 @@ export function requestPreExcuse(args: ExcuseRequestArgs, db: PrismaClient = pri
   return proposeAbsenceExcuse("PRE_EXCUSED", args, db);
 }
 
+/** أيّامٌ من الاستئذان رُصدت «غائب» قبل اعتماده: تصير «مستأذن» ويعود ما خُصم بسببها. */
+async function excuseRecordedAbsences(studentId: string, leave: ReturnType<typeof leaveOf>, decidedBy: string, db: PrismaClient): Promise<void> {
+  if (!leave) return;
+  const rows = await db.attendance.findMany({
+    where: { studentId, status: AttendanceStatus.ABSENT_UNEXCUSED, date: { gte: toDateOnly(leave.from), lte: toDateOnly(leave.to) } },
+    select: { circleId: true, date: true },
+  });
+  for (const row of rows.filter((r) => leaveCovers(leave, dateKey(r.date)))) {
+    const dk = dateKey(row.date);
+    await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "Attendance" WHERE "studentId" = ${studentId} AND "date" = ${dk}::date FOR UPDATE`;
+      await upsertAttendance(tx, { studentId, circleId: row.circleId, date: row.date, status: AttendanceStatus.PRE_EXCUSED, recordedBy: decidedBy, note: leave.reason, excuseAcceptedBy: decidedBy, excuseAcceptedAt: new Date() });
+      await reverseConflictingAutoGrants(tx, { studentId, dayKey: dk, group: ATTENDANCE_EVENT_GROUP, actorId: decidedBy });
+      await emitEvent(tx, { type: "ABSENCE_EXCUSE_APPLIED", subjectType: "Student", subjectId: studentId, actorId: decidedBy, payload: { date: dk, status: AttendanceStatus.PRE_EXCUSED } });
+    });
+  }
+}
+
 export interface DecideExcuseArgs {
   approvalId: string;
   decidedBy: string;
@@ -638,6 +626,8 @@ export async function decideExcuse(
     throw verr("excusePayloadCorrupt");
   }
   const studentId = approval.subjectId;
+  if (p.targetStatus === "PRE_EXCUSED") await excuseRecordedAbsences(studentId, leaveOf(p), args.decidedBy, db);
+  if (!p.date) return approval; // مدّةٌ: تُقرأ أيّامها من الاعتماد نفسه (leave.ts)
   const date = toDateOnly(p.date);
   const newStatus =
     p.targetStatus === "ABSENT_EXCUSED"
