@@ -224,8 +224,7 @@ async function advanceFaceStates(db: Db, studentId: string, dayDate: string, fol
   let memorized = [...fold.faces.entries()].filter(([, c]) => c.reps >= settings.newReps).map(([p]) => p);
   if (moved) memorized = await reachable(db, studentId, memorized, moved, settings);
   for (const page of fold.newPages) {
-    const reps = fold.faces.get(page)?.reps ?? 0;
-    const isMem = reps >= settings.newReps;
+    const isMem = memorized.includes(page);
     await db.muddakirFace.upsert({
       where: { studentId_page: { studentId, page } },
       update: {}, // الحالة تُرقّى بتحديثاتٍ مشروطةٍ أدناه، لا هنا

@@ -118,11 +118,11 @@ export default function MuddakirHafizPage() {
       if (!tok) { setStatus("unauth"); return; }
       const res = await fetch("/api/muddakir/today", { headers: { authorization: `Bearer ${tok}` } });
       if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
-      if (!res.ok) { setStatus("error"); return; }
+      if (!res.ok) throw new Error(`today-${res.status}`);
       setView((await res.json()) as TodayView);
       setStatus("ready");
-    } catch { setStatus(view ? "ready" : "error"); } // بلا إنترنت: أبقِ الكاش
-  }, [view]);
+    } catch { setStatus((s) => (s === "ready" ? s : "error")); } // تعذّر التحديث: تبقى الشاشة المعروضة
+  }, []);
 
   useEffect(() => {
     // الـService Worker الآن موحَّدٌ للمنصّة (مُسجَّلٌ من التخطيط العام في /sw.js، ويحوي
