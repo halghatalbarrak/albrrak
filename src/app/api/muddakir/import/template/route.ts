@@ -5,8 +5,8 @@ import { errorResponse } from "@/server/http";
 
 // GET /api/muddakir/import/template — قالب xlsx للاستيراد الجماعيّ (عناوين عربية + مثال).
 // العناوين تطابق parseRow في route.ts الوالد.
-const HEADERS = ["الاسم", "الجوال", "تاريخ_الميلاد", "المسار", "معرّف_المشرف", "المرحلة", "الصفحة"];
-const EXAMPLE  = ["أحمد محمد", "966501234567", "2005-01-15", "1", "supervisor-id-here", "3", "150"];
+const HEADERS = ["الاسم", "الجوال", "تاريخ_الميلاد", "المسار", "معرّف_المشرف", "المرحلة", "الصفحة", "الاتجاه"];
+const EXAMPLE  = ["أحمد محمد", "966501234567", "2005-01-15", "1", "supervisor-id-here", "3", "250", "من البقرة"];
 
 export async function GET(req: Request) {
   try {

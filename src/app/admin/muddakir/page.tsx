@@ -47,6 +47,8 @@ export default function MuddakirAdminPage() {
   const [enrollStartPage, setEnrollStartPage] = useState<string>("");
   const [transferingId, setTransferingId] = useState<string | null>(null);
   const [transferSupId, setTransferSupId] = useState("");
+  const [enrollFromNas, setEnrollFromNas] = useState(false);
+  const turnEnroll = (nas: boolean) => { setEnrollFromNas(nas); setEnrollStartStage(nas ? 6 : 1); setEnrollStartPage(""); };
   const [positionOf, setPositionOf] = useState<Hafiz | null>(null);
 
   // قراءة بيانات الإلحاق المسبقة من URL (من زرّ «فتح نموذج الإلحاق» في صفحة الطلبات).
@@ -75,17 +77,18 @@ export default function MuddakirAdminPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function post(body: Record<string, unknown>, okMsg: string) {
+  async function post(body: Record<string, unknown>, okMsg: string, url = "/api/muddakir"): Promise<boolean> {
     setMsg(null);
     const t = await token();
-    if (!t) { setStatus("unauth"); return; }
-    const res = await fetch("/api/muddakir", {
+    if (!t) { setStatus("unauth"); return false; }
+    const res = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
       body: JSON.stringify(body),
     });
     if (res.ok) { setMsg(okMsg); await load(); }
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? tMuddakir("genericError")); }
+    return res.ok;
   }
 
   const canManage = data?.canManage ?? false;
@@ -189,6 +192,10 @@ export default function MuddakirAdminPage() {
                 <option value="IN_PERSON">{tMuddakir("deliveryInPerson")}</option>
                 <option value="REMOTE">{tMuddakir("deliveryRemote")}</option>
               </Select>
+              <Select value={enrollFromNas ? "nas" : "baqarah"} onChange={(e) => turnEnroll(e.target.value === "nas")} style={{ width: "auto" }} aria-label={tMuddakir("direction")}>
+                <option value="baqarah">{tMuddakir("direction")}: {tMuddakir("fromBaqarah")}</option>
+                <option value="nas">{tMuddakir("direction")}: {tMuddakir("fromNas")}</option>
+              </Select>
               <Select value={String(enrollStartStage)} onChange={(e) => setEnrollStartStage(Number(e.target.value))} style={{ width: "auto" }} aria-label={tMuddakir("enrollStartStage")}>
                 {[1, 2, 3, 4, 5, 6].map((s) => <option key={s} value={String(s)}>{tMuddakir("enrollStartStage")}: {stageLabel(s)}</option>)}
               </Select>
@@ -198,7 +205,7 @@ export default function MuddakirAdminPage() {
                   <option key={s.id} value={s.id}>{s.name} ({supervisorLoadLabel(s.load, s.max)})</option>
                 ))}
               </Select>
-              {enrollStartStage > 1 && (
+              {enrollStartStage !== (enrollFromNas ? 6 : 1) && (
                 <input
                   type="number" min={1} max={604} value={enrollStartPage}
                   onChange={(e) => setEnrollStartPage(e.target.value)}
@@ -210,15 +217,10 @@ export default function MuddakirAdminPage() {
               <Button type="button" size="sm" disabled={!enrollId}
                 onClick={async () => {
                   if (!enrollId) return;
-                  await post({ action: "enroll", studentId: enrollId, deliveryMode: enrollDelivery, track: enrollTrack, supervisorId: enrollSupervisorId || undefined }, tMuddakir("enroll"));
-                  if (enrollStartStage > 1) {
-                    await post({ action: "set-start-stage", studentId: enrollId, stage: enrollStartStage }, tMuddakir("saved"));
-                  }
-                  const page = Number(enrollStartPage);
-                  if (page >= 1 && page <= 604) {
-                    await post({ action: "set-position", studentId: enrollId, page }, tMuddakir("saved"));
-                  }
-                  setEnrollId(""); setEnrollSupervisorId(""); setEnrollStartStage(1); setEnrollStartPage("");
+                  const ok = await post({ action: "enroll", studentId: enrollId, deliveryMode: enrollDelivery, track: enrollTrack, supervisorId: enrollSupervisorId || undefined }, tMuddakir("enroll"));
+                  if (!ok) return;
+                  await post({ studentId: enrollId, start: true, fromNas: enrollFromNas, stage: enrollStartStage, page: Number(enrollStartPage) || undefined }, tMuddakir("saved"), "/api/muddakir/position");
+                  setEnrollId(""); setEnrollSupervisorId(""); turnEnroll(false);
                 }}>
                 {tMuddakir("enroll")}
               </Button>

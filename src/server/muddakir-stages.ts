@@ -14,11 +14,7 @@ import {
 
 import { prisma } from "@/lib/prisma";
 import {
-  deriveStages,
-  juzBoundsFromHizb,
   makkahDayDate,
-  type HizbRow,
-  type MushafFaceData,
   type StageBound,
 } from "@/lib/muddakir";
 
@@ -27,9 +23,9 @@ import { getWardView, recordTathbitFinal } from "./muddakir-ward";
 import { isExaminerCapable } from "./muddakir-staff";
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
 import { verr, aerr } from "./errors";
-import { getProgramSetting } from "./settings";
 import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 import { dateVal } from "./muddakir-day";
+import { loadStages } from "./muddakir-order";
 
 // ═══════════════ المُدَّكِر — ختام المرحلة والسرد والتخرّج (المرحلة ٧، §١/§٢/§٧) ═══════════════
 //
@@ -48,17 +44,6 @@ function isManager(roles: readonly Role[]): boolean {
   return roles.some((r) => MANAGE_ROLES.includes(r));
 }
 
-// ── حدود المراحل (مشتقّةٌ من بيانات المصحف، §١) ──
-
-export async function loadStages(db: Db, programId: string): Promise<StageBound[]> {
-  const juzSetting = await getProgramSetting(programId, "stageJuzCount", db as PrismaClient);
-  const juzCount = typeof juzSetting === "number" && juzSetting > 0 ? juzSetting : 5;
-  const hizb = (await db.hizbBoundary.findMany()) as unknown as HizbRow[];
-  const mushaf = (await db.mushafFace.findMany({ select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } })) as MushafFaceData[];
-  if (!hizb.length || !mushaf.length) throw verr("mushafHizbNotSeeded");
-  return deriveStages(mushaf, juzCount, juzBoundsFromHizb(hizb));
-}
-
 // ── حالة ختام المرحلة لحافظ ──
 
 export interface StageProgress {
@@ -69,8 +54,9 @@ export interface StageProgress {
   total: number;          // أوجه المرحلة كلّها
   ready: boolean;         // كل أوجه المرحلة حُفظت ⟵ جاهزٌ لسرد المرحلة
   mode: MuddakirMode;
-  awaitingFinal: boolean; // اجتاز السادسة ⟵ جاهزٌ للسرد الختاميّ
+  awaitingFinal: boolean; // اجتاز آخر مراحله ⟵ جاهزٌ للسرد الختاميّ
   graduated: boolean;     // اجتاز السرد الختاميّ ⟵ شهادة البرنامج
+  nextStage: number | null; // التالية في اتجاه حفظه — null في آخر مراحله
 }
 
 async function stagePassed(db: Db, studentId: string, stage: number): Promise<boolean> {
@@ -89,25 +75,27 @@ export async function getStageProgress(studentId: string, db: PrismaClient = pri
   const programId = await muddakirProgramId(db);
   const stages = await loadStages(db, programId);
   let stage = Math.min(LAST_STAGE, Math.max(1, Number(profile.currentStageId ?? "1") || 1));
+  const last = profile.fromNas ? 1 : LAST_STAGE;
+  const step = profile.fromNas ? -1 : 1;
   const memorizedIn = (b: StageBound) => db.muddakirFace.count({ where: { studentId, page: { gte: b.startPage, lte: b.endPage }, state: { not: MuddakirFaceState.NEW } } });
   const size = (b: StageBound) => b.endPage - b.startPage + 1;
   let memorized = await memorizedIn(stages[stage - 1]);
   // أُرجع إلى مرحلةٍ اجتازها ثمّ أعاد حفظها: لا سردَ جديداً لها، فينتقل إلى ما بعدها.
-  while (stage < LAST_STAGE && memorized >= size(stages[stage - 1]) && (await stagePassed(db, studentId, stage))) {
-    stage += 1;
+  while (stage !== last && memorized >= size(stages[stage - 1]) && (await stagePassed(db, studentId, stage))) {
+    stage += step;
     memorized = await memorizedIn(stages[stage - 1]);
   }
   const s = stages[stage - 1];
   const total = size(s);
   // وجهٌ أُرجع ولم يُعَد حفظه بعد: لا سردَ ختاميّاً قبله.
   const returned = await db.muddakirFace.count({ where: { studentId, state: MuddakirFaceState.NEW, OR: [{ firstMemorizedOn: { not: null } }, { reviewEnteredOn: { not: null } }] } });
-  const sixPassed = await stagePassed(db, studentId, LAST_STAGE);
+  const lastPassed = await stagePassed(db, studentId, last);
   const graduated = await finalPassed(db, studentId);
   const ready = memorized >= total && !(await stagePassed(db, studentId, stage));
   return {
     stage, startPage: s.startPage, endPage: s.endPage, memorized, total,
-    ready, mode: profile.mode,
-    awaitingFinal: sixPassed && !graduated && returned === 0,
+    ready, mode: profile.mode, nextStage: stage === last ? null : stage + step,
+    awaitingFinal: lastPassed && !graduated && returned === 0,
     graduated,
   };
 }
@@ -184,8 +172,8 @@ export async function recordStageRecitation(args: RecordRecitationArgs, db: Pris
         select: { id: true },
       });
       certificateId = cert.id;
-      if (kind === MuddakirRecitationKind.STAGE && progress.stage < LAST_STAGE) {
-        nextStage = progress.stage + 1;
+      if (kind === MuddakirRecitationKind.STAGE && progress.nextStage !== null) {
+        nextStage = progress.nextStage;
         await tx.muddakirProfile.update({ where: { studentId: args.studentId }, data: { currentStageId: String(nextStage) } });
       }
       if (kind === MuddakirRecitationKind.FINAL) {

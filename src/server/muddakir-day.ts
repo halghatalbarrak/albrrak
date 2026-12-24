@@ -10,7 +10,8 @@ import {
 import { prisma } from "@/lib/prisma";
 import {
   makkahDayBounds,
-  newFacesForDay,
+  nextInOrder,
+  portionInOrder,
   reviewSliceForDay,
   ribatWindow,
   foldDay as foldEvents,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/muddakir";
 
 import { getProgramSetting } from "./settings";
+import { loadOrder } from "./muddakir-order";
 import { muddakirProgramId } from "./muddakir-profile";
 import { linkingAyahForLastPage } from "./mushaf-lines";
 
@@ -204,19 +206,17 @@ export async function deriveDay(db: Db, studentId: string, dayDate: string, now:
 async function reachable(db: Db, studentId: string, pages: number[], moved: PositionChange, settings: DayEngineSettings): Promise<number[]> {
   if (!pages.length) return pages;
   const [profile, done, worked] = await Promise.all([
-    db.muddakirProfile.findUnique({ where: { studentId }, select: { track: true } }),
-    db.muddakirFace.findMany({ where: { studentId, page: { gte: moved.to }, state: { not: MuddakirFaceState.NEW } }, select: { page: true } }),
+    db.muddakirProfile.findUnique({ where: { studentId }, select: { track: true, fromNas: true } }),
+    db.muddakirFace.findMany({ where: { studentId, state: { not: MuddakirFaceState.NEW } }, select: { page: true } }),
     db.$queryRaw<{ page: number }[]>`
       SELECT (payload->>'page')::int AS page FROM "MuddakirEvent"
       WHERE "studentId" = ${studentId} AND type = 'NEW_REP' AND "occurredAt" > ${moved.at} AND jsonb_typeof(payload->'page') = 'number'
       GROUP BY 1 HAVING COUNT(*) >= ${settings.newReps}`,
   ]);
   const ok = new Set([...done, ...worked].map((r) => r.page));
-  return pages.filter((page) => {
-    let gaps = 0;
-    for (let p = moved.to; p < page; p++) if (!ok.has(p)) gaps++;
-    return gaps < (profile?.track ?? 1);
-  });
+  const order = await loadOrder(db, profile?.fromNas ?? false);
+  const start = order.indexOf(moved.to);
+  return pages.filter((page) => order.slice(start, Math.max(start, order.indexOf(page))).filter((p) => !ok.has(p)).length < (profile?.track ?? 1));
 }
 
 /** ترقية أوجه الحفظ الجديد: NEW → IN_RIBAT عند بلوغ التكرار (§٤٫٢)، وضبط firstMemorizedOn (أدنى يوم). */
@@ -423,6 +423,7 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
 
   // تكرار الأمس: أوجهٌ حُفظت أمس (firstMemorizedOn = اليوم − ١).
   const yDay = dayShift(today, -1);
+  const yStatus = await getDayStatus(db, studentId, yDay, now);
   const yesterday = faces.filter((f) => recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === yDay).map((f) => f.page).sort((a, b) => a - b);
 
   // الجديد بحسب المسار (يتوقّف بالعذر أو وضع المراجعة فقط).
@@ -434,8 +435,19 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
   let newRange: TodayPlan["newRange"] = null;
   if (!excused && !reviewOnly) {
     const mushaf = (await db.mushafFace.findMany({ select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } })) as MushafFaceData[];
-    const lastMemorized = faces.filter((f) => f.state !== MuddakirFaceState.NEW).reduce((m, f) => Math.max(m, f.page), 0);
-    newFaces = newFacesForDay(lastMemorized, profile.track, mushaf);
+    const order = profile.fromNas ? await loadOrder(db, true) : mushaf.map((f) => f.page).sort((a, b) => a - b);
+    // ما أتمّه اليوم يبقى حصّةَ اليوم، ولا يحلّ محلّه جديد. وفي يوم القضاء تأتي حصّة اليوم بعد إتمام حصّة الأمس كلّها.
+    const done = new Set<number>(), doneToday = new Set<number>();
+    for (const f of faces) {
+      if (f.state === MuddakirFaceState.NEW) continue;
+      (recent(f.state) && f.firstMemorizedOn && isoOf(f.firstMemorizedOn) === today ? doneToday : done).add(f.page);
+    }
+    const portion = () => portionInOrder(order, nextInOrder(order, done), profile.track);
+    newFaces = portion();
+    if ((yStatus === MuddakirDayStatus.PENDING_MAKEUP || yStatus === MuddakirDayStatus.MADE_UP) && newFaces.every((p) => doneToday.has(p))) {
+      newFaces.forEach((p) => done.add(p));
+      newFaces = portion();
+    }
     if (newFaces.length) {
       const lastNew = Math.max(...newFaces);
       linkingAyah = await linkingAyahForLastPage(lastNew, db);
@@ -470,7 +482,6 @@ export async function todayPlan(studentId: string, today: string, db: PrismaClie
 
   // قضاء الأمس إن كان أمسُ معلّقًا.
   let makeup: TodayPlan["makeup"] = null;
-  const yStatus = await getDayStatus(db, studentId, yDay, now);
   if (yStatus === MuddakirDayStatus.PENDING_MAKEUP) {
     const yRow = await db.muddakirDay.findUnique({ where: { studentId_dayDate: { studentId, dayDate: dateVal(yDay) } } });
     makeup = { forDate: yDay, newFromPage: yRow?.newFromPage ?? null, newToPage: yRow?.newToPage ?? null, ribatDone: yRow?.ribatDone ?? false, reviewDone: yRow?.reviewDone ?? false };

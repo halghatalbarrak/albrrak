@@ -2,8 +2,8 @@ import { read as xlsxRead, utils as xlsxUtils } from "xlsx";
 
 import { requireMuddakir } from "@/server/muddakir-staff";
 import { enrollInMuddakir } from "@/server/muddakir-enrollment";
-import { setHafizStartStage } from "@/server/muddakir-stages";
-import { setLegacyPosition, assertMinAge13, findStudentIdByPhone, checkSupervisorCapacity } from "@/server/muddakir-legacy";
+import { setStartPosition } from "@/server/muddakir-position";
+import { assertMinAge13, findStudentIdByPhone, checkSupervisorCapacity } from "@/server/muddakir-legacy";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
 
@@ -15,6 +15,10 @@ interface ImportResult {
   status: "ok" | "skipped";
   reason?: string;
 }
+
+// فارغٌ = «من البقرة».
+const FROM_NAS = "من الناس";
+const DIRECTIONS = ["من البقرة", FROM_NAS];
 
 // يقبل العناوين العربية (القالب الرسميّ) أو الإنجليزية (للتوافق)
 function col(raw: RawRow, ar: string, en: string): unknown {
@@ -30,7 +34,7 @@ function parseRow(raw: RawRow) {
   const rawSup = col(raw, "معرّف_المشرف", "supervisorId");
   const supervisorId = typeof rawSup === "string" && rawSup.trim() ? rawSup.trim() : undefined;
   const rawStage = col(raw, "المرحلة", "stage");
-  const stage = Number.isInteger(Number(rawStage)) && Number(rawStage) >= 1 && Number(rawStage) <= 6 ? Number(rawStage) : 1;
+  const stage = Number.isInteger(Number(rawStage)) && Number(rawStage) >= 1 && Number(rawStage) <= 6 ? Number(rawStage) : undefined;
   const rawPage = col(raw, "الصفحة", "startPage");
   const startPage = Number.isInteger(Number(rawPage)) && Number(rawPage) >= 1 && Number(rawPage) <= 604 ? Number(rawPage) : undefined;
   let birthDate: Date | undefined;
@@ -39,7 +43,8 @@ function parseRow(raw: RawRow) {
     const d = new Date(String(rawBirth));
     if (!isNaN(d.getTime())) birthDate = d;
   }
-  return { name, phone, birthDate, track, supervisorId, stage, startPage };
+  const direction = String(col(raw, "الاتجاه", "direction") ?? "").trim();
+  return { name, phone, birthDate, track, supervisorId, stage, startPage, direction };
 }
 
 async function validateRow(row: ReturnType<typeof parseRow>): Promise<string | null> {
@@ -47,6 +52,7 @@ async function validateRow(row: ReturnType<typeof parseRow>): Promise<string | n
   if (row.birthDate) {
     try { assertMinAge13(row.birthDate); } catch { return "العمر أقل من ١٣ سنة"; }
   }
+  if (row.direction && !DIRECTIONS.includes(row.direction)) return "الاتجاه: «من البقرة» أو «من الناس»";
   if (row.phone && !/^966\d{9}$/.test(row.phone)) return "الجوال غير صالح (يبدأ بـ966 + ٩ أرقام)";
   if (row.supervisorId) {
     const capErr = await checkSupervisorCapacity(row.supervisorId);
@@ -92,8 +98,7 @@ export async function POST(req: Request) {
           continue;
         }
         await enrollInMuddakir({ studentId, actorId: actor.id, track: parsed.track, supervisorId: parsed.supervisorId });
-        if (parsed.stage > 1) await setHafizStartStage({ studentId, stage: parsed.stage, actorId: actor.id });
-        if (parsed.startPage) await setLegacyPosition({ studentId, page: parsed.startPage, actorId: actor.id });
+        await setStartPosition({ studentId, actorId: actor.id, fromNas: parsed.direction === FROM_NAS, stage: parsed.stage, page: parsed.startPage });
         saved++;
         results.push({ row: i + 2, name: "✓", status: "ok" });
       } catch (e) {

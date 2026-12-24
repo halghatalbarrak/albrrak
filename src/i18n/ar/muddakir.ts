@@ -346,6 +346,15 @@ export const muddakirAr = {
   track2: "وجهان/يوم",
   track3: "٣ أوجه/يوم",
   positionEdit: "تعديل موضع الحافظ",
+  direction: "اتجاه الحفظ",
+  fromBaqarah: "من البقرة",
+  fromNas: "من الناس",
+  fromBaqarahHint: "المراحل من ١ إلى ٦",
+  fromNasHint: "المراحل من ٦ إلى ١، وداخل المرحلة من أوّلها",
+  positionDone: "المحفوظ",
+  positionLeft: "غير المحفوظ",
+  positionNothing: "لا شيء",
+  positionWhole: "كاملة",
   positionCol: "الموضع",
   positionNow: "موضعه الآن",
   positionOld: "الموضع القديم",
@@ -359,12 +368,12 @@ export const muddakirAr = {
   positionNext: "التالي",
   positionConfirm: "تأكيد التعديل",
   positionBackBtn: "رجوع",
-  positionForward: "ما قبل الموضع الجديد يُعدّ محفوظاً ويدخل المراجعة",
-  positionBack: "الأوجه من الموضع الجديد تعود للحفظ",
+  positionForward: "أوجهٌ تُعدّ محفوظة وتدخل المراجعة",
+  positionBack: "أوجهٌ تعود للحفظ",
   positionKept: "تواريخها وأخطاؤها السابقة باقية.",
   enrollStartStage: "المرحلة الابتدائيّة",
   enrollStartPage: "الصفحة الابتدائيّة",
-  enrollStartPageHint: "الصفحة التي سيبدأ منها الحافظ (ما قبلها محفوظٌ ومدخلٌ في الربط/المراجعة)",
+  enrollStartPageHint: "الصفحة التي سيبدأ منها الحافظ. ما قبلها في اتجاه حفظه محفوظٌ ويدخل المراجعة. وإن تُركت بدأ من أوّل المرحلة.",
   enrollLegacyCerts: "شهادات المراحل السابقة",
   enrollLegacyCertsHint: "المراحل التي أتمّها الحافظ قبل المُدّكِر (تُسجَّل «مُعتمدة سابقاً»)",
   positionLocked: "موضع البداية مقفل",
@@ -512,3 +521,5 @@ export const timesCount = (n: number): string => count(n, "مرة", "مرتين"
 export const stepsCount = (n: number): string => count(n, "خطوة واحدة", "خطوتان", "خطوات", "خطوة");
 /** رسالة نجاح تعديل الموضع. */
 export const positionMoved = (name: string, page: number): string => `عُدّل موضع ${name}: يبدأ من الوجه ${arNum(page)}.`;
+/** «المرحلة ٥: من الوجه ٤٠٢ إلى ٤٤٩». */
+export const stagePart = (stage: number, from: number, to: number): string => `${stageLabel(stage)}: من الوجه ${arNum(from)} إلى ${arNum(to)}`;

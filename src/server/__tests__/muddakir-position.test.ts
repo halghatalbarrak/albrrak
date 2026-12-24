@@ -79,14 +79,14 @@ describe("التقدّم", () => {
     expect(week.flat().sort((a, b) => a - b)).toEqual(seq1(1, 149));
   }, 60_000);
 
-  it("من بدأ أيامه: ربطه ينتقل إلى المراجعة بتواريخه، ثمّ يكمل من موضعه الجديد", async () => {
+  it("من بدأ أيامه: القديم من ربطه إلى المراجعة بتواريخه، والحديث يبقى، ثمّ يكمل من موضعه الجديد", async () => {
     const s = await scaffold();
-    await recite(s, 1, next(-1)); await recite(s, 2, NOW);
+    await recite(s, 1, next(-21)); await recite(s, 2, next(-20)); await recite(s, 3, next(-1));
     await move(s, 50, next(0, 10));
-    expect(await pagesIn(s, F.IN_RIBAT)).toEqual([]);
+    expect(await pagesIn(s, F.IN_RIBAT)).toEqual([2, 3]); // نافذة المسار ١ عشرون يوماً
     const p = await plan(s, next(0, 11));
-    expect(p).toMatchObject({ newFaces: [50], yesterday: [], ribat: [] });
-    expect((await prisma.muddakirFace.findUniqueOrThrow({ where: { studentId_page: { studentId: s.id, page: 1 } } })).firstMemorizedOn).toEqual(dval(iso(next(-1))));
+    expect(p).toMatchObject({ newFaces: [50], yesterday: [3], ribat: [2] });
+    expect((await prisma.muddakirFace.findUniqueOrThrow({ where: { studentId_page: { studentId: s.id, page: 1 } } }))).toMatchObject({ state: F.IN_REVIEW, firstMemorizedOn: dval(iso(next(-21))) });
     await recite(s, 50, next(0, 12));
     expect(await plan(s, next(1))).toMatchObject({ yesterday: [50], newFaces: [51] });
   });
@@ -167,7 +167,7 @@ describe("اعتماد المراحل السابقة والسجلّ", () => {
     await move(s, 150); await move(s, 20, next(0, 10));
     const rows = await prisma.auditLog.findMany({ where: { action: "MUDDAKIR_POSITION", entityId: s.id }, orderBy: { at: "asc" } });
     expect(rows.map((r) => [r.actorId, r.at, JSON.parse(r.label!)])).toEqual([
-      [s.manager.id, NOW, { from: 1, to: 150, certified: [] }], [s.manager.id, next(0, 10), { from: 150, to: 20, certified: [] }],
+      [s.manager.id, NOW, { from: 1, to: 150, certified: [], fromNas: false, wasFromNas: false }], [s.manager.id, next(0, 10), { from: 150, to: 20, certified: [], fromNas: false, wasFromNas: false }],
     ]);
     expect(await getHafizPosition(s.id, prisma)).toMatchObject({ page: 20, last: { from: 150, to: 20, at: next(0, 10).toISOString() } });
   });

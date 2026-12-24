@@ -8,15 +8,20 @@
  *   ٣. الانتظام: نسبة حضوره آخر ٨ أسابيع. أيّام الحلقة اللازمة = الوحدات ÷ الانتظام (وحدةٌ لكلّ يوم حضور).
  *   ٤. التاريخ: تُعَدّ أيّام الحلقة الفعليّة من الغد، بلا جمعةٍ وسبتٍ ولا إجازةٍ مُدخلة.
  *
+ * حافظ المُدَّكِر (بلا مسار مراقي): أيّام الحفظ الباقية = أوجهه غير المحفوظة ÷ مساره، بترتيب اتجاهه (الحصّة لا
+ * تجمع مرحلتين متباعدتين)، ÷ انتظامه: أيّامه المُتمّة آخر ٨ أسابيع. والبرنامج كلّ الأيّام بلا إجازة.
+ *
  * أقلّ من ١٠ أيّامٍ مرصودة، أو بلا أيّ حضور ⟵ INSUFFICIENT_DATA بلا تخمين.
  */
-import { AttendanceStatus, type PrismaClient } from "@prisma/client";
+import { AttendanceStatus, MuddakirDayStatus, MuddakirFaceState, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { addCircleDays } from "@/lib/circle-days";
 import { addDays } from "@/lib/hijri-month";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { maraqiKey } from "@/lib/maraqi-order";
+import { portionInOrder } from "@/lib/muddakir";
 import { listAnnualHolidays } from "./annual-holidays";
+import { loadOrder } from "./muddakir-order";
 
 export type KhatmResult =
   | {
@@ -115,5 +120,41 @@ export async function estimateKhatmDates(studentIds: string[], now: Date = new D
       holidaysThrough,
     };
   };
-  return new Map(studentIds.map((id) => [id, estimate(id)]));
+  const hafiz = await estimateHafiz(studentIds.filter((id) => !trackOf.has(id)), today, db);
+  return new Map(studentIds.map((id) => [id, hafiz.get(id) ?? estimate(id)]));
+}
+
+/** ختمة حافظ المُدَّكِر — لمن له ملفٌّ فيه وحده. */
+async function estimateHafiz(ids: string[], today: string, db: PrismaClient): Promise<Map<string, KhatmResult>> {
+  const profiles = ids.length ? await db.muddakirProfile.findMany({ where: { studentId: { in: ids } }, select: { studentId: true, track: true, phase: true, mode: true, fromNas: true } }) : [];
+  if (!profiles.length) return new Map();
+  const mine = { studentId: { in: profiles.map((p) => p.studentId) } };
+  const [done, days] = await Promise.all([
+    db.muddakirFace.findMany({ where: { ...mine, state: { not: MuddakirFaceState.NEW } }, select: { studentId: true, page: true } }),
+    db.muddakirDay.findMany({ where: { ...mine, dayDate: { gte: new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`), lt: new Date(`${today}T00:00:00Z`) } }, select: { studentId: true, dayDate: true, status: true } }),
+  ]);
+  const orders = new Map<boolean, number[]>();
+  for (const fromNas of new Set(profiles.map((p) => p.fromNas))) orders.set(fromNas, await loadOrder(db, fromNas).catch(() => []));
+
+  const one = (p: (typeof profiles)[number]): KhatmResult => {
+    if (p.phase !== "MEMORIZE") return { kind: "COMPLETE" };
+    const order = orders.get(p.fromNas)!;
+    if (!order.length) return { kind: "INSUFFICIENT_DATA" };
+    const known = new Set(done.filter((f) => f.studentId === p.studentId).map((f) => f.page));
+    const left = order.filter((page) => !known.has(page));
+    if (!left.length) return { kind: "COMPLETE" };
+    let need = 0;
+    for (let i = 0; i < left.length; need++) i += portionInOrder(left, left[i], p.track).length;
+
+    const rows = days.filter((d) => d.studentId === p.studentId);
+    if (!rows.length || p.mode !== "ACTIVE") return { kind: "INSUFFICIENT_DATA" };
+    const first = Math.min(...rows.map((d) => d.dayDate.getTime()));
+    // الأيّام منذ أوّل يومٍ له في النافذة، سوى أيّام العذر. واليوم الذي لا صفّ له لم يُتمّ.
+    const total = Math.round((Date.parse(`${today}T00:00:00Z`) - first) / 86_400_000) - rows.filter((d) => d.status === MuddakirDayStatus.EXCUSED).length;
+    const kept = rows.filter((d) => d.status === MuddakirDayStatus.COMPLETE || d.status === MuddakirDayStatus.MADE_UP).length;
+    if (total < MIN_SESSIONS_THRESHOLD || kept === 0) return { kind: "INSUFFICIENT_DATA" };
+    const date = addDays(today, Math.ceil((need * total) / kept));
+    return { kind: "DATE", date, remainingUnits: left.length, regularityPct: Math.round((kept / total) * 100), holidaysThrough: date }; // لا إجازات تُستثنى
+  };
+  return new Map(profiles.map((p) => [p.studentId, one(p)]));
 }

@@ -1,6 +1,6 @@
 import { aerr, verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
-import { getHafizPosition, setHafizPosition } from "@/server/muddakir-position";
+import { getHafizPosition, setHafizPosition, setStartPosition } from "@/server/muddakir-position";
 import { requireMuddakir } from "@/server/muddakir-staff";
 
 // موضع الحافظ — مدير المُدَّكِر وحده (caps.manage)، مباشرةً وفي أيّ وقت.
@@ -22,14 +22,19 @@ export async function GET(req: Request) {
   }
 }
 
-// POST { studentId, page, certifyPrevious? }
+// POST { studentId, page, certifyPrevious?, fromNas? }  أو { studentId, start: true, fromNas?, stage?, page? } عند الإلحاق
 export async function POST(req: Request) {
   try {
     const actor = await manager(req);
-    const b = (await req.json()) as { studentId?: unknown; page?: unknown; certifyPrevious?: unknown };
+    const b = (await req.json()) as { studentId?: unknown; page?: unknown; certifyPrevious?: unknown; fromNas?: unknown; start?: unknown; stage?: unknown };
     if (typeof b.studentId !== "string") throw verr("hafizRequired");
+    const fromNas = typeof b.fromNas === "boolean" ? b.fromNas : undefined;
+    if (b.start === true) {
+      await setStartPosition({ studentId: b.studentId, actorId: actor.id, fromNas, stage: typeof b.stage === "number" ? b.stage : undefined, page: typeof b.page === "number" ? b.page : undefined });
+      return Response.json({ ok: true });
+    }
     if (typeof b.page !== "number") throw verr("invalidStartPage");
-    const r = await setHafizPosition({ studentId: b.studentId, page: b.page, actorId: actor.id, certifyPrevious: b.certifyPrevious === true });
+    const r = await setHafizPosition({ studentId: b.studentId, page: b.page, actorId: actor.id, certifyPrevious: b.certifyPrevious === true, fromNas });
     return Response.json({ from: r.from, to: r.to, stage: r.stage, certified: r.certified });
   } catch (e) {
     return errorResponse(e);

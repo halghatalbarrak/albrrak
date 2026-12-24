@@ -3,6 +3,8 @@ import { MuddakirFaceState, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   deriveStages,
+  memorizationOrder,
+  nextInOrder,
   juzBoundsFromHizb,
   makkahDayDate,
   stageForPage,
@@ -66,13 +68,14 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
   // الرأس: المرحلة بالصفحات (§١) وموضع الوجه الحاليّ.
   let stage: HafizTodayView["stage"] = null;
   const faces = await db.muddakirFace.findMany({ where: { studentId }, select: { page: true, state: true, firstMemorizedOn: true } });
-  const lastMemorized = faces.filter((f) => f.state !== MuddakirFaceState.NEW).reduce((m, f) => Math.max(m, f.page), 0);
-  const currentPage = Math.min(604, lastMemorized + 1);
+  const memorized = new Set(faces.filter((f) => f.state !== MuddakirFaceState.NEW).map((f) => f.page));
   try {
     const hizb = (await db.hizbBoundary.findMany()) as unknown as HizbRow[];
     const mushaf = (await db.mushafFace.findMany({ select: { page: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } })) as MushafFaceData[];
     if (hizb.length && mushaf.length) {
       const stages = deriveStages(mushaf, juzCount, juzBoundsFromHizb(hizb));
+      const order = memorizationOrder(stages, profile.fromNas);
+      const currentPage = nextInOrder(order, memorized) ?? order[order.length - 1];
       const n = stageForPage(stages, currentPage) ?? 1;
       const s = stages[n - 1];
       stage = { number: n, startJuz: s.startJuz, endJuz: s.endJuz, faceInStage: currentPage - s.startPage + 1, stageTotal: s.endPage - s.startPage + 1, currentPage };

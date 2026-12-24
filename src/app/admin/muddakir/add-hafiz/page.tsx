@@ -44,6 +44,8 @@ export default function AddHafizPage() {
   const [isLegacy, setIsLegacy] = useState(false);
   const [stage, setStage] = useState("1");
   const [startPage, setStartPage] = useState("");
+  const [fromNas, setFromNas] = useState(false);
+  const turn = (nas: boolean) => { setFromNas(nas); setStage(nas ? "6" : "1"); setStartPage(""); };
 
   const [step, setStep] = useState<"form" | "preview" | "done">("form");
   const [saving, setSaving] = useState(false);
@@ -96,6 +98,7 @@ export default function AddHafizPage() {
         supervisorId: supervisorId || undefined,
         track: Number(track),
         isLegacy,
+        fromNas,
         stage: isLegacy ? Number(stage) : 1,
         startPage: isLegacy && startPage.trim() ? Number(startPage) : undefined,
       }),
@@ -114,7 +117,7 @@ export default function AddHafizPage() {
 
   function resetForm() {
     setName(""); setPhone(""); setBirthDate(""); setGender("MALE");
-    setSupervisorId(""); setTrack("1"); setIsLegacy(false); setStage("1"); setStartPage("");
+    setSupervisorId(""); setTrack("1"); setIsLegacy(false); turn(false);
     setError(null); setSavedId(null); setLogin(null); setCopied(false); setStep("form");
   }
 
@@ -194,6 +197,15 @@ export default function AddHafizPage() {
             </div>
           </div>
 
+          <div style={fieldStyle}>
+            <label style={labelStyle} htmlFor="direction">{tMuddakir("direction")}</label>
+            <Select id="direction" value={fromNas ? "nas" : "baqarah"} onChange={(e) => turn(e.target.value === "nas")}>
+              <option value="baqarah">{tMuddakir("fromBaqarah")}</option>
+              <option value="nas">{tMuddakir("fromNas")}</option>
+            </Select>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir(fromNas ? "fromNasHint" : "fromBaqarahHint")}</span>
+          </div>
+
           {isLegacy && (
             <>
               <div style={fieldStyle}>
@@ -231,6 +243,7 @@ export default function AddHafizPage() {
                 [tMuddakir("addHafizSupervisor"), supName],
                 [tMuddakir("addHafizTrack"), trackLabel],
                 [tMuddakir("addHafizType"), isLegacy ? tMuddakir("addHafizOld") : tMuddakir("addHafizNew")],
+                [tMuddakir("direction"), tMuddakir(fromNas ? "fromNas" : "fromBaqarah")],
                 ...(isLegacy ? [[tMuddakir("addHafizStage"), stageLabel(Number(stage))], [tMuddakir("addHafizStartPage"), startPage || "—"]] : []),
               ] as [string, string][]).map(([k, v]) => (
                 <tr key={k} style={{ borderBottom: `1px solid ${ui.color.border}` }}>
