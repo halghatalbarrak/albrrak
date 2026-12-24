@@ -47,7 +47,7 @@ export const navAr = {
   tabStudentsImport: "استيراد",
 
   // ── تبويبات التقارير ──
-  tabDailyReport: "اليومي",
+  tabJourney: "مسيرة الطالب",
   tabAnalytics: "التحليلات",
 
   // ── تبويبات المناهج ──
@@ -132,7 +132,6 @@ export const navAr = {
   trash: "سلّة المحذوفات",
   sell: "السلة",
   myPage: "صفحتي",
-  dailyReport: "التقرير اليومي",
   analyticsOverview: "التحليلات",
   guardianChildren: "الأبناء",
   guardianEvents: "الأحداث",
