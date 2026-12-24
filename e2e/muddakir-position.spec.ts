@@ -8,7 +8,7 @@ const SESSION = JSON.stringify({
 const face = (page: number, fromSurah: number, fromAyah: number, toSurah: number, toAyah: number) => ({ page, fromSurah, fromAyah, toSurah, toAyah });
 const POSITION = {
   page: 24, fromNas: false, passedStages: [], last: { from: 1, to: 24, at: "2026-05-10T09:00:00.000Z", by: "مدير تجريبي" },
-  faces: [face(20, 2, 127, 2, 134), face(24, 2, 154, 2, 163), face(249, 13, 1, 13, 5), face(250, 13, 6, 13, 13)],
+  faces: [face(20, 2, 127, 2, 134), face(24, 2, 154, 2, 163), face(249, 13, 1, 13, 5), face(250, 13, 6, 13, 13), face(420, 33, 16, 33, 22)],
   stages: [[1, 1, 101], [2, 102, 201], [3, 202, 301], [4, 302, 401], [5, 402, 502], [6, 503, 604]].map(([stage, startPage, endPage]) => ({ stage, startJuz: stage * 5 - 4, endJuz: stage * 5, startPage, endPage })),
 };
 const HAFIZ = { studentId: "h1", name: "حافظ تجريبي", stage: 1, supervisorId: null, supervisorName: null, deliveryMode: "IN_PERSON", track: 1, mode: "ACTIVE", tilawaEnabled: false };
@@ -86,8 +86,11 @@ test("«من الناس»: يبدأ من أوّل السادسة، والتأك�
   await dialog.getByRole("radio", { name: "من الناس" }).check();
   await expect(dialog.getByLabel("الوجه الذي سيبدأ منه")).toHaveValue("٥٠٣");
   await dialog.getByLabel("الوجه الذي سيبدأ منه").fill("420");
+  await expect(page.getByTestId("position-new")).toContainText("الأحزاب ١٦ – ٢٢ · المرحلة ٥");
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "التالي" }).click();
+  // رأس النافذة الطويلة لا تغطّيه ترويسة الصفحة.
+  await dialog.getByRole("button", { name: "إغلاق" }).click({ trial: true });
   await expect(page.getByTestId("position-done").getByRole("listitem")).toHaveText(["المرحلة ٦ كاملة", "المرحلة ٥: من الوجه ٤٠٢ إلى ٤١٩"]);
   await expect(page.getByTestId("position-left").getByRole("listitem")).toHaveText(["المرحلة ٥: من الوجه ٤٢٠ إلى ٥٠٢", "المرحلة ٤ كاملة", "المرحلة ٣ كاملة", "المرحلة ٢ كاملة", "المرحلة ١ كاملة"]);
   await expect(dialog).toContainText("اعتماد المراحل السابقة: ٦");

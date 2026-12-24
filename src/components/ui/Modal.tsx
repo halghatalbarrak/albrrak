@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, type ReactNode } from "react";
 
 import { useT } from "@/i18n/useT";
@@ -24,8 +25,9 @@ export function Modal({ open, onClose, title, children, footer }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // خارج .appshell-main: داخلها تعلو الترويسةُ رأسَ النافذة الطويلة.
+  return createPortal(
     <div
       onClick={onClose}
       style={{
@@ -53,6 +55,7 @@ export function Modal({ open, onClose, title, children, footer }: {
         <div style={{ padding: sp(5), overflowY: "auto" }}>{children}</div>
         {footer && <div style={{ padding: `${sp(3)} ${sp(5)}`, borderTop: `1px solid ${ui.color.border}`, display: "flex", flexWrap: "wrap", gap: sp(2), justifyContent: "flex-start" }}>{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
