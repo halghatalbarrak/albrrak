@@ -10,6 +10,8 @@ import { useLocale } from "./useT";
 export function useFormat() {
   const locale = useLocale();
   return useMemo(() => ({
+    /** فاصل القوائم. */
+    comma: locale === "ar" ? "، " : ", ",
     surahName: (n: number) => surahNameIn(n, locale),
     formatAyah: (fromSurah: number, fromAyah: number, toSurah?: number, toAyah?: number) => formatAyah(fromSurah, fromAyah, toSurah, toAyah, locale),
     hijri: (iso: string) => fmtDate(iso, locale),

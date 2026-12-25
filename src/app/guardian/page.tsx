@@ -216,6 +216,7 @@ function classDay(date: string, step: (d: string) => string, today: string): str
 // ── الصفحة الرئيسيّة ─────────────────────────────────────────────
 
 export default function GuardianPage() {
+  const tp = useT("pages");
   const tG = useT("guardian");
   const { me } = useMe();
   const todayStr = makkahDayDate(new Date());
@@ -304,8 +305,8 @@ export default function GuardianPage() {
     color: ui.color.text,
   };
 
-  if (err) return <main dir="rtl" style={centered}>{err}</main>;
-  if (!me) return <main dir="rtl" style={centered}><Skeleton /></main>;
+  if (err) return <main style={centered}>{err}</main>;
+  if (!me) return <main style={centered}><Skeleton /></main>;
 
   const selectedChild = children?.find((c) => c.studentId === activeChildId) ?? null;
 
@@ -315,7 +316,7 @@ export default function GuardianPage() {
       userName={me.name ?? ""}
       activeHref="/guardian"
       title={tG("title")}
-      crumbs={[{ label: "الرئيسة", href: "/" }, { label: "title" }]}
+      crumbs={[{ label: tp("home"), href: "/" }, { label: "title" }]}
     >
       {/* رموز الأبناء لأمين البيدر: من دون ١٣ لا حساب له، فيُظهرها وليّه */}
       <CodeSection hasOwnStudent={false} />

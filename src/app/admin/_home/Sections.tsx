@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat } from "@/i18n/useFormat";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { FollowedBefore, useFollowDone } from "@/components/FollowDone";
@@ -154,13 +155,14 @@ export function CirclesToday({ data }: P) {
 }
 
 export function CirclesCompare({ data }: P) {
+  const { comma } = useFormat();
   const { t, locale, n, pc, f } = useHome();
   const [period, setPeriod] = useState<"week" | "month">("week");
   const rows = data.comparison[period];
   const partial = rows.filter((c) => c.uploadedDays < c.classDays);
   const sorted = (m: CompareMetric) => rows.flatMap((c) => (c.pct[m] === null ? [] : [{ id: c.circleId, name: c.name, pct: c.pct[m], change: c.change[m] }]))
     .sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, "ar"));
-  const names = partial.map((c) => f("xPartial", { name: c.name, n: n(c.uploadedDays), of: n(c.classDays) })).join(locale === "ar" ? "، " : ", ");
+  const names = partial.map((c) => f("xPartial", { name: c.name, n: n(c.uploadedDays), of: n(c.classDays) })).join(locale === "ar" ? comma : ", ");
   return (
     <section className={s.full} data-testid="circles-compare">
       <div className={s.head}><h2>{t("xTitle")}</h2></div>

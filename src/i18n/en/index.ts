@@ -68,3 +68,4 @@ export { dashboardAr as dashboard } from "@/i18n/ar/dashboard";
 export { trashAr as trash } from "@/i18n/ar/trash";
 export { dailyRecorderAr as dailyRecorder } from "@/i18n/ar/daily-recorder";
 export { homeAr as home } from "@/i18n/ar/home";
+export { pagesEn as pages } from "./pages";

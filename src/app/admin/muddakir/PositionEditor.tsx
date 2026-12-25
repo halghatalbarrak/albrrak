@@ -233,6 +233,7 @@ export function PositionEditor({ map, draft, onChange }: { map: MushafMap; draft
 
 /** الخلاصة قبل الحفظ: المحفوظ، ثمّ الباقي مرتّباً كما سيأتي الحافظ. */
 export function PositionSummary({ map, choice }: { map: MushafMap; choice: PositionChoice }) {
+  const { comma } = useFormat();
   const describeSpan = useDescribeSpan();
   const t = useT("muddakir");
   const { faceCount, stageLabel } = useMuddakirText();
@@ -248,7 +249,7 @@ export function PositionSummary({ map, choice }: { map: MushafMap; choice: Posit
           {!choice.ranges.length && <li style={line}>{t("positionNothing")}</li>}
           {choice.ranges.map(([a, b]) => <li key={a} style={line}>{describeSpan(map, a, b)}</li>)}
         </ul>
-        {whole.length > 0 && <p style={muted}>{whole.map((s) => `${stageLabel(s.stage)} ${t("positionWhole")}`).join("، ")}</p>}
+        {whole.length > 0 && <p style={muted}>{whole.map((s) => `${stageLabel(s.stage)} ${t("positionWhole")}`).join(comma)}</p>}
       </div>
       <div data-testid="position-left">
         <p style={heading}>{t("positionLeft")} ({faceCount(choice.left.length)})</p>

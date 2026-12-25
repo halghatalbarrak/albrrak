@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/i18n/useT";
+import { fill } from "@/lib/ui-format";
 import { useState } from "react";
 
 import { useMe } from "@/lib/useMe";
@@ -18,6 +20,7 @@ async function token(): Promise<string | null> {
 }
 
 export function ImpersonationBar() {
+  const tp = useT("pages");
   const { me } = useMe(); // الطلب نفسه الذي تقرؤه الصفحة، فلا يتكرّر
   const name = me?.impersonating ? me.name : null;
   const preview = !!me?.previewMode;
@@ -38,9 +41,9 @@ export function ImpersonationBar() {
   const bg = preview ? ui.color.preview : ui.color.impersonation;
   const fg = preview ? ui.color.onImpersonation : ui.color.onImpersonation;
   const label = preview
-    ? `🔍 معاينة — للقراءة فقط | تتصفّح كـ«${name}»`
-    : `👁️ أنت تتصفّح كـ«${name}» — الأفعال تُنفَّذ باسمه (موثّقةٌ باسمك).`;
-  const btnLabel = preview ? "إنهاء المعاينة" : "العودة لحسابك";
+    ? fill(tp("previewing"), { p0: name })
+    : fill(tp("impersonating"), { p0: name });
+  const btnLabel = preview ? tp("endPreview") : tp("backToAccount");
 
   return (
     <>

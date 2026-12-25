@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat } from "@/i18n/useFormat";
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -79,6 +80,8 @@ async function tok(): Promise<string | null> {
 }
 
 function ConsentPageInner() {
+  const { comma } = useFormat();
+  const tp = useT("pages");
   const tEv = useT("events");
   const tG = useT("guardian");
   const { me } = useMe();
@@ -203,8 +206,8 @@ function ConsentPageInner() {
             {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv("lblReturn")}</span><span>{fmtTime(event.returnAt)}</span></>}
             {event.meetingPoint && <><span style={{ fontWeight: 600 }}>{tEv("lblMeetingPoint")}</span><span>{event.meetingPoint}</span></>}
             {event.whatToBring && <><span style={{ fontWeight: 600 }}>{tEv("lblWhatToBring")}</span><span>{event.whatToBring}</span></>}
-            {(event.supervisorNames ?? []).length > 0 && <><span style={{ fontWeight: 600 }}>{tEv("lblSupervisors")}</span><span>{(event.supervisorNames ?? []).join("، ")}</span></>}
-            <span style={{ fontWeight: 600 }}>{tEv("lblPrice")}</span><span>{event.pricePoints === 0 ? tEv("free") : `${event.pricePoints} نقطة`}</span>
+            {(event.supervisorNames ?? []).length > 0 && <><span style={{ fontWeight: 600 }}>{tEv("lblSupervisors")}</span><span>{(event.supervisorNames ?? []).join(comma)}</span></>}
+            <span style={{ fontWeight: 600 }}>{tEv("lblPrice")}</span><span>{event.pricePoints === 0 ? tEv("free") : fill(tp("pointsN"), { p0: event.pricePoints })}</span>
             <span style={{ fontWeight: 600 }}>{tEv("lblDeadline")}</span><span>{fmt(event.consentDeadline)}</span>
           </div>
           {event.consentText && (

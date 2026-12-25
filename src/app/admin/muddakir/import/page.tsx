@@ -30,6 +30,7 @@ async function downloadTemplate(t: string | null) {
 }
 
 export default function MuddakirImportPage() {
+  const tp = useT("pages");
   const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -42,7 +43,7 @@ export default function MuddakirImportPage() {
     if (!file) { setMsg(tMuddakir("importNoFile")); return; }
     setStatus("running"); setMsg(null); setResult(null);
     const t = await token();
-    if (!t) { setMsg("تحتاج دخولاً."); setStatus("error"); return; }
+    if (!t) { setMsg(tp("needLogin")); setStatus("error"); return; }
     const form = new FormData();
     form.append("file", file);
     const res = await fetch("/api/muddakir/import", { method: "POST", headers: { authorization: `Bearer ${t}` }, body: form });
@@ -64,7 +65,7 @@ export default function MuddakirImportPage() {
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/admin/muddakir"
       title={tMuddakir("importTitle")}
-      crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: "مُدَّكِر", href: "/admin/muddakir" }, { label: tMuddakir("importTitle") }]}>
+      crumbs={[{ label: tMuddakir("crumbHome"), href: "/" }, { label: tMuddakir("crumbAdmin") }, { label: tp("muddakir"), href: "/admin/muddakir" }, { label: tMuddakir("importTitle") }]}>
 
       <Card style={{ padding: sp(4), marginBottom: sp(4), display: "flex", flexDirection: "column", gap: sp(3) }}>
         <p style={{ margin: 0, fontSize: ui.text.xs }}>
@@ -93,7 +94,7 @@ export default function MuddakirImportPage() {
               <Table
                 columns={columns}
                 rows={result.results.filter((r) => r.status === "skipped")}
-                empty="لا صفوف مرفوضة"
+                empty={tp("noRejectedRows")}
               />
             </>
           )}

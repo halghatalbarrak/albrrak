@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { formatPhoneForDisplay } from "@/lib/phone";
@@ -33,6 +34,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function AdminApplicationsPage() {
+  const tp = useT("pages");
   const t = useT("applications");
   const { me } = useMe();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -85,7 +87,7 @@ export default function AdminApplicationsPage() {
   }, [load]);
 
   async function del(id: string, name: string) {
-    if (!window.confirm(`حذف طلب «${name}»؟`)) return;
+    if (!window.confirm(fill(tp("deleteApplicationQ"), { p0: name }))) return;
     const tok = await token();
     if (!tok) return;
     const res = await fetch(`/api/admin/applications/${encodeURIComponent(id)}`, {

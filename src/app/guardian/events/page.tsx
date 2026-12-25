@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -38,6 +39,7 @@ async function tok(): Promise<string | null> {
 }
 
 export default function GuardianEventsPage() {
+  const tp = useT("pages");
   const t = useT("events");
   const { me } = useMe();
   const [events, setEvents] = useState<EventSummary[] | null>(null);
@@ -47,7 +49,7 @@ export default function GuardianEventsPage() {
     const t = await tok();
     if (!t) { window.location.href = "/login"; return; }
     const res = await fetch("/api/events", { headers: { authorization: `Bearer ${t}` } });
-    if (!res.ok) { setErr("تعذّر جلب الأحداث"); return; }
+    if (!res.ok) { setErr(tp("eventsLoadFailed")); return; }
     const data = (await res.json()) as { events: EventSummary[] };
     setEvents(data.events.filter((e) => e.publishedAt));
   }, []);
@@ -84,7 +86,7 @@ export default function GuardianEventsPage() {
                     {fmtHijri(ev.departureAt)}
                   </p>
                   <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                    {t("lblLastDeadline")} {fmt(ev.consentDeadline)} · {ev.pricePoints === 0 ? t("free") : `${ev.pricePoints} نقطة`}
+                    {t("lblLastDeadline")} {fmt(ev.consentDeadline)} · {ev.pricePoints === 0 ? t("free") : fill(tp("pointsN"), { p0: ev.pricePoints })}
                   </p>
                 </div>
                 <div>

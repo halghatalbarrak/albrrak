@@ -449,6 +449,7 @@ function ChartsSection({ points }: { points: ChartPoint[] }) {
 // ─── الصفحة الرئيسيّة ────────────────────────────────────────────────────────
 
 export default function AnalyticsPage() {
+  const tp = useT("pages");
   const tD = useT("dashboard");
   const { me } = useMe();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -495,7 +496,7 @@ export default function AnalyticsPage() {
       userName={me.name ?? ""}
       activeHref="/admin/analytics"
       title={student ? tj("title") : tD("pageTitle")}
-      crumbs={[{ label: "الرئيسة", href: "/" }, { label: tD("pageTitle") }]}
+      crumbs={[{ label: tp("home"), href: "/" }, { label: tD("pageTitle") }]}
     >
       {student && (
         <article data-testid="student-page">

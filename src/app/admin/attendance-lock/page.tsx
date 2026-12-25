@@ -27,6 +27,7 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 export default function AttendanceLockPage() {
+  const tp = useT("pages");
   const t = useT("attendanceLock");
   const { me } = useMe();
   const [requests, setRequests] = useState<UnlockRequest[]>([]);
@@ -58,7 +59,7 @@ export default function AttendanceLockPage() {
     const tk = await token(); if (!tk) { setStatus("unauth"); return; }
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tk}` }, body: JSON.stringify(body) });
     if (res.ok) { setMsg(okMsg); await load(); }
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setMsg(j.error ?? "تعذّر الإجراء."); }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setMsg(j.error ?? tp("actionFailed")); }
   }
 
   const decide = (approvalId: string, decision: "APPROVED" | "REJECTED") => {
@@ -72,7 +73,7 @@ export default function AttendanceLockPage() {
   };
   const saveGrace = () => {
     const n = Number(grace);
-    if (!Number.isInteger(n) || n < 0) { setMsg("مهلة القفل عددٌ صحيحٌ ≥ 0."); return; }
+    if (!Number.isInteger(n) || n < 0) { setMsg(tp("lockWindowInvalid")); return; }
     void post("/api/attendance/lock-grace", { graceDays: n }, t("graceSaved"));
   };
 

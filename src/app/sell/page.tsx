@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Html5Qrcode } from "html5-qrcode";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -20,6 +21,7 @@ async function token(): Promise<string | null> {
 // رصيد فقط) ← شبكة السلع ← تأكيد الخصم. الكاميرا طبقةُ راحةٍ فوق منطق البيع؛ إن رُفض
 // إذنها أو تعذّرت سقطنا لخانة الرقم بلا تعطّل. القواعد المطلقة كلّها في الخادم.
 export default function SellPage() {
+  const tp = useT("pages");
   const t = useT("sell");
   const { me } = useMe();
   const [items, setItems] = useState<Sellable[]>([]);
@@ -39,7 +41,7 @@ export default function SellPage() {
     if (!t) { window.location.href = "/login"; return; }
     const url = studentId ? `/api/market/items?studentId=${encodeURIComponent(studentId)}` : "/api/market/items";
     const res = await fetch(url, { headers: { authorization: `Bearer ${t}` } });
-    if (res.status === 403) { setErr("لا صلاحية — شاشة الجَنْي لأمين البيدر وحده."); return; }
+    if (res.status === 403) { setErr(tp("pickingOnly")); return; }
     if (res.ok) { const d = (await res.json()) as { items: Sellable[] }; setItems(d.items); }
   }, []);
 
@@ -60,7 +62,7 @@ export default function SellPage() {
   const lookup = useCallback(async (raw: string) => {
     setErr(null); setOk(null); setStudent(null);
     const c = raw.trim();
-    if (!c) { setErr("أدخل الرمز."); return; }
+    if (!c) { setErr(tp("enterCode")); return; }
     const t = await token();
     if (!t) return;
     const res = await fetch(`/api/market/lookup?code=${encodeURIComponent(c)}`, { headers: { authorization: `Bearer ${t}` } });
@@ -69,7 +71,7 @@ export default function SellPage() {
       setCode(c.toUpperCase()); setStudent(st);
       void loadItems(st.studentId); // بيدر هذا الطالب (عامّة + موجَّهة إليه)
     }
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? "رمز غير صالح."); }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? tp("codeInvalid")); }
   }, [loadItems]);
 
   // بدء المسح بضغطة (لا نطلب إذن الكاميرا تلقائيًّا) — لطفًا بالمستخدم.
@@ -96,7 +98,7 @@ export default function SellPage() {
       // رُفض الإذن أو لا كاميرا ⟵ اسقط لخانة الرقم بلا تعطّل.
       scannerRef.current = null;
       setScanning(false);
-      setScanError("تعذّر فتح الكاميرا — أدخِل الرقم يدويًّا.");
+      setScanError(tp("cameraFailed"));
     }
   }
 
@@ -112,13 +114,13 @@ export default function SellPage() {
     });
     if (res.ok) {
       const r = (await res.json()) as { itemName: string; pricePaid: number; balanceAfter: number };
-      setOk(`تمّ الجَنْي: ${r.itemName} (−${arNum(r.pricePaid)}) — رصيد ${student.name} الآن ${arNum(r.balanceAfter)}.`);
+      setOk(fill(tp("pickedDone"), { p0: r.itemName, p1: arNum(r.pricePaid), p2: student.name, p3: arNum(r.balanceAfter) }));
       // ابدأ عمليّةً جديدة — الكود استُعمل مرّةً.
       setStudent(null); setCode(""); setManual("");
       void loadItems(); // تحديث المخزون
     } else {
       const j = (await res.json().catch(() => ({}))) as { error?: string };
-      setErr(j.error ?? "تعذّر الجَنْي.");
+      setErr(j.error ?? tp("pickFailed"));
       // الكود قد يكون استُعمل/انتهى أثناء ذلك ⟵ اطلب كودًا جديدًا.
       setStudent(null); setCode(""); setManual("");
     }
@@ -127,7 +129,7 @@ export default function SellPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/sell"
-      title="الجَنْي" crumbs={[{ label: "الرئيسة", href: "/" }, { label: "البيدر" }, { label: "الجَنْي" }]}>
+      title={tp("picking")} crumbs={[{ label: tp("home"), href: "/" }, { label: tp("baydar") }, { label: tp("picking") }]}>
 
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
       {ok && <p style={{ color: ui.color.success, fontWeight: 600 }}>{ok}</p>}
@@ -147,7 +149,7 @@ export default function SellPage() {
           {scanError && <p style={{ color: ui.color.muted }}>{scanError}</p>}
 
           <div style={{ display: "flex", gap: sp(2), alignItems: "flex-end" }}>
-            <Field label="الرقم الاحتياطيّ"><Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder="مثال: A7K2M9" style={{ direction: "ltr", textTransform: "uppercase" }} /></Field>
+            <Field label={tp("backupNumber")}><Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={tp("exampleCode")} style={{ direction: "ltr", textTransform: "uppercase" }} /></Field>
             <Button onClick={() => void lookup(manual)}>{t("search")}</Button>
           </div>
         </section>
@@ -156,7 +158,7 @@ export default function SellPage() {
           <Card style={{ marginBottom: sp(5), maxWidth: 480, borderInlineStart: `4px solid ${ui.color.primary}` }}>
             <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted }}>{t("student")}</div>
             <div style={{ fontSize: ui.text.lg, fontWeight: 700, marginBottom: sp(2) }}>{student.name}</div>
-            <Stat label="الرصيد" value={arNum(student.balance)} tone="bronze" hint="نقاط" />
+            <Stat label={tp("balance")} value={arNum(student.balance)} tone="bronze" hint={tp("pointsWord")} />
             <div style={{ marginTop: sp(3) }}>
               <Button variant="ghost" size="sm" onClick={() => { setStudent(null); setCode(""); setManual(""); setOk(null); }}>{t("cancelOtherStudent")}</Button>
             </div>
@@ -179,8 +181,8 @@ export default function SellPage() {
                     : <div style={{ width: "100%", height: 96, background: ui.color.bg, borderRadius: ui.radius.sm }} />}
                   <div style={{ fontWeight: 600 }}>{i.nameAr}</div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <Badge tone="bronze">{arNum(i.pricePoints)} نقطة</Badge>
-                    {i.stock != null && <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>متبقٍّ {arNum(i.stock)}</span>}
+                    <Badge tone="bronze">{arNum(i.pricePoints)}{" "}{tp("points")}</Badge>
+                    {i.stock != null && <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tp("left")}{" "}{arNum(i.stock)}</span>}
                   </div>
                   {!afford && <span style={{ fontSize: ui.text.xs, color: ui.color.danger }}>{t("insufficientBalance")}</span>}
                 </button>

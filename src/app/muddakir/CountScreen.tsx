@@ -51,7 +51,7 @@ export function CountScreen({ title, range, value, total, hint, linking, mistake
   const back = () => window.history.back();
   const complete = value >= total;
   return createPortal(
-    <div className={`${css.theme} ${css.count}`} role="dialog" aria-modal="true" aria-label={title} dir="rtl">
+    <div className={`${css.theme} ${css.count}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className={css.countIn}>
         <div className={css.countHead}>
           <button type="button" className={css.back} onClick={back} aria-label={t("countBack")}><BackIcon /></button>

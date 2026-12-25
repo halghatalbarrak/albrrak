@@ -41,6 +41,7 @@ function LeaveCell({ leave }: { leave: NonNullable<Other["leave"]> }) {
 }
 
 export default function ApprovalsPage() {
+  const tp = useT("pages");
   const { surahName } = useFormat();
   const tr = useT("approvals");
   const { me } = useMe();
@@ -96,7 +97,7 @@ export default function ApprovalsPage() {
     { key: "name", header: tr("colStudent"), cell: (it) => <strong>{it.studentName}</strong> },
     { key: "stage", header: tr("colStage"), cell: (it) => it.mainStageLabel },
     { key: "rank", header: tr("colRank"), cell: (it) => (it.finalRank ? tr(RANK[it.finalRank] ?? it.finalRank) : "—") },
-    { key: "decision", header: tr("colDecision"), cell: (it) => (it.restartAt ? `${tr("decisionRestart")} ${surahName(it.restartAt.surah)}، ${tr("ayahWord")} ${arNum(it.restartAt.ayah)}` : tr("decisionMove")) },
+    { key: "decision", header: tr("colDecision"), cell: (it) => (it.restartAt ? fill(tp("restartAt"), { p0: tr("decisionRestart"), p1: surahName(it.restartAt.surah), p2: tr("ayahWord"), p3: arNum(it.restartAt.ayah) }) : tr("decisionMove")) },
     { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
     { key: "act", header: tr("colActions"), cell: (it) => actionCell("STAGE_TRANSITION", it.approvalId) },
   ];
@@ -118,7 +119,7 @@ export default function ApprovalsPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
         <p>{tr("needManagerLogin")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tr("login")}</a>
       </main>

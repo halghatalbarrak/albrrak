@@ -17,6 +17,7 @@ async function token(): Promise<string | null> {
 // كود الطالب في «صفحتي» (م٦ب): زرّ «أظهر كودي» للطالب، وأزرارٌ لكلّ ابنٍ للوليّ (دون ١٣
 // لا حساب له فيُظهر وليّه كودَه). يُعرَض QR + الرقم الاحتياطيّ مع عدّادِ انتهاء (~٥ دقائق).
 export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
+  const tp = useT("pages");
   const tMarket = useT("market");
   const [guarded, setGuarded] = useState<Guarded[]>([]);
   const [issued, setIssued] = useState<Issued | null>(null);
@@ -53,7 +54,7 @@ export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
       body: JSON.stringify(studentId ? { studentId } : {}),
     });
     if (res.ok) setIssued((await res.json()) as Issued);
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? "تعذّر توليد الرمز."); }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? tp("codeFailed")); }
     setBusy(false);
   }, []);
 
@@ -68,7 +69,7 @@ export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
         {hasOwnStudent && <Button variant="bronze" onClick={() => void generate()} disabled={busy}>{tMarket("codeShowMine")}</Button>}
         {guarded.map((g) => (
           <Button key={g.studentId} variant="ghost" onClick={() => void generate(g.studentId)} disabled={busy}>
-            رمز {g.name}
+            {tp("code")}{" "}{g.name}
           </Button>
         ))}
       </div>
@@ -80,9 +81,9 @@ export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
           {remaining > 0 ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={issued.qrDataUrl} alt="رمز الاستجابة السريعة" width={220} height={220} style={{ maxWidth: "100%", height: "auto" }} />
+              <img src={issued.qrDataUrl} alt={tp("qrCode")} width={220} height={220} style={{ maxWidth: "100%", height: "auto" }} />
               <div style={{ fontSize: ui.text.xl, fontWeight: 700, letterSpacing: 4, direction: "ltr", marginTop: sp(2) }}>{issued.code}</div>
-              <div style={{ color: ui.color.muted, marginTop: sp(1) }}>ينتهي بعد {arNum(mmss)}</div>
+              <div style={{ color: ui.color.muted, marginTop: sp(1) }}>{tp("expiresIn")}{" "}{arNum(mmss)}</div>
               <p style={{ fontSize: ui.text.xs, color: ui.color.muted, marginTop: sp(2) }}>{tMarket("codeShowSteward")}</p>
             </>
           ) : (

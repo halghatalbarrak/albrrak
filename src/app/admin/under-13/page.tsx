@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Badge, Card, Skeleton, sp, ui } from "@/components/ui";
@@ -21,21 +22,22 @@ interface PageData {
   noBirthDate: Under13Row[];
 }
 
-const CRUMBS = [
-  { label: "الرئيسة", href: "/" },
-  { label: "الإدارة", href: "/admin" },
-  { label: "دون الثالثة عشرة" },
+const CRUMB_KEYS = [
+  { label: "home", href: "/" },
+  { label: "administration", href: "/admin" },
+  { label: "under13" },
 ];
 
 function RowCard({ r }: { r: Under13Row }) {
+  const tp = useT("pages");
   return (
     <Card data-testid="under13-row">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: sp(2) }}>
         <div>
           <span style={{ fontWeight: 700, fontSize: ui.text.base }}>{r.name}</span>
           <span style={{ marginInlineStart: sp(2), color: ui.color.muted, fontSize: ui.text.xs }}>
-            {r.birthDate ? new Date(r.birthDate).toLocaleDateString("ar-SA-u-nu-latn") : "تاريخ ميلاد غير مسجّل"}
-            {r.age !== null ? ` (${r.age} سنوات)` : ""}
+            {r.birthDate ? new Date(r.birthDate).toLocaleDateString("ar-SA-u-nu-latn") : tp("noBirthDate")}
+            {r.age !== null ? fill(tp("yearsParen"), { p0: r.age }) : ""}
           </span>
         </div>
         <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap" }}>
@@ -43,7 +45,7 @@ function RowCard({ r }: { r: Under13Row }) {
             <Badge key={role} tone="neutral">{role}</Badge>
           ))}
           <Badge tone={r.isActive ? "danger" : "neutral"}>
-            {r.isActive ? "نشط (محجوب بالعمر)" : "معطَّل"}
+            {r.isActive ? tp("activeAgeBlocked") : tp("disabledM")}
           </Badge>
         </div>
       </div>
@@ -52,6 +54,7 @@ function RowCard({ r }: { r: Under13Row }) {
 }
 
 export default function Under13Page() {
+  const tp = useT("pages");
   const tUsers = useT("users");
   const { me } = useMe();
   const [data, setData] = useState<PageData | null>(null);
@@ -72,7 +75,7 @@ export default function Under13Page() {
   if (!me) return null;
 
   return (
-    <AppShell roles={me.roles} userName={me.name ?? ""} activeHref="/admin" title="دون 13 — حسابات محجوبة" crumbs={CRUMBS}>
+    <AppShell roles={me.roles} userName={me.name ?? ""} activeHref="/admin" title={tp("under13Title")} crumbs={CRUMB_KEYS.map((x) => ({ ...x, label: tp(x.label) }))}>
       <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginBottom: sp(3) }}>
         {tUsers("under13Note")}
       </p>
@@ -80,7 +83,7 @@ export default function Under13Page() {
       {data === null ? <Skeleton /> : (
         <>
           <h3 style={{ fontSize: ui.text.xs, fontWeight: 700, marginBottom: sp(2), marginTop: 0 }}>
-            {`دون الثالثة عشرة (${data.under13.length})`}
+            {fill(tp("under13N"), { p0: data.under13.length })}
           </h3>
           {data.under13.length === 0 ? (
             <Card><p style={{ color: ui.color.muted, textAlign: "center", margin: 0 }}>{tUsers("under13EmptyUnder")}</p></Card>
@@ -91,7 +94,7 @@ export default function Under13Page() {
           )}
 
           <h3 style={{ fontSize: ui.text.xs, fontWeight: 700, marginBottom: sp(2), marginTop: sp(4) }}>
-            {`تاريخ ميلاد غير مسجّل (${data.noBirthDate.length})`}
+            {fill(tp("noBirthDateN"), { p0: data.noBirthDate.length })}
           </h3>
           {data.noBirthDate.length === 0 ? (
             <Card><p style={{ color: ui.color.muted, textAlign: "center", margin: 0 }}>{tUsers("under13EmptyNoBd")}</p></Card>

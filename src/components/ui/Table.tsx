@@ -1,6 +1,11 @@
+import { useT } from "@/i18n/useT";
 import type { ReactNode } from "react";
 
 import { ui, sp } from "./tokens";
+
+function NoData() {
+  return useT("pages")("noData");
+}
 
 export interface Column<T> {
   key: string;
@@ -17,7 +22,7 @@ export interface Column<T> {
  * (كل صفٍّ بطاقة، وكل خليّةٍ مسبوقةٌ بعنوان عمودها). عرضٌ فقط.
  */
 export function Table<T>({
-  columns, rows, empty = "لا بيانات.",
+  columns, rows, empty,
 }: {
   columns: Column<T>[];
   rows: T[];
@@ -41,7 +46,7 @@ export function Table<T>({
         </thead>
         <tbody>
           {rows.length === 0 ? (
-            <tr><td colSpan={columns.length} style={{ padding: sp(4), color: ui.color.muted, textAlign: "center" }}>{empty}</td></tr>
+            <tr><td colSpan={columns.length} style={{ padding: sp(4), color: ui.color.muted, textAlign: "center" }}>{empty ?? <NoData />}</td></tr>
           ) : rows.map((row, i) => (
             <tr key={i} style={{ borderTop: `1px solid ${ui.color.border}` }}>
               {columns.map((c) => {

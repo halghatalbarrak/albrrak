@@ -32,6 +32,7 @@ const inputStyle: React.CSSProperties = {
 
 
 export default function AddHafizPage() {
+  const tp = useT("pages");
   const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
@@ -68,8 +69,8 @@ export default function AddHafizPage() {
   }, []);
 
   function validate(): string | null {
-    if (!name.trim()) return `${tMuddakir("addHafizName")} مطلوب`;
-    if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return "صيغة الجوال غير صحيحة (966 + 9 أرقام)";
+    if (!name.trim()) return fill(tp("isRequired"), { p0: tMuddakir("addHafizName") });
+    if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return tp("phoneFormat");
     if (isLegacy) return choice ? choice.problem && tMuddakir(choice.problem) : tMuddakir(failed ? "loadFailed" : "loading");
     return null;
   }
@@ -129,7 +130,7 @@ export default function AddHafizPage() {
       crumbs={[
         { label: tMuddakir("crumbHome"), href: "/" },
         { label: tMuddakir("crumbAdmin") },
-        { label: "مُدَّكِر", href: "/admin/muddakir" },
+        { label: tp("muddakir"), href: "/admin/muddakir" },
         { label: tMuddakir("addHafizTitle") },
       ]}
     >
@@ -272,7 +273,7 @@ export default function AddHafizPage() {
           {login && login.state !== "CREATED" && <p style={{ margin: 0, color: ui.color.danger, fontSize: ui.text.xs }}>{tMuddakir(`hafizLink${login.state}`)}</p>}
           <div style={{ display: "flex", gap: sp(2) }}>
             <Button type="button" size="sm" onClick={resetForm}>
-              {tMuddakir("addHafizTitle")} آخر
+              {tMuddakir("addHafizTitle")}{" "}{tp("other")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => window.location.assign("/admin/muddakir")}>
               {tMuddakir("colHafiz")} ←

@@ -23,7 +23,6 @@ import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NameCompletionPrompt } from "./NameCompletionPrompt";
 
-const BRAND = "حلقات الشيخ محمد البراك";
 const STAFF_ROLES = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "RECITER", "REGISTRAR"];
 
 // أيقونات خطّية لأقسام القائمة (§١٣)
@@ -126,8 +125,8 @@ export function AppShell({
     <aside className={`appshell-aside${drawer ? " open" : ""}`}>
       {/* شعار */}
       <div style={{ padding: `${sp(2)} ${sp(3)}`, borderBottom: `1px solid ${ui.color.sidebarDivider}`, display: "flex", alignItems: "center", gap: sp(2) }}>
-        <Link href="/" aria-label={BRAND} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
-          <Image src="/png/logo.png" alt={BRAND} height={28} width={39} style={{ width: "auto", height: 28 }} priority />
+        <Link href="/" aria-label={tAppshell("brand")} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
+          <Image src="/png/logo.png" alt={tAppshell("brand")} height={28} width={39} style={{ width: "auto", height: 28 }} priority />
           <span style={{ fontWeight: 700, fontSize: "13px", color: ui.color.sidebarText, lineHeight: 1.25 }}>
             {tAppshell("brandLine1")}<br />{tAppshell("brandLine2")}
           </span>

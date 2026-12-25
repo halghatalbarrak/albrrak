@@ -427,7 +427,7 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
         <div style={{ display: "flex", flexDirection: "column", gap: sp(2), marginTop: sp(2) }}>
           {tracks.length > 0 && (
             <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)}
-              style={{ fontFamily: ui.font, padding: `${sp(1)} ${sp(2)}`, borderRadius: ui.radius.sm, border: `1px solid ${ui.color.border}`, background: ui.color.surface, color: ui.color.text, direction: "rtl" }}>
+              style={{ fontFamily: ui.font, padding: `${sp(1)} ${sp(2)}`, borderRadius: ui.radius.sm, border: `1px solid ${ui.color.border}`, background: ui.color.surface, color: ui.color.text }}>
               {tracks.map((x) => (
                 <option key={x.id} value={x.id}>{x.nameAr}{x.id === suggestedId ? " ★" : ""}</option>
               ))}

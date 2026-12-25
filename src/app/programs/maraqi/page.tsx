@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -45,9 +46,10 @@ const stepStyle: React.CSSProperties = {
   marginBottom: 6,
 };
 
-const CRUMBS = [{ label: "الرئيسة", href: "/" }, { label: "البرامج" }, { label: "مراقي" }];
+const CRUMB_KEYS = [{ label: "home", href: "/" }, { label: "programs" }, { label: "maraqi" }];
 
 export default function MaraqiProgramPage() {
+  const tp = useT("pages");
   const tpr = useT("programsPage");
   const { me } = useMe();
   // المسارات لمن كان يراها في القائمة سابقًا: المشرف والمدير (يطابق حارس /api/admin/tracks).
@@ -84,7 +86,7 @@ export default function MaraqiProgramPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={centered}>
+      <main style={centered}>
         <p>{tpr("needLoginPage")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tpr("login")}</a>
       </main>
@@ -94,7 +96,7 @@ export default function MaraqiProgramPage() {
   const mains = ladder?.mainStages ?? [];
 
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/programs/maraqi" title="مراقي" crumbs={CRUMBS}>
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/programs/maraqi" title={tp("maraqi")} crumbs={CRUMB_KEYS.map((x) => ({ ...x, label: tp(x.label) }))}>
       {/* التبويبات */}
       <div style={{ display: "flex", gap: sp(2), marginBottom: sp(4), borderBottom: `1px solid ${ui.color.border}`, paddingBottom: sp(2), flexWrap: "wrap" }}>
         <Button size="sm" variant={activeTab === "ladder" ? "bronze" : "ghost"} onClick={() => setTab("ladder")}>{tpr("graphLadder")}</Button>
@@ -109,7 +111,7 @@ export default function MaraqiProgramPage() {
       ) : status === "error" ? (
         <p style={{ color: ui.color.danger }}>{tpr("loadLadderFailedSp")}<Button variant="ghost" size="sm" onClick={() => void load()}>{tpr("retry")}</Button></p>
       ) : !ladder || mains.length === 0 ? (
-        <EmptyState title="لم تُبذَر المراحل بعد" />
+        <EmptyState title={tp("noStages")} />
       ) : (
         <>
           <p style={{ color: ui.color.muted, fontSize: ui.text.base, margin: `0 0 ${sp(4)}` }}>
@@ -133,8 +135,8 @@ export default function MaraqiProgramPage() {
                   <li key={s.stageId} style={stepStyle}>
                     <strong>{s.label}</strong>
                     <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>
-                      {s.juz != null ? ` · الجزء ${s.juz}` : ""}
-                      {s.hizb != null ? ` · الحزب ${s.hizb}` : ""}
+                      {s.juz != null ? fill(tp("juzN"), { p0: s.juz }) : ""}
+                      {s.hizb != null ? fill(tp("hizbN"), { p0: s.hizb }) : ""}
                     </span>
                   </li>
                 ))}

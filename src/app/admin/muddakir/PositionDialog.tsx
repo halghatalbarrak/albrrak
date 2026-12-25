@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat } from "@/i18n/useFormat";
 import { useEffect, useState } from "react";
 
 import type { HafizPosition } from "@/server/muddakir-position";
@@ -14,6 +15,7 @@ import { directionKey, muted, newDraft, PositionEditor, PositionSummary, resolve
 
 /** «تعديل موضع الحافظ»: المحفوظ والاتجاه وبداية الجديد، ثمّ خلاصةٌ قبل الحفظ. */
 export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId: string; name: string }; onClose: () => void; onSaved: (msg: string) => void }) {
+  const { comma } = useFormat();
   const describeSpan = useDescribeSpan();
   const t = useT("muddakir");
   const { faceCount, positionMoved, stageLabel } = useMuddakirText();
@@ -78,7 +80,7 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
             {toCertify.length > 0 && (
               <label style={{ display: "flex", gap: sp(2), alignItems: "center", minHeight: 44, cursor: "pointer" }}>
                 <input type="checkbox" checked={certify} onChange={(e) => setCertify(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} />
-                <span>{t("positionCertify")} ({toCertify.map((s) => arNum(s)).join("، ")})</span>
+                <span>{t("positionCertify")} ({toCertify.map((s) => arNum(s)).join(comma)})</span>
               </label>
             )}
             <Button type="button" disabled={!!choice?.problem || unchanged} onClick={() => setConfirming(true)}>{t("positionNext")}</Button>
@@ -92,7 +94,7 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
             <p style={muted}>
               {gained > 0 && <>{t("positionForward")}: {faceCount(gained)}. </>}
               {returned > 0 && <>{t("positionBack")}: {faceCount(returned)}. {t("positionKept")}</>}
-              {certifying && <><br />{t("positionCertify")}: {toCertify.map((s) => arNum(s)).join("، ")}.</>}
+              {certifying && <><br />{t("positionCertify")}: {toCertify.map((s) => arNum(s)).join(comma)}.</>}
             </p>
             <Button type="button" disabled={busy} onClick={() => void save()}>{busy ? t("loading") : t("positionConfirm")}</Button>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>{t("positionBackBtn")}</Button>

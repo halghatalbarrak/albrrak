@@ -18,6 +18,7 @@ const RANK_TONE = { EXCELLENT: s.good, PASS: s.good, FAIL: s.bad };
 
 /** ملفّ الطالب تحت اسمه. يُحمَّل عند فتحه فقط. */
 export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean }) {
+  const { comma } = useFormat();
   const { surahName } = useFormat();
   const t = useT("journey"), tn = useT("nav"), tu = useT("unified"), tf = useT("followUp"), ta = useT("adminHome"), th = useT("hasad");
   const locale = useLocale();
@@ -46,7 +47,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
       <dl className={s.facts}>
         {fact(t("joinedOn"), p.joinedOn && day(p.joinedOn))}
         {fact(t("circle"), p.circleName)}
-        {fact(t("teacher"), p.teachers.length ? p.teachers.join(locale === "ar" ? "، " : ", ") : null)}
+        {fact(t("teacher"), p.teachers.length ? p.teachers.join(locale === "ar" ? comma : ", ") : null)}
         {fact(t("program"), p.program && (tn(PROGRAM[p.program] as never) || p.program))}
         {p.program === "MARAQI" && fact(t("track"), p.trackName)}
         {fact(t("position"), p.position ? fill(t("at"), { surah: surahName(p.position.surah), ayah: n(p.position.ayah) }) : p.lesson)}

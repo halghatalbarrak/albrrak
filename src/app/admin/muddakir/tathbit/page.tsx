@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Input, Select, Table, Badge, EmptyState, ui, sp, type Column } from "@/components/ui";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import type { MuddakirKey } from "@/i18n/ar/muddakir";
 import { useT } from "@/i18n/useT";
 
 // شاشة إعدادات التثبيت (و٤، §٩/§١٢): سلّم التثبيت والإعدادات المحصورة وبنود نقاط المدّكر وسجلّ
@@ -20,13 +20,13 @@ interface Payload { canManage: boolean; ladder: LadderRow[]; settings: Record<st
 
 // ── بيانات وصفيّة للإعدادات §٩: الاسم والخيارات والافتراضيّ ──
 const DAY_OPTS = [
-  { v: 0, label: "الأحد" }, { v: 1, label: "الاثنين" }, { v: 2, label: "الثلاثاء" },
-  { v: 3, label: "الأربعاء" }, { v: 4, label: "الخميس" }, { v: 5, label: "الجمعة" }, { v: 6, label: "السبت" },
+  { v: 0, label: "sunday" }, { v: 1, label: "monday" }, { v: 2, label: "tuesday" },
+  { v: 3, label: "wednesday" }, { v: 4, label: "thursday" }, { v: 5, label: "friday" }, { v: 6, label: "saturday" },
 ];
 
 type SettingKind = "select" | "day" | "tracks";
 interface SettingMeta {
-  key: string; labelKey: Parameters<typeof tMuddakir>[0];
+  key: string; labelKey: MuddakirKey;
   kind: SettingKind; opts?: number[]; defaultVal: number | string | null;
 }
 const SETTINGS_META: SettingMeta[] = [
@@ -47,8 +47,8 @@ const SETTINGS_META: SettingMeta[] = [
   { key: "tracks",                  labelKey: "settingTracks",                 kind: "tracks",                                   defaultVal: null },
 ];
 const EVENTS: Evt[] = ["MUDDAKIR_DAY_COMPLETE", "MUDDAKIR_FACE_HEARD", "MUDDAKIR_STAGE_COMPLETE", "MUDDAKIR_SHORTFALL"];
-const evtLabel = (e: Evt): string =>
-  tMuddakir(e === "MUDDAKIR_DAY_COMPLETE" ? "evtDayComplete" : e === "MUDDAKIR_FACE_HEARD" ? "evtFaceHeard" : e === "MUDDAKIR_STAGE_COMPLETE" ? "evtStageComplete" : "evtShortfall");
+const evtKey = (e: Evt): string =>
+  e === "MUDDAKIR_DAY_COMPLETE" ? "evtDayComplete" : e === "MUDDAKIR_FACE_HEARD" ? "evtFaceHeard" : e === "MUDDAKIR_STAGE_COMPLETE" ? "evtStageComplete" : "evtShortfall";
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -58,6 +58,7 @@ const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 
 
 export default function MuddakirTathbitAdminPage() {
   const tMuddakir = useT("muddakir");
+  const tp = useT("pages");
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
@@ -95,7 +96,7 @@ export default function MuddakirTathbitAdminPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
         <p>{tMuddakir("needLogin")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tMuddakir("login")}</a>
       </main>
@@ -183,7 +184,7 @@ export default function MuddakirTathbitAdminPage() {
                     <Select aria-label={tMuddakir(m.labelKey)} style={{ width: "auto" }}
                       value={settingDraft[m.key] !== undefined ? String(settingDraft[m.key]) : curDay}
                       onChange={(e) => setSettingDraft((p) => ({ ...p, [m.key]: e.target.value }))}>
-                      {DAY_OPTS.map((d) => <option key={d.v} value={d.v}>{d.label}</option>)}
+                      {DAY_OPTS.map((d) => <option key={d.v} value={d.v}>{tp(d.label)}</option>)}
                     </Select>
                     <Button type="button" size="sm"
                       disabled={settingDraft[m.key] === undefined || String(settingDraft[m.key]) === curDay}
@@ -216,7 +217,7 @@ export default function MuddakirTathbitAdminPage() {
           <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(2), marginBottom: sp(2) }}>
             {data.pointItems.map((it) => (
               <div key={it.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
-                <span style={{ minWidth: 160 }}><strong>{it.nameAr}</strong> <Badge tone="neutral">{evtLabel(it.eventType)}</Badge></span>
+                <span style={{ minWidth: 160 }}><strong>{it.nameAr}</strong> <Badge tone="neutral">{tMuddakir(evtKey(it.eventType))}</Badge></span>
                 <Input type="number" style={{ width: 80 }} defaultValue={it.value} onChange={(e) => setPointDraft((p) => ({ ...p, [it.id]: Number(e.target.value) }))} aria-label={tMuddakir("pointItemValue")} />
                 <Badge tone={it.active ? "success" : "neutral"}>{it.active ? tMuddakir("pointItemActive") : "—"}</Badge>
                 <Button type="button" size="sm" disabled={pointDraft[it.id] === undefined}
@@ -230,7 +231,7 @@ export default function MuddakirTathbitAdminPage() {
             <Input placeholder={tMuddakir("pointItemName")} value={newPoint.nameAr} onChange={(e) => setNewPoint((p) => ({ ...p, nameAr: e.target.value }))} style={{ width: "auto", minWidth: 160 }} aria-label={tMuddakir("pointItemName")} />
             <Input type="number" placeholder={tMuddakir("pointItemValue")} value={newPoint.value} onChange={(e) => setNewPoint((p) => ({ ...p, value: e.target.value }))} style={{ width: 96 }} aria-label={tMuddakir("pointItemValue")} />
             <Select value={newPoint.eventType} onChange={(e) => setNewPoint((p) => ({ ...p, eventType: e.target.value as Evt }))} style={{ width: "auto" }} aria-label={tMuddakir("pointItemEvent")}>
-              {EVENTS.map((e) => <option key={e} value={e}>{evtLabel(e)}</option>)}
+              {EVENTS.map((e) => <option key={e} value={e}>{tMuddakir(evtKey(e))}</option>)}
             </Select>
             <Button type="button" size="sm" disabled={!newPoint.nameAr.trim() || !newPoint.value}
               onClick={() => { void act({ action: "pointItem", nameAr: newPoint.nameAr, value: Number(newPoint.value), eventType: newPoint.eventType }); setNewPoint({ nameAr: "", value: "", eventType: "MUDDAKIR_DAY_COMPLETE" }); }}>{tMuddakir("addPointItem")}</Button>

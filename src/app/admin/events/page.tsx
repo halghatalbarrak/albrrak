@@ -82,6 +82,8 @@ const EMPTY_FORM = {
 };
 
 export default function AdminEventsPage() {
+  const { comma } = useFormat();
+  const tp = useT("pages");
   const { counted } = useFormat();
   const t = useT("events");
   const { me } = useMe();
@@ -101,7 +103,7 @@ export default function AdminEventsPage() {
     const t = await tok();
     if (!t) { window.location.href = "/login"; return; }
     const res = await fetch("/api/events", { headers: { authorization: `Bearer ${t}` } });
-    if (!res.ok) { setErr("تعذّر جلب الأحداث"); return; }
+    if (!res.ok) { setErr(tp("eventsLoadFailed")); return; }
     const data = (await res.json()) as { events: EventSummary[] };
     setEvents(data.events);
   }, []);
@@ -219,7 +221,7 @@ export default function AdminEventsPage() {
     });
     if (!res.ok) {
       const j = (await res.json()) as { error?: string };
-      setErr(j.error ?? "خطأ في النشر");
+      setErr(j.error ?? tp("publishFailed"));
       return;
     }
     await load();
@@ -357,11 +359,11 @@ export default function AdminEventsPage() {
                   {fmtHijri(ev.departureAt)}
                 </p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                  {t("lblDeadlineShort")} {fmt(ev.consentDeadline)} · {t("lblPriceShort")} {ev.pricePoints === 0 ? t("free") : `${ev.pricePoints} نقطة`}
+                  {t("lblDeadlineShort")} {fmt(ev.consentDeadline)} · {t("lblPriceShort")} {ev.pricePoints === 0 ? t("free") : fill(tp("pointsN"), { p0: ev.pricePoints })}
                 </p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
                   {ev.targetCircleIds?.length
-                    ? fill(t("targetCirclesSpecific"), { names: circles.filter((c) => ev.targetCircleIds.includes(c.id)).map((c) => c.nameAr).join("، ") || counted(ev.targetCircleIds.length, "circle") })
+                    ? fill(t("targetCirclesSpecific"), { names: circles.filter((c) => ev.targetCircleIds.includes(c.id)).map((c) => c.nameAr).join(comma) || counted(ev.targetCircleIds.length, "circle") })
                     : t("targetCirclesAll")}
                 </p>
               </div>
@@ -406,6 +408,7 @@ export default function AdminEventsPage() {
 }
 
 function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
+  const tp = useT("pages");
   const t = useT("events");
   const [rows, setRows] = useState<{ consentId: string; studentId: string; decision: string; emergencyPhone: string; createdAt: string }[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -417,7 +420,7 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
       const res = await fetch(`/api/events/admin?eventMetaId=${eventMetaId}`, {
         headers: { authorization: `Bearer ${t}` },
       });
-      if (!res.ok) { setErr("تعذّر الجلب"); return; }
+      if (!res.ok) { setErr(tp("fetchFailed")); return; }
       const data = (await res.json()) as { consents: typeof rows };
       setRows(data.consents);
     })();

@@ -44,6 +44,7 @@ async function token(): Promise<string | null> {
 const errSourceKey = (s: string) => (s === "SUPERVISOR" ? "errorSourceSupervisor" : s === "REVIEW" ? "errorSourceReview" : "errorSourceRibat");
 
 export default function MuddakirSupervisorPage() {
+  const { comma } = useFormat();
   const { formatAyah } = useFormat();
   const t = useT("muddakir");
   const { faceSpan, stageLabel } = useMuddakirText();
@@ -150,7 +151,7 @@ export default function MuddakirSupervisorPage() {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2), flexWrap: "wrap" }}>
                 <span style={{ fontSize: ui.text.xs }}>
                   {stageLabel(detail.stageProgress.stage)} — {t("memorizedOf")} {arNum(detail.stageProgress.memorized)}/{arNum(detail.stageProgress.total)}
-                  {!!detail.stageProgress.left?.length && <span style={{ display: "block", color: ui.color.muted }}>{t("stageLeftLabel")}: {detail.stageProgress.left.map(([a, b]) => faceSpan(a, b)).join("، ")}</span>}
+                  {!!detail.stageProgress.left?.length && <span style={{ display: "block", color: ui.color.muted }}>{t("stageLeftLabel")}: {detail.stageProgress.left.map(([a, b]) => faceSpan(a, b)).join(comma)}</span>}
                 </span>
                 {detail.stageProgress.graduated ? <Badge tone="success">{t("graduatedLabel")}</Badge>
                   : detail.stageProgress.awaitingFinal ? <Badge tone="bronze">{t("awaitingFinal")}</Badge>
@@ -206,7 +207,7 @@ export default function MuddakirSupervisorPage() {
                 <Button size="sm" onClick={() => void act({ action: "markHeard", studentId: detail.studentId, page: f.page }, t("heardBtn"))}>{t("heardBtn")}</Button>
               </Row>
             ))}
-            {detail.heardThisWeek.length > 0 && <Muted>{t("heardLabel")}: {detail.heardThisWeek.map(arNum).join("، ")}</Muted>}
+            {detail.heardThisWeek.length > 0 && <Muted>{t("heardLabel")}: {detail.heardThisWeek.map(arNum).join(comma)}</Muted>}
           </Section>
 
           {/* تسجيل موضع خطأ (مصدره المشرف) */}
@@ -268,7 +269,7 @@ export default function MuddakirSupervisorPage() {
 
 // ───────────────── مكوّناتٌ صغيرة ─────────────────
 function Center({ children }: { children: React.ReactNode }) {
-  return <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
+  return <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
 }
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <div><h2 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` }}>{title}</h2>{children}</div>;

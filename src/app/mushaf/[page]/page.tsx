@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- صورة وجهٍ من CDN (WebP)؛ لا تحتاج next/image. */
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { useT } from "@/i18n/useT";
 interface FaceView { page: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number; imageUrl: string }
 
 export default function MushafPage() {
+  const tp = useT("pages");
   const { formatAyah } = useFormat();
   const tMushaf = useT("mushaf");
   const { me } = useMe();
@@ -27,7 +29,7 @@ export default function MushafPage() {
     const { data: { session } } = await supabaseBrowser().auth.getSession();
     if (!session) { window.location.href = "/login"; return; }
     const res = await fetch(`/api/mushaf/faces/${page}`, { headers: { authorization: `Bearer ${session.access_token}` } });
-    if (!res.ok) { setErr("تعذّر تحميل الوجه."); return; }
+    if (!res.ok) { setErr(tp("pageLoadFailed")); return; }
     setFace((await res.json()) as FaceView);
   }, [page]);
 
@@ -35,7 +37,7 @@ export default function MushafPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/mushaf"
-      title={`المصحف — وجه ص${page}`} crumbs={[{ label: "الرئيسة", href: "/" }, { label: "المصحف" }, { label: `ص${page}` }]}>
+      title={fill(tp("mushafPageTitle"), { p0: page })} crumbs={[{ label: tp("home"), href: "/" }, { label: tp("mushaf") }, { label: fill(tp("pageN"), { p0: page }) }]}>
 
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
       {!err && !face && <Skeleton height={420} width="min(92vw, 400px)" />}
@@ -50,7 +52,7 @@ export default function MushafPage() {
             </div>
           </Card>
           <div style={{ width: "min(92vw, 400px)", border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, overflow: "hidden", background: ui.color.surface }}>
-            <img src={face.imageUrl} alt={`وجه ص${page}`} style={{ width: "100%", display: "block" }} />
+            <img src={face.imageUrl} alt={fill(tp("mushafFaceAlt"), { p0: page })} style={{ width: "100%", display: "block" }} />
           </div>
         </>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat } from "@/i18n/useFormat";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -57,6 +58,7 @@ const issueKey = (c: string): string => ISSUE_KEY[c] ?? c;
 const reasonKeyOf = (k?: string): string => (k && REASON_KEY[k]) || "reasonImportRowFailed";
 
 export default function StudentImportPage() {
+  const { comma } = useFormat();
   const t = useT("studentImport");
   const { me } = useMe();
   const isSuper = (me?.roles ?? []).includes("SUPER_ADMIN");
@@ -109,7 +111,7 @@ export default function StudentImportPage() {
         | { ok: true; results: PreviewRow[]; references: { nationalities: Ref[]; guardianRelations: Ref[] } }
         | { ok: false; missingColumns: string[] } | null;
       if (!data) { setErr(t("errParse")); return; }
-      if (!data.ok) { setErr(`${t("errMissingColumns")} ${data.missingColumns.join("، ")}`); setRows(null); return; }
+      if (!data.ok) { setErr(`${t("errMissingColumns")} ${data.missingColumns.join(comma)}`); setRows(null); return; }
       setRows(data.results); setRefs(data.references);
     } finally { setBusy(""); }
   }, [csv, defaultProgramId]);

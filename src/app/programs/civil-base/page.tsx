@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -38,12 +39,12 @@ interface QaidahPosition {
   deferredIsLatest: boolean;
 }
 
-const STATE_AR: Record<string, string> = {
-  NOT_STARTED: "لم يبدأ",
-  IN_PROGRESS: "قيد التقدّم",
-  AWAITING_HASAD: "بانتظار الحصاد",
-  REPAIRING: "ترميم",
-  COMPLETED: "مكتمل",
+const STATE_KEY: Record<string, string> = {
+  NOT_STARTED: "notStarted",
+  IN_PROGRESS: "inProgress",
+  AWAITING_HASAD: "awaitingHarvest",
+  REPAIRING: "repair",
+  COMPLETED: "complete",
 };
 
 const centered: React.CSSProperties = {
@@ -51,9 +52,10 @@ const centered: React.CSSProperties = {
   gap: sp(3), background: ui.color.bg, fontFamily: ui.font, color: ui.color.text,
 };
 
-const CRUMBS = [{ label: "الرئيسة", href: "/" }, { label: "البرامج" }, { label: "القاعدة المدنية" }];
+const CRUMB_KEYS = [{ label: "home", href: "/" }, { label: "programs" }, { label: "primer" }];
 
 export default function CivilBaseLadderPage() {
+  const tp = useT("pages");
   const tpr = useT("programsPage");
   const { me } = useMe();
   const [view, setView] = useState<View | null>(null);
@@ -98,17 +100,17 @@ export default function CivilBaseLadderPage() {
     void load();
   }, [load]);
 
-  if (status === "loading") return <main dir="rtl" style={centered}>{tpr("loading")}</main>;
+  if (status === "loading") return <main style={centered}>{tpr("loading")}</main>;
   if (status === "unauth")
     return (
-      <main dir="rtl" style={centered}>
+      <main style={centered}>
         <p>{tpr("needLoginLadder")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tpr("login")}</a>
       </main>
     );
   if (status === "error")
     return (
-      <main dir="rtl" style={centered}>
+      <main style={centered}>
         <p style={{ color: ui.color.danger }}>{tpr("loadLadderFailed")}</p>
         <button type="button" onClick={() => void load()}>{tpr("retryFull")}</button>
       </main>
@@ -118,14 +120,14 @@ export default function CivilBaseLadderPage() {
   if (!view?.ladder || steps.length === 0)
     return (
       <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/programs/civil-base"
-        title="القاعدة المدنية — السلّم البياني" crumbs={CRUMBS}>
-        <EmptyState title="لم تُبذَر الأبواب بعد" />
+        title={tp("primerLadder")} crumbs={CRUMB_KEYS.map((x) => ({ ...x, label: tp(x.label) }))}>
+        <EmptyState title={tp("noChapters")} />
       </AppShell>
     );
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/programs/civil-base"
-      title="القاعدة المدنية — السلّم البياني" crumbs={CRUMBS}>
+      title={tp("primerLadder")} crumbs={CRUMB_KEYS.map((x) => ({ ...x, label: tp(x.label) }))}>
       {(me?.roles ?? []).some((r) => ["CIRCLE_MANAGER", "SUPER_ADMIN", "TECH_ADMIN"].includes(r)) && (
         <div style={{ marginBottom: sp(3) }}>
           <a href="/admin/programs/QAIDAH_MADANIYYAH/settings" style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.primary, textDecoration: "none", border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2.5)}` }}>{tpr("transitionSettingsToMaraqi")}</a>
@@ -138,9 +140,9 @@ export default function CivilBaseLadderPage() {
           ) : position.current ? (
             <>
               <strong>{tpr("yourPositionNow")}</strong>{" "}
-              {position.current.chapterName ? <>الباب «{position.current.chapterName}» — </> : null}
-              الدرس «{position.current.lessonName}» (الدرس {position.current.lessonIndexInChapter} من {position.current.lessonsInChapter})
-              {" · "}أتممتَ {position.completedLessons} من {position.totalLessons} ({position.percent}%)
+              {position.current.chapterName ? <>{tp("chapterOpen")}{position.current.chapterName}{tp("quoteClose")} — </> : null}
+              {tp("lessonOpen")}{position.current.lessonName}{tp("lessonClose")}{" "}{position.current.lessonIndexInChapter}{" "}{tp("of")}{" "}{position.current.lessonsInChapter})
+              {" · "}{tp("youFinished")}{" "}{position.completedLessons}{" "}{tp("of")}{" "}{position.totalLessons} ({position.percent}%)
               {position.deferredIsLatest ? <> · <strong style={{ color: ui.color.bronze }}>{tpr("lastSessionDeferred")}</strong></> : null}
             </>
           ) : (
@@ -150,7 +152,7 @@ export default function CivilBaseLadderPage() {
       )}
       {view.ladder.progress && (
         <p style={{ color: ui.color.muted }}>
-          تقدّمك بالوزن: {view.ladder.progress.percent}% (
+          {tp("weightedProgress")}{" "}{view.ladder.progress.percent}% (
           {view.ladder.progress.completedWeight}/{view.ladder.progress.totalWeight})
         </p>
       )}
@@ -176,14 +178,14 @@ export default function CivilBaseLadderPage() {
                   background: s.state === "COMPLETED" ? "var(--color-ok-bg)" : ui.color.surface,
                   cursor: "pointer",
                 }}
-                title={`ارتفاع تقريبي ${height}`}
+                title={fill(tp("approxHeight"), { p0: height })}
               >
-                <strong>{s.ordinal === 0 ? "تمهيد" : `الباب ${s.ordinal}`}:</strong> {s.nameAr}
+                <strong>{s.ordinal === 0 ? tp("introduction") : fill(tp("chapterN"), { p0: s.ordinal })}:</strong> {s.nameAr}
                 {"  "}
                 <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>
-                  · وزن {s.weight}
-                  {s.milestone ? ` · محطة ${s.milestone}` : " · خارج المحطات"}
-                  {s.state ? ` · ${STATE_AR[s.state] ?? s.state}` : ""}
+                  {tp("weight")}{" "}{s.weight}
+                  {s.milestone ? fill(tp("stationN"), { p0: s.milestone }) : tp("outsideStations")}
+                  {s.state ? ` · ${tp(STATE_KEY[s.state] ?? s.state)}` : ""}
                 </span>
               </button>
               {isOpen && (

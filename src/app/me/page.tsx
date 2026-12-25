@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
@@ -30,10 +31,10 @@ interface Ledger { balance: number; transactions: LedgerRow[] }
 interface BidderItem { id: string; nameAr: string; imageUrl: string | null; pricePoints: number; stock: number | null }
 interface GuardedChild { studentId: string; name: string; items: BidderItem[]; balance: number }
 
-const STATE_AR: Record<string, string> = {
-  APPLIED: "قيد مُقدَّم", PENDING_ACCEPTANCE: "بانتظار القبول", WAITLISTED: "قائمة الانتظار",
-  AWAITING_READING_TEST: "بانتظار اختبار القراءة", IN_QAIDAH: "القاعدة المدنية", AWAITING_PACE_TEST: "بانتظار اختبار المقطع",
-  PACE_RETEST_SCHEDULED: "يُعاد اختباره", IN_MARAQI: "مراقي", COMPLETED: "أتمّ", GRADUATED: "متخرّج", WITHDRAWN: "منسحب",
+const STATE_KEY: Record<string, string> = {
+  APPLIED: "enrPending", PENDING_ACCEPTANCE: "enrAwaiting", WAITLISTED: "enrWaitlist",
+  AWAITING_READING_TEST: "enrReadingTest", IN_QAIDAH: "primer", AWAITING_PACE_TEST: "enrPaceTest",
+  PACE_RETEST_SCHEDULED: "enrRetest", IN_MARAQI: "maraqi", COMPLETED: "enrCompleted", GRADUATED: "enrGraduated", WITHDRAWN: "enrWithdrawn",
 };
 
 const centered: React.CSSProperties = {
@@ -42,6 +43,7 @@ const centered: React.CSSProperties = {
 };
 
 export default function MePage() {
+  const tp = useT("pages");
   const { hijri } = useFormat();
   const tm = useT("me");
   const tMarket = useT("market");
@@ -60,7 +62,7 @@ export default function MePage() {
         if (!session) { window.location.href = "/login"; return; }
         const auth = { authorization: `Bearer ${session.access_token}` };
         const res = await fetch("/api/me", { headers: auth });
-        if (!res.ok) { setErr("تعذّر جلب صفحتك."); return; }
+        if (!res.ok) { setErr(tp("myPageFailed")); return; }
         const meData = (await res.json()) as MyPage;
         // بلا سجلّ طالبٍ لا «صفحتي»: يُفتح ما يخصّ دوره.
         if (!hasStudentPage(meData)) { window.location.replace("/"); return; }
@@ -89,17 +91,17 @@ export default function MePage() {
           }
         }
       } catch {
-        setErr("تعذّر الاتصال بالخادم.");
+        setErr(tp("serverUnreachable"));
       }
     })();
   }, []);
 
-  if (err) return <main dir="rtl" style={centered}>{err}</main>;
-  if (!me) return <main dir="rtl" style={centered}>{tm("loading")}</main>;
+  if (err) return <main style={centered}>{err}</main>;
+  if (!me) return <main style={centered}>{tm("loading")}</main>;
 
   return (
     <AppShell roles={me.roles} isHafiz={me.isMuddakirHafiz} userName={me.name} activeHref="/me"
-      title={`مرحبًا، ${me.name}`} crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التعلّم" }, { label: "صفحتي" }]}>
+      title={fill(tp("hello"), { p0: me.name })} crumbs={[{ label: tp("home"), href: "/" }, { label: tp("learning") }, { label: tp("myPage") }]}>
 
       {me.student && <KhatmCard studentId="me" />}
 
@@ -148,7 +150,7 @@ export default function MePage() {
                             : <div style={{ width: "100%", height: 80, background: ui.color.bg, borderRadius: ui.radius.sm, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🌾</div>
                           }
                           <div style={{ fontWeight: 600, fontSize: ui.text.xs }}>{item.nameAr}</div>
-                          <Badge tone="bronze">{arNum(item.pricePoints)} نقطة</Badge>
+                          <Badge tone="bronze">{arNum(item.pricePoints)}{" "}{tp("points")}</Badge>
                           <div style={{ fontSize: ui.text.xs, color: canAfford ? ui.color.success : ui.color.muted }}>
                             {canAfford ? `✓ ${tMarket("studentBidderAfford")}` : tMarket("studentBidderShort")}
                           </div>
@@ -180,7 +182,7 @@ export default function MePage() {
       {balance && (
         <section style={{ marginBottom: sp(6) }}>
           <div style={{ marginBottom: sp(3) }}>
-            <Stat label="نقاطي" value={arNum(balance.balance)} tone="bronze" hint="رصيدك من النقاط" />
+            <Stat label={tp("myPoints")} value={arNum(balance.balance)} tone="bronze" hint={tp("yourBalance")} />
           </div>
           {balance.transactions.length > 0 && (
             <Card>
@@ -229,7 +231,7 @@ export default function MePage() {
                         : <div style={{ width: "100%", height: 88, background: ui.color.bg, borderRadius: ui.radius.sm, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🌾</div>
                       }
                       <div style={{ fontWeight: 600, fontSize: ui.text.xs }}>{item.nameAr}</div>
-                      <Badge tone="bronze">{arNum(item.pricePoints)} نقطة</Badge>
+                      <Badge tone="bronze">{arNum(item.pricePoints)}{" "}{tp("points")}</Badge>
                       {balance != null && (
                         <div style={{ fontSize: ui.text.xs, color: canAfford ? ui.color.success : ui.color.muted }}>
                           {canAfford ? `✓ ${tMarket("studentBidderAfford")}` : tMarket("studentBidderShort")}
@@ -257,8 +259,8 @@ export default function MePage() {
           {/* قاعدة مدنية أو لم يبدأ مراقي */}
           <Card style={{ marginBottom: sp(6), maxWidth: 640 }}>
             <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, marginBottom: 2 }}>{tm("yourStatus")}</div>
-            <div style={{ fontSize: ui.text.lg, fontWeight: 700 }}>{STATE_AR[sess.state ?? ""] ?? sess.state}</div>
-            {sess.positionLabel && <p style={{ color: ui.color.muted, margin: `${sp(2)} 0 0` }}>موضعك: {sess.positionLabel}</p>}
+            <div style={{ fontSize: ui.text.lg, fontWeight: 700 }}>{tp(STATE_KEY[sess.state ?? ""] ?? sess.state ?? "")}</div>
+            {sess.positionLabel && <p style={{ color: ui.color.muted, margin: `${sp(2)} 0 0` }}>{tp("yourPositionColon")}{" "}{sess.positionLabel}</p>}
           </Card>
           {sess.program === "QAIDAH_MADANIYYAH" && (
             <a href="/programs/civil-base" style={{ textDecoration: "none" }}><Button variant="bronze">{tm("openCivilBaseLadder")}</Button></a>
@@ -276,17 +278,17 @@ export default function MePage() {
           )}
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: sp(4), marginBottom: sp(6) }}>
-            <Stat label="موضعك" value={sess.positionLabel ?? "—"} hint="ما تحفظه الآن" />
-            <Stat label="ما رسّختَه" value={sess.raasikhCount != null ? `${sess.raasikhCount} مقطعًا` : "—"} tone="bronze" hint="راسخٌ في محفوظك" />
-            {sess.today && <Stat label="عليك اليوم" value={`${sess.today.tarseekhCount} ترسيخ · خُمس ${sess.today.khums}`} tone="primary" />}
-            {sess.weekly && <Stat label="دورة المراجعة" value={`${sess.weekly.percent}%`} tone={sess.weekly.complete ? "success" : "primary"} hint={`أُنجِز ${sess.weekly.done} من ${sess.weekly.required}`} />}
+            <Stat label={tp("yourPosition")} value={sess.positionLabel ?? "—"} hint={tp("memorizingNow")} />
+            <Stat label={tp("consolidated")} value={sess.raasikhCount != null ? fill(tp("passagesN"), { p0: sess.raasikhCount }) : "—"} tone="bronze" hint={tp("firmlyKept")} />
+            {sess.today && <Stat label={tp("dueToday")} value={fill(tp("todayLoad"), { p0: sess.today.tarseekhCount, p1: sess.today.khums })} tone="primary" />}
+            {sess.weekly && <Stat label={tp("reviewCycle")} value={`${sess.weekly.percent}%`} tone={sess.weekly.complete ? "success" : "primary"} hint={fill(tp("doneOf"), { p0: sess.weekly.done, p1: sess.weekly.required })} />}
           </section>
 
           {forecast?.hasPace && (
             <Card style={{ marginBottom: sp(6), borderInlineStart: `4px solid ${ui.color.bronze}` }}>
               <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, marginBottom: sp(2) }}>{tm("estimateHint")}</div>
               <div style={{ fontSize: ui.text.base }}>
-                على وتيرتك الحاليّة (~{arNum(forecast.pacePerDay ?? 0)} آية في يوم الحلقة):
+                {tp("atPace")}{arNum(forecast.pacePerDay ?? 0)}{" "}{tp("ayahsPerDay")}
                 {forecast.hizbDoneDate && <>{tm("finishBetween")}<strong>{hijri(forecast.hizbDoneDate)}</strong>{tm("semicolon")}</>}
               </div>
             </Card>

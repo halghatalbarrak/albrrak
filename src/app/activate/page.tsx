@@ -55,7 +55,7 @@ export default function ActivatePage() {
   }
 
   return (
-    <main dir="rtl" style={centered}>
+    <main style={centered}>
       <div style={card}>
         <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, marginBottom: sp(4) }}>
           {purpose === "RESET" ? t("titleReset") : t("titleActivate")}

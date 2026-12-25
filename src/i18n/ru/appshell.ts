@@ -1,6 +1,7 @@
 import type { AppshellKey } from "@/i18n/ar/appshell";
 
 export const appshellRu: Record<AppshellKey, string> = {
+  brand: "Кружки шейха Мухаммада аль-Баррака",
   brandLine1: "Кружки шейха",
   brandLine2: "Мухаммада аль-Баррака",
   tabPending: "ожидают решения",

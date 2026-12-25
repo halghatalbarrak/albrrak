@@ -13,8 +13,9 @@ const inputStyle: React.CSSProperties = {
 };
 
 export function NameCompletionPrompt({ currentName }: { currentName: string }) {
+  const tp = useT("pages");
   const t = useT("users");
-  const needsName = !currentName.trim() || currentName.trim() === "وليّ أمر";
+  const needsName = !currentName.trim() || currentName.trim() === tp("guardian");
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -65,7 +66,7 @@ export function NameCompletionPrompt({ currentName }: { currentName: string }) {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") void save(); }}
           autoFocus
-          placeholder="كما في الهوية"
+          placeholder={tp("asOnId")}
         />
       </label>
     </Modal>

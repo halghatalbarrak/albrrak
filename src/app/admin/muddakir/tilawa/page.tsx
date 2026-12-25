@@ -4,6 +4,7 @@
 // صفحة الإداريّ: تفعيل على مستوى البرنامج + اختيار حجم النموذج + تنزيله.
 // الواجهة المُضافة للحافظ داخل شاشة يومه تأتي في PR التالي.
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -29,6 +30,7 @@ async function getToken(): Promise<string | null> {
 }
 
 export default function TilawaPage() {
+  const tp = useT("pages");
   const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [data, setData] = useState<AdminPayload | null>(null);
@@ -60,7 +62,7 @@ export default function TilawaPage() {
       body: JSON.stringify({ action: "setting", key, value }),
     });
     if (r.ok) {
-      setMsg("حُفظ ✓");
+      setMsg(tp("saved"));
       void load();
       setTimeout(() => setMsg(null), 2500);
     }
@@ -84,7 +86,7 @@ export default function TilawaPage() {
       });
       setModelReady(true);
     } catch {
-      setMsg("فشل التنزيل — تحقّق من الاتّصال.");
+      setMsg(tp("downloadFailed"));
     } finally {
       setDownloading(false);
     }
@@ -92,7 +94,7 @@ export default function TilawaPage() {
 
   if (!me || status === "loading") {
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p style={{ color: ui.color.muted }}>{tMuddakir("tilawaLoading")}</p>
       </main>
     );
@@ -104,8 +106,8 @@ export default function TilawaPage() {
 
   return (
     <AppShell roles={me.roles ?? []} muddakirStaff={me.muddakirStaff ?? []} userName={me.name}
-      activeHref="/admin/muddakir/tathbit" title="مُعين التسميع">
-      <div dir="rtl" style={{ maxWidth: 600, margin: "0 auto", padding: sp(4), display: "flex", flexDirection: "column", gap: sp(3) }}>
+      activeHref="/admin/muddakir/tathbit" title={tp("reciteHelper")}>
+      <div style={{ maxWidth: 600, margin: "0 auto", padding: sp(4), display: "flex", flexDirection: "column", gap: sp(3) }}>
 
         <div>
           <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, margin: 0 }}>{tMuddakir("tilawaTitle")}</h1>
@@ -114,7 +116,7 @@ export default function TilawaPage() {
           </p>
         </div>
 
-        {msg && <p style={{ color: msg.startsWith("فشل") ? ui.color.danger : ui.color.success, fontSize: ui.text.xs, margin: 0 }}>{msg}</p>}
+        {msg && <p style={{ color: msg.startsWith(tp("failedShort")) ? ui.color.danger : ui.color.success, fontSize: ui.text.xs, margin: 0 }}>{msg}</p>}
         {!data?.canManage && <p style={{ color: ui.color.muted, fontSize: ui.text.xs, margin: 0 }}>{tMuddakir("tilawaReadOnly")}</p>}
 
         {/* ── إعدادات البرنامج ── */}
@@ -123,11 +125,11 @@ export default function TilawaPage() {
 
           <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
             <span style={{ fontSize: ui.text.xs }}>{tMuddakir("tilawaStatusLabel")}</span>
-            <Badge color={enabled ? "green" : "gray"}>{enabled ? "مفعَّلة" : "معطّلة"}</Badge>
+            <Badge color={enabled ? "green" : "gray"}>{enabled ? tp("enabledF") : tp("disabledF")}</Badge>
             {data?.canManage && (
               <Button size="sm" variant={enabled ? "danger" : "primary"} type="button"
                 onClick={() => void setSetting("tilawaEnabled", !enabled)}>
-                {enabled ? "إيقاف" : "تفعيل"}
+                {enabled ? tp("turnOff") : tp("turnOn")}
               </Button>
             )}
           </div>
@@ -155,13 +157,13 @@ export default function TilawaPage() {
         <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(2) }}>
           <p style={{ fontWeight: 600, margin: 0 }}>{tMuddakir("tilawaDownloadTitle")}</p>
           <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>
-            {tMuddakir("tilawaDownloadHint")}{modelMB} م.ب.
+            {tMuddakir("tilawaDownloadHint")}{modelMB}{" "}{tp("megabytes")}
           </p>
 
           {!modelReady ? (
             <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
               <Button variant="primary" type="button" onClick={() => void downloadModel()} disabled={downloading}>
-                {downloading ? `جارٍ التنزيل… ${dlProgress}%` : "تنزيل النموذج الآن"}
+                {downloading ? fill(tp("downloading"), { p0: dlProgress }) : tp("downloadModel")}
               </Button>
               {downloading && (
                 <div style={{ width: "100%", height: 6, background: ui.color.border, borderRadius: 3, overflow: "hidden" }}>
@@ -178,18 +180,17 @@ export default function TilawaPage() {
         <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(1) }}>
           <p style={{ fontWeight: 600, margin: 0, fontSize: ui.text.xs }}>{tMuddakir("tilawaAttributionTitle")}</p>
           <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0, lineHeight: 1.7 }}>
-            أوزان نموذج Tilawa مُرخَّصة بـ{" "}
+            {tp("tilawaWeights")}{" "}
             <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"
               style={{ color: ui.color.primary }}>
               Creative Commons Attribution 4.0 (CC BY 4.0)
             </a>
-            {" "}— المصدر:{" "}
+            {" "}{tp("sourceIs")}{" "}
             <a href="https://tilawa.dev" target="_blank" rel="noopener noreferrer"
               style={{ color: ui.color.primary }}>
               tilawa.dev
             </a>
-            {" "}(yazinsai/tilawa).
-            كود @tilawa/core مُرخَّص بـMIT.
+            {" "}{tp("tilawaCode")}
           </p>
         </Card>
 

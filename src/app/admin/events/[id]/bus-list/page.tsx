@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat } from "@/i18n/useFormat";
 import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -41,6 +42,7 @@ function fmt(iso: string) {
 }
 
 export default function BusListPage() {
+  const { comma } = useFormat();
   const t = useT("events");
   const { id: eventMetaId } = useParams<{ id: string }>();
   const [data, setData] = useState<BusData | null>(null);
@@ -67,7 +69,7 @@ export default function BusListPage() {
   const { event, students } = data;
 
   return (
-    <div style={{ fontFamily: ui.font, direction: "rtl", padding: "2rem", maxWidth: 900, margin: "0 auto" }}>
+    <div style={{ fontFamily: ui.font, padding: "2rem", maxWidth: 900, margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sp(5) }}>
         <h1 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700 }}>
           {event.nameAr} — {t("busListPageTitle")}
@@ -87,7 +89,7 @@ export default function BusListPage() {
       <div style={{ marginBottom: sp(5), fontSize: ui.text.xs, color: ui.color.muted, lineHeight: 1.8 }}>
         <div>{event.place} · {fmt(event.departureAt)}</div>
         {event.meetingPoint && <div>{t("busListMeetingPoint")} {event.meetingPoint}</div>}
-        {event.supervisorNames.length > 0 && <div>{t("busListSupervisors")} {event.supervisorNames.join("، ")}</div>}
+        {event.supervisorNames.length > 0 && <div>{t("busListSupervisors")} {event.supervisorNames.join(comma)}</div>}
       </div>
 
       {event.program.length > 0 && (
