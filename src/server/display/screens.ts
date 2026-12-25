@@ -100,6 +100,9 @@ export async function softDeleteScreen(actorId: string, screenId: string, db: Pr
   ]);
 }
 
+/** كم شاشةً في سلّة المحذوفات (لتنبيه من لا يجد شاشته). */
+export const countDeletedScreens = (db: PrismaClient = prisma): Promise<number> => db.displayScreen.count({ where: { deletedAt: { not: null } } });
+
 /** قائمة الشاشات للمدير (بلا كشف الرمز — نعرض فقط ألهُ رمزٌ فعّال وحالة النسخ). */
 export async function listScreens(db: PrismaClient = prisma): Promise<ScreenRow[]> {
   const screens = await db.displayScreen.findMany({ where: { deletedAt: null }, orderBy: { createdAt: "desc" } });

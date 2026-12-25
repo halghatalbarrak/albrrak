@@ -1,7 +1,7 @@
 import { DisplayScreenKind, Role } from "@prisma/client";
 
 import { requireRoles } from "@/server/auth";
-import { createScreen, issueToken, listScreens, revokeToken, softDeleteScreen } from "@/server/display/screens";
+import { countDeletedScreens, createScreen, issueToken, listScreens, revokeToken, softDeleteScreen } from "@/server/display/screens";
 import { addGroupSlide, addProgramSlide, createGroup, deleteGroup, getScreenDetail, listCirclesForGroup, listProgramsForSlides, reorderSlides, revealScreenToken, searchStudents, setPrayerAdjust, setSlide } from "@/server/display/admin";
 import { type PrayerAdjust } from "@/lib/display-schedule";
 import { addSchedule, reorderSchedules, setSchedule, softDeleteSchedule, type ScheduleInput } from "@/server/display/schedules";
@@ -20,8 +20,8 @@ export async function GET(req: Request) {
     const screenId = sp.get("screenId");
     if (screenId) return Response.json({ detail: await getScreenDetail(screenId) });
     if (sp.has("circles")) return Response.json({ circles: await listCirclesForGroup() });
-    const [screens, programs] = await Promise.all([listScreens(), listProgramsForSlides()]);
-    return Response.json({ screens, programs });
+    const [screens, programs, deleted] = await Promise.all([listScreens(), listProgramsForSlides(), countDeletedScreens()]);
+    return Response.json({ screens, programs, deleted });
   } catch (e) {
     return errorResponse(e);
   }

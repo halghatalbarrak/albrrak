@@ -13,11 +13,12 @@ import {
 } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { softDeleteScreen, listScreens } from "../display/screens";
+import { countDeletedScreens, issueToken, listScreens, resolveScreenByToken, softDeleteScreen } from "../display/screens";
 import { softDeleteSchedule, listSchedules, addSchedule } from "../display/schedules";
 import { softDeletePointItem, listPointItems, createPointItem } from "../economy";
 import { softDeleteMarketItem, listMarketItems, createMarketItem } from "../market";
 import { softDeleteApplication, listApplicationsForReview } from "../application";
+import { listTrashItems, restoreItem } from "../trash";
 import { ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
 import { createUser, createProgram } from "../testing/factories";
@@ -42,6 +43,24 @@ describe("softDeleteScreen", () => {
 
     const list = await listScreens(prisma);
     expect(list.find((s) => s.id === id)).toBeUndefined();
+  });
+
+  it("تظهر في سلّة المحذوفات باسم من حذفها، وتعود بشرائحها ورابطها", async () => {
+    const actor = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
+    const { id } = await prisma.displayScreen.create({ data: { kind: DisplayScreenKind.MOSQUE, nameAr: "شاشة المسجد" } });
+    await prisma.displaySlide.create({ data: { screenId: id, ordinal: 0, kind: "IMAGE", imageUrl: "https://x/a.webp" } });
+    const { token } = await issueToken(id, prisma);
+    await softDeleteScreen(actor.id, id, prisma);
+    expect(await resolveScreenByToken(token, prisma)).toBeNull();
+    expect(await countDeletedScreens(prisma)).toBe(1);
+    expect((await listTrashItems(prisma)).find((x) => x.id === id)).toMatchObject({ kind: "screen", label: "شاشة المسجد", deletedByName: actor.nameAsInId });
+
+    await restoreItem(actor.id, "screen", id, prisma);
+    expect((await listScreens(prisma)).map((s) => s.id)).toEqual([id]);
+    expect((await resolveScreenByToken(token, prisma))?.id).toBe(id); // رابط التلفاز نفسه
+    expect(await prisma.displaySlide.count({ where: { screenId: id } })).toBe(1);
+    expect(await countDeletedScreens(prisma)).toBe(0);
+    await expect(restoreItem(actor.id, "screen", id, prisma)).rejects.toThrow();
   });
 
   it("يرفض حذف شاشةٍ محذوفة", async () => {
