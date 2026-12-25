@@ -146,7 +146,7 @@
 html { overflow-x: hidden; }
 body { overflow-x: clip; } /* clip لا hidden: وإلّا لم تلصق الترويسة */
 .appshell { display:flex; min-height:100dvh; align-items:stretch; }
-.appshell-aside { width:240px; flex-shrink:0; position:sticky; top:0; height:100dvh; overflow-y:auto; display:flex; flex-direction:column; background:var(--color-sidebar-gradient) !important; }
+.appshell-aside { width:240px; flex-shrink:0; position:sticky; top:0; height:100dvh; overflow-y:auto; overscroll-behavior:contain; padding-bottom:env(safe-area-inset-bottom); display:flex; flex-direction:column; background:var(--color-sidebar-gradient) !important; }
 .appshell-main { flex:1; min-width:0; position:relative; overflow-x:clip; }
 /* نقشٌ هندسيٌّ خافتٌ خلف المحتوى (م١) — زخرفيّ، يتلاشى إن تعذّر تحميل الصورة. */
 .appshell-main::before { content:""; position:fixed; inset:0; background-image:url('/brand/pattern-tile.webp'); background-size:360px; background-repeat:repeat; opacity:.035; pointer-events:none; z-index:0; }
@@ -156,7 +156,10 @@ body { overflow-x: clip; } /* clip لا hidden: وإلّا لم تلصق الت�
 .appshell-backdrop { display:none; }
 .appshell-searchbtn-icon { display:none; }
 
-.appshell-account { display:none; }
+.appshell-aside > * { flex-shrink:0; }
+.appshell-account { display:none; align-items:center; gap:6px; padding:6px 12px; border-bottom:1px solid var(--color-sidebar-divider, rgba(0,0,0,.08)); }
+.appshell-account > span { flex:1; min-width:0; font-size:12px; color:var(--color-sidebar-text, inherit); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.appshell-account button { min-width:32px; min-height:32px; padding:0 6px !important; font-size:12px !important; }
 
 /* مفتاح الوضعين «الحلقات/المُدَّكِر»: في الترويسة، وعلى الجوّال صفٌّ كاملٌ فوقها. */
 .appshell-modes { display:flex; flex-shrink:0; padding:3px; border-radius:999px; background:var(--color-primary-tint); border:1px solid var(--color-border); }
@@ -188,11 +191,12 @@ body { overflow-x: clip; } /* clip لا hidden: وإلّا لم تلصق الت�
 /* الدرج: < 1280px يتحوّل الشريط الجانبيّ إلى درج */
 @media (max-width:1279px) {
   .appshell-aside {
-    position:fixed; top:0; right:0; height:100dvh; z-index:50;
-    transform:translateX(100%); transition:transform .2s ease;
+    position:fixed; top:0; inset-inline-start:0; width:min(280px, 86vw); height:100dvh; z-index:50;
+    transform:translateX(100%); visibility:hidden; transition:transform .2s ease, visibility .2s;
     box-shadow:-2px 0 12px rgba(60,50,40,.15);
   }
-  .appshell-aside.open { transform:translateX(0); }
+  [dir="ltr"] > .appshell-aside { transform:translateX(-100%); box-shadow:2px 0 12px rgba(60,50,40,.15); }
+  .appshell > .appshell-aside.open { transform:translateX(0); visibility:visible; }
   .appshell-menubtn { display:inline-flex; }
   .appshell-backdrop.open { display:block; position:fixed; inset:0; background:rgba(43,38,32,.35); z-index:40; }
   .appshell-searchbtn-text { display:none; }

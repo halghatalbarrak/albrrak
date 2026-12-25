@@ -90,6 +90,12 @@ async function signedIn(authIds: string[], db: PrismaClient): Promise<Set<string
   return new Set(rows.map((r) => r.id));
 }
 
+/** عدد أوّل تبويبٍ يراه، وهو ما تفتح عليه الصفحة. */
+export async function countLoginLinks(actorId: string, db: PrismaClient = prisma): Promise<number> {
+  const { tabs } = await access(actorId, db);
+  return db.user.count({ where: { deletedAt: null, ...inTab(tabs[0]) } });
+}
+
 export async function listLoginLinks(
   actorId: string,
   wanted: LoginLinksTab | null,

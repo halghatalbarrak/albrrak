@@ -62,7 +62,7 @@ export function InstallButton() {
   }
 
   return (
-    <div style={{ position: "fixed", insetInlineEnd: sp(4), bottom: sp(4), zIndex: 50, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: sp(2) }}>
+    <div style={{ position: "fixed", insetInlineEnd: sp(4), bottom: sp(4), zIndex: 35, display: "flex", flexDirection: "column", alignItems: "flex-end", gap: sp(2) }}>
       {showIosHelp && (
         <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, padding: sp(3), maxWidth: 280, boxShadow: ui.shadowCard, fontFamily: ui.font, color: ui.color.text }}>
           <p style={{ margin: 0, fontWeight: 700 }}>{t("iosTitle")}</p>

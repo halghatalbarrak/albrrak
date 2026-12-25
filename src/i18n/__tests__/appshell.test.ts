@@ -6,6 +6,7 @@ describe("appshellAr", () => {
     const expected: Record<keyof typeof appshellAr, string> = {
       brandLine1: "حلقات الشيخ",
       brandLine2: "محمد البراك",
+      tabPending: "بانتظار القرار",
       search: "بحث ",
       noResults: "لا نتائج.",
       searchHint: "اكتب حرفين فأكثر. جرّب: اسم طالب، أو «حزب 60»، أو «114:1».",

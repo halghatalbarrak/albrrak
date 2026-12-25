@@ -12,10 +12,12 @@ import { signOut } from "@/lib/sign-out";
 import { modeHome, saveMode } from "@/lib/admin-mode";
 import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
+import { useNavCounts } from "@/lib/useNavCounts";
 import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { Skeleton } from "./Skeleton";
+import { TabCount } from "./TabCount";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -86,7 +88,7 @@ export function AppShell({
   // المفتاح يغني عن رابطَي الحلقات والمُدَّكِر؛ تبقى روابط الأدوار الأخرى إن وُجدت.
   const allHomes = me ? roleHomes(me) : [];
   const homes = twoModes && allHomes.every((h) => ["admin", "circle", "muddakir"].includes(h.key)) ? [] : allHomes;
-  const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || (muddakirStaff?.length ?? 0) > 0;
+  const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || who.muddakirStaff.length > 0;
 
   const [drawer, setDrawer] = useState(false);
 
@@ -118,21 +120,29 @@ export function AppShell({
     });
 
   const activeTabs = activeEntry?.item.tabs ?? null;
+  const counts = useNavCounts(activeTabs && activeTabs.length > 1 && me ? activeEntry!.href : null, twoModes && mode ? mode : undefined);
 
   const aside = (
     <aside className={`appshell-aside${drawer ? " open" : ""}`}>
       {/* شعار */}
-      <div style={{ padding: `${sp(3)} ${sp(4)}`, borderBottom: `1px solid ${ui.color.sidebarDivider}`, display: "flex", alignItems: "center", gap: sp(2) }}>
+      <div style={{ padding: `${sp(2)} ${sp(3)}`, borderBottom: `1px solid ${ui.color.sidebarDivider}`, display: "flex", alignItems: "center", gap: sp(2) }}>
         <Link href="/" aria-label={BRAND} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
-          <Image src="/png/logo.png" alt={BRAND} height={40} width={56} style={{ width: "auto", height: 40 }} priority />
-          <span style={{ fontWeight: 700, fontSize: "15px", color: ui.color.sidebarText, lineHeight: 1.3 }}>
+          <Image src="/png/logo.png" alt={BRAND} height={28} width={39} style={{ width: "auto", height: 28 }} priority />
+          <span style={{ fontWeight: 700, fontSize: "13px", color: ui.color.sidebarText, lineHeight: 1.25 }}>
             {tAppshell("brandLine1")}<br />{tAppshell("brandLine2")}
           </span>
         </Link>
       </div>
 
-      {/* قائمة */}
-      <nav style={{ padding: `${sp(2)} ${sp(1)}`, flex: 1, overflowY: "auto" }}>
+      {/* الحساب على الجوّال: الاسم واللغة والوضع الداكن في سطرٍ تحت الشعار، بدل الترويسة */}
+      <div className="appshell-account" role="group" aria-label={tAppshell("account")}>
+        {userName && <span title={userName}>{userName}</span>}
+        <LanguageSwitcher />
+        <ThemeToggle />
+      </div>
+
+      {/* قائمة — القائمة كلّها تتحرّك مع ما قبلها وما بعدها، فلا شيء ثابتٌ في الأسفل */}
+      <nav style={{ padding: `${sp(2)} ${sp(1)}` }}>
         {sections.length === 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: sp(2), padding: sp(2) }}>
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} height={28} />)}
@@ -177,7 +187,6 @@ export function AppShell({
                 <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingBottom: isFlat ? 0 : sp(1) }}>
                   {s.items.map((it) => {
                     const itActive = it === activeEntry?.item;
-                    const tabCount = it.tabs?.length ?? 0;
                     return (
                       <Link
                         key={it.href}
@@ -197,17 +206,6 @@ export function AppShell({
                         }}
                       >
                         <span>{it.label}</span>
-                        {tabCount > 1 && (
-                          <span style={{
-                            fontSize: 11, fontWeight: 600, minWidth: 18, height: 18, padding: "0 5px",
-                            borderRadius: ui.radius.full,
-                            background: itActive ? ui.color.sidebarAccent : ui.color.sidebarActiveBg,
-                            color: itActive ? ui.color.onBronze : ui.color.sidebarMuted,
-                            display: "flex", alignItems: "center", justifyContent: "center",
-                          }}>
-                            {tabCount}
-                          </span>
-                        )}
                       </Link>
                     );
                   })}
@@ -218,13 +216,7 @@ export function AppShell({
         })}
       </nav>
 
-      {/* الحساب على الجوّال (§١): اللغة والوضع الداكن والاسم بدل الترويسة */}
-      <div className="appshell-account" role="group" aria-label={tAppshell("account")} style={{ padding: sp(3), borderTop: `1px solid ${ui.color.sidebarDivider}`, alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-        {userName && <span style={{ fontSize: ui.text.xs, color: ui.color.sidebarText, width: "100%" }}>{userName}</span>}
-        <LanguageSwitcher />
-        <ThemeToggle />
-      </div>
-      {roles.length + (muddakirStaff?.length ?? 0) > 0 && (
+      {(me || roles.length > 0) && (
         <button type="button" onClick={() => void signOut()} style={{
           minHeight: 44, margin: `0 ${sp(3)}`, borderRadius: ui.radius.md, cursor: "pointer",
           border: `1px solid ${ui.color.sidebarDivider}`, background: "transparent", color: ui.color.sidebarText,
@@ -351,10 +343,11 @@ export function AppShell({
                     textDecoration: "none", whiteSpace: "nowrap",
                     borderBottom: tabActive ? `2px solid ${ui.color.primary}` : "2px solid transparent",
                     transition: "color .15s, border-color .15s",
-                    display: "block",
+                    display: "flex", alignItems: "center", gap: 6,
                   }}
                 >
                   {tab.label}
+                  <TabCount count={counts[tab.href]} pendingLabel={tAppshell("tabPending")} />
                 </Link>
               );
             })}
