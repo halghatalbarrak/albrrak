@@ -7,7 +7,7 @@ import { ui } from "@/components/ui/tokens";
 import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة عربيّةٌ دائماً: جمهورها أهل المسجد
 import { buildFrames, type Frame } from "@/lib/display-seasons";
 import type { HomeTop, Payload, Slide, Son } from "@/lib/display-payload";
-import { pickBackground } from "@/lib/display-tv";
+import { pickBackground, stepAt, stepsOf } from "@/lib/display-tv";
 import { pickActiveWindow } from "@/lib/display-schedule";
 import { arNum } from "@/lib/format";
 import { MosqueSlide } from "./MosqueSlide";
@@ -19,7 +19,7 @@ import s from "./tv.module.css";
 
 /** هيئة كلّ شاشةٍ من الأربع، وما سواها (الصور والإعلانات) ليليّ. */
 const LOOK: Record<string, string> = { ASR: "asr", MAGHRIB: "maghrib", MUDDAKIR: "muddakir" };
-const MIN_REFRESH = 60, MAX_BACKOFF = 300, MAX_WAIT_MS = 30_000, MIN_SLIDE_SEC = 5;
+const MIN_REFRESH = 60, MAX_BACKOFF = 300, MAX_WAIT_MS = 30_000;
 const u = (n: number): string => `calc(var(--u) * ${n})`;
 const w = (n: number): string => `calc(var(--w) * ${n})`;
 
@@ -33,24 +33,18 @@ function playlist(data: Payload, nowMs: number): { key: string; items: (Slide | 
   return { key: JSON.stringify(p), items: buildFrames(p.images, p.ads, p.perView, p.durationSec), startMs: 0, endMs: seg.endMs };
 }
 
-/** الشريحة الجارية وما بقي لها، من الساعة وحدها: فكلّ من يفتح الشاشة (التلفاز والبثّ المباشر) يرى الشريحة نفسها. */
-function slideAt(items: { durationSec: number }[], elapsedMs: number): { idx: number; leftMs: number } {
-  const len = items.map((x) => Math.max(MIN_SLIDE_SEC, x.durationSec) * 1000), total = len.reduce((a, b) => a + b, 0);
-  if (items.length < 2) return { idx: 0, leftMs: Infinity };
-  let t = ((elapsedMs % total) + total) % total, idx = 0;
-  while (t >= len[idx]!) t -= len[idx++]!;
-  return { idx, leftMs: len[idx]! - t };
-}
+/** موضع الشاشة في دورتها، والانتقال إلى ما قبله أو بعده بلا انتظار. */
+export interface StepControl { at: number; total: number; go: (by: 1 | -1) => void }
 
 interface Props {
   /** أوّل شريحةٍ وحدها بلا تتابع (الصورة المصغّرة). */ still?: boolean;
- 
+  /** لأزرار الاستعراض: يُبلَّغ بالموضع كلّما تبدّل. */ onStep?: (c: StepControl) => void;
   /** جلب البيانات. */ load: () => Promise<Response>;
   /** تحديثٌ مستمرّ (التلفاز)، أو مرّةٌ واحدة (الاستعراض). */ live?: boolean;
   /** مقاس المسرح في الاستعراض. */ stage?: { width: number; height: number };
 }
 
-export function DisplayTv({ load, live = true, still = false, stage }: Props) {
+export function DisplayTv({ load, live = true, still = false, stage, onStep }: Props) {
   const [data, setData] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
   const [nowMs, setNowMs] = useState(0);
@@ -91,8 +85,18 @@ export function DisplayTv({ load, live = true, still = false, stage }: Props) {
   const now = useMemo(() => (data ? playlist(data, nowMs) : null), [data, nowMs]);
   const key = now?.key ?? "";
   const endMs = now?.endMs ?? 0;
-  const { idx, leftMs } = still || !now ? { idx: 0, leftMs: Infinity } : slideAt(now.items, nowMs - (live ? now.startMs : opened.current));
+  const steps = useMemo(() => stepsOf(now?.items ?? []), [now]);
+  const { at, inMs, leftMs } = stepAt(still ? [] : steps, nowMs - (live ? now?.startMs ?? 0 : opened.current));
+  const { idx, page } = steps[at] ?? { idx: 0, page: 0 };
   const cur = now?.items[idx] ?? null;
+  /** الاستعراض: يبدأ الهدف من أوّله، ثمّ يكمل التتابع منه. */
+  const go = (by: 1 | -1) => {
+    const to = (at + by + steps.length) % steps.length, real = Date.now() + (skew.current ?? 0);
+    opened.current = real - steps.slice(0, to).reduce((sum, x) => sum + x.ms, 0);
+    setNowMs(real);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- go يتبع الموضع والشرائح وحدهما
+  useEffect(() => { if (steps.length) onStep?.({ at, total: steps.length, go }); }, [at, steps, onStep]);
 
   // ── الساعة: عند حدّ الشريحة أو العرض تماماً، وإلّا كلّ نصف دقيقة ──
   useEffect(() => {
@@ -106,7 +110,7 @@ export function DisplayTv({ load, live = true, still = false, stage }: Props) {
   const size = stage ? ({ width: stage.width, height: stage.height, "--u": `${stage.height / 100}px`, "--w": `${stage.width / 100}px` } as CSSProperties) : {};
   if (!data || data.kind === "MOSQUE") return (
     <main dir="rtl" lang="ar" data-testid="tv" data-look={LOOK[key] ?? "night"} className={`${s.stage} ${m.stage} ${m[LOOK[key] ?? "night"]} ${stage ? s.framed : ""}`} style={{ fontFamily: ui.font, ...size }}>
-      {data ? <MosqueSlide key={`${key}:${idx}`} cur={cur} nameAr={data.nameAr} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />
+      {data ? <MosqueSlide key={`${key}:${idx}`} cur={cur} page={page} pageInMs={still ? null : inMs} nameAr={data.nameAr} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />
         : <div className={s.body}><p style={{ fontSize: u(3) }}>{failed ? t.unavailable : t.loadingTv}</p></div>}
     </main>
   );
@@ -119,12 +123,16 @@ export function DisplayTv({ load, live = true, still = false, stage }: Props) {
       <div key={`${key}:${idx}`} className={`${s.body} ${s.fade}`}>
         {cur?.type === "home" ? <HomeSlide title={cur.programNameAr} son={cur.son} top={cur.top} /> : <Title>{data.nameAr}</Title>}
       </div>
+      <img src="/png/logo.png" alt="" className={s.logo} />
     </main>
   );
 }
 
+/** لوحةٌ داكنة تحت النصّ: الخلفيّة صورةٌ فاتحة. */
+const PANEL = `color-mix(in srgb, ${ui.color.sidebar} 85%, transparent)`;
+
 function Title({ children }: { children: ReactNode }) {
-  return <h1 style={{ fontSize: u(4.6), fontWeight: 700, margin: `0 0 ${u(2.5)}`, textAlign: "center", textShadow: ui.displayTextShadow }}>
+  return <h1 style={{ fontSize: u(6), fontWeight: 700, margin: `0 0 ${u(2.5)}`, textAlign: "center", textShadow: ui.displayTextShadow }}>
     <span style={{ color: ui.color.goldLine }}>✦ </span>{children}<span style={{ color: ui.color.goldLine }}> ✦</span>
   </h1>;
 }
@@ -134,39 +142,33 @@ function HomeSlide({ title, son, top }: { title: string; son: Son; top: HomeTop[
   return (
     <>
       <Title>{title}</Title>
-      <div style={{ background: ui.color.displayGoldBg, border: `2px solid ${ui.color.goldLine}`, borderRadius: 20, padding: `${u(2)} ${w(3)}`, marginBottom: u(2), textAlign: "center", maxWidth: w(60) }}>
-        <div style={{ fontSize: u(3.2), fontWeight: 700 }}>{son.name}</div>
-        <div style={{ display: "flex", gap: w(2), justifyContent: "center", marginTop: u(1), fontSize: u(2.4) }}>
-          <span style={{ color: ui.color.goldLine, fontWeight: 700 }}>{arNum(son.points)} {t.pointsWord}</span>
+      <div style={{ background: PANEL, border: `${u(0.3)} solid ${ui.color.goldLine}`, borderRadius: 20, padding: `${u(2)} ${w(3)}`, marginBottom: u(2), textAlign: "center", minWidth: w(40), maxWidth: w(80) }}>
+        <div style={{ fontSize: u(5), fontWeight: 700 }}>{son.name}</div>
+        <div style={{ display: "flex", gap: w(2), justifyContent: "center", marginTop: u(1), fontSize: u(3.4) }}>
+          {son.points > 0 && <span style={{ color: ui.color.goldLine, fontWeight: 700 }}>{arNum(son.points)} {t.pointsWord}</span>}
           {son.rank != null && <span>{t.rankWord}: {arNum(son.rank)}</span>}
-          <span>🔥 {arNum(son.streak)}</span>
+          {son.streak > 0 && <span>🔥 {arNum(son.streak)}</span>}
         </div>
-        {son.badges.length > 0 && <div style={{ marginTop: u(1), fontSize: u(2.6) }}>{son.badges.map((b) => b.emoji ?? "🏅").join(" ")}</div>}
-        {son.motivation && <div style={{ marginTop: u(1), color: ui.color.sidebarMuted, fontSize: u(2) }}>{son.motivation}</div>}
+        {son.badges.length > 0 && <div style={{ marginTop: u(1), fontSize: u(3.4) }}>{son.badges.map((b) => b.emoji ?? "🏅").join(" ")}</div>}
+        {son.motivation && <div style={{ marginTop: u(1), fontSize: u(2.8) }}>{son.motivation}</div>}
       </div>
       <CalmList rows={top.map((r) => ({ rank: r.rank, name: r.name, points: r.points, hl: r.isSon }))} />
     </>
   );
 }
 
-// قائمةٌ هادئة بتمريرٍ آليٍّ إن طالت (تكرار المحتوى مرّتين لحلقةٍ سلسة).
-interface CalmRow { rank: number; name: string; points: number; hl: boolean }
-function CalmList({ rows }: { rows: CalmRow[] }) {
-  const scroll = rows.length > 6;
-  const row = (r: CalmRow, k: number) => (
-    <div key={k} style={{ display: "flex", alignItems: "center", gap: w(1.2), padding: `${u(0.8)} ${w(1.4)}`, borderRadius: 10, fontSize: u(2.4),
-      background: r.hl ? ui.color.displayGoldSoft : "transparent", border: r.hl ? `1.5px solid ${ui.color.goldLine}` : "1px solid transparent" }}>
-      <span style={{ color: ui.color.goldLine, fontWeight: 700, minWidth: w(3) }}>{arNum(r.rank)}</span>
-      <span style={{ fontWeight: 600, flex: 1 }}>{r.name}</span>
-      <span style={{ color: ui.color.sidebarMuted }}>{arNum(r.points)}</span>
-    </div>
-  );
+// العشرة الأوائل كلّهم معاً في عمودين، بلا تمريرٍ يقصّ الصفوف.
+function CalmList({ rows }: { rows: { rank: number; name: string; points: number; hl: boolean }[] }) {
+  if (!rows.length) return null;
   return (
-    <div style={{ width: w(62), maxHeight: u(26), overflow: "hidden", position: "relative" }}>
-      <div className={scroll ? "tv-marquee" : undefined} style={scroll ? { animationDuration: `${Math.max(12, rows.length * 2.2)}s` } : undefined}>
-        {rows.map(row)}
-        {scroll && rows.map((r, i) => row(r, i + rows.length))}
-      </div>
+    <div style={{ width: w(80), display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.ceil(rows.length / 2)}, auto)`, gridAutoColumns: "minmax(0,1fr)", gap: `${u(1)} ${w(1.5)}` }}>
+      {rows.map((r) => (
+        <div key={r.rank} data-testid="home-row" style={{ display: "flex", alignItems: "center", gap: w(1.2), padding: `${u(1.1)} ${w(1.4)}`, borderRadius: u(1.6), fontSize: u(3.2), background: PANEL, border: `${u(0.3)} solid ${r.hl ? ui.color.goldLine : "transparent"}` }}>
+          <span style={{ color: ui.color.goldLine, fontWeight: 700, minWidth: w(3) }}>{arNum(r.rank)}</span>
+          <span style={{ fontWeight: 600, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
+          <span style={{ fontWeight: 700 }}>{arNum(r.points)}</span>
+        </div>
+      ))}
     </div>
   );
 }

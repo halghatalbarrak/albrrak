@@ -76,3 +76,15 @@ test("وليّ الأمر على 360: يمسح الرمز، ويختار ابن�
   await expect(page.getByTestId("tv-row")).toHaveCount(0);
   expect(sent.at(-1)).toEqual({ action: "unlink", id: "t1" });
 });
+
+test("الأوائل كلّهم ظاهرون بلا قصّ، ولا صفر على الشاشة", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const top = Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, name: `طالب ${i + 1}`, points: 500 - i * 11, isSon: false }));
+  const son = { name: "سعد أحمد المثال", points: 0, rank: null, streak: 0, motivation: null, badges: [] };
+  await page.route("**/api/tv", (r) => r.fulfill({ json: r.request().method() === "POST" ? { token: "tv-1", qr: DOT, pairUntil: "" } : { ...home, slides: [{ ...home.slides[0], son, top }] } }));
+  await page.goto("/tv");
+  const rows = page.getByTestId("home-row");
+  await expect(rows).toHaveCount(10, { timeout: 15_000 });
+  for (const row of await rows.all()) await expect(row).toBeInViewport({ ratio: 1 });
+  expect((await page.getByTestId("tv").innerText()).match(/(?<!\d)0(?!\d)/)).toBeNull();
+});

@@ -22,6 +22,7 @@ export const displayRu: Record<keyof typeof displayAr, string> = {
   rankWord: "Место",
   loadingTv: "Загрузка…",
   unavailable: "Экран недоступен.",
+  pageOf: "Страница {p0} из {p1}",
   averageNote: "Средние баллы ученика в каждом кружке",
 
   // الجدول التلقائيّ والصور والمواسم (بند ١٠)
@@ -33,6 +34,9 @@ export const displayRu: Record<keyof typeof displayAr, string> = {
   nowBadge: "Сейчас",
   preview: "Просмотр",
   previewBack: "Назад",
+  previewPrev: "Назад",
+  previewNext: "Далее",
+  previewAt: "Экран {p0} из {p1}",
   previewNote: "Только просмотр. В мечети ничего не меняется.",
   showASR: "Кружки аср",
   showMAGHRIB: "Кружки магриб",

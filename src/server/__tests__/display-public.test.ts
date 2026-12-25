@@ -4,7 +4,7 @@ import { PointGrantSource, ProgramKey, Role } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { mosqueToken } from "../display/screens";
-import { getPublicScreen } from "../display/public";
+import { getPreview, getPublicScreen } from "../display/public";
 import { withinRateLimit } from "../display/rate-limit";
 import { prisma, resetDb } from "../testing/helpers";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
@@ -14,7 +14,7 @@ beforeEach(resetDb);
 const link = async () => mosqueToken((await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] })).id, prisma);
 afterAll(() => prisma.$disconnect());
 
-// ش٢: القراءة العامّة — لا تكشف معرّفاتٍ داخليّة، الملغى يُرفَض، المعطّل يُستبعَد، الصفر يظهر، وحدّ معدّل.
+// ش٢: القراءة العامّة — لا تكشف معرّفاتٍ داخليّة، الملغى يُرفَض، المعطّل يُستبعَد، ومن بلا نقاطٍ لا يظهر، وحدّ معدّل.
 
 const NOW = new Date("2026-05-20T09:00:00.000Z");
 const MAGHRIB_SHOW = new Date("2026-05-20T16:30:00.000Z"); // الأربعاء 19:30 بمكّة: وقت حلقات المغرب
@@ -40,26 +40,63 @@ async function seedProgramWithStudents() {
   return { prog, circle, students, disabledId: disabled.student.id };
 }
 
+interface Shown { slides: { ranking?: { points: number }[]; circles?: { average: number }[] }[]; segments: { show: string | null; plan: object | null }[] }
+/** ما يصل التلفاز في وقت. */
+async function show(at: Date): Promise<Shown> {
+  const r = await getPublicScreen(await link(), "1.2.3.4", prisma, at);
+  if (!r.ok) throw new Error(String(r.status));
+  return r.data as Shown;
+}
+
 const noInternalIds = (data: unknown, ids: string[]) => {
   const json = JSON.stringify(data);
   for (const id of ids) expect(json.includes(id), `تسرّب معرّف ${id}`).toBe(false);
 };
 
 describe("شاشة المسجد — ترتيب البرنامج بلا معرّفات", () => {
-  it("يُرتّب تنازليّاً، يستبعد المعطَّل، يُظهر الصفر، ولا يكشف معرّفاً داخليّاً", async () => {
+  it("يُرتّب تنازليّاً، ويستبعد المعطَّل ومن نقاطه صفر، ولا يكشف معرّفاً داخليّاً", async () => {
     const { prog, circle, students, disabledId } = await seedProgramWithStudents();
-    const token = await link();
-
-    const r = await getPublicScreen(token, "1.2.3.4", prisma, MAGHRIB_SHOW);
-    expect(r.ok).toBe(true);
-    const data = (r as { ok: true; data: { slides: { type: string; ranking: { rank: number; points: number; name: string }[] }[] } }).data;
-    const ranking = data.slides[0].ranking;
-    expect(ranking).toHaveLength(10); // من ١٢ مفعّلاً (المعطّل مستبعَد): عشرةٌ في الصفحة الأولى
-    expect(ranking[0].points).toBe(110); // الأعلى
-    expect(ranking.at(-1)!.points).toBe(20); // العاشر
-    expect(data.slides[1].ranking.map((x) => x.points)).toEqual([10, 0]); // البقيّة في الصفحة التالية، والصفر آخراً
-    expect(ranking.map((x) => x.points)).toEqual([...ranking.map((x) => x.points)].sort((a, b) => b - a)); // تنازليّ
+    const data = await show(MAGHRIB_SHOW);
+    expect(data.slides).toHaveLength(1);
+    expect(data.slides[0]!.ranking!.map((x) => x.points)).toEqual([110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10]);
     noInternalIds(data, [prog.id, circle.id, disabledId, ...students.map((s) => s.id)]);
+  });
+
+  it("من نقاطه بالسالب لا يظهر، وأكثر من 30 يصلون كلّهم", async () => {
+    const { prog, circle } = await seedProgramWithStudents();
+    const item = await prisma.pointItem.findFirstOrThrow();
+    for (let i = 0; i < 25; i++) {
+      const { student } = await createStudent(prisma);
+      await prisma.enrollment.create({ data: { studentId: student.id, circleId: circle.id, programId: prog.id } });
+      await prisma.pointTransaction.create({ data: { studentId: student.id, pointItemId: item.id, amount: i ? 200 + i : -5, grantSource: PointGrantSource.ADMIN } });
+    }
+    const points = (await show(MAGHRIB_SHOW)).slides[0]!.ranking!.map((x) => x.points);
+    expect(points).toHaveLength(35); // 11 + 24
+    expect(Math.min(...points)).toBeGreaterThan(0);
+  });
+
+  it("لا نقاط لأحد ⟵ الافتراضيّة في وقت العرض وفي استعراضه", async () => {
+    await seedProgramWithStudents();
+    await prisma.pointTransaction.deleteMany();
+    const data = await show(MAGHRIB_SHOW);
+    expect(data.segments[0]).toMatchObject({ show: null });
+    expect(data.segments[0]!.plan).not.toBeNull();
+    for (const what of ["ASR", "MAGHRIB", "MUDDAKIR"] as const)
+      expect(await getPreview({ show: what }, prisma, MAGHRIB_SHOW)).toMatchObject({ segments: [{ show: null }], shows: {} });
+  });
+
+  it("حلقةٌ متوسّطها صفر لا تدخل المنافسة، ولا يصل صفرٌ إلى الشاشة", async () => {
+    const { prog } = await seedProgramWithStudents();
+    const item = await prisma.pointItem.findFirstOrThrow();
+    for (const amount of [30, null]) {
+      const c = await createCircle(prisma, prog.id);
+      const { student } = await createStudent(prisma);
+      await prisma.enrollment.create({ data: { studentId: student.id, circleId: c.id, programId: prog.id } });
+      if (amount) await prisma.pointTransaction.create({ data: { studentId: student.id, pointItemId: item.id, amount, grantSource: PointGrantSource.ADMIN } });
+    }
+    const { slides } = await show(MAGHRIB_SHOW);
+    expect(slides.at(-1)!.circles!.map((c) => c.average)).toEqual([55, 30]); // متوسّط 12 طالباً فيهم الصفر
+    expect(slides.flatMap((x) => [...(x.ranking ?? []).map((r) => r.points), ...(x.circles ?? []).map((c) => c.average)])).not.toContain(0);
   });
 });
 

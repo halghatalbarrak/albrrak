@@ -1,10 +1,9 @@
 import { DisplayScreenKind, type PrismaClient } from "@prisma/client";
 
 import { splitDisplayName } from "@/lib/display-name";
-import { rankingPages } from "@/lib/display-tv";
 import { programName } from "@/i18n/ar/gamification";
 import { listStudentBadges } from "@/server/gamification/badges";
-import { rankProgram, type RankRow } from "./ranking";
+import { earners, rankProgram, type RankRow } from "./ranking";
 
 // ما يشترك فيه عرض المسجد (auto.ts) والبيت (home.ts).
 
@@ -32,14 +31,14 @@ export async function background(db: PrismaClient) {
   return bg ? { url: bg.assetUrl, type: bg.assetType } : null;
 }
 
-/** ترتيبُ برنامجٍ شرائحَ: المنصّة والعشرة الأوائل، ثمّ البقيّة صفحاتٍ متتابعة. */
-export async function rankingSlides(title: string, rows: RankRow[], db: PrismaClient, durationSec = DEFAULT_SLIDE_SEC): Promise<unknown[]> {
+/** شريحة ترتيب برنامجٍ بكلّ من له نقاط: المنصّة، وتتبدّل صفحات البقيّة في الشاشة نفسها. فارغةٌ إن لم يكن لأحدٍ نقاط. */
+export async function rankingSlides(title: string, rows: RankRow[], db: PrismaClient): Promise<unknown[]> {
   if (!rows.length) return [];
-  return rankingPages(await rankItems(rows, db, TOP_WITH_BADGES)).map((ranking) => ({ type: "program", programNameAr: title, durationSec, ranking }));
+  return [{ type: "program", programNameAr: title, durationSec: DEFAULT_SLIDE_SEC, ranking: await rankItems(rows, db, TOP_WITH_BADGES) }];
 }
 
-/** شرائح ترتيب برنامج. فارغةٌ إن غاب البرنامج أو خلا من الطلاب. */
+/** شريحة ترتيب برنامج. */
 export async function programRankingSlides(programId: string, db: PrismaClient): Promise<unknown[]> {
   const prog = await db.program.findUnique({ where: { id: programId }, select: { key: true } });
-  return prog ? rankingSlides(programName(prog.key), await rankProgram(programId, db), db) : [];
+  return prog ? rankingSlides(programName(prog.key), earners(await rankProgram(programId, db)), db) : [];
 }
