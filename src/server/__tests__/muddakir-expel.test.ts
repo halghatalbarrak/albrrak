@@ -8,6 +8,7 @@ import { expelForever, expelPreview } from "../muddakir-expel";
 import { assignToListener } from "../muddakir-listeners";
 import { ensureMuddakirProfile } from "../muddakir-profile";
 import { getHafizReport } from "../muddakir-report";
+import { MUDDAKIR_ITEM_IDS } from "../points-ledger";
 import { openQuranDay, closeQuranDay } from "../quran-day";
 import { quranDayRecords } from "../quran-day-record";
 import { fakeAuthProvider, mintJwt } from "../testing/auth";
@@ -52,8 +53,8 @@ async function hafiz(l: { id: string }, boss: { id: string }) {
   await prisma.muddakirAdminRequest.create({ data: { ...mine, type: "SET_START_POSITION", payload: { studentId }, requestedBy: l.id } });
   // نقاط البرنامج ونقاطٌ من بابٍ آخر
   const item = (id: string) => prisma.pointItem.upsert({ where: { id }, update: {}, create: { id, nameAr: id, value: 1, grantSource: PointGrantSource.AUTO } });
-  await item("system-points-WARD"); await item("gift");
-  const tx = await prisma.pointTransaction.create({ data: { ...mine, pointItemId: "system-points-WARD", amount: 100, grantSource: PointGrantSource.AUTO } });
+  await item(MUDDAKIR_ITEM_IDS[0]!); await item("gift");
+  const tx = await prisma.pointTransaction.create({ data: { ...mine, pointItemId: MUDDAKIR_ITEM_IDS[0]!, amount: 100, grantSource: PointGrantSource.AUTO } });
   await prisma.pointTransaction.create({ data: { ...mine, pointItemId: "gift", amount: 30, grantSource: PointGrantSource.ADMIN } });
   await prisma.pointEntry.create({ data: { ...mine, rule: "WARD", ref: "r", day: today(), code: "WARD", amount: 100, facts: {}, transactionId: tx.id } });
   await prisma.event.createMany({ data: [{ type: "MUDDAKIR_DAY_DONE", subjectType: "Student", subjectId: studentId, actorId: user.id, payload: {} }, { type: "X", subjectType: "MuddakirError", subjectId: error.id, actorId: l.id, payload: {} }] });
