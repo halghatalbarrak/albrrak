@@ -1,5 +1,6 @@
 "use client";
 
+import { fruitPhoto } from "@/components/baydar/Fruit";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -18,7 +19,7 @@ export function FruitAd({ item, text, onSaved, onClose }: { item: AdminMarketIte
   const [phrase, setPhrase] = useState(text);
   const [ready, setReady] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const photo = item.imageUrls[0] ?? item.imageUrl;
+  const photo = fruitPhoto(item);
   const missing = !photo ? "adNeedPhoto" : item.pricePoints < 1 ? "adNeedPoints" : null;
 
   useEffect(() => {

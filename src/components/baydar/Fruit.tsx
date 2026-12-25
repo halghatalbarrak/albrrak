@@ -21,9 +21,12 @@ const DRAW: Record<FruitKind, ReactNode> = {
 
 export interface FruitLook { nameAr: string; imageUrl: string | null; imageUrls?: string[]; category?: string | null }
 
-/** صورة الثمرة المرفوعة، وإلّا أيقونةٌ من تصنيفها. */
+/** صورة الثمرة: المرفوعة أوّلاً (imageUrls)، ثمّ الرابط (imageUrl). القاعدة الواحدة لكلّ موضع. */
+export const fruitPhoto = (item: Pick<FruitLook, "imageUrl" | "imageUrls">): string | null => item.imageUrls?.[0] || item.imageUrl || null;
+
+/** صورة الثمرة كاملةً بلا قصّ، وإلّا أيقونةٌ من تصنيفها. */
 export function FruitPicture({ item, small }: { item: FruitLook; small?: boolean }) {
-  const url = item.imageUrls?.[0] ?? item.imageUrl;
+  const url = fruitPhoto(item);
   const kind = fruitKind(item.category, item.nameAr);
   return (
     <span className={small ? s.thumb : s.picture} data-kind={url ? "photo" : kind} aria-hidden="true">
