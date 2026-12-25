@@ -73,6 +73,7 @@ export const navAr = {
   tabExcuse: "الاستئذان",
   tabHomeScreen: "شاشة المنزل",
   tabGuardianEvents: "الأحداث والرحلات",
+  tabGuardianScreen: "شاشة البيت",
 
   // ── تبويبات الإعدادات ──
   tabLoginLinks: "إرسال بيانات الدخول",

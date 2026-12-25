@@ -50,6 +50,8 @@ const staffOf = (role?: "SUPERVISOR" | "EXAMINER") => list(({ db }) => db.muddak
 const inMuddakir = { endedAt: null, program: { key: ProgramKey.MUDDAKIR } };
 const steps = (program: ProgramKey, kind: StageKind) => list(({ db }) => db.stage.count({ where: { program: { key: program }, kind } }));
 
+const children = list(({ id, db }) => db.guardianLink.count({ where: { guardianId: id, status: { not: "UNLINKED" }, student: { deletedAt: null } } }));
+
 const COUNTERS: Record<string, Counter> = {
   "/admin/circles": list(({ db }) => db.circle.count({ where: { deletedAt: null } })),
   "/admin/attendance": list(async ({ id, db }) => (await listRecordableCircles(id, db)).length),
@@ -102,7 +104,8 @@ const COUNTERS: Record<string, Counter> = {
   // الإداريّ يرى طلباته وحدها.
   "/admin/muddakir/requests": waiting(async ({ id, caps, db }) => (await listPendingRequests(db)).filter((r) => caps.manage || r.requestedBy === id).length),
 
-  "/guardian": list(({ id, db }) => db.guardianLink.count({ where: { guardianId: id, status: { not: "UNLINKED" }, student: { deletedAt: null } } })),
+  "/guardian": children,
+  "/guardian/screen": children, // شاشةٌ لكلّ ابن
   "/guardian/events": list(({ db }) => db.eventMeta.count({ where: { publishedAt: { not: null } } })),
 
   "/admin/users": list(({ db }) => db.user.count({ where: { deletedAt: null } })),

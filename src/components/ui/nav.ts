@@ -160,7 +160,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
 
   // ── الأسرة والطالب ──
   push("family", "grpFamily", "users", [
-    ...(has("GUARDIAN") ? group("guardianFollow", [tab("tabGuardianChildren", "/guardian"), tab("tabGuardianEvents", "/guardian/events")]) : []),
+    ...(has("GUARDIAN") ? group("guardianFollow", [tab("tabGuardianChildren", "/guardian"), tab("tabGuardianEvents", "/guardian/events"), tab("tabGuardianScreen", "/guardian/screen")]) : []),
     ...(student ? group("myJourney", [tab("myJourney", "/me/journey"), tab("myPage", "/me")]) : []),
     ...(student || has("GUARDIAN") ? [{ label: L("messages"), href: "/messages" }] : []),
   ]);

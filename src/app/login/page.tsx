@@ -6,10 +6,13 @@ import Link from "next/link";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { resumeSession } from "@/lib/resume-session";
+import { TV_PAIR_PAGE, heldPair } from "@/lib/tv-pair";
 import { emailVariants } from "@/lib/phone";
 import { Button, Card, Field, inputStyle, NabawiBackdrop, PasswordInput, ui, sp } from "@/components/ui";
 import { useT } from "@/i18n/useT";
 
+/** من مسح رمز تلفازه قبل الدخول يعود إلى إكمال الربط. */
+const landing = (href: string) => (heldPair() ? TV_PAIR_PAGE : href);
 
 export default function LoginPage() {
   const t = useT("login");
@@ -22,7 +25,7 @@ export default function LoginPage() {
   // من له جلسةٌ صالحة يدخل صفحته، ولا يظهر له النموذج.
   const resume = useCallback(async () => {
     const r = await resumeSession();
-    if (r.kind === "home") window.location.replace(r.href);
+    if (r.kind === "home") window.location.replace(landing(r.href));
     else setState(r.kind === "offline" ? "offline" : "form");
   }, []);
   useEffect(() => { void resume(); }, [resume]);
@@ -49,7 +52,7 @@ export default function LoginPage() {
       }
       if (signedIn) {
         const r = await resumeSession();
-        window.location.replace(r.kind === "home" ? r.href : "/");
+        window.location.replace(landing(r.kind === "home" ? r.href : "/"));
       } else {
         setErr(t("errSignIn"));
       }

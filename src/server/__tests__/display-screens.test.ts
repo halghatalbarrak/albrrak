@@ -1,16 +1,18 @@
 import { createHash } from "node:crypto";
 
-import { DisplayScreenKind } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { Role } from "@prisma/client";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { splitDisplayName } from "@/lib/display-name";
-import { createScreen, issueToken, resolveScreenByToken, revokeToken } from "../display/screens";
+import { isMosqueToken, mosqueToken } from "../display/screens";
+import { createUser } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
+beforeAll(() => { process.env.DISPLAY_TOKEN_KEY = Buffer.alloc(32, 7).toString("base64"); });
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-// ش١ (§٣أ/§٥): مُقسِّم الاسم، والرمز (sha256 فقط، تجديدٌ يُبطل القديم، append-only بلا حذف).
+// مُقسِّم الاسم، ورابط شاشة المسجد الثابت.
 
 describe("splitDisplayName — الأوّل + الأب + العائلة", () => {
   it("ثلاث كلمات ⟵ الثلاثة؛ وأربع ⟵ الأوّل والأب والعائلة (يُسقط الجدّ)", () => {
@@ -27,48 +29,44 @@ describe("splitDisplayName — الأوّل + الأب + العائلة", () => 
   });
 });
 
-async function homeScreen() {
-  return createScreen({ kind: DisplayScreenKind.HOME, nameAr: "بيت فلان", studentId: "stud-1" }, prisma);
-}
+const admin = async () => (await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] })).id;
 
-describe("رمز الشاشة — sha256 فقط، تجديدٌ يُبطل القديم", () => {
-  it("يُخزَّن hash لا نصّاً صريحاً، والصريح يحلّ الشاشة", async () => {
-    const s = await homeScreen();
-    const { token } = await issueToken(s.id, prisma);
-    const row = await prisma.displayScreenToken.findFirstOrThrow({ where: { screenId: s.id } });
-    expect(row.tokenHash).toBe(createHash("sha256").update(token).digest("hex"));
-    expect(row.tokenHash).not.toBe(token); // ليس النصّ الصريح
-    expect((await resolveScreenByToken(token, prisma))?.id).toBe(s.id);
+describe("رابط شاشة المسجد: واحدٌ ثابت", () => {
+  it("كلّ نسخٍ يعيد الرابط نفسه ولو ضُغط مرّتين معاً أو من مديرَين", async () => {
+    const [a, b] = [await admin(), await admin()];
+    const [x, y] = await Promise.all([mosqueToken(a, prisma), mosqueToken(b, prisma)]);
+    expect(y).toBe(x);
+    expect(await mosqueToken(a, prisma)).toBe(x);
+    expect([await prisma.displayScreen.count(), await prisma.displayScreenToken.count()]).toEqual([1, 1]);
+    expect(await isMosqueToken(x, prisma)).toBe(true);
+    const row = await prisma.displayScreenToken.findFirstOrThrow();
+    expect(row.tokenHash).toBe(createHash("sha256").update(x).digest("hex"));
+    expect(row.tokenEnc).not.toContain(x);
   });
-
-  it("التجديد يُبطل الرمز القديم (يُرفَض) ويُبقي رمزاً فعّالاً واحداً", async () => {
-    const s = await homeScreen();
-    const first = (await issueToken(s.id, prisma)).token;
-    const second = (await issueToken(s.id, prisma)).token;
-    expect(await resolveScreenByToken(first, prisma)).toBeNull(); // القديم مرفوض
-    expect((await resolveScreenByToken(second, prisma))?.id).toBe(s.id);
-    // append-only: صفّان (قديمٌ ملغًى + جديد)، وفعّالٌ واحد.
-    expect(await prisma.displayScreenToken.count({ where: { screenId: s.id } })).toBe(2);
-    expect(await prisma.displayScreenToken.count({ where: { screenId: s.id, revokedAt: null } })).toBe(1);
+  it("غير مدير المنصّة يُرفض، ولا يُنشأ شيء", async () => {
+    for (const role of [Role.TEACHER, Role.GUARDIAN]) await expect(mosqueToken((await createUser(prisma, { roles: [role] })).id, prisma)).rejects.toThrow();
+    expect(await prisma.displayScreen.count()).toBe(0);
   });
-
-  it("الإلغاء اليدويّ يرفض الرمز", async () => {
-    const s = await homeScreen();
-    const { token } = await issueToken(s.id, prisma);
-    expect((await revokeToken(s.id, prisma)).revoked).toBe(1);
-    expect(await resolveScreenByToken(token, prisma)).toBeNull();
+  it("بلا مفتاح التشفير لا يُنشأ رابطٌ لا يمكن نسخه ثانيةً", async () => {
+    const key = process.env.DISPLAY_TOKEN_KEY;
+    delete process.env.DISPLAY_TOKEN_KEY;
+    try { await expect(mosqueToken(await admin(), prisma)).rejects.toThrow(); } finally { process.env.DISPLAY_TOKEN_KEY = key; }
+    expect(await prisma.displayScreenToken.count()).toBe(0);
   });
-
-  it("رمزٌ غير موجودٍ أو خاطئٌ بطولٍ صحيح يُرفَض", async () => {
-    const s = await homeScreen();
-    await issueToken(s.id, prisma);
-    expect(await resolveScreenByToken("لا-وجود-له", prisma)).toBeNull();
-    expect(await resolveScreenByToken("Zm9vYmFyYmF6cXV4MTIzNDU2Nzg5MGFi", prisma)).toBeNull(); // ٣٢ محرفاً خاطئة
-    expect(await resolveScreenByToken("", prisma)).toBeNull();
+  it("الشاشة المحذوفة تبقى محذوفة ورابطها لا يعمل، والجديدة برابطها", async () => {
+    const old = await prisma.displayScreen.create({ data: { kind: "MOSQUE", nameAr: "قديمة", deletedAt: new Date() } });
+    await prisma.displayScreenToken.create({ data: { screenId: old.id, tokenHash: createHash("sha256").update("old-token").digest("hex") } });
+    const token = await mosqueToken(await admin(), prisma);
+    expect(await isMosqueToken("old-token", prisma)).toBe(false);
+    expect(await isMosqueToken(token, prisma)).toBe(true);
+    expect((await prisma.displayScreen.findUniqueOrThrow({ where: { id: old.id } })).deletedAt).not.toBeNull();
   });
-
-  it("شاشة البيت تلزمها ربطُ ابن؛ والمسجد بلا ابن", async () => {
-    await expect(createScreen({ kind: DisplayScreenKind.HOME, nameAr: "بيت" }, prisma)).rejects.toThrow();
-    await expect(createScreen({ kind: DisplayScreenKind.MOSQUE, nameAr: "مسجد", studentId: "x" }, prisma)).rejects.toThrow();
+  it("الملغى والخاطئ والفارغ ورابط بيتٍ قديم: لا تعمل", async () => {
+    const token = await mosqueToken(await admin(), prisma);
+    const home = await prisma.displayScreen.create({ data: { kind: "HOME", nameAr: "بيت", studentId: "s" } });
+    await prisma.displayScreenToken.create({ data: { screenId: home.id, tokenHash: createHash("sha256").update("home-token").digest("hex") } });
+    for (const x of ["home-token", "لا-وجود-له", ""]) expect(await isMosqueToken(x, prisma)).toBe(false);
+    await prisma.displayScreenToken.updateMany({ data: { revokedAt: new Date() } });
+    expect(await isMosqueToken(token, prisma)).toBe(false);
   });
 });

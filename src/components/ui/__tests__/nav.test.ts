@@ -74,7 +74,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
 
   it("وليّ الأمر ⟵ أبناؤه والرسائل والبيدر، بلا صفحة طالبٍ ولا إدارة سوق", () => {
     expect(keys(["GUARDIAN"])).toEqual(["family", "bidder"]);
-    expect(hrefs(["GUARDIAN"])).toEqual(["/guardian", "/guardian/events", "/messages", "/bidder"]);
+    expect(hrefs(["GUARDIAN"])).toEqual(["/guardian", "/guardian/events", "/guardian/screen", "/messages", "/bidder"]);
     expect(hrefs(["STUDENT", "GUARDIAN"]).filter((h) => h === "/messages")).toHaveLength(1);
   });
 

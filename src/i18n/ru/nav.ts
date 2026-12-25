@@ -55,6 +55,7 @@ export const navRu: Record<NavKey, string> = {
   tabExcuse: "Запрос на отсутствие",
   tabHomeScreen: "Домашний экран",
   tabGuardianEvents: "Мероприятия и поездки",
+  tabGuardianScreen: "Домашний экран",
   tabLoginLinks: "Отправка данных для входа",
   tabUsers: "Пользователи",
   tabRoles: "Роли",

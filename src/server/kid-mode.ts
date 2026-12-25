@@ -67,7 +67,7 @@ async function checkCode(subjectId: string, code: unknown, db: PrismaClient, now
 }
 
 // ── وليّ الأمر ──
-async function assertMyChild(actor: Actor, studentId: unknown, db: PrismaClient): Promise<string> {
+export async function assertMyChild(actor: Actor, studentId: unknown, db: PrismaClient): Promise<string> {
   if (actor.impersonating) throw aerr("kidOwnAccountOnly");
   const link = typeof studentId === "string" && await db.guardianLink.findFirst({
     where: { guardianId: actor.id, studentId, status: { not: "UNLINKED" }, student: { deletedAt: null } }, select: { id: true },

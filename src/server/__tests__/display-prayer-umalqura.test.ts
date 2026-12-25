@@ -37,13 +37,11 @@ describe("رمضان: العشاء = المغرب + 120 دقيقة", () => {
   });
 });
 
-describe("التعديل اليدويّ بالدقائق لكل صلاة", () => {
-  it("يزيح وقت الصلاة بمقدار الدقائق، وافتراضيّه صفر", () => {
-    const D = "2026-05-10";
-    const base = madinahPrayerMs(D);
-    const adj = madinahPrayerMs(D, { FAJR: 0, DHUHR: 0, ASR: 5, MAGHRIB: -3, ISHA: 0 });
-    expect(adj.ASR - base.ASR).toBe(5 * 60_000);
-    expect(adj.MAGHRIB - base.MAGHRIB).toBe(-3 * 60_000);
-    expect(adj.FAJR).toBe(base.FAJR); // الافتراضيّ صفر
+describe("تعديل الرؤية يوماً", () => {
+  it("آخر شعبان يصير رمضان بزيادة يوم، فيتأخّر العشاء", () => {
+    const D = "2027-02-07"; // 30 شعبان 1448
+    expect([isRamadan(D), isRamadan(D, 1)]).toEqual([false, true]);
+    expect(madinahPrayerMs(D, 1).ISHA - madinahPrayerMs(D).ISHA).toBe(30 * 60_000);
+    expect(madinahPrayerMs(D, 1).ASR).toBe(madinahPrayerMs(D).ASR);
   });
 });

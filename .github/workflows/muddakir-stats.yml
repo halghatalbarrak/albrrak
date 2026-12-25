@@ -32,6 +32,3 @@ jobs:
       # من لا يستطيع الدخول ولماذا — أعدادٌ فقط.
       - name: Run login stats (read-only)
         run: node scripts/login-stats.mjs
-      # شاشات العرض: كم شاشة، ومتى حُذفت المحذوفة — بلا أسماء.
-      - name: Run display screens audit (read-only)
-        run: node scripts/display-screens-stats.mjs

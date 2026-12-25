@@ -1,4 +1,4 @@
-import { type Prisma, type PrismaClient } from "@prisma/client";
+import { type Prisma, type PrismaClient, type ProgramKey } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -35,8 +35,17 @@ export function rankCircle(circleId: string, db: PrismaClient = prisma): Promise
   return rankBy({ circleId }, db);
 }
 
-/** ترتيب طلاب مجموعة حلقاتٍ — طالبٌ في أكثر من حلقة يُحسب مرّة (dedup باستعلام واحد). */
-export function rankByCircles(circleIds: string[], db: PrismaClient = prisma): Promise<RankRow[]> {
-  if (!circleIds.length) return Promise.resolve([]);
-  return rankBy({ circleId: { in: circleIds } }, db);
+/** ترتيب طلاب حلقاتِ وقتٍ واحد، كلّ برنامجٍ على حدة (لا خلط بين البرامج، §٤). البرنامج الأكثر طلاباً أوّلاً. */
+export async function rankCircleSlot(circleIds: string[], db: PrismaClient = prisma): Promise<{ key: ProgramKey; rows: RankRow[] }[]> {
+  if (!circleIds.length) return [];
+  const used = await db.enrollment.groupBy({ by: ["programId"], where: { endedAt: null, circleId: { in: circleIds }, programId: { not: null } } });
+  const programs = await db.program.findMany({ where: { id: { in: used.map((u) => u.programId!) } }, select: { id: true, key: true } });
+  const out = await Promise.all(programs.map(async (p) => ({ key: p.key, rows: await rankBy({ programId: p.id, circleId: { in: circleIds } }, db) })));
+  return out.filter((p) => p.rows.length).sort((a, b) => b.rows.length - a.rows.length);
+}
+
+/** منافسة الحلقات: متوسّط نقاط الطالب في كلّ حلقة، ليتساوى الكبير والصغير. حلقةٌ بلا طلابٍ لا تظهر. */
+export async function circleAverages(circles: { id: string; nameAr: string }[], db: PrismaClient = prisma): Promise<{ rank: number; name: string; average: number; students: number }[]> {
+  const rows = await Promise.all(circles.map(async (c) => { const r = await rankCircle(c.id, db); return { name: c.nameAr, students: r.length, average: r.length ? Math.round(r.reduce((t, x) => t + x.points, 0) / r.length) : 0 }; }));
+  return rows.filter((r) => r.students).sort((a, b) => b.average - a.average || a.name.localeCompare(b.name, "ar")).map((r, i) => ({ rank: i + 1, ...r }));
 }

@@ -2,7 +2,7 @@ import { type PrismaClient, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verr } from "./errors";
 
-export type TrashKind = "user" | "circle" | "student" | "screen";
+export type TrashKind = "user" | "circle" | "student";
 
 export interface TrashItem {
   kind: TrashKind;
@@ -13,7 +13,7 @@ export interface TrashItem {
 }
 
 export async function listTrashItems(db: PrismaClient = prisma): Promise<TrashItem[]> {
-  const [users, circles, students, screens] = await Promise.all([
+  const [users, circles, students] = await Promise.all([
     db.user.findMany({
       where: { deletedAt: { not: null }, NOT: { roles: { has: Role.STUDENT } } },
       select: { id: true, nameAsInId: true, deletedAt: true, deletedById: true },
@@ -29,11 +29,6 @@ export async function listTrashItems(db: PrismaClient = prisma): Promise<TrashIt
       select: { id: true, deletedAt: true, deletedById: true, user: { select: { nameAsInId: true } } },
       orderBy: { deletedAt: "desc" },
     }),
-    db.displayScreen.findMany({
-      where: { deletedAt: { not: null } },
-      select: { id: true, nameAr: true, deletedAt: true, deletedById: true },
-      orderBy: { deletedAt: "desc" },
-    }),
   ]);
 
   // جمع معرّفات مَن أجرى الحذف لاستعلامٍ واحد
@@ -41,7 +36,6 @@ export async function listTrashItems(db: PrismaClient = prisma): Promise<TrashIt
   for (const u of users) if (u.deletedById) actorIds.add(u.deletedById);
   for (const c of circles) if (c.deletedById) actorIds.add(c.deletedById);
   for (const s of students) if (s.deletedById) actorIds.add(s.deletedById);
-  for (const s of screens) if (s.deletedById) actorIds.add(s.deletedById);
 
   const actorRows = actorIds.size
     ? await db.user.findMany({ where: { id: { in: [...actorIds] } }, select: { id: true, nameAsInId: true } })
@@ -67,13 +61,6 @@ export async function listTrashItems(db: PrismaClient = prisma): Promise<TrashIt
       kind: "student" as const,
       id: s.id,
       label: s.user.nameAsInId,
-      deletedAt: s.deletedAt!,
-      deletedByName: s.deletedById ? (actorMap.get(s.deletedById) ?? null) : null,
-    })),
-    ...screens.map((s) => ({
-      kind: "screen" as const,
-      id: s.id,
-      label: s.nameAr,
       deletedAt: s.deletedAt!,
       deletedByName: s.deletedById ? (actorMap.get(s.deletedById) ?? null) : null,
     })),
@@ -104,15 +91,6 @@ export async function restoreItem(
       db.circle.update({ where: { id: itemId }, data: { deletedAt: null, deletedById: null } }),
       db.auditLog.create({ data: { action: "UPDATE", entity: "Circle", entityId: itemId, actorId, label: "restore" } }),
     ]);
-  } else if (kind === "screen") {
-    // تعود بشرائحها ومجموعاتها ورابطها كما كانت: الحذف لم يمسّها.
-    const s = await db.displayScreen.findUnique({ where: { id: itemId }, select: { deletedAt: true } });
-    if (!s) throw verr("displayScreenNotFound");
-    if (!s.deletedAt) throw verr("itemNotDeleted");
-    await db.$transaction([
-      db.displayScreen.update({ where: { id: itemId }, data: { deletedAt: null, deletedById: null } }),
-      db.auditLog.create({ data: { action: "UPDATE", entity: "DisplayScreen", entityId: itemId, actorId, label: "restore" } }),
-    ]);
   } else {
     const s = await db.student.findUnique({ where: { id: itemId }, select: { id: true, deletedAt: true } });
     if (!s) throw verr("studentNotFound");
@@ -126,7 +104,7 @@ export async function restoreItem(
 
 export async function hardDeleteItem(
   actorId: string,
-  kind: Exclude<TrashKind, "screen">, // الشاشات لا تُحذف نهائيّاً
+  kind: TrashKind,
   itemId: string,
   db: PrismaClient = prisma,
 ): Promise<void> {

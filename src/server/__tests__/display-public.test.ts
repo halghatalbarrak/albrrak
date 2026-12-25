@@ -1,20 +1,23 @@
 import { createHash } from "node:crypto";
 
-import { DisplayScreenKind, DisplaySlideKind, PointGrantSource, ProgramKey } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { PointGrantSource, ProgramKey, Role } from "@prisma/client";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { createScreen, issueToken, revokeToken } from "../display/screens";
+import { mosqueToken } from "../display/screens";
 import { getPublicScreen } from "../display/public";
 import { withinRateLimit } from "../display/rate-limit";
 import { prisma, resetDb } from "../testing/helpers";
-import { createCircle, createProgram, createStudent } from "../testing/factories";
+import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 
+beforeAll(() => { process.env.DISPLAY_TOKEN_KEY = Buffer.alloc(32, 7).toString("base64"); });
 beforeEach(resetDb);
+const link = async () => mosqueToken((await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] })).id, prisma);
 afterAll(() => prisma.$disconnect());
 
 // ش٢: القراءة العامّة — لا تكشف معرّفاتٍ داخليّة، الملغى يُرفَض، المعطّل يُستبعَد، الصفر يظهر، وحدّ معدّل.
 
 const NOW = new Date("2026-05-20T09:00:00.000Z");
+const MAGHRIB_SHOW = new Date("2026-05-20T16:30:00.000Z"); // الأربعاء 19:30 بمكّة: وقت حلقات المغرب
 
 async function seedProgramWithStudents() {
   const prog = await createProgram(prisma, ProgramKey.MARAQI);
@@ -45,11 +48,9 @@ const noInternalIds = (data: unknown, ids: string[]) => {
 describe("شاشة المسجد — ترتيب البرنامج بلا معرّفات", () => {
   it("يُرتّب تنازليّاً، يستبعد المعطَّل، يُظهر الصفر، ولا يكشف معرّفاً داخليّاً", async () => {
     const { prog, circle, students, disabledId } = await seedProgramWithStudents();
-    const screen = await createScreen({ kind: DisplayScreenKind.MOSQUE, nameAr: "مسجد" }, prisma);
-    await prisma.displaySlide.create({ data: { screenId: screen.id, ordinal: 0, kind: DisplaySlideKind.PROGRAM, programId: prog.id } });
-    const { token } = await issueToken(screen.id, prisma);
+    const token = await link();
 
-    const r = await getPublicScreen(token, "1.2.3.4", prisma, NOW);
+    const r = await getPublicScreen(token, "1.2.3.4", prisma, MAGHRIB_SHOW);
     expect(r.ok).toBe(true);
     const data = (r as { ok: true; data: { slides: { type: string; ranking: { rank: number; points: number; name: string }[] }[] } }).data;
     const ranking = data.slides[0].ranking;
@@ -57,34 +58,14 @@ describe("شاشة المسجد — ترتيب البرنامج بلا معرّ�
     expect(ranking[0].points).toBe(110); // الأعلى
     expect(ranking.at(-1)!.points).toBe(0); // الصفر يظهر آخراً
     expect(ranking.map((x) => x.points)).toEqual([...ranking.map((x) => x.points)].sort((a, b) => b - a)); // تنازليّ
-    noInternalIds(data, [screen.id, prog.id, circle.id, disabledId, ...students.map((s) => s.id)]);
-  });
-});
-
-describe("شاشة البيت — الابن والعشرة الأوائل فقط، بلا معرّفات", () => {
-  it("تُرجع الابن (بترتيبه) والعشرة الأوائل، وتُبرز الابن، بلا تسريب", async () => {
-    const { prog, circle, students } = await seedProgramWithStudents();
-    const son = students[5]; // نقاطه ٦٠
-    const screen = await createScreen({ kind: DisplayScreenKind.HOME, nameAr: "بيت", studentId: son.id }, prisma);
-    const { token } = await issueToken(screen.id, prisma);
-
-    const r = await getPublicScreen(token, "1.2.3.4", prisma, NOW);
-    expect(r.ok).toBe(true);
-    const data = (r as { ok: true; data: { slides: { son: { rank: number; points: number }; top: { isSon: boolean }[] }[] } }).data;
-    const slide = data.slides[0];
-    expect(slide.son.points).toBe(60);
-    expect(slide.son.rank).toBeGreaterThan(0);
-    expect(slide.top.length).toBeLessThanOrEqual(10); // العشرة الأوائل على الأكثر
-    expect(slide.top.filter((t) => t.isSon).length).toBeLessThanOrEqual(1);
-    noInternalIds(data, [screen.id, prog.id, circle.id, son.id, son.userId, ...students.map((s) => s.id)]);
+    noInternalIds(data, [prog.id, circle.id, disabledId, ...students.map((s) => s.id)]);
   });
 });
 
 describe("الرمز الملغى وحدّ المعدّل", () => {
   it("الرمز الملغى يُرفَض (404)", async () => {
-    const screen = await createScreen({ kind: DisplayScreenKind.MOSQUE, nameAr: "مسجد" }, prisma);
-    const { token } = await issueToken(screen.id, prisma);
-    await revokeToken(screen.id, prisma);
+    const token = await link();
+    await prisma.displayScreenToken.updateMany({ data: { revokedAt: NOW } });
     expect(await getPublicScreen(token, "1.2.3.4", prisma, NOW)).toEqual({ ok: false, status: 404 });
   });
 
@@ -95,8 +76,7 @@ describe("الرمز الملغى وحدّ المعدّل", () => {
   });
 
   it("getPublicScreen يُرجع 429 عند تجاوز الحدّ", async () => {
-    const screen = await createScreen({ kind: DisplayScreenKind.MOSQUE, nameAr: "مسجد" }, prisma);
-    const { token } = await issueToken(screen.id, prisma);
+    const token = await link();
     const rkey = `${createHash("sha256").update(token).digest("hex")}:5.5.5.5`;
     const windowStart = new Date(Math.floor(NOW.getTime() / 60000) * 60000);
     await prisma.displayRateHit.create({ data: { rkey, windowStart, count: 40 } }); // عند الحدّ

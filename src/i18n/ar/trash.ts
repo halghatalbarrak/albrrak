@@ -13,7 +13,6 @@ export const trashAr = {
   kindUser: "مستخدم",
   kindCircle: "حلقة",
   kindStudent: "طالب",
-  kindScreen: "شاشة عرض",
 
   restoreBtn: "استعادة",
   hardDeleteBtn: "حذف دائم",
@@ -34,7 +33,6 @@ export const trashAr = {
   filterUsers: "المستخدمون",
   filterCircles: "الحلقات",
   filterStudents: "الطلاب",
-  filterScreens: "شاشات العرض",
 } as const;
 
 export type TrashKey = keyof typeof trashAr;

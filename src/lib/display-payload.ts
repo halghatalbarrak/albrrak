@@ -1,0 +1,21 @@
+// ما يصل صفحةَ العرض من الخادم (public.ts وhome.ts) — أنواعٌ يشترك فيها العرضُ والاستعراض.
+import type { Show } from "./display-auto";
+import type { FrameAd, FrameImage } from "./display-seasons";
+
+export interface RankItem { rank: number; name: string; points: number; badges: string[] }
+export interface HomeTop { rank: number; name: string; points: number; isSon: boolean }
+export interface Son { name: string; points: number; rank: number | null; streak: number; motivation: string | null; badges: { nameAr: string; emoji: string | null }[] }
+export interface CircleRow { rank: number; name: string; average: number; students: number }
+export type Slide =
+  | { type: "program"; programNameAr: string; durationSec: number; ranking: RankItem[] }
+  | { type: "circles"; titleAr: string; durationSec: number; circles: CircleRow[] }
+  | { type: "home"; programNameAr: string; durationSec: number; son: Son; top: HomeTop[] }
+  | { type: "image"; imageUrl: string; durationSec: number };
+export interface Plan { images: FrameImage[]; ads: FrameAd[]; perView: number; durationSec: number }
+export interface TvSegment { startMs: number; endMs: number; show: Show | null; plan: Plan | null }
+
+interface Common { nameAr: string; refreshSec: number; background: { url: string; type: "IMAGE" | "VIDEO" } | null; serverNowMs: number; build: string; slides: Slide[] }
+export type Payload = Common & (
+  | { kind: "MOSQUE"; hijriAdjust: number; segments: TvSegment[]; shows: Partial<Record<Show, Slide[]>> }
+  | { kind: "HOME" }
+);

@@ -9,7 +9,7 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Badge, Button, EmptyState, Select, Skeleton, Table, type Column, sp, ui } from "@/components/ui";
 import { useT, useLocale } from "@/i18n/useT";
 
-type TrashKind = "user" | "circle" | "student" | "screen";
+type TrashKind = "user" | "circle" | "student";
 
 interface TrashItem {
   kind: TrashKind;
@@ -23,7 +23,6 @@ const KIND_KEY: Record<TrashKind, string> = {
   user: "kindUser",
   circle: "kindCircle",
   student: "kindStudent",
-  screen: "kindScreen",
 };
 
 async function token(): Promise<string | null> {
@@ -32,7 +31,7 @@ async function token(): Promise<string | null> {
 }
 
 function formatDate(iso: string, locale: Locale): string {
-  return new Date(iso).toLocaleString(INTL[locale], { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" });
+  return new Date(iso).toLocaleDateString(INTL[locale], { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function TrashPage() {
@@ -122,7 +121,7 @@ export default function TrashPage() {
               onClick={() => void restore(r)}>
               {busy && isThis ? t("restoring") : t("restoreBtn")}
             </Button>
-            {isSuperAdmin && r.kind !== "screen" && (
+            {isSuperAdmin && (
               <Button size="sm" variant="danger" disabled={busy}
                 onClick={() => setConfirmHardDelete(r)}>
                 {t("hardDeleteBtn")}
@@ -163,7 +162,6 @@ export default function TrashPage() {
               <option value="user">{t("filterUsers")}</option>
               <option value="circle">{t("filterCircles")}</option>
               <option value="student">{t("filterStudents")}</option>
-              <option value="screen">{t("filterScreens")}</option>
             </Select>
           </div>
 
