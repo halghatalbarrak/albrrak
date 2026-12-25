@@ -83,7 +83,7 @@ try {
 
   const fruits = await prisma.$queryRaw`
     SELECT LEFT(id, 8) AS id, active, "pricePoints" AS points, stock, scope::text AS scope, "approvalStatus"::text AS status, "deletedAt" IS NOT NULL AS deleted,
-      "targetStudentId" IS NOT NULL OR "audienceCircleId" IS NOT NULL AS targeted, "imageUrl" IS NOT NULL OR CARDINALITY("imageUrls") > 0 AS photo,
+      "targetStudentId" IS NOT NULL OR "audienceCircleId" IS NOT NULL AS targeted, "imageUrl" IS NOT NULL OR CARDINALITY("imageUrls") > 0 AS photo, "imageUrl" AS link, "imageUrls" AS uploads,
       "nameAr" ~* '(آيفون|ايفون|أيفون|iphone)' AS iphone
     FROM "MarketItem" WHERE "itemType" = 'PRODUCT'
   `;
@@ -94,6 +94,14 @@ try {
   console.log(`٧) ثمار البيدر: ${live.length} · ${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(" · ")}`);
   const phones = fruits.filter((f) => f.iphone);
   console.log(`   ثمرة الآيفون: ${phones.length ? phones.map((f) => `${f.id} ${why(f)} · النقاط ${f.points} · الكمية ${f.stock ?? "بلا حدّ"} · لمن ${f.scope} · صورة ${f.photo ? "نعم" : "لا"}`).join(" | ") : "لا توجد"}`);
+  // هل الصورة محفوظةٌ وتُفتح؟ الحالة وحدها، بلا العنوان.
+  for (const f of phones) {
+    for (const [field, url] of [...f.uploads.map((u) => ["imageUrls", u]), ...(f.link ? [["imageUrl", f.link]] : [])]) {
+      const res = await fetch(url, { method: "HEAD" }).catch(() => null);
+      const host = URL.canParse(url) && new URL(url).hostname.endsWith(".supabase.co") ? "مخزن المنصّة" : "موقع خارجيّ (يمنعه الموقع)";
+      console.log(`   صورتها في ${field}: ${host} · ${res ? `${res.status} ${res.headers.get("content-type")} ${res.headers.get("content-length") ?? "?"} بايت` : "تعذّر فتحها"}`);
+    }
+  }
 } catch (e) {
   console.error("❌ خطأ:", e?.message);
 } finally {

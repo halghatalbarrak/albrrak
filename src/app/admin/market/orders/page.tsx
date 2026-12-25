@@ -5,6 +5,7 @@ import { INTL } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
+import { FruitPicture } from "@/components/baydar/Fruit";
 import { AppShell, Badge, Button, Table, ui, sp, type Column } from "@/components/ui";
 import { useT, useLocale } from "@/i18n/useT";
 import { arNum } from "@/lib/format";
@@ -15,6 +16,7 @@ interface Order {
   studentName: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   createdAt: string;
   deliveredAt: string | null;
@@ -69,8 +71,7 @@ export default function AdminMarketOrdersPage() {
     { key: "student", header: t("adminOrdersColStudent"), cell: (o) => o.studentName },
     { key: "item", header: t("adminOrdersColItem"), cell: (o) => (
       <span style={{ display: "flex", gap: sp(2), alignItems: "center" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {o.imageUrl && <img src={o.imageUrl} alt="" width={28} height={28} style={{ borderRadius: ui.radius.sm, objectFit: "cover" }} />}
+        <FruitPicture item={{ ...o, nameAr: o.itemName }} small />
         {o.itemName}
       </span>
     ) },

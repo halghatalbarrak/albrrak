@@ -663,17 +663,17 @@ export async function addGuardianGift(
   return item;
 }
 
-export interface GuardianGift { id: string; nameAr: string; imageUrl: string | null; status: MarketItemApproval; reason: string | null; only: string | null; createdAt: Date }
+export interface GuardianGift { id: string; nameAr: string; imageUrl: string | null; imageUrls: string[]; status: MarketItemApproval; reason: string | null; only: string | null; createdAt: Date }
 
 /** هدايا وليّ الأمر نفسه وحال كلٍّ منها، الأحدث أوّلاً. */
 export async function listGuardianGifts(guardianUserId: string, db: PrismaClient = prisma): Promise<GuardianGift[]> {
   await assertGuardian(guardianUserId, db);
   const rows = await db.marketItem.findMany({
     where: { addedByUserId: guardianUserId, deletedAt: null }, orderBy: { createdAt: "desc" },
-    select: { id: true, nameAr: true, imageUrl: true, approvalStatus: true, rejectReason: true, targetStudentId: true, audienceCircleId: true, createdAt: true },
+    select: { id: true, nameAr: true, imageUrl: true, imageUrls: true, approvalStatus: true, rejectReason: true, targetStudentId: true, audienceCircleId: true, createdAt: true },
   });
   const only = await audienceNames(rows, db);
-  return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, imageUrl: r.imageUrl, status: r.approvalStatus, reason: r.rejectReason, only: only(r), createdAt: r.createdAt }));
+  return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, imageUrl: r.imageUrl, imageUrls: r.imageUrls, status: r.approvalStatus, reason: r.rejectReason, only: only(r), createdAt: r.createdAt }));
 }
 
 /**
@@ -704,6 +704,7 @@ export interface PendingGift {
   id: string;
   nameAr: string;
   imageUrl: string | null;
+  imageUrls: string[];
   priceRiyal: number | null;
   /** المقترح من السعر بالإعدادات الحاليّة. */
   suggestedPoints: number | null;
@@ -732,7 +733,7 @@ export async function listPendingGuardianGifts(
   ]);
   const proposer = new Map(proposers.map((p) => [p.id, p.nameAsInId]));
   return rows.map((r) => ({
-    id: r.id, nameAr: r.nameAr, imageUrl: r.imageUrl, priceRiyal: r.priceRiyal, stock: r.stock,
+    id: r.id, nameAr: r.nameAr, imageUrl: r.imageUrl, imageUrls: r.imageUrls, priceRiyal: r.priceRiyal, stock: r.stock,
     suggestedPoints: r.priceRiyal === null ? r.proposedPricePoints : pointsFor(r.priceRiyal, pricing),
     only: only(r), audience: r.targetStudentId ? "STUDENT" : r.audienceCircleId ? "CIRCLE" : "ALL",
     proposedByName: (r.addedByUserId && proposer.get(r.addedByUserId)) || null,
@@ -910,6 +911,7 @@ export interface StudentPurchase {
   id: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   createdAt: Date;
   deliveredAt: Date | null;
@@ -934,7 +936,7 @@ export async function listStudentPurchases(
   const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
   const items = await db.marketItem.findMany({
     where: { id: { in: itemIds } },
-    select: { id: true, nameAr: true, imageUrl: true },
+    select: { id: true, nameAr: true, imageUrl: true, imageUrls: true },
   });
   const itemMap = new Map(items.map((i) => [i.id, i]));
 
@@ -942,6 +944,7 @@ export async function listStudentPurchases(
     id: r.id,
     itemName: itemMap.get(r.marketItemId)?.nameAr ?? r.marketItemId,
     imageUrl: itemMap.get(r.marketItemId)?.imageUrl ?? null,
+    imageUrls: itemMap.get(r.marketItemId)?.imageUrls ?? [],
     pricePaid: r.pricePaid,
     createdAt: r.createdAt,
     deliveredAt: r.deliveredAt,
@@ -1039,6 +1042,7 @@ export interface AdminPurchase {
   studentName: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   createdAt: Date;
   deliveredAt: Date | null;
@@ -1068,7 +1072,7 @@ async function loadPurchases(where: Prisma.PurchaseWhereInput, db: PrismaClient)
   const studentIds = [...new Set(rows.map((r) => r.studentId))];
 
   const [items, students] = await Promise.all([
-    db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true } }),
+    db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true, imageUrls: true } }),
     db.student.findMany({ where: { id: { in: studentIds } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
   ]);
   const itemMap = new Map(items.map((i) => [i.id, i]));
@@ -1079,6 +1083,7 @@ async function loadPurchases(where: Prisma.PurchaseWhereInput, db: PrismaClient)
     studentName: studentMap.get(r.studentId) ?? r.studentId,
     itemName: itemMap.get(r.marketItemId)?.nameAr ?? r.marketItemId,
     imageUrl: itemMap.get(r.marketItemId)?.imageUrl ?? null,
+    imageUrls: itemMap.get(r.marketItemId)?.imageUrls ?? [],
     pricePaid: r.pricePaid,
     createdAt: r.createdAt,
     deliveredAt: r.deliveredAt,
@@ -1158,6 +1163,7 @@ export interface GuardianPendingRequest {
   studentName: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   requestedAt: Date;
 }
@@ -1177,7 +1183,7 @@ export async function listPendingRequestsForGuardian(
   const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
   const [students, items] = await Promise.all([
     db.student.findMany({ where: { id: { in: studentIds } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
-    db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true } }),
+    db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true, imageUrls: true } }),
   ]);
   const stuMap = new Map(students.map((s) => [s.id, s.user.nameAsInId]));
   const itemMap = new Map(items.map((i) => [i.id, i]));
@@ -1187,6 +1193,7 @@ export async function listPendingRequestsForGuardian(
     studentName: stuMap.get(r.studentId) ?? r.studentId,
     itemName: itemMap.get(r.marketItemId)?.nameAr ?? r.marketItemId,
     imageUrl: itemMap.get(r.marketItemId)?.imageUrl ?? null,
+    imageUrls: itemMap.get(r.marketItemId)?.imageUrls ?? [],
     pricePaid: r.pricePaid,
     requestedAt: r.requestedAt,
   }));
@@ -1196,6 +1203,7 @@ export interface StudentPendingRequest {
   id: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   requestedAt: Date;
   status: PurchaseRequestStatus;
@@ -1215,13 +1223,14 @@ export async function listStudentPurchaseRequests(
   if (rows.length === 0) return [];
 
   const itemIds = [...new Set(rows.map((r) => r.marketItemId))];
-  const items = await db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true } });
+  const items = await db.marketItem.findMany({ where: { id: { in: itemIds } }, select: { id: true, nameAr: true, imageUrl: true, imageUrls: true } });
   const itemMap = new Map(items.map((i) => [i.id, i]));
 
   return rows.map((r) => ({
     id: r.id,
     itemName: itemMap.get(r.marketItemId)?.nameAr ?? r.marketItemId,
     imageUrl: itemMap.get(r.marketItemId)?.imageUrl ?? null,
+    imageUrls: itemMap.get(r.marketItemId)?.imageUrls ?? [],
     pricePaid: r.pricePaid,
     requestedAt: r.requestedAt,
     status: r.status,

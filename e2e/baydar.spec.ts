@@ -182,3 +182,29 @@ test("الجني لغير أمين البيدر: يُردّ، ولا تبويب 
   await expect(page.getByTestId("sell")).toHaveCount(0);
   await expect(page.locator('a[href="/sell"]')).toHaveCount(0);
 });
+
+test("صورة الثمرة المرفوعة تظهر كاملةً بلا قصٍّ في كلّ موضع", async ({ page }) => {
+  const photo = { imageUrl: null, imageUrls: ["/brand/sections/s3d-5.webp"] };
+  const order = { id: "o1", studentName: "طالب تجريبي", itemName: "ساعة", pricePaid: 260, createdAt: "2026-12-20T10:00:00Z", requestedAt: "2026-12-20T10:00:00Z", deliveredAt: null, ...photo };
+  const shown = async (name: string) => {
+    const img = page.locator("main img[src='/brand/sections/s3d-5.webp']").first();
+    await expect(img).toBeVisible();
+    expect(await img.evaluate((e: HTMLImageElement) => [getComputedStyle(e).objectFit, e.naturalWidth > 0])).toEqual(["contain", true]);
+    await fits(page, name);
+  };
+  const items = { items: [fruit("f1", "ساعة", 260, photo)], balance: 300 };
+  await open(page, STUDENT, { "**/api/market/bidder*": items, "**/api/market/suggestions": { suggestions: [] }, "**/api/market/orders": { orders: [order] } }, "/bidder");
+  await shown("photo-student");
+  await page.goto("/market/orders");
+  await shown("photo-orders");
+  await page.unrouteAll();
+  await open(page, { roles: ["GUARDIAN"] }, { "**/api/market/bidder*": items, "**/api/me/guarded": { students: KIDS }, "**/api/market/suggestions*": { suggestions: [] }, "**/api/market/gifts": { gifts: [], circles: [] }, "**/api/guardian/market-requests": { requests: [order] } }, "/bidder");
+  await shown("photo-guardian");
+  await page.goto("/guardian/market-requests");
+  await shown("photo-requests");
+  await page.unrouteAll();
+  await open(page, { roles: ["CIRCLE_MANAGER"] }, { "**/api/admin/market": { items: [admin(items.items[0], {})] }, "**/api/admin/market/settings": SETTINGS, "**/api/admin/market/gifts": { gifts: [] }, "**/api/admin/market/suggestions": { pending: [], decided: [] }, "**/api/admin/market/orders": { orders: [order] } }, "/admin/market");
+  await shown("photo-admin");
+  await page.goto("/admin/market/orders");
+  await expect(page.locator("main img[src='/brand/sections/s3d-5.webp']").first()).toBeVisible();
+});
