@@ -88,7 +88,8 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     const c = await counts("/admin/muddakir/students", "muddakir");
     expect(c["/admin/muddakir/students"]).toEqual({ n: 2 });
     expect(c).not.toHaveProperty("/admin/students");
-    expect(c["/admin/muddakir"]).toEqual({ n: (await call<{ hafiz: unknown[] }>(muddakirGET)).hafiz.length });
+    // «الحفّاظ» في مجموعة تبويبات البرنامج.
+    expect((await counts("/admin/muddakir", "muddakir"))["/admin/muddakir"]).toEqual({ n: (await call<{ hafiz: unknown[] }>(muddakirGET)).hafiz.length });
     expect(c).not.toHaveProperty("/admin/applications");
     expect(c).not.toHaveProperty("/admin/muddakir/add-hafiz");
     expect((await counts("/admin/users"))["/admin/users"]).toEqual({ n: (await prisma.user.count({ where: { deletedAt: null } })) });
