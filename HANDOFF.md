@@ -535,3 +535,4 @@
 - مدموج ✅ PR #389: وضع الطالب وربط جهازه (`src/server/kid-mode.ts`، `src/middleware.ts`، `/kid`). ترحيل إضافةٍ طُبّق: `KidDevice` و`KidDeviceChild` و`KidLink` و`KidCode`.
 - مدموج ✅ PR #390: أيقونة التطبيق وشاشة الفتح والمقدّمة، والدخول مرّةً واحدة (`src/lib/app-open.ts`، `resume-session.ts`، `scripts/icons/build.py`). بلا ترحيل.
 - مدموج ✅ PR #391: استعراض الحلقة خلال مدّة (`src/server/circle-period.ts`)، والأحدث أوّلاً في كلّ عرض (`src/lib/date-order.ts`). بلا ترحيل.
+- مدموج ✅ PR #392: بطاقة الختمة الموحّدة (`src/server/khatm-cards.ts`، `src/components/Khatm.tsx`، `/api/khatm`): التاريخ من الحفظ الفعليّ، والمدّة الباقية، وإشارة التقدّم. بلا ترحيل.
