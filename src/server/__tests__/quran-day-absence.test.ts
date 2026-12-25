@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { GET as admin, POST as decide } from "@/app/api/muddakir/quran-day/absence/route";
 import { GET as mine, POST as write } from "@/app/api/muddakir/quran-day/mine/route";
+import { GET as dayRecord } from "@/app/api/muddakir/quran-day/record/route";
 import { GET as dayScreen, POST as setDay } from "@/app/api/muddakir/quran-day/route";
 import { GET as todayScreen } from "@/app/api/muddakir/today/route";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -15,6 +16,7 @@ import { assignToListener, listenerView } from "../muddakir-listeners";
 import { ensureMuddakirProfile } from "../muddakir-profile";
 import { closeQuranDay, closingPreview, openQuranDay, recordQuranDay } from "../quran-day";
 import type { AbsenceView, MyQuranDay } from "../quran-day-absence";
+import type { QuranDayRecord } from "../quran-day-record";
 import { mintJwt } from "../testing/auth";
 import { createProgram, createStudent, createUser, seedHizbBoundaries, seedMushafFaces } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
@@ -37,11 +39,11 @@ async function person(roles: Role[] = [], staff?: MuddakirStaffRole): Promise<Pe
   if (staff) await prisma.muddakirStaff.create({ data: { userId: user.id, role: staff, assignedBy: user.id } });
   return { id: user.id, headers: await headersOf(authId) };
 }
-/** حافظٌ له محفوظ. `account`: له حسابٌ يدخل به. */
-async function hafiz(account = true, pages = 11) {
+/** حافظٌ له محفوظ. */
+async function hafiz(pages = 11) {
   const { user, student } = await createStudent(prisma);
   const authId = `quran-absence-${++seq}`;
-  await prisma.user.update({ where: { id: user.id }, data: { authId: account ? authId : null } });
+  await prisma.user.update({ where: { id: user.id }, data: { authId } });
   await ensureMuddakirProfile(prisma, student.id);
   await prisma.enrollment.create({ data: { studentId: student.id, programId, startedAt: new Date(Date.now() - 20 * DAY) } });
   await prisma.muddakirFace.createMany({ data: Array.from({ length: pages }, (_, i) => ({ studentId: student.id, page: i + 1, state: "IN_REVIEW" as const })) });
@@ -54,10 +56,10 @@ async function guardianOf(studentId: string) {
 }
 const req = (p: { headers: HeadersInit }, body?: object, q = "") => new Request(`http://t/${q}`, { headers: p.headers, ...(body ? { method: "POST", body: JSON.stringify(body) } : {}) });
 const result = async (r: Response) => [r.status, ((await r.json()) as { key?: string }).key ?? null];
-const apologise = (p: Person, studentId: string, text = "سفرٌ تجريبيّ") => write(req(p, { action: "apologise", studentId, text }));
-const excuse = (p: Person, studentId: string, text = "عذرٌ تجريبيّ") => write(req(p, { action: "excuse", studentId, text }));
+const apologise = (p: Person, text = "سفرٌ تجريبيّ") => write(req(p, { action: "apologise", text }));
+const excuse = (p: Person, text = "عذرٌ تجريبيّ") => write(req(p, { action: "excuse", text }));
 const view = async (p: Person) => (await (await admin(req(p))).json()) as AbsenceView;
-const my = async (p: Person) => (await (await mine(req(p))).json()) as MyQuranDay[];
+const my = async (p: Person) => (await (await mine(req(p))).json()) as MyQuranDay;
 const mark = (dayId: string, studentId: string, type = "DONE", when = new Date()) => ({ clientEventId: randomUUID(), type, occurredAt: when.toISOString(), payload: { dayId, studentId, hizb: 1 } });
 const names = async () => (await closingPreview()).map((r) => r.studentId).sort();
 
@@ -77,21 +79,27 @@ async function suspended() {
 }
 
 describe("الاعتذار قبل اليوم", () => {
-  it("من الحافظ أو وليّه، ولا يقدّمه غيرهما، ولا يتكرّر، ولا يُقدَّم واليوم مفتوح", async () => {
-    const { manager, l, h, list: [, b] } = await scene(2);
-    const g = await guardianOf(h.studentId), stranger = await guardianOf(b!.studentId);
-    for (const p of [manager, l, stranger, b!]) expect((await apologise(p, h.studentId)).status).toBe(403);
-    expect(await result(await apologise(h, h.studentId, "  "))).toEqual([400, "quranDayReasonRequired"]);
-    expect((await apologise(g, h.studentId)).status).toBe(200);
-    expect(await result(await apologise(h, h.studentId))).toEqual([400, "quranDayApologyExists"]);
-    expect((await my(g)).map((x) => [x.studentId, x.self, x.apology?.status, x.canApologise])).toEqual([[h.studentId, false, "PENDING", false]]);
+  it("من الحافظ نفسه وحده، ولا يتكرّر، ولا يُقدَّم واليوم مفتوح", async () => {
+    const { boss, manager, l, h, list: [, b] } = await scene(2), g = await guardianOf(h.studentId);
+    for (const p of [boss, manager, l, g]) {
+      expect((await mine(req(p))).status).toBe(403);
+      expect((await write(req(p, { action: "apologise", studentId: h.studentId, text: "سبب" }))).status).toBe(403);
+    }
+    // معرّف غيره في الطلب لا أثر له
+    expect((await write(req(b!, { action: "apologise", studentId: h.studentId, text: "سبب" }))).status).toBe(200);
+    expect((await prisma.quranDayApology.findMany()).map((a) => a.studentId)).toEqual([b!.studentId]);
+    expect(await result(await apologise(h, "  "))).toEqual([400, "quranDayReasonRequired"]);
+    expect((await apologise(h)).status).toBe(200);
+    expect(await result(await apologise(h))).toEqual([400, "quranDayApologyExists"]);
+    expect(await my(h)).toMatchObject({ apology: { status: "PENDING" }, canApologise: false });
+    await prisma.quranDayApology.deleteMany();
     await openQuranDay(manager.id);
-    expect(await result(await apologise(b!, b!.studentId))).toEqual([400, "quranDayOpenNow"]);
+    expect(await result(await apologise(b!))).toEqual([400, "quranDayOpenNow"]);
   });
 
   it("إدارة المنصّة وحدها تقرأ السبب وتبتّ، ومدير البرنامج يطّلع على الحال", async () => {
     const { boss, manager, l, h } = await scene();
-    await apologise(h, h.studentId, "سببٌ لا يراه المدير");
+    await apologise(h, "سببٌ لا يراه المدير");
     const { id } = await prisma.quranDayApology.findFirstOrThrow();
     expect((await view(boss)).apologies[0]).toMatchObject({ status: "PENDING", reason: "سببٌ لا يراه المدير" });
     const seen = await view(manager);
@@ -104,8 +112,8 @@ describe("الاعتذار قبل اليوم", () => {
     expect((await decide(req(manager, { action: "accept", id }))).status).toBe(403);
     expect((await decide(req(boss, { action: "reject", id }))).status).toBe(200);
     expect(await result(await decide(req(boss, { action: "accept", id })))).toEqual([400, "quranDayDecided"]);
-    expect((await my(h))[0]).toMatchObject({ apology: { status: "REJECTED" }, canApologise: true });
-    expect((await apologise(h, h.studentId)).status).toBe(200);
+    expect(await my(h)).toMatchObject({ apology: { status: "REJECTED" }, canApologise: true });
+    expect((await apologise(h)).status).toBe(200);
   });
 });
 
@@ -115,7 +123,7 @@ describe("قائمة الإغلاق والإيقاف", () => {
     const [absent, accepted, pending, heard, undone, empty] = list as [typeof list[0], typeof list[0], typeof list[0], typeof list[0], typeof list[0], typeof list[0]];
     await hafiz(); // غير مسندٍ لأحد
     await prisma.muddakirFace.deleteMany({ where: { studentId: empty!.studentId } });
-    for (const h of [accepted!, pending!]) await apologise(h, h.studentId);
+    for (const h of [accepted!, pending!]) await apologise(h);
     await decide(req(boss, { action: "accept", id: (await prisma.quranDayApology.findFirstOrThrow({ where: { studentId: accepted!.studentId } })).id }));
     const day = await openQuranDay(manager.id), error = mark(day, undone!.studentId, "ERROR");
     await recordQuranDay(l.id, [mark(day, heard!.studentId), error, { ...mark(day, undone!.studentId, "UNDO"), payload: { dayId: day, studentId: undone!.studentId, hizb: 1, targetId: error.clientEventId } }]);
@@ -143,7 +151,7 @@ describe("قائمة الإغلاق والإيقاف", () => {
     const { l, h, day } = await suspended();
     await recordQuranDay(l.id, [mark(day, h.studentId, "DONE", new Date(Date.now() - 60_000))]);
     expect(await prisma.quranDaySuspension.findFirst()).toMatchObject({ decision: "ATTENDED" });
-    expect((await my(h))[0]!.suspension).toBeNull();
+    expect((await my(h)).suspension).toBeNull();
   });
 });
 
@@ -159,65 +167,71 @@ describe("الموقوف", () => {
     expect((await prisma.muddakirEvent.findMany()).map((e) => e.clientEventId)).toEqual([before.clientEventId]);
   });
 
-  it("يكتب عذره بنفسه مرّة، ولا يكتب وليّه لمن له حساب، ولا يقرؤه مدير البرنامج", async () => {
+  it("يكتب عذره بنفسه مرّة، ولا يكتبه غيره، ولا يقرؤه مدير البرنامج", async () => {
     const { boss, manager, h } = await suspended(), g = await guardianOf(h.studentId);
-    expect((await my(g))[0]).toMatchObject({ suspension: { excuseSent: false, canWrite: false } });
-    expect(await result(await excuse(g, h.studentId))).toEqual([403, "quranDayExcuseByGuardian"]);
-    expect((await excuse(manager, h.studentId)).status).toBe(403);
-    expect((await excuse(h, h.studentId, "عذرٌ سرّيّ")).status).toBe(200);
-    expect(await result(await excuse(h, h.studentId))).toEqual([400, "quranDayDecided"]);
-    expect((await view(boss)).suspended[0]).toMatchObject({ hasExcuse: true, byGuardian: false, excuse: "عذرٌ سرّيّ" });
-    const seen = await view(manager);
+    for (const p of [g, manager, boss]) expect((await write(req(p, { action: "excuse", studentId: h.studentId, text: "عذر" }))).status).toBe(403);
+    expect((await excuse(h, "عذرٌ سرّيّ")).status).toBe(200);
+    expect(await result(await excuse(h))).toEqual([400, "quranDayDecided"]);
+    expect((await view(boss)).suspended[0]).toMatchObject({ hasExcuse: true, excuse: "عذرٌ سرّيّ", summary: { absent: 1, suspended: 1 } });
+    const seen = await view(manager), record = await (await dayRecord(req(manager, undefined, `?student=${h.studentId}`))).json();
     expect(seen.suspended[0]).toMatchObject({ name: h.name, hasExcuse: true, excuse: null });
-    expect(JSON.stringify(seen)).not.toContain("عذرٌ سرّيّ");
-  });
-
-  it("من لا حساب له يكتب وليّه، ولا يكتب وليّ غيره", async () => {
-    const { manager, l } = await scene(), child = await hafiz(false);
-    await assignToListener(manager.id, l.id, [child.studentId]);
-    await openQuranDay(manager.id);
-    await closeQuranDay(manager.id, [child.studentId]);
-    const g = await guardianOf(child.studentId), other = await guardianOf((await hafiz()).studentId);
-    expect((await my(g))[0]).toMatchObject({ suspension: { canWrite: true } });
-    expect((await excuse(other, child.studentId)).status).toBe(403);
-    expect((await excuse(g, child.studentId)).status).toBe(200);
-    expect((await my(g))[0]).toMatchObject({ suspension: { excuseSent: true, canWrite: false } });
+    expect(JSON.stringify([seen, record])).not.toContain("عذرٌ سرّيّ");
   });
 });
 
 describe("قرار الإدارة", () => {
   it("مدير البرنامج لا يعيد ولا يفصل", async () => {
     const { manager, h, id } = await suspended();
-    for (const p of [manager, h]) for (const body of [{ action: "restore", id, date: iso(3) }, { action: "expel", id, reason: "سبب" }]) expect((await decide(req(p, body))).status).toBe(403);
+    for (const p of [manager, h]) for (const body of [{ action: "restore", id }, { action: "expel", id, reason: "سبب" }]) expect((await decide(req(p, body))).status).toBe(403);
     expect(await prisma.quranDaySuspension.count({ where: { decision: null } })).toBe(1);
   });
 
-  it("«إعادته» بموعدٍ لا يسبق اليوم، فتُفتح شاشته ويرى موعده، ثمّ يُسأل في اليوم التعويضيّ", async () => {
+  it("«إعادته» بلا موعد: يُرفع الإيقاف وينتظر، والمدير يحدّد الموعد والمسمّع", async () => {
     const { boss, manager, l, h, id } = await suspended();
-    for (const date of [undefined, "2026-02-31", iso(-1)]) expect(await result(await decide(req(boss, { action: "restore", id, date })))).toEqual([400, "quranDayMakeupDate"]);
-    expect((await decide(req(boss, { action: "restore", id, date: iso(0) }))).status).toBe(200);
+    expect((await decide(req(boss, { action: "restore", id }))).status).toBe(200);
     expect(await result(await decide(req(boss, { action: "expel", id, reason: "سبب" })))).toEqual([400, "quranDayDecided"]);
-    expect((await my(h))[0]).toMatchObject({ suspension: null, makeupDate: iso(0) });
+    expect(await my(h)).toMatchObject({ suspension: null, makeup: { date: null } });
     expect((await result(await todayScreen(req(h))))[1]).not.toBe("hafizSuspended");
-    const other = await hafiz();
-    await assignToListener(manager.id, l.id, [h.studentId, other.studentId]);
+    expect((await view(manager)).owed).toMatchObject([{ id, studentId: h.studentId, makeupDate: null, listenerId: l.id }]);
+    // بانتظار موعده: لا يُسأل في يومٍ عاديّ، واعتذاره يبقى لموعده
+    await openQuranDay(manager.id);
+    expect(await names()).toEqual([]);
+    await closeQuranDay(manager.id);
+
+    const other = await hafiz(), l2 = await person(), stopped = await person();
+    await prisma.muddakirListener.createMany({ data: [{ userId: l2.id, inviteId: "i" }, { userId: stopped.id, inviteId: "i", stoppedAt: new Date() }] });
+    await assignToListener(manager.id, l2.id, [other.studentId]);
+    const schedule = (p: Person, date: unknown, listenerId: unknown = l2.id) => decide(req(p, { action: "schedule", id, date, listenerId }));
+    for (const p of [l, h, await person([], "ADMIN"), await guardianOf(h.studentId)]) expect((await schedule(p, iso(0))).status).toBe(403);
+    for (const date of [undefined, "2026-02-31", iso(-1)]) expect(await result(await schedule(manager, date))).toEqual([400, "quranDayMakeupDate"]);
+    expect(await result(await schedule(manager, iso(0), stopped.id))).toEqual([400, "listenerIsStopped"]);
+    expect((await schedule(manager, iso(0))).status).toBe(200);
+    expect(await my(h)).toMatchObject({ makeup: { date: iso(0) } });
+    // انتقل إلى المسمّع المختار، وبقي معه من كان عنده
+    expect((await prisma.muddakirListening.findMany({ where: { listenerUserId: l2.id, endedAt: null } })).map((a) => a.studentId).sort()).toEqual([h.studentId, other.studentId].sort());
+
     const day = await openQuranDay(manager.id, prisma, new Date(), true);
     expect(await names()).toEqual([h.studentId]); // غيره لا يُسأل في التعويضيّ
-    await recordQuranDay(l.id, [mark(day, h.studentId)]);
+    await recordQuranDay(l2.id, [mark(day, h.studentId)]);
     expect(await closeQuranDay(manager.id)).toBe(0);
-    expect((await my(h))[0]!.makeupDate).toBeNull();
+    expect((await my(h)).makeup).toBeNull();
+    expect(await result(await schedule(manager, iso(1)))).toEqual([400, "quranDayDecided"]);
   });
 
-  it("من موعده لم يحن لا يُسأل في يومٍ قبله، ومن فاته الموعد يُوقَف ثانيةً", async () => {
-    const { boss, manager, h, id } = await suspended();
-    await decide(req(boss, { action: "restore", id, date: iso(5) }));
+  it("من غاب عن التعويضيّ تتكرّر عليه الإجراءات، واعتذاره لموعده لا يستهلكه يومٌ قبله", async () => {
+    const { boss, manager, l, h, id } = await suspended();
+    await decide(req(boss, { action: "restore", id, reason: "عذرٌ مقبول" }));
+    await decide(req(manager, { action: "schedule", id, date: iso(5), listenerId: l.id }));
+    await apologise(h);
     await openQuranDay(manager.id, prisma, new Date(Date.now() + 2 * DAY));
     expect(await names()).toEqual([]);
     await closeQuranDay(manager.id);
+    expect((await my(h)).apology).toEqual({ status: "PENDING" });
     await openQuranDay(manager.id, prisma, new Date(Date.now() + 5 * DAY), true);
     expect(await names()).toEqual([h.studentId]);
     expect(await closeQuranDay(manager.id, [h.studentId])).toBe(1);
-    expect((await my(h))[0]).toMatchObject({ suspension: { excuseSent: false }, makeupDate: null });
+    expect(await my(h)).toMatchObject({ suspension: { excuseSent: false }, makeup: null });
+    expect((await excuse(h)).status).toBe(200);
   });
 
   it("«فصله» بسببٍ ينهي التحاقه، وسجلّه باقٍ", async () => {
@@ -228,6 +242,49 @@ describe("قرار الإدارة", () => {
     expect((await prisma.student.findUniqueOrThrow({ where: { id: h.studentId } })).state).toBe("WITHDRAWN");
     expect(await prisma.muddakirFace.count({ where: { studentId: h.studentId } })).toBe(11);
     expect((await view(boss)).decided[0]).toMatchObject({ decision: "EXPELLED", reason: "غيابٌ متكرّر" });
+  });
+});
+
+describe("سجلّ الأيّام القرآنيّة", () => {
+  it("كلّ يومٍ وحاله وأحزابه وأعذاره والقرار ومن اتّخذه، وخلاصته، ولا يتغيّر به شيء", async () => {
+    const { boss, manager, l, h } = await scene();
+    const start = (n: number, makeup = false) => openQuranDay(manager.id, prisma, new Date(Date.now() + n * DAY), makeup);
+    // ١ حضر
+    const d1 = await start(-9);
+    await recordQuranDay(l.id, [mark(d1, h.studentId, "ERROR"), mark(d1, h.studentId)]);
+    await closeQuranDay(manager.id);
+    // ٢ اعتذر
+    await apologise(h, "سفرٌ خاصّ");
+    await decide(req(boss, { action: "accept", id: (await prisma.quranDayApology.findFirstOrThrow()).id }));
+    await start(-6);
+    await closeQuranDay(manager.id);
+    // ٣ غاب وأُعيد
+    await start(-3);
+    await closeQuranDay(manager.id, [h.studentId]);
+    await excuse(h, "نومٌ خاصّ");
+    const { id } = await prisma.quranDaySuspension.findFirstOrThrow();
+    await decide(req(boss, { action: "restore", id, reason: "أوّل مرّة" }));
+    await decide(req(manager, { action: "schedule", id, date: iso(0), listenerId: l.id }));
+    // ٤ تعويضيّ حضره
+    const d4 = await start(0, true);
+    await recordQuranDay(l.id, [mark(d4, h.studentId)]);
+    await closeQuranDay(manager.id);
+
+    const read = async (p: Person) => (await (await dayRecord(req(p, undefined, `?student=${h.studentId}`))).json()) as QuranDayRecord;
+    const rows = async () => JSON.stringify([await prisma.quranDayEvent.findMany(), await prisma.quranDaySuspension.findMany(), await prisma.quranDayApology.findMany()]);
+    const before = await rows(), r = await read(boss);
+    expect(r.days.map((d) => [d.status, d.makeup])).toEqual([["ATTENDED", true], ["ABSENT", false], ["APOLOGISED", false], ["ATTENDED", false]]);
+    expect(r.summary).toEqual({ attended: 2, apologised: 1, absent: 1, suspended: 1 });
+    expect(r.days[3]!.hizbs).toMatchObject([{ hizb: 1, errors: 1, doubts: 0, status: "done" }]);
+    const by = (await prisma.user.findUniqueOrThrow({ where: { id: boss.id } })).nameAsInId;
+    expect(r.days[2]!.apologies).toMatchObject([{ status: "ACCEPTED", reason: "سفرٌ خاصّ", by }]);
+    expect(r.days[1]!.suspension).toMatchObject({ decision: "RESTORED", excuse: "نومٌ خاصّ", reason: "أوّل مرّة", by, makeupDate: iso(0) });
+    // مدير البرنامج: السجلّ كلّه بلا نصوص الأعذار
+    const seen = await read(manager);
+    expect([seen.summary, seen.days.map((d) => d.status)]).toEqual([r.summary, r.days.map((d) => d.status)]);
+    expect(JSON.stringify(seen)).not.toMatch(/سفرٌ خاصّ|نومٌ خاصّ/);
+    for (const p of [l, h, await person([Role.TEACHER]), await person([], "ADMIN"), await guardianOf(h.studentId)]) expect((await dayRecord(req(p, undefined, `?student=${h.studentId}`))).status).toBe(403);
+    expect(await rows()).toBe(before);
   });
 });
 

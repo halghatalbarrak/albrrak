@@ -85,8 +85,11 @@ export async function setListenerStopped(actorId: string, userId: string, stoppe
   ]);
 }
 
-/** يضبط قائمة المسمّع كما اختارها المدير: من حُذف منها ينتهي إسناده، ومن كان عند غيره ينتقل إليه. */
-export async function assignToListener(actorId: string, userId: string, studentIds: readonly string[], db: PrismaClient = prisma): Promise<void> {
+/** ينقل حافظاً واحداً إلى مسمّعٍ، ومن عنده غيره باقون. */
+export const moveToListener = (actorId: string, userId: string, studentId: string, db: PrismaClient = prisma): Promise<void> => assignToListener(actorId, userId, [studentId], db, true);
+
+/** يضبط قائمة المسمّع كما اختارها المدير: من حُذف منها ينتهي إسناده، ومن كان عند غيره ينتقل إليه. `add`: يُضاف ولا يُحذف أحد. */
+export async function assignToListener(actorId: string, userId: string, studentIds: readonly string[], db: PrismaClient = prisma, add = false): Promise<void> {
   const wanted = [...new Set(studentIds)];
   const listener = await db.muddakirListener.findUnique({ where: { userId } });
   if (!listener) throw verr("listenerNotFound");
@@ -98,7 +101,7 @@ export async function assignToListener(actorId: string, userId: string, studentI
   await db.$transaction(async (tx) => {
     const active = await tx.muddakirListening.findMany({ where: { endedAt: null, OR: [{ listenerUserId: userId }, { studentId: { in: wanted } }] } });
     const stays = new Set(active.filter((a) => a.listenerUserId === userId && wanted.includes(a.studentId)).map((a) => a.studentId));
-    const ending = active.filter((a) => a.listenerUserId !== userId || !stays.has(a.studentId));
+    const ending = active.filter((a) => a.listenerUserId !== userId || (!add && !stays.has(a.studentId)));
     const adding = wanted.filter((id) => !stays.has(id));
     if (!ending.length && !adding.length) return;
     await tx.muddakirListening.updateMany({ where: { id: { in: ending.map((a) => a.id) } }, data: { endedAt: new Date() } });

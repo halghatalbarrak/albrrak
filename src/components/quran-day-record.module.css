@@ -1,0 +1,6 @@
+/* سجلّ الأيّام القرآنيّة لحافظ: داخل النوافذ، فلا يطول على شاشة الجوال. */
+.record { display:flex; flex-direction:column; gap:8px; max-height:34dvh; overflow-y:auto; }
+.record p, .record ul { margin:0; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.record ul { padding-inline-start:18px; }
+.day { display:flex; flex-direction:column; gap:4px; padding-top:8px; border-top:1px solid var(--color-border); }
+.day h3 { margin:0; font-size:15px; }

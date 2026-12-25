@@ -5,7 +5,7 @@ import { apologise, myQuranDay, sendExcuse } from "@/server/quran-day-absence";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/muddakir/quran-day/mine — الاعتذار والإيقاف للحافظ نفسه أو أبناء وليّ الأمر.
+// GET /api/muddakir/quran-day/mine — الاعتذار والإيقاف للحافظ نفسه.
 export async function GET(req: Request): Promise<Response> {
   try {
     return Response.json(await myQuranDay((await requireAuth(req)).id), { headers: { "Cache-Control": "private, no-store" } });
@@ -14,14 +14,13 @@ export async function GET(req: Request): Promise<Response> {
   }
 }
 
-// POST { action: apologise | excuse, studentId, text } — الحافظ نفسه أو وليّه (يُتحقّق منه في الخادم).
+// POST { action: apologise | excuse, text } — الحافظ صاحب الحساب نفسه وحده.
 export async function POST(req: Request): Promise<Response> {
   try {
     const { id } = await requireAuth(req);
-    const { action, studentId, text } = (await req.json()) as Record<string, unknown>;
-    if (typeof studentId !== "string" || !studentId) throw verr("studentRequired");
-    if (action === "apologise") await apologise(id, studentId, text);
-    else if (action === "excuse") await sendExcuse(id, studentId, text);
+    const { action, text } = (await req.json()) as Record<string, unknown>;
+    if (action === "apologise") await apologise(id, text);
+    else if (action === "excuse") await sendExcuse(id, text);
     else throw verr("noChangeRequested");
     return Response.json({ ok: true });
   } catch (e) {

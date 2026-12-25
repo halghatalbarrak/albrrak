@@ -153,7 +153,7 @@ export default function MuddakirHafizPage() {
     const setAt = view?.positionSetAt ? Date.parse(view.positionSetAt) : 0;
     const todays = events.filter((e) => makkahDayDate(new Date(e.occurredAt)) === dayDate
       && !(NEW_COUNT.has(e.type) && Date.parse(e.occurredAt) <= setAt)).map(toFoldEvent);
-    return foldDay(todays, view?.settings.firstCleanReps ?? 3);
+    return foldDay(todays, view?.settings?.firstCleanReps ?? 3);
   }, [events, dayDate, view]);
   const treatCount = (page: number, lineNo: number) =>
     events.filter((e) => e.type === "TREATMENT_REP" && e.payload?.page === page && e.payload?.lineNo === lineNo && makkahDayDate(new Date(e.occurredAt)) === dayDate).length;

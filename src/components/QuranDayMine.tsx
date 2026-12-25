@@ -13,22 +13,21 @@ const API = "/api/muddakir/quran-day/mine";
 const STATE = { PENDING: "stPENDING", ACCEPTED: "stACCEPTED", REJECTED: "stREJECTED" } as const;
 
 /**
- * الاعتذار عن اليوم القرآنيّ وعذر الموقوف: عند الحافظ نفسه (بلا `studentId`)، وعند وليّه لابنه.
+ * الاعتذار عن اليوم القرآنيّ وعذر الموقوف: يكتبهما الحافظ نفسه.
  * `suspended`: شاشة الحافظ الموقوف، تظهر رسالتها وإن تعذّر التحميل.
  */
-export function QuranDayMine({ studentId, suspended = false, onChange }: { studentId?: string; suspended?: boolean; onChange?: () => void }) {
+export function QuranDayMine({ suspended = false, onChange }: { suspended?: boolean; onChange?: () => void }) {
   const t = useT("listeners");
   const locale = useLocale();
-  const { data, state, retry } = useLoad<MyQuranDay[]>(API);
+  const { data: me, state, retry } = useLoad<MyQuranDay>(API);
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const me = Array.isArray(data) ? data.find((x) => (studentId ? x.studentId === studentId : x.self)) : undefined;
 
   const send = async (action: "apologise" | "excuse") => {
     setBusy(true); setFailed(false);
-    const res = await apiFetch(API, { method: "POST", body: { action, studentId: me!.studentId, text } }).catch(() => null);
+    const res = await apiFetch(API, { method: "POST", body: { action, text } }).catch(() => null);
     setBusy(false);
     if (!res?.ok) setFailed(true); else { setText(""); setOpen(false); }
     retry();
@@ -45,24 +44,21 @@ export function QuranDayMine({ studentId, suspended = false, onChange }: { stude
   );
 
   const stopped = me?.suspension;
-  if (suspended || stopped) {
-    const self = suspended || me!.self;
+  if (suspended || stopped)
     return (
       <section className={`${c.card} ${s.box}`} data-testid="quran-day-suspended">
-        <h2>{self ? t("meSuspended") : fill(t("childSuspended"), { name: me!.name })}</h2>
-        {self && <p className={c.sub}>{t("suspendedInfo")}</p>}
+        <h2>{t("meSuspended")}</h2>
+        <p className={c.sub}>{t("suspendedInfo")}</p>
         {!me ? state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>
           : !stopped ? <button type="button" className={c.btn} onClick={onChange}>{t("refresh")}</button>
           : stopped.excuseSent ? <p role="status" className={c.note}>{t("excuseSent")}</p>
-          : stopped.canWrite ? form(t(self ? "writeExcuse" : "writeChildExcuse"), "excuse")
-          : <p className={c.note}>{t("excuseByHim")}</p>}
+          : form(t("writeExcuse"), "excuse")}
       </section>
     );
-  }
-  if (!me || !(me.makeupDate || me.apology || me.canApologise)) return null;
+  if (!me || !(me.makeup || me.apology || me.canApologise)) return null;
   return (
     <section className={`${c.card} ${s.box}`} data-testid="quran-day-mine">
-      {me.makeupDate && <p className={c.note}>{fill(t("makeupOn"), { date: bothCalendars(me.makeupDate, locale) })}</p>}
+      {me.makeup && <p className={c.note}>{me.makeup.date ? fill(t("makeupOn"), { date: bothCalendars(me.makeup.date, locale) }) : t("makeupWait")}</p>}
       {me.apology && <p role="status">{fill(t("apologyState"), { state: t(STATE[me.apology.status as keyof typeof STATE]) })}</p>}
       {me.canApologise && (open ? form(t("apologyReason"), "apologise", () => setOpen(false)) : <button type="button" className={c.btn} onClick={() => setOpen(true)}>{t("apologise")}</button>)}
     </section>

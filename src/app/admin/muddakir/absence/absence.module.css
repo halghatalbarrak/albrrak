@@ -3,7 +3,7 @@
 .page h2 { margin:8px 0 0; font-size:17px; }
 .page h3 { margin:0; font-size:16px; overflow-wrap:anywhere; }
 .page p { margin:0; line-height:1.7; }
-.page button, .page input { min-height:44px; }
+.page button, .page input, .page select { min-height:44px; }
 .text { white-space:pre-wrap; overflow-wrap:anywhere; }
 .list { list-style:none; margin:0; }
 .list li { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:6px 0; overflow-wrap:anywhere; }
