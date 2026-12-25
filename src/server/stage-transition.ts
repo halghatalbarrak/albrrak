@@ -15,22 +15,23 @@ import { grantAuto } from "./economy";
 import { advanceTrackAfterPhaseExam } from "./maraqi-track-ladder";
 import { emitEvent } from "./events";
 import { applyRestart } from "./hasad-restart";
-import type { RestartFrom } from "@/lib/hasad-rating";
+import { settleStageCase } from "./hasad-cases";
 import { verr } from "./errors";
 
 // ═══════════════ اعتماد المدير + الانتقال (الحكم ٧، المرحلة ٧) ═══════════════
 //
 // نجاح اختبار المرحلة (StageExam) يقترح STAGE_TRANSITION على محرّك الاعتمادات القائم.
-// **لا انتقال إلى المرحلة الأصلية التالية إلا باعتماد المدير.** والراسب: المدير يقرّر
-// الإعادة ونطاقها ومهلتها — لا قاعدة آلية، ويُسجَّل القرار ومن اتّخذه.
+// **لا انتقال إلى المرحلة الأصلية التالية إلا باعتماد المدير**، وبه يُفتح الحفظ الموقوف. والراسب
+// يعيد حتى ثلاث محاولات (الحكم ١٠).
 
 interface StageTransitionPayload {
   studentId: string;
   mainStageId: string;
   finalRank?: string;
-  // §١٤: «يبدأ من البداية» — الاعتماد يُرجع الطالب إلى نقطة البداية بدل الانتقال.
+  /** استحقاق حصاد المرحلة (الحكم ١٠): يُفتح حفظه بالاعتماد. وليس فيما اقتُرح قبله. */
+  caseId?: string;
+  // اقتراحٌ سبق الحكم ١٠: «يبدأ من البداية» — الاعتماد يُرجع الطالب إلى نقطة البداية بدل الانتقال.
   decision?: "RESTART";
-  restartFrom?: RestartFrom;
   startSurah?: number;
   startAyah?: number;
 }
@@ -61,6 +62,8 @@ export async function decideStageTransition(
     throw verr("rejectRequiresNoteSection34");
   }
   return db.$transaction(async (tx) => {
+    // بتّان معاً: الثاني ينتظر الأوّل ويرى حالته.
+    await tx.$queryRaw`SELECT 1 FROM "Approval" WHERE "id" = ${args.approvalId} FOR UPDATE`;
     const approval = await tx.approval.findUnique({
       where: { id: args.approvalId },
       select: { kind: true, status: true, payload: true },
@@ -90,10 +93,12 @@ export async function decideStageTransition(
       payload: { decision: args.decision, kind: "STAGE_TRANSITION" },
     });
 
+    if (payload.caseId) await settleStageCase(tx, { caseId: payload.caseId, approved: args.decision === "APPROVED", actorId: args.decidedBy });
+
     let transitioned = false;
     if (args.decision === "APPROVED" && payload.decision === "RESTART") {
       await applyRestart(tx, {
-        studentId: payload.studentId, actorId: args.decidedBy, from: payload.restartFrom!,
+        studentId: payload.studentId, actorId: args.decidedBy,
         start: { surah: payload.startSurah!, ayah: payload.startAyah! },
       });
     } else if (args.decision === "APPROVED" && payload.studentId && payload.mainStageId) {
@@ -137,45 +142,6 @@ export async function decideStageTransition(
       mainStageId: payload.mainStageId ?? null,
     };
   });
-}
-
-export interface DecideRetakeArgs {
-  examId: string;
-  decidedBy: string; // المدير
-  scopeNote: string; // نطاق الإعادة (نصّ الإدارة)
-  deadline?: string; // مهلةٌ اختياريّة (YYYY-MM-DD)
-  note?: string;
-}
-
-/**
- * الراسب: المدير يقرّر الإعادة ونطاقها ومهلتها (لا قاعدة آلية). يُسجَّل القرار ومن اتّخذه
- * حدثًا (RETAKE_DECIDED). يُشترط أن يكون الاختبار راسبًا فعلًا.
- */
-export async function decideRetake(
-  args: DecideRetakeArgs,
-  db: PrismaClient = prisma,
-): Promise<{ examId: string }> {
-  if (!args.scopeNote?.trim()) throw verr("retakeRangeRequired");
-  const exam = await db.stageExam.findUnique({
-    where: { id: args.examId },
-    select: { studentId: true, status: true },
-  });
-  if (!exam) throw verr("stageExamNotFound");
-  if (exam.status !== "FAILED") throw verr("retakeOnlyForFailed");
-
-  await emitEvent(db, {
-    type: "RETAKE_DECIDED",
-    subjectType: "StageExam",
-    subjectId: args.examId,
-    actorId: args.decidedBy,
-    payload: {
-      studentId: exam.studentId,
-      scopeNote: args.scopeNote.trim(),
-      ...(args.deadline ? { deadline: args.deadline } : {}),
-      ...(args.note?.trim() ? { note: args.note.trim() } : {}),
-    },
-  });
-  return { examId: args.examId };
 }
 
 export interface PendingStageTransition {

@@ -5,6 +5,7 @@ import { makkahDayStart } from "@/lib/makkah-day";
 import { aerr, verr } from "./errors";
 import { assignMaraqiTrackInTx } from "./track-assignment";
 import { suggestTrackForStudent } from "./student-setup";
+import { assertHifzOpen } from "./hasad-hold";
 
 export type PositionCorrectionReason = "INPUT_ERROR" | "LEVEL_TEST" | "OTHER";
 
@@ -46,6 +47,7 @@ export async function correctStudentPosition(
   if (input.reason === "OTHER" && !input.reasonNote?.trim()) throw verr("raiseReasonRequired");
 
   await db.$transaction(async (tx: Prisma.TransactionClient) => {
+    await assertHifzOpen(input.studentId, tx); // الحكم ١٠: موقوفٌ حتى ينجح في الحصاد
     // ١. أوجد آخر جلسة حفظ غير متقنة
     const lastUnmastered = await tx.dailySession.findFirst({
       where: { studentId: input.studentId, hifzFromSurah: { not: null }, hifzMastered: false },

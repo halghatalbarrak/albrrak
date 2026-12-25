@@ -3,6 +3,7 @@ import { GuardianLinkStatus, ProgramKey, StudentState, type Prisma, type PrismaC
 import { prisma } from "@/lib/prisma";
 import { maraqiKey, MARAQI_SURAH_ORDER } from "@/lib/maraqi-order";
 import { computeAge } from "./age-policy";
+import { countedSessions } from "./maraqi-phase";
 
 // ═══════════════ حالة إعداد الطالب (لوحة «إعدادات ناقصة») ═══════════════
 //
@@ -236,7 +237,7 @@ export async function suggestTrackForStudent(
   // جبهة الطالب من التسكين والجلسات
   const [placement, sessions] = await Promise.all([
     db.maraqiPlacement.findUnique({ where: { studentId }, select: { reachedSurah: true, reachedAyah: true } }),
-    db.dailySession.findMany({ where: { studentId, hifzToSurah: { not: null } }, select: { hifzToSurah: true, hifzToAyah: true } }),
+    db.dailySession.findMany({ where: { studentId, hifzToSurah: { not: null }, ...(await countedSessions(db, studentId)) }, select: { hifzToSurah: true, hifzToAyah: true } }),
   ]);
 
   let fKey: number | null = null;

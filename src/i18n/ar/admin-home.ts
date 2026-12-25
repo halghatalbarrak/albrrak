@@ -173,7 +173,7 @@ export const adminHomeAr = {
   nEmpty: "لا ملاحظات جديدة.",
   nFailed: "لم تُحفظ. أعد المحاولة.",
   wTitle: "هذا الأسبوع",
-  wstageExam: "اختبارات مرحلة جارية",
+  wstageExam: "مراحل تنتظر الاعتماد",
   wevent: "فعاليّة",
   wlateDelivery: "هدايا تأخّر تسليمها",
   wEmpty: "لا مواعيد هذا الأسبوع.",

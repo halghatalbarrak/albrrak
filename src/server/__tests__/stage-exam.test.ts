@@ -5,9 +5,9 @@ import {
   aggregateExamRanks,
   examSessionDates,
   recordStageExam,
-  sessionsForHizbCount,
   type HizbExamInput,
 } from "../stage-exam";
+import { sessionsForHizbCount } from "../hasad-scope";
 import { AuthorizationError, ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";

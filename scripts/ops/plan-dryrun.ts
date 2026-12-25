@@ -30,6 +30,8 @@ async function main() {
     console.log(`\naحفظ: غير محدَّد`);
   } else if (nh.kind === "NO_TRACK") {
     console.log(`\naحفظ: لا مسار (NO_TRACK)`);
+  } else if (nh.kind === "HELD") {
+    console.log(`\naحفظ: موقوف للحصاد (HELD)`);
   } else if (nh.kind === "COMPLETED") {
     console.log(`\naحفظ: مكتمل (COMPLETED)`);
   } else {

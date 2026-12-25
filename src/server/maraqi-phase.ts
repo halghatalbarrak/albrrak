@@ -55,6 +55,22 @@ export async function lastRestart(db: Db, studentId: string): Promise<LastRestar
   return { since: new Date(p.since), startSurah: p.startSurah, startAyah: p.startAyah };
 }
 
+/** بداية احتساب الجلسات لمن أُعيد من مجموعة طلاب (آخر إعادةٍ لكلٍّ). من لم يُعَد لا يُذكر. */
+export async function restartsSince(db: Db, studentIds: string[]): Promise<Map<string, Date>> {
+  if (studentIds.length === 0) return new Map();
+  const rows = await db.event.findMany({
+    where: { subjectType: "Student", subjectId: { in: studentIds }, type: HASAD_RESTARTED }, orderBy: { createdAt: "asc" },
+    select: { subjectId: true, payload: true },
+  });
+  return new Map(rows.map((r) => [r.subjectId, new Date((r.payload as { since: string }).since)]));
+}
+
+/** مرشِّح الجلسات التي تُحتسب في موضع الطالب: ما بعد آخر إعادةٍ له. */
+export async function countedSessions(db: Db, studentId: string): Promise<{ date?: { gte: Date } }> {
+  const restart = await lastRestart(db, studentId);
+  return restart ? { date: { gte: restart.since } } : {};
+}
+
 /**
  * جبهة الطالب = أبعد موضعٍ حفظه بترتيب مراقي (أقصى نهاية جلسة حفظ)، أو null إن لم يبدأ.
  * ومن أُعيد بعد حصادٍ فجبهته ما قبل نقطة البداية، ثمّ ما حفظه بعدها.

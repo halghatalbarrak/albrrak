@@ -11,7 +11,7 @@ export const sectionHeroEn: Record<SectionHeroKey, string> = {
   reports_title: "Reports",
   reports_desc: "A report for each day and its circles, and analytics that show trends and where students struggle.",
   harvest_title: "Harvest",
-  harvest_desc: "A memorization test with a neutral examiner: automatic harvest, stage harvest, and an optional harvest by draw.",
+  harvest_desc: "A student who finishes a hizb or a stage is tested on everything memorised, and new memorisation stops until they pass.",
   curricula_title: "Curricula",
   curricula_desc: "The tracks and stages of Maraqi and the Madinah Reading Primer, and the units a student works through.",
   points_title: "Points & badges",

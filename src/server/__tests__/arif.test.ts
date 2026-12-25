@@ -9,7 +9,7 @@ import {
 } from "../arif";
 import { recordHifz, recordMurajaah, recordReviewError, recordTarseekh } from "../daily-session";
 import { canExamine } from "../examiner-eligibility";
-import { recordHasad } from "../hasad";
+import { openAttempt } from "../hasad-cases";
 import { AuthorizationError, ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
@@ -180,8 +180,9 @@ describe("حدود العريف (الحكم 8) — يُسمِّع لا يختب�
     const { circle, teacher, arif, peer } = await scaffold();
     await appointArif({ circleId: circle.id, arifUserId: arif.user.id, teacherId: teacher.id }, prisma);
     expect(await canExamine({ examinerUserId: arif.user.id, studentId: peer.student.id }, prisma)).toBe(false);
+    const c = await prisma.hasadCase.create({ data: { studentId: peer.student.id, kind: "EMERGENCY" } });
     await expect(
-      recordHasad({ studentId: peer.student.id, stageId: "x", reciterId: arif.user.id, errors: [] }, prisma),
+      openAttempt({ id: arif.user.id, roles: [Role.STUDENT, Role.RECITER] }, c.id, prisma),
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 

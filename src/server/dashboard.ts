@@ -17,6 +17,7 @@ import { prisma as defaultPrisma } from "@/lib/prisma";
 import { CIRCLES_MODE, enrolledIn, studentIn } from "./admin-modes";
 import { classCalendar, type ClassCalendar } from "./class-days";
 import { openFollowUps, type LastFollowUp } from "./follow-ups";
+import { restartsSince } from "./maraqi-phase";
 
 // ─── الثوابت ─────────────────────────────────────────────────────────────────
 
@@ -585,8 +586,9 @@ async function buildStudentsTable(
 
   // أبعد موضع لكل طالب
   const frontierMap = new Map<string, { surah: number; ayah: number }>();
+  const restarts = await restartsSince(db, studentIds); // من أُعيد فجلساته بعد الإعادة وحدها
   for (const s of lastSessions) {
-    if (s.hifzToSurah == null) continue;
+    if (s.hifzToSurah == null || s.date < (restarts.get(s.studentId) ?? s.date)) continue;
     const prev = frontierMap.get(s.studentId);
     if (!prev || s.hifzToSurah > prev.surah || (s.hifzToSurah === prev.surah && (s.hifzToAyah ?? 1) > prev.ayah)) {
       frontierMap.set(s.studentId, { surah: s.hifzToSurah, ayah: s.hifzToAyah ?? 1 });

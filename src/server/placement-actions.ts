@@ -10,6 +10,7 @@ import { recordProgramEntry, closeProgramHistory, cancelPendingTransition, activ
 import { assignMaraqiTrackInTx } from "./track-assignment";
 import { suggestTrackForStudent } from "./student-setup";
 import { canSetFirstPosition } from "./circle-placement";
+import { assertHifzOpen } from "./hasad-hold";
 
 // ═══════════════ أفعال التسكين وتغيير البرنامج (PLACEMENT_RULES ق٢/ق٣/ق٧) ═══════════════
 //
@@ -84,7 +85,8 @@ export async function placeMaraqi(
   args: { actorId: string; studentId: string; reachedSurah?: number | null; reachedAyah?: number | null; outOfOrder?: OutOfOrderRange[] },
   db: PrismaClient = prisma,
 ): Promise<{ ok: true }> {
-  await assertCanPosition(db, args.actorId, args.studentId);
+  const { full } = await assertCanPosition(db, args.actorId, args.studentId);
+  if (!full) await assertHifzOpen(args.studentId, db); // الحكم ١٠: المعلّم لا يتجاوز الإيقاف بالتسكين
   const programId = await activeProgramId(db, args.studentId);
   const cur = programId ? await db.program.findUnique({ where: { id: programId }, select: { key: true } }) : null;
   if (cur?.key !== ProgramKey.MARAQI) throw verr("maraqiPlacementForMaraqiStudents");

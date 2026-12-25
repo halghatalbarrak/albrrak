@@ -78,7 +78,6 @@ export const unifiedEn: Record<UnifiedKey, string> = {
   targetLocked: "Choose “Present” or “Late” first",
   detailFailed: "Today’s target did not load.",
   noDailyTasks: "No daily tasks here for this student.",
-  onStageLeave: "On pre-exam leave; no tasks today.",
   trackCompleted: "Completed the track 🎉",
   hifz: "Memorization",
   hifzHint: "Today’s portion is set by the track",

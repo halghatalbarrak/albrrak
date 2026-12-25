@@ -123,7 +123,7 @@ function GuardianNotesSection({ studentId }: { studentId: string }) {
 
 function ChildCard({ child }: { child: ChildData }) {
   const td = useDataText();
-  const tG = useT("guardian");
+  const tG = useT("guardian"), tm = useT("maraqi");
   const status = child.attendance.status;
   return (
     <Card style={{ marginBottom: sp(4) }}>
@@ -147,6 +147,7 @@ function ChildCard({ child }: { child: ChildData }) {
           {status ? tG(ATTENDANCE[status].label) : tG(child.attendance.noClass ? "noClass" : "notRecorded")}
         </Badge>
       </div>
+      {child.hold && <p data-testid="hasad-hold" style={{ margin: `0 0 ${sp(3)}px`, padding: "8px 12px", borderRadius: 10, background: "var(--color-warn-bg)", fontSize: ui.text.base }}><b>{tm("memorize")}:</b> {tm(child.hold.awaitingApproval ? "heldAwaiting" : "heldForHasad")}</p>}
       {child.khatmEstimate && <KhatmCard khatm={child.khatmEstimate} />}
       <div
         style={{

@@ -418,7 +418,7 @@ export function Notes({ data }: P) {
   );
 }
 
-const WEEK_HREF = { stageExam: "/admin/hasad?mode=STAGE", event: "/admin/events", lateDelivery: "/admin/market/orders" } as const;
+const WEEK_HREF = { stageExam: "/admin/hasad?tab=APPROVAL", event: "/admin/events", lateDelivery: "/admin/market/orders" } as const;
 
 export function Week({ data }: P) {
   const { t, locale, n } = useHome();

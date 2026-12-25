@@ -10,7 +10,7 @@ import { appointArif } from "../arif";
 import { createSubstitute, cancelSubstitute, listSubstituteNotices, markSubstituteSeen } from "../circle-substitute";
 import { getCircleSessionBoard, recordHifz, recordTarseekh } from "../daily-session";
 import { AuthorizationError } from "../errors";
-import { declareHasadReadiness } from "../hasad";
+import { startEmergency } from "../hasad-open";
 import { mintJwt } from "../testing/auth";
 import { createProgram, createStudent, createUser, seedMaraqiTrackForStudent } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
@@ -115,7 +115,7 @@ describe("لا صلاحية أخرى للبديل", () => {
     const by = s.b.teacher.id, circleId = s.a.circle.id;
     await denied(requestAttendanceUnlock({ circleId, date: TODAY, reason: "سبب", requestedBy: by }, prisma));
     await denied(appointArif({ circleId, arifUserId: "x", teacherId: by }, prisma));
-    await denied(declareHasadReadiness({ studentId: s.student.id, stageId: "x", teacherId: by }, prisma));
+    await denied(startEmergency({ id: by, roles: [Role.TEACHER] }, s.student.id, prisma));
     await denied(createSubstitute(by, { circleId, substituteId: s.c.teacher.id, startsOn: shift(TODAY, 4), endsOn: shift(TODAY, 5) }, prisma));
     await denied(approveAttendanceDay(s.c.circle.id, TODAY, by, prisma));
   });

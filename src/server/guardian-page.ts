@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { getBalance } from "./economy";
 import { roadmapsForStudent } from "./gamification/roadmap";
+import { getHold } from "./hasad-hold";
 import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
 import { weekStartSunday } from "./guardian-messages";
 import { classCalendar } from "./class-days";
@@ -39,6 +40,8 @@ export interface ChildData {
   todayPoints: number;
   weekPoints: number;
   khatmEstimate: KhatmResult | null;
+  /** موقوفٌ حتى ينجح في الحصاد، أو نجح وينتظر الإدارة. */
+  hold: { awaitingApproval: boolean } | null;
 }
 
 /**
@@ -115,10 +118,11 @@ export async function getGuardianChildrenData(
   const leaveFor = await approvedLeaves(studentIds, db);
   const results: ChildData[] = [];
   for (const student of students) {
-    const [points, roadmaps, khatmEstimate] = await Promise.all([
+    const [points, roadmaps, khatmEstimate, hold] = await Promise.all([
       getBalance(student.id, db),
       roadmapsForStudent(student.id, db).catch(() => []),
       estimateKhatmDate(student.id, new Date(), db).catch(() => null),
+      getHold(student.id, db),
     ]);
 
     const currentStation = roadmaps.flatMap((r) =>
@@ -148,6 +152,7 @@ export async function getGuardianChildrenData(
       todayPoints: todayPtsMap.get(student.id) ?? 0,
       weekPoints: weekPtsMap.get(student.id) ?? 0,
       khatmEstimate,
+      hold,
     });
   }
 

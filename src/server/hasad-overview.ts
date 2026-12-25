@@ -1,103 +1,113 @@
-import { enrolledIn, studentIn } from "./admin-modes";
-import { ApprovalKind, ApprovalStatus, ProgramKey, ProgressState, Role, StageKind, type PrismaClient } from "@prisma/client";
+import { ApprovalKind, ApprovalStatus, HasadAttemptStatus, HasadCaseStatus, HasadType, Role, type PrismaClient } from "@prisma/client";
 
-import type { HasadSettings } from "@/lib/hasad-rating";
-import { prisma } from "@/lib/prisma";
-import { getHizbFaces, listReadyForHasad } from "./hasad";
-import { HASAD_EXAMINERS, isHasadManager, listDrawCircles } from "./hasad-draw";
-import { getHasadSettings } from "./hasad-settings";
-import { listOnLeaveForStaff, listReadyForStageExam } from "./stage-exam-leave";
+import { CASE_KINDS, type CaseKind, type EmergencyDelegate, type HasadKind, type HasadSettings } from "@/lib/hasad-rating";
 import { newestFirst } from "@/lib/date-order";
+import { makkahDayDate } from "@/lib/muddakir";
+import { prisma } from "@/lib/prisma";
+import { enrolledIn } from "./admin-modes";
+import { canExamine } from "./examiner-eligibility";
+import { caseLabels, HASAD_EXAMINERS, isHasadManager } from "./hasad-cases";
+import { listDrawCircles } from "./hasad-draw";
+import { OPEN_STATUSES } from "./hasad-hold";
+import { canStartEmergency, listSeasons, namesOf, type SeasonView } from "./hasad-open";
+import { getEmergencyDelegates, getHasadSettings } from "./hasad-settings";
+import { HASAD_RESTARTED } from "./maraqi-phase";
 
-// بيانات صفحة الحصاد (§١٤) في نداءٍ واحد، بحسب الدور: المختبِر والمدير يبدآن حصاد من يجوز لهما،
-// والمعلّم يتابع طلابه ونتائجهم ولا يحصدهم (assertCanExamine).
+// بيانات صفحة الحصاد (الحكم ١٠) في نداءٍ واحد، بحسب الدور: الإدارة ترى الجميع، والمختبِر من يجوز له
+// حصاده، والمعلّم طلابه يتابعهم ولا يحصدهم.
 
-const RECENT_DAYS = 14;
-const RECENT_MAX = 30;
+const RECENT_DAYS = 30;
+const RECENT_MAX = 60;
 
-export interface HasadAutoRow { studentId: string; name: string; circle: string; stageId: string; stageLabel: string; readyAt: string; canStart: boolean }
-export interface HasadStageRow {
-  studentId: string; name: string; circle: string; mainStageId: string; label: string;
-  state: "READY" | "LEAVE" | "PENDING"; endsOn: string | null; canStart: boolean; canDefer: boolean;
+export interface HasadCaseRow {
+  id: string; studentId: string; name: string; circle: string; kind: CaseKind; label: string | null;
+  /** المحاولة القادمة من ثلاث. */
+  attemptNo: number;
+  dueOn: string;
+  absences: number; absentToday: boolean;
+  /** ما سُمع من محاولةٍ لم تكتمل. */
+  progress: { done: number; total: number } | null;
+  /** اقتراح الانتقال الذي ينتظر الإدارة. */
+  approvalId: string | null;
+  canStart: boolean; canCancel: boolean;
 }
-export interface HasadRecentRow { id: string; name: string; circle: string; label: string; at: string; rank: string; decision: string | null }
+export interface HasadRecentRow { id: string; name: string; circle: string; kind: HasadKind | null; label: string; on: string; rank: string; attemptNo: number }
+/** رسالةٌ لطيفة لمن بدأ طالبُه من الفاتحة. */
+export interface HasadLetter { studentId: string; name: string; circle: string; on: string }
 export interface HasadOverview {
   settings: HasadSettings;
   isManager: boolean;
-  auto: HasadAutoRow[];
-  stage: HasadStageRow[];
+  canEmergency: boolean;
+  delegates: EmergencyDelegate[];
+  due: HasadCaseRow[];
   recent: HasadRecentRow[];
+  letters: HasadLetter[];
   circles: { id: string; name: string }[];
+  seasons: SeasonView[];
 }
 
 export async function getHasadOverview(actor: { id: string; roles: Role[] }, db: PrismaClient = prisma): Promise<HasadOverview> {
   const isManager = isHasadManager(actor);
   const examiner = actor.roles.some((r) => HASAD_EXAMINERS.includes(r));
-  const mine = isManager ? null : await ownStudents(actor.id, db);
+  const mine = isManager ? null : new Set(await ownStudents(actor.id, db));
+  const since = new Date(Date.now() - RECENT_DAYS * 86_400_000);
 
-  const [settings, circles, canAuto, canStage, leaves, waiting, pending, recent] = await Promise.all([
-    getHasadSettings(db),
-    listDrawCircles(actor, db),
-    examiner ? listReadyForHasad(actor.id, db) : [],
-    examiner ? listReadyForStageExam(actor.id, db) : [],
-    listOnLeaveForStaff({ userId: actor.id, roles: actor.roles }, db),
-    // من ينتظر ولا يجوز لهذا المستخدم حصاده: يراه المدير، والمعلّم في طلابه.
-    db.stageProgress.findMany({
-      where: {
-        state: ProgressState.AWAITING_HASAD, readyDeclaredAt: { not: null }, stage: { kind: StageKind.SUB_STAGE, program: { key: ProgramKey.MARAQI } },
-        ...(mine ? { studentId: { in: mine } } : {}),
-      },
-      select: { studentId: true, readyDeclaredAt: true, stage: { select: { id: true, nameAr: true } } },
-    }),
-    db.approval.findMany({ where: { kind: ApprovalKind.STAGE_TRANSITION, status: ApprovalStatus.PENDING }, select: { payload: true } }),
+  const [settings, circles, open, recent, restarts, canEmergency, delegates, seasons] = await Promise.all([
+    getHasadSettings(db), listDrawCircles(actor, db),
+    db.hasadCase.findMany({ where: { status: { in: OPEN_STATUSES }, dueAt: { lte: new Date() } }, orderBy: { dueAt: "desc" } }),
     db.hasad.findMany({
-      where: {
-        conductedAt: { gte: new Date(Date.now() - RECENT_DAYS * 86_400_000) },
-        ...(isManager ? {} : { OR: [{ reciterId: actor.id }, { studentId: { in: mine ?? [] } }] }),
-      },
+      where: { conductedAt: { gte: since }, ...(mine ? { OR: [{ reciterId: actor.id }, { studentId: { in: [...mine] } }] } : {}) },
       orderBy: { conductedAt: "desc" }, take: RECENT_MAX,
-      select: { id: true, studentId: true, stageId: true, conductedAt: true, result: true, decision: true },
+      select: { id: true, studentId: true, conductedAt: true, result: true, attemptNo: true, kind: true, stageId: true },
     }),
+    db.event.findMany({
+      where: { type: HASAD_RESTARTED, subjectType: "Student", createdAt: { gte: since }, ...(mine ? { subjectId: { in: [...mine] } } : {}) },
+      orderBy: { createdAt: "desc" }, select: { subjectId: true, createdAt: true },
+    }),
+    canStartEmergency(actor, db), isManager ? getEmergencyDelegates(db) : [], isManager ? listSeasons(db) : [],
   ]);
 
-  const pendingRows = pending
-    .map((p) => (p.payload ?? {}) as { studentId?: string; mainStageId?: string })
-    .filter((p): p is { studentId: string; mainStageId: string } => !!p.studentId && !!p.mainStageId && (mine === null || mine.includes(p.studentId)));
+  // من يجوز له حصاده، ومن هو معلّمه: لا يُعرض لسواهما من طلاب غيره.
+  const startable = new Set<string>();
+  if (examiner) for (const id of new Set(open.map((c) => c.studentId))) if (await canExamine({ examinerUserId: actor.id, studentId: id }, db)) startable.add(id);
+  const seen = open.filter((c) => isManager || startable.has(c.studentId) || mine!.has(c.studentId));
 
-  const ids = [...new Set([...canAuto, ...canStage, ...leaves, ...waiting, ...pendingRows, ...recent].map((r) => r.studentId))];
-  const [students, stages] = await Promise.all([
-    db.student.findMany({
-      where: { id: { in: ids }, deletedAt: null, ...studentIn("circles") },
-      select: { id: true, user: { select: { nameAsInId: true } }, enrollments: { where: { endedAt: null }, select: { circle: { select: { nameAr: true } } } } },
-    }),
-    db.stage.findMany({ where: { id: { in: [...recent.map((r) => r.stageId), ...pendingRows.map((p) => p.mainStageId)] } }, select: { id: true, nameAr: true } }),
+  const [who, stages, labels, attempts, approvals] = await Promise.all([
+    namesOf([...new Set([...seen, ...recent, ...restarts.map((r) => ({ studentId: r.subjectId }))].map((r) => r.studentId))], db),
+    db.stage.findMany({ where: { id: { in: [...new Set(recent.map((r) => r.stageId))] } }, select: { id: true, nameAr: true } }),
+    caseLabels(seen, db),
+    db.hasadAttempt.findMany({ where: { caseId: { in: seen.map((c) => c.id) } }, select: { caseId: true, status: true, position: true, steps: true } }),
+    isManager && seen.some((c) => c.status === HasadCaseStatus.AWAITING_APPROVAL)
+      ? db.approval.findMany({ where: { kind: ApprovalKind.STAGE_TRANSITION, status: ApprovalStatus.PENDING }, select: { id: true, payload: true } })
+      : [],
   ]);
-  const who = new Map(students.map((s) => [s.id, { name: s.user.nameAsInId, circle: s.enrollments.find((e) => e.circle)?.circle?.nameAr ?? "—" }]));
-  const label = new Map(stages.map((s) => [s.id, s.nameAr]));
-  const startable = new Set(canAuto.map((r) => `${r.studentId}:${r.stageId}`));
+  const stageName = new Map(stages.map((x) => [x.id, x.nameAr]));
+  const approvalOf = new Map(approvals.map((a) => [(a.payload as { caseId?: string } | null)?.caseId, a.id]));
+  const today = makkahDayDate(new Date());
 
-  const auto = new Map<string, HasadAutoRow>();
-  for (const r of [
-    ...canAuto,
-    ...waiting.map((w) => ({ studentId: w.studentId, stageId: w.stage.id, stageLabel: w.stage.nameAr, readyAt: w.readyDeclaredAt!.toISOString() })),
-  ]) {
-    const s = who.get(r.studentId), key = `${r.studentId}:${r.stageId}`;
-    if (s) auto.set(key, { studentId: r.studentId, ...s, stageId: r.stageId, stageLabel: r.stageLabel, readyAt: r.readyAt, canStart: startable.has(key) });
-  }
-
-  const stage: HasadStageRow[] = [
-    ...canStage.map((r) => ({ studentId: r.studentId, mainStageId: r.mainStageId, label: r.mainStageLabel, state: "READY" as const, endsOn: null, canStart: true, canDefer: false })),
-    ...pendingRows.map((p) => ({ ...p, label: label.get(p.mainStageId) ?? "—", state: "PENDING" as const, endsOn: null, canStart: false, canDefer: false })),
-    ...leaves.map((l) => ({ studentId: l.studentId, mainStageId: l.mainStageId, label: l.mainStageLabel, state: "LEAVE" as const, endsOn: l.effectiveEndsOn, canStart: false, canDefer: l.canDefer })),
-  ].flatMap((r) => { const s = who.get(r.studentId); return s ? [{ ...r, ...s }] : []; });
+  const due = seen.flatMap((c): HasadCaseRow[] => {
+    const s = who.get(c.studentId);
+    if (!s) return [];
+    const mineAttempts = attempts.filter((a) => a.caseId === c.id);
+    const live = mineAttempts.find((a) => a.status === HasadAttemptStatus.IN_PROGRESS);
+    const waits = c.status === HasadCaseStatus.AWAITING_APPROVAL;
+    return [{
+      id: c.id, studentId: c.studentId, ...s, kind: c.kind as CaseKind, label: labels.get(c.id) ?? null, attemptNo: c.attempts + 1, dueOn: makkahDayDate(c.dueAt),
+      absences: c.absences, absentToday: c.lastAbsentOn?.toISOString().slice(0, 10) === today,
+      progress: live ? { done: live.position, total: (live.steps as unknown[]).length } : null,
+      approvalId: waits ? approvalOf.get(c.id) ?? "" : null,
+      canStart: !waits && startable.has(c.studentId), canCancel: isManager && !waits && mineAttempts.length === 0,
+    }];
+  });
 
   return {
-    settings, isManager, circles, stage,
-    auto: newestFirst([...auto.values()], (a) => a.readyAt),
+    settings, isManager, canEmergency, delegates, circles, seasons,
+    due: newestFirst(due, (d) => d.dueOn),
     recent: recent.flatMap((r) => {
       const s = who.get(r.studentId);
-      return s && r.result ? [{ id: r.id, ...s, label: label.get(r.stageId) ?? "—", at: r.conductedAt!.toISOString(), rank: r.result, decision: r.decision }] : [];
+      return s && r.result ? [{ id: r.id, ...s, kind: r.kind, label: stageName.get(r.stageId) ?? "", on: makkahDayDate(r.conductedAt!), rank: r.result, attemptNo: r.attemptNo }] : [];
     }),
+    letters: restarts.flatMap((r) => { const s = who.get(r.subjectId); return s ? [{ studentId: r.subjectId, ...s, on: makkahDayDate(r.createdAt) }] : []; }),
   };
 }
 
@@ -109,9 +119,10 @@ async function ownStudents(teacherId: string, db: PrismaClient): Promise<string[
   return [...new Set(rows.map((r) => r.studentId))];
 }
 
-/** أحزاب حصاد المرحلة بأوجهها — كامل المحفوظ، بترتيب الحفظ. */
-export async function getStageFaces(actorId: string, studentId: string, mainStageId: string, db: PrismaClient = prisma) {
-  const row = (await listReadyForStageExam(actorId, db)).find((r) => r.studentId === studentId && r.mainStageId === mainStageId);
-  if (!row) return [];
-  return Promise.all(row.hizbs.map(async (h) => ({ stageId: h.stageId, label: h.label, pages: (await getHizbFaces(h.stageId, db)).pages })));
+/** عدد من ينتظر هذا المختبِر (للوحته). */
+export async function countDueFor(examinerId: string, db: PrismaClient = prisma): Promise<number> {
+  const rows = await db.hasadCase.findMany({ where: { status: HasadCaseStatus.DUE, dueAt: { lte: new Date() }, kind: { in: [...CASE_KINDS] as HasadType[] } }, select: { studentId: true } });
+  let n = 0;
+  for (const r of rows) if (await canExamine({ examinerUserId: examinerId, studentId: r.studentId }, db)) n++;
+  return n;
 }

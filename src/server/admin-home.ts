@@ -10,7 +10,7 @@ import {
   NoteStatus,
   PurchaseRequestStatus,
   QaidahEvalResult,
-  StageExamStatus,
+  HasadCaseStatus,
   StudentState,
   type NoteCategory,
   type PrismaClient,
@@ -35,6 +35,7 @@ import { openFollowUps, type FollowReason, type LastFollowUp } from "./follow-up
 import { CIRCLES_MODE, studentIn, withoutMuddakirPoints } from "./admin-modes";
 import { getCirclesComparison, type CirclesComparison } from "./circles-comparison";
 import { newestFirst } from "@/lib/date-order";
+import { restartsSince } from "./maraqi-phase";
 
 const LINES_PER_FACE = 15;
 const FACES_TOTAL = 604;
@@ -156,7 +157,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     }),
     db.dailySession.findMany({
       where: { studentId: { in: ids }, hifzMastered: true, hifzToSurah: { not: null } },
-      select: { studentId: true, hifzToSurah: true, hifzToAyah: true },
+      select: { studentId: true, date: true, hifzToSurah: true, hifzToAyah: true },
     }),
     db.maraqiPlacement.findMany({ where: { studentId: { in: ids } }, select: { studentId: true, reachedSurah: true, reachedAyah: true } }),
     db.mushafFace.findMany({ orderBy: { page: "asc" } }),
@@ -173,7 +174,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       where: { status: NoteStatus.NEW, student: studentIn("circles") }, orderBy: { createdAt: "desc" }, take: LIST_MAX,
       select: { id: true, body: true, category: true, student: { select: { user: { select: { nameAsInId: true } } } }, author: { select: { nameAsInId: true } } },
     }),
-    db.stageExam.count({ where: { status: StageExamStatus.IN_PROGRESS } }),
+    db.hasadCase.count({ where: { status: HasadCaseStatus.AWAITING_APPROVAL } }),
     db.eventMeta.findFirst({ where: { publishedAt: { not: null }, departureAt: { gte: now } }, orderBy: { departureAt: "asc" } }),
     db.marketItem.count({ where: { deletedAt: null, active: true, itemType: MarketItemType.PRODUCT, approvalStatus: MarketItemApproval.APPROVED, stock: 0 } }),
     getCirclesComparison(circles, now, db),
@@ -261,7 +262,8 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     const cur = frontier.get(id);
     if (!cur || maraqiKey(surah, ayah) > maraqiKey(cur.surah, cur.ayah)) frontier.set(id, { surah, ayah });
   };
-  for (const s of frontierSessions) reach(s.studentId, s.hifzToSurah!, s.hifzToAyah ?? 1);
+  const restarts = await restartsSince(db, ids); // من أُعيد فجلساته بعد الإعادة وحدها
+  for (const s of frontierSessions) if (s.date >= (restarts.get(s.studentId) ?? s.date)) reach(s.studentId, s.hifzToSurah!, s.hifzToAyah ?? 1);
   for (const p of placements) if (p.reachedSurah) reach(p.studentId, p.reachedSurah, p.reachedAyah ?? 1);
   const memorized = new Map(faces.length ? [...frontier].map(([id, at]) => [id, facesMemorized(at, faces)]) : []);
   const nearest = [...memorized]
