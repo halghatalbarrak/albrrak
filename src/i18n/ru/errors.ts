@@ -228,7 +228,7 @@ export const errorsRu: Record<keyof typeof errorsAr, string> = {
   marketItemNameRequired: "Нужно название плода.",
   marketValuePositiveInt: "Ценность плода — целое число от 1.",
   marketStockNonNegOrEmpty: "Наличие — целое число от нуля или пусто (без ограничений).",
-  marketRiyalInvalid: "Цена в риалах должна быть больше нуля.",
+  marketRiyalInvalid: "Стоимость в риалах должна быть больше нуля.",
   marketStockPositive: "Количество — целое число от 1 до 1000.",
   marketPointsUnset: "Баллы для этого плода ещё не заданы.",
   marketPricingInvalid: "Введите целые числа для надбавки, предела и бюджета.",

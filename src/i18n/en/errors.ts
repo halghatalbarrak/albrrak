@@ -228,7 +228,7 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   marketItemNameRequired: "The fruit name is required.",
   marketValuePositiveInt: "The fruit value must be a whole number, 1 or more.",
   marketStockNonNegOrEmpty: "Availability must be a whole number, zero or more, or empty for no limit.",
-  marketRiyalInvalid: "The price in riyals must be a number above zero.",
+  marketRiyalInvalid: "The cost in riyals must be a number above zero.",
   marketStockPositive: "The quantity must be a whole number from 1 to 1000.",
   marketPointsUnset: "This fruit has no points set yet.",
   marketPricingInvalid: "Enter whole numbers for the added points, the cap and the budget.",
