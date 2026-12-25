@@ -1,6 +1,4 @@
-import type { marketAr } from "@/i18n/ar/market";
-
-export const marketEn: Record<keyof typeof marketAr, string> = {
+export const marketEn: Record<string, string> = {
   errNoPermission: "No access. This screen is for administration.",
   errFetchItems: "Could not load the fruits.",
   errFetchItem: "Could not load the fruit.",
