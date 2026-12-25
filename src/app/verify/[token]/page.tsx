@@ -14,6 +14,7 @@ interface Cert { valid: boolean; revoked: boolean; unknown?: boolean; recipientN
 export default function VerifyPage() {
   const { hijri } = useFormat();
   const t = useT("verify");
+  const tb = useT("appshell");
   const { token } = useParams<{ token: string }>();
   const [cert, setCert] = useState<Cert | null>(null);
   const [loading, setLoading] = useState(true);
@@ -72,7 +73,7 @@ export default function VerifyPage() {
             {row(t("rowCert"), cert.type)}
             {row(t("rowIssuedAt"), cert.issuedAt ? hijri(cert.issuedAt) : "—")}
             {cert.excellent && row(t("rowRank"), <span style={{ color: ui.color.bronzeHover }}>{t("excellent")}</span>)}
-            {row(t("rowIssuer"), cert.issuer)}
+            {row(t("rowIssuer"), tb("brand"))}
           </div>
         )}
       </div>

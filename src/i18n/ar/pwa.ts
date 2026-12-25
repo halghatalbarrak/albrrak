@@ -7,6 +7,9 @@ export const pwaAr = {
   iosStep1: "اضغط زرّ المشاركة في المتصفّح.",
   iosStep2: "اختر «إضافة إلى الشاشة الرئيسية».",
   iosClose: "حسنًا",
+  siteTitle: "منصة حلقات البراك",
+  siteShort: "حلقات البراك",
+  siteDescription: "منصة إدارة حلقات التحفيظ",
 } as const;
 
 export type PwaKey = keyof typeof pwaAr;

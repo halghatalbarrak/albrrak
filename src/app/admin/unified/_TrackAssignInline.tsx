@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input, sp, ui } from "@/components/ui";
 import { useT } from "@/i18n/useT";
@@ -7,6 +8,7 @@ import { apiFetch } from "@/lib/api-fetch";
 import type { PostFn, TrackOption } from "./_types";
 
 export function TrackAssignInline({ studentId, post }: { studentId: string; post: PostFn }) {
+  const td = useDataText();
   const t = useT("unified");
   const [tracks, setTracks] = useState<TrackOption[]>([]);
   const [suggestedId, setSuggestedId] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export function TrackAssignInline({ studentId, post }: { studentId: string; post
         <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)}
           style={{ fontFamily: ui.font, padding: `${sp(1)} ${sp(2)}`, borderRadius: ui.radius.sm, border: `1px solid ${ui.color.border}`, background: ui.color.surface, color: ui.color.text }}>
           {tracks.map((x) => (
-            <option key={x.id} value={x.id}>{x.nameAr}{x.id === suggestedId ? ` (${t("suggestedTrack")})` : ""}</option>
+            <option key={x.id} value={x.id}>{td(x.nameAr)}{x.id === suggestedId ? ` (${t("suggestedTrack")})` : ""}</option>
           ))}
         </select>
       )}

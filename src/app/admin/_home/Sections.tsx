@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useFormat } from "@/i18n/useFormat";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -357,6 +358,7 @@ function waitingKinds({ kpis: { requests: r } }: AdminHomeData): { kind: Request
 }
 
 export function Requests({ data }: P) {
+  const td = useDataText();
   const { t, n, f, day } = useHome();
   return (
     <Card span={s.s4} title={t("rTitle")} id="requests">
@@ -370,7 +372,7 @@ export function Requests({ data }: P) {
           {data.requests.map((r) => (
             <div className={s.item} key={r.kind + r.id}>
               <div>
-                <b>{r.kind === "approval" ? `${t(`ap${r.sub}`)}: ${r.label ?? "—"}` : f(`r${r.kind}`, { x: r.label ?? "—" })}</b>
+                <b>{r.kind === "approval" ? `${t(`ap${r.sub}`)}: ${td(r.label) ?? "—"}` : f(`r${r.kind}`, { x: td(r.label) ?? "—" })}</b>
                 <span className={s.muted}>
                   {[r.kind === "purchase" ? r.sub : null, r.points !== null ? f("sPoints", { n: n(r.points) }) : null, f("rSince", { date: day(makkahDayDate(new Date(r.at))) })].filter(Boolean).join(" · ")}
                 </span>

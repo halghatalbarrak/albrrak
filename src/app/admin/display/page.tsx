@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useFormat } from "@/i18n/useFormat";
 import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
@@ -30,6 +31,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function DisplayAdminPage() {
+  const td = useDataText();
   const tp = useT("pages");
   const t = useT("display");
   const { me } = useMe();
@@ -192,7 +194,7 @@ export default function DisplayAdminPage() {
               <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" }}>
                 <Select value={addProg} onChange={(e) => setAddProg(e.target.value)} style={{ width: "auto" }} aria-label={t("selectProgram")}>
                   <option value="">— {t("selectProgram")} —</option>
-                  {programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+                  {programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
                 </Select>
                 <Button size="sm" disabled={!addProg} onClick={() => { void act({ action: "addProgramSlide", screenId: s.id, programId: addProg }); setAddProg(""); }}>{t("addProgramSlide")}</Button>
                 <label style={{ fontSize: ui.text.xs, color: ui.color.primary, cursor: "pointer", fontWeight: 600 }}>
@@ -214,7 +216,7 @@ export default function DisplayAdminPage() {
                 <div key={sl.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", fontSize: ui.text.xs }}>
                   <span>{arNum(i + 1)}.</span>
                   <Badge tone="neutral">{sl.kind === "PROGRAM" ? t("programSlide") : sl.kind === "GROUP" ? t("groupSlide") : t("imageSlide")}</Badge>
-                  <span>{sl.programNameAr ?? sl.groupNameAr ?? (sl.imageUrl ? "🖼" : "")}</span>
+                  <span>{td(sl.programNameAr) ?? sl.groupNameAr ?? (sl.imageUrl ? "🖼" : "")}</span>
                   <Input type="number" defaultValue={sl.durationSec} style={{ width: 72 }} onBlur={(e) => { const v = Number(e.target.value); if (v && v !== sl.durationSec) void act({ action: "setSlide", slideId: sl.id, durationSec: v }); }} aria-label={t("durationSec")} />
                   <Badge tone={sl.active ? "success" : "neutral"}>{sl.active ? t("activeLabel") : "—"}</Badge>
                   <Button size="sm" variant="ghost" onClick={() => void act({ action: "setSlide", slideId: sl.id, active: !sl.active })}>{sl.active ? t("disable") : t("enable")}</Button>
@@ -305,6 +307,7 @@ function PrayerAdjustForm({ adjust, screenId, act }: { adjust: Record<Prayer, nu
 }
 
 function Schedules({ detail, programs, act }: { detail: Detail; programs: Program[]; act: (body: Record<string, unknown>) => Promise<Response | null> }) {
+  const td = useDataText();
   const { comma } = useFormat();
   const tp = useT("pages");
   const t = useT("display");
@@ -411,14 +414,14 @@ function Schedules({ detail, programs, act }: { detail: Detail; programs: Progra
           {contentMode === "PROGRAM" ? (
             <Select value={programId} onChange={(e) => setProgramId(e.target.value)} style={{ width: "auto" }} aria-label={t("contentProgram")}>
               <option value="">— {t("selectProgram")} —</option>
-              {programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+              {programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
             </Select>
           ) : (
             <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap" }}>
               {detail.slides.length === 0 ? <span style={{ color: ui.color.muted }}>{t("noScreens")}</span> : detail.slides.map((sl) => (
                 <label key={sl.id} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                   <input type="checkbox" checked={slideSel.includes(sl.id)} onChange={() => toggleSlide(sl.id)} />
-                  {sl.programNameAr ?? (sl.imageUrl ? "🖼" : "—")}
+                  {td(sl.programNameAr) ?? (sl.imageUrl ? "🖼" : "—")}
                 </label>
               ))}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -34,6 +35,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function AdminApplicationsPage() {
+  const td = useDataText();
   const tp = useT("pages");
   const t = useT("applications");
   const { me } = useMe();
@@ -207,7 +209,7 @@ export default function AdminApplicationsPage() {
   const cols: Column<Row>[] = [
     { key: "name", header: t("colName"), cell: (r) => <strong>{r.name}</strong> },
     { key: "status", header: t("colStatus"), cell: (r) => (r.status === "WAITLISTED" ? <Badge tone="bronze">{t("statusWaitlisted")}</Badge> : <Badge tone="neutral">{t("statusNew")}</Badge>) },
-    { key: "info", header: t("colInfo"), cell: (r) => `${r.age} ${t("infoYearsUnit")} · ${r.gender === "MALE" ? t("genderMale") : t("genderFemale")} · ${r.nationality}` },
+    { key: "info", header: t("colInfo"), cell: (r) => `${r.age} ${t("infoYearsUnit")} · ${r.gender === "MALE" ? t("genderMale") : t("genderFemale")} · ${td(r.nationality)}` },
     { key: "guardian", header: t("colGuardian"), cell: (r) => <span style={{ direction: "ltr" }}>{formatPhoneForDisplay(r.guardianPhone)}</span> },
     { key: "hifz", header: t("colHifz"), cell: (r) => (r.priorHifzJuz != null ? `${r.priorHifzJuz} ${t("hifzJuzUnit")}` : "—") },
     {

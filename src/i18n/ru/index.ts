@@ -71,3 +71,4 @@ export { homeRu as home } from "./home";
 export { pagesRu as pages } from "./pages";
 export { analyticsRu as analytics } from "./analytics";
 export { serverRu as server } from "./server";
+export { dataRu as data } from "./data";

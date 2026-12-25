@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 
@@ -49,6 +50,7 @@ const stepStyle: React.CSSProperties = {
 const CRUMB_KEYS = [{ label: "home", href: "/" }, { label: "programs" }, { label: "maraqi" }];
 
 export default function MaraqiProgramPage() {
+  const td = useDataText();
   const tp = useT("pages");
   const tpr = useT("programsPage");
   const { me } = useMe();
@@ -121,7 +123,7 @@ export default function MaraqiProgramPage() {
           {/* التمهيد أولاً */}
           {ladder.prelude && (
             <div style={{ ...stepStyle, background: "var(--color-ok-bg)" }}>
-              <strong>{tpr("intro")}</strong> {ladder.prelude.nameAr}
+              <strong>{tpr("intro")}</strong> {td(ladder.prelude.nameAr)}
               <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tpr("noHarvest")}</span>
             </div>
           )}
@@ -129,11 +131,11 @@ export default function MaraqiProgramPage() {
           {/* المراحل الأصلية بترتيبها التنازليّ، وتحت كلٍّ أحزابها */}
           {mains.map((m) => (
             <section key={m.stageId} style={{ marginTop: sp(4) }}>
-              <h2 style={{ fontSize: ui.text.base, fontWeight: 700, color: ui.color.primary, margin: "0 0 6px" }}>{m.nameAr}</h2>
+              <h2 style={{ fontSize: ui.text.base, fontWeight: 700, color: ui.color.primary, margin: "0 0 6px" }}>{td(m.nameAr)}</h2>
               <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
                 {m.subStages.map((s) => (
                   <li key={s.stageId} style={stepStyle}>
-                    <strong>{s.label}</strong>
+                    <strong>{td(s.label)}</strong>
                     <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>
                       {s.juz != null ? fill(tp("juzN"), { p0: s.juz }) : ""}
                       {s.hizb != null ? fill(tp("hizbN"), { p0: s.hizb }) : ""}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { useListPlace } from "@/lib/useListPlace";
 
@@ -22,6 +23,7 @@ async function token(): Promise<string | null> {
 }
 
 export function PreparedTracksPanel() {
+  const td = useDataText();
   const tp = useT("pages");
   const { counted, formatAyah, linesPerDay } = useFormat();
   const tPrograms = useT("programsPage");
@@ -76,7 +78,7 @@ export function PreparedTracksPanel() {
     setEdit((p) => ({ ...p, [tr.id]: { t: p[tr.id]?.t ?? String(tr.tarseekhUnits), r: p[tr.id]?.r ?? String(tr.reviewDaysPerWeek), [k]: v } }));
 
   const trackCols: Column<Track>[] = [
-    { key: "nameAr", header: tp("track"), cell: (t) => <strong>{t.nameAr}</strong> },
+    { key: "nameAr", header: tp("track"), cell: (t) => <strong>{td(t.nameAr)}</strong> },
     { key: "linesPerDay", header: tp("amountLines"), cell: (t) => arNum(t.linesPerDay) },
     { key: "unitCount", header: tp("unitCount"), cell: (t) => arNum(t.unitCount) },
     {
@@ -122,7 +124,7 @@ export function PreparedTracksPanel() {
         <>
           <div style={{ display: "flex", alignItems: "center", gap: sp(3), marginBottom: sp(3), flexWrap: "wrap" }}>
             <Button size="sm" variant="ghost" type="button" onClick={() => { setOpen(null); setUnits(null); }}>{tPrograms("tracksBack")}</Button>
-            <strong>{open.nameAr}</strong>
+            <strong>{td(open.nameAr)}</strong>
             <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{linesPerDay(open.linesPerDay)} · {counted(open.unitCount, "unit")}</span>
           </div>
           {units ? <Table columns={unitCols} rows={units} /> : <p style={{ color: ui.color.muted }}>{tPrograms("tracksLoadingUnits")}</p>}

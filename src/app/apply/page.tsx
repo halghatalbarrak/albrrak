@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- شعارٌ من public/ بأبعادٍ ثابتة؛ لا يحتاج next/image. */
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -38,6 +39,7 @@ function ageFrom(birth: string): number | null {
 }
 
 export default function ApplyPage() {
+  const td = useDataText();
   const t = useT("apply");
   const [opts, setOpts] = useState<Options>({ nationalities: [], schoolStages: [], guardianRelations: [] });
   const [load, setLoad] = useState<Load>("loading");
@@ -181,7 +183,7 @@ export default function ApplyPage() {
         <Field label={t("fieldNationality")}>
           <input style={inputStyle} name="nationalityName" list="nationalities-list" required autoComplete="off" />
           <datalist id="nationalities-list">
-            {opts.nationalities.map((n) => <option key={n.id} value={n.nameAr} />)}
+            {opts.nationalities.map((n) => <option key={n.id} value={td(n.nameAr)} />)}
           </datalist>
         </Field>
 
@@ -195,7 +197,7 @@ export default function ApplyPage() {
         <Field label={t("fieldSchoolStage")}>
           <select style={inputStyle} name="schoolStageId" defaultValue="">
             <option value="">{t("optionDash")}</option>
-            {opts.schoolStages.map((s) => <option key={s.id} value={s.id}>{s.nameAr}</option>)}
+            {opts.schoolStages.map((s) => <option key={s.id} value={s.id}>{td(s.nameAr)}</option>)}
           </select>
         </Field>
 
@@ -213,7 +215,7 @@ export default function ApplyPage() {
         <Field label={t("fieldGuardianRelation")}>
           <select style={inputStyle} name="guardianRelationId" required defaultValue="">
             <option value="" disabled>{t("optionChoose")}</option>
-            {opts.guardianRelations.map((r) => <option key={r.id} value={r.id}>{r.nameAr}</option>)}
+            {opts.guardianRelations.map((r) => <option key={r.id} value={r.id}>{td(r.nameAr)}</option>)}
           </select>
         </Field>
 
@@ -228,7 +230,7 @@ export default function ApplyPage() {
           <Field label={t("emergencyRelation")} style={{ marginBottom: 0 }}>
             <select style={inputStyle} name="emergencyRelationId" required defaultValue="">
               <option value="" disabled>{t("optionChoose")}</option>
-              {opts.guardianRelations.map((r) => <option key={r.id} value={r.id}>{r.nameAr}</option>)}
+              {opts.guardianRelations.map((r) => <option key={r.id} value={r.id}>{td(r.nameAr)}</option>)}
             </select>
           </Field>
         </fieldset>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useFormat } from "@/i18n/useFormat";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -58,6 +59,7 @@ const issueKey = (c: string): string => ISSUE_KEY[c] ?? c;
 const reasonKeyOf = (k?: string): string => (k && REASON_KEY[k]) || "reasonImportRowFailed";
 
 export default function StudentImportPage() {
+  const td = useDataText();
   const { comma } = useFormat();
   const t = useT("studentImport");
   const { me } = useMe();
@@ -177,7 +179,7 @@ export default function StudentImportPage() {
             {needNat && (
               <Select value={overrides[r.index]?.nationalityId ?? ""} onChange={(e) => setOverride(r.index, { nationalityId: e.target.value })} aria-label={t("fixNationality")}>
                 <option value="">{t("fixPick")}</option>
-                {refs.nationalities.map((n) => <option key={n.id} value={n.id}>{n.nameAr}</option>)}
+                {refs.nationalities.map((n) => <option key={n.id} value={n.id}>{td(n.nameAr)}</option>)}
               </Select>
             )}
             {needRel && (
@@ -218,7 +220,7 @@ export default function StudentImportPage() {
               <span style={{ fontSize: ui.text.xs, fontWeight: 600 }}>{t("fieldDefaultProgram")}</span>
               <Select value={defaultProgramId} onChange={(e) => { setDefaultProgramId(e.target.value); if (csv) void runPreview(overrides); }}>
                 <option value="">{t("selectProgram")}</option>
-                {programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+                {programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
               </Select>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: sp(1), minWidth: 220 }}>

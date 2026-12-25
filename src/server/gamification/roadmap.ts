@@ -5,7 +5,7 @@ import { getStageProgress } from "@/server/muddakir-stages";
 import { listTathbitLadder } from "@/server/muddakir-config";
 import { loadMaraqiPhases, maraqiFrontierKey, phaseForFrontier } from "@/server/maraqi-phase";
 import { getQaidahPosition } from "@/server/qaidah-session";
-import { tMuddakir, stageLabel } from "@/i18n/ar/muddakir";
+import { serverText } from "@/i18n/server";
 import { arNum } from "@/lib/format";
 
 // ═══════════════ خريطة الطريق — محوّلات (ل٣، §٢) ═══════════════
@@ -44,10 +44,11 @@ export async function muddakirRoadmap(studentId: string, db: PrismaClient = pris
   const profile = await db.muddakirProfile.findUnique({ where: { studentId } });
   if (!profile) return null;
   const degrees = (await listTathbitLadder(db)).filter((d) => d.active);
+  const t = await serverText("muddakir");
   const entries: Entry[] = [
-    ...Array.from({ length: 6 }, (_, i) => ({ key: `stage-${i + 1}`, label: stageLabel(i + 1) })),
-    ...degrees.map((d) => ({ key: `degree-${d.degreeNo}`, label: `${tMuddakir("wardDegree")} ${arNum(d.degreeNo)}` })),
-    { key: "permanent", label: tMuddakir("permanentWardTitle") },
+    ...Array.from({ length: 6 }, (_, i) => ({ key: `stage-${i + 1}`, label: `${t("stage")} ${arNum(i + 1)}` })),
+    ...degrees.map((d) => ({ key: `degree-${d.degreeNo}`, label: `${t("wardDegree")} ${arNum(d.degreeNo)}` })),
+    { key: "permanent", label: t("permanentWardTitle") },
   ];
   const permIndex = 6 + degrees.length;
 

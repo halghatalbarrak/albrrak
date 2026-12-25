@@ -3,8 +3,9 @@ import { fmtNum } from "./format";
 import type { Locale } from "./locale";
 
 const TZ = "Asia/Riyadh";
-const INTL: Record<Locale, string> = { ar: "ar-SA-u-ca-gregory-nu-latn", en: "en-GB", ru: "ru" };
-const HIJRI: Record<Locale, string> = {
+/** وسوم Intl للتاريخ الميلاديّ والهجريّ بلغة القارئ، لمن يحتاج صيغةً خاصّة. */
+export const INTL: Record<Locale, string> = { ar: "ar-SA-u-ca-gregory-nu-latn", en: "en-GB", ru: "ru" };
+export const HIJRI: Record<Locale, string> = {
   ar: "ar-SA-u-ca-islamic-umalqura-nu-latn", en: "en-u-ca-islamic-umalqura", ru: "ru-u-ca-islamic-umalqura",
 };
 

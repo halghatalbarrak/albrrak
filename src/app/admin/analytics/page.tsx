@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState, useReducer } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -221,6 +222,7 @@ function TodayCirclesSection({ cards }: { cards: TodayCircleCard[] }) {
 // ─── قسم ٣: جدول الطلاب ─────────────────────────────────────────────────────
 
 function StudentsSection({ rows }: { rows: StudentRow[] }) {
+  const td = useDataText();
   const tD = useT("dashboard");
   const [search, setSearch] = useState("");
   const [circleFilter, setCircleFilter] = useState("__all__");
@@ -325,7 +327,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
                     ? tr > avg + 0.05 ? " ↑" : tr < avg - 0.05 ? " ↓" : ""
                     : "";
                   const pos = s.currentSurahName
-                    ? `${s.currentSurahName} ${arNum(s.currentAyahNum ?? 1)}`
+                    ? `${td(s.currentSurahName)} ${arNum(s.currentAyahNum ?? 1)}`
                     : tD("noPosition");
                   return (
                     <tr key={s.studentId} style={{ cursor: "pointer" }}
@@ -334,7 +336,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}`, fontWeight: 600 }}>{s.name}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.circleName}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{pos}</td>
-                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.maraqiStage ?? tD("noStage")}</td>
+                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.maraqiStage ? td(s.maraqiStage) : tD("noStage")}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>
                         {s.monthlyLines > 0 ? `${arNum(s.monthlyLines)} ${tD("unitLines")}` : "—"}
                       </td>

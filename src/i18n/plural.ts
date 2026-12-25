@@ -21,6 +21,10 @@ const UNITS = {
     ar: { one: "سطر", two: "سطران", few: "{n} أسطر", many: "{n} سطراً", other: "{n} سطر" },
     en: { one: "{n} line", other: "{n} lines" }, ru: { one: "{n} строка", few: "{n} строки", many: "{n} строк", other: "{n} строки" },
   },
+  day: {
+    ar: { other: "{n} يوم" },
+    en: { one: "{n} day", other: "{n} days" }, ru: { one: "{n} день", few: "{n} дня", many: "{n} дней", other: "{n} дня" },
+  },
   unit: {
     ar: { one: "وحدة", two: "وحدتان", few: "{n} وحدات", many: "{n} وحدة", other: "{n} وحدة" },
     en: { one: "{n} unit", other: "{n} units" }, ru: { one: "{n} урок", few: "{n} урока", many: "{n} уроков", other: "{n} урока" },

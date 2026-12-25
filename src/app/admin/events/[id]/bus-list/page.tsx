@@ -1,12 +1,13 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
 import { useFormat } from "@/i18n/useFormat";
-import { fill } from "@/lib/ui-format";
+import { fill, INTL } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { ui, sp } from "@/components/ui";
-import { useT } from "@/i18n/useT";
+import { useT, useLocale } from "@/i18n/useT";
 
 interface ProgramItem {
   time: string;
@@ -34,14 +35,15 @@ interface BusData {
 
 const TZ = "Asia/Riyadh";
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-nu-latn", {
+function fmt(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(INTL[locale], {
     timeZone: TZ, day: "numeric", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
 }
 
 export default function BusListPage() {
+  const locale = useLocale();
   const { comma } = useFormat();
   const t = useT("events");
   const { id: eventMetaId } = useParams<{ id: string }>();
@@ -87,7 +89,7 @@ export default function BusListPage() {
       </div>
 
       <div style={{ marginBottom: sp(5), fontSize: ui.text.xs, color: ui.color.muted, lineHeight: 1.8 }}>
-        <div>{event.place} · {fmt(event.departureAt)}</div>
+        <div>{event.place} · {fmt(event.departureAt, locale)}</div>
         {event.meetingPoint && <div>{t("busListMeetingPoint")} {event.meetingPoint}</div>}
         {event.supervisorNames.length > 0 && <div>{t("busListSupervisors")} {event.supervisorNames.join(comma)}</div>}
       </div>

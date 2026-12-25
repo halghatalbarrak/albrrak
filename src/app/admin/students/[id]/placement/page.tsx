@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { use, useCallback, useEffect, useRef, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -9,7 +10,6 @@ import { KhatmCard } from "@/components/Khatm";
 import { AppShell, Card, Button, Input, Select, Field, Badge, Table, ui, sp, type Column } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { useFormat } from "@/i18n/useFormat";
-import { SURAH_NAMES } from "@/lib/surah-names";
 import { MARAQI_SURAH_ORDER } from "@/lib/maraqi-order";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { gridToPlacement, currentJuzSurahs, type GridInput } from "@/lib/maraqi-grid";
@@ -137,6 +137,7 @@ function ProgramHistory({ rows }: { rows: HistoryRow[] }) {
 }
 
 function ChangeProgram({ v, saving, fieldErr, onSave }: { v: View; saving: boolean; fieldErr: string | null; onSave: (programId: string) => void }) {
+  const td = useDataText();
   const t = useT("students");
   const current = v.programs.find((p) => p.key === v.programKey);
   const [sel, setSel] = useState(current?.id ?? "");
@@ -150,7 +151,7 @@ function ChangeProgram({ v, saving, fieldErr, onSave }: { v: View; saving: boole
       </div>
       <div style={{ display: "flex", gap: sp(2), marginTop: sp(3), flexWrap: "wrap", alignItems: "center" }}>
         <Select value={sel} onChange={(e) => setSel(e.target.value)} style={{ minWidth: 180 }}>
-          {v.programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+          {v.programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
         </Select>
         <Button variant="bronze" size="sm" disabled={!sel || sel === current?.id || saving} onClick={() => onSave(sel)}>
           {saving ? t("savingBtn") : t("changeProgram")}
@@ -163,6 +164,7 @@ function ChangeProgram({ v, saving, fieldErr, onSave }: { v: View; saving: boole
 }
 
 function QaidahPlacement({ q, saving, fieldErr, onSave }: { q: NonNullable<View["qaidah"]>; saving: boolean; fieldErr: string | null; onSave: (lessonId: string) => void }) {
+  const td = useDataText();
   const t = useT("students");
   const [sel, setSel] = useState(q.currentLessonId ?? q.lessons[0]?.id ?? "");
   const idx = q.lessons.findIndex((l) => l.id === sel);
@@ -171,7 +173,7 @@ function QaidahPlacement({ q, saving, fieldErr, onSave }: { q: NonNullable<View[
       <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, marginTop: 0 }}>{t("qaidahPlacementTitle")}</h2>
       <Field label={t("currentLessonLabel")}>
         <Select value={sel} onChange={(e) => setSel(e.target.value)}>
-          {q.lessons.map((l) => <option key={l.id} value={l.id}>{l.chapterName ? `${l.chapterName} — ` : ""}{l.nameAr}</option>)}
+          {q.lessons.map((l) => <option key={l.id} value={l.id}>{l.chapterName ? `${td(l.chapterName)} — ` : ""}{td(l.nameAr)}</option>)}
         </Select>
       </Field>
       <p style={{ fontSize: ui.text.xs, color: ui.color.muted }}>
@@ -221,7 +223,7 @@ function MaraqiPlacement({ m, saving, fieldErr, onSave }: { m: NonNullable<View[
   };
   const preview = gridToPlacement(input);
 
-  const filtered = SURAH_NAMES.map((name, s) => ({ s, name })).slice(1).filter(({ name }) => !q || name.includes(q.trim()));
+  const filtered = Array.from({ length: 114 }, (_, i) => ({ s: i + 1, name: surahName(i + 1) })).filter(({ name }) => name.toLowerCase().includes(q.trim().toLowerCase()));
   const num: React.CSSProperties = { width: 64 };
 
   return (
@@ -340,6 +342,7 @@ const SOURCE_KEY: Record<string, string> = {
 };
 
 function TrackSection({ studentId, track, onSaved }: { studentId: string; track: TrackInfo; onSaved: () => void }) {
+  const td = useDataText();
   const t = useT("students");
   const [editing, setEditing] = useState(false);
   const [tracks, setTracks] = useState<TrackOption[]>([]);
@@ -415,7 +418,7 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
         </div>
       ) : (
         <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "center", marginBottom: sp(3) }}>
-          <Badge tone="primary">{track.nameAr}</Badge>
+          <Badge tone="primary">{td(track.nameAr)}</Badge>
           {track.source && <Badge tone="neutral">{t(SOURCE_KEY[track.source] ?? "trackSourceUnknown")}</Badge>}
           <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("trackSinceLabel")} {track.startedAt}</span>
         </div>
@@ -429,7 +432,7 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
             <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)}
               style={{ fontFamily: ui.font, padding: `${sp(1)} ${sp(2)}`, borderRadius: ui.radius.sm, border: `1px solid ${ui.color.border}`, background: ui.color.surface, color: ui.color.text }}>
               {tracks.map((x) => (
-                <option key={x.id} value={x.id}>{x.nameAr}{x.id === suggestedId ? " ★" : ""}</option>
+                <option key={x.id} value={x.id}>{td(x.nameAr)}{x.id === suggestedId ? " ★" : ""}</option>
               ))}
             </select>
           )}

@@ -3,7 +3,7 @@ import { BadgeConditionKind, ProgramKey, type PrismaClient } from "@prisma/clien
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/muddakir";
 import { getBalance, getStudentLedger } from "@/server/economy";
-import { gamificationAr } from "@/i18n/ar/gamification";
+import { serverDataText, serverLocale, serverText } from "@/i18n/server";
 import { listBadgeDefinitions, listStudentBadges, type EarnedBadge } from "./badges";
 import { evaluateBadges } from "./evaluator";
 import { roadmapsForStudent, type Roadmap } from "./roadmap";
@@ -70,7 +70,7 @@ export async function journeyOf(studentId: string, db: PrismaClient = prisma, no
   // الخرائط (+ WEEKLY قيد الإعداد إن كان ملتحقاً به).
   const roadmaps = await roadmapsForStudent(studentId, db);
   const weekly = await db.enrollment.findFirst({ where: { studentId, endedAt: null, program: { key: ProgramKey.WEEKLY } }, select: { id: true } });
-  if (weekly) roadmaps.push({ programKey: ProgramKey.WEEKLY, stations: [{ key: "soon", label: gamificationAr.comingSoon, state: "CURRENT" }], currentKey: "soon" });
+  if (weekly) roadmaps.push({ programKey: ProgramKey.WEEKLY, stations: [{ key: "soon", label: (await serverText("gamification"))("comingSoon"), state: "CURRENT" }], currentKey: "soon" });
 
   // الأوسمة: المكتسبة + القادمة (المفعّلة غير المكتسبة).
   const earned = await listStudentBadges(studentId, db);
@@ -81,14 +81,16 @@ export async function journeyOf(studentId: string, db: PrismaClient = prisma, no
     .map((d) => ({ code: d.code, nameAr: d.nameAr, descAr: d.descAr, emoji: d.emoji, category: d.category }));
 
   // رسائل التحفيز: أقرب وسام سلسلةٍ قادم + تقدّم المحطّة الحاليّة لأبرز برنامج.
+  const td = await serverDataText();
   const streakDefs = defs
     .filter((d) => d.kind === BadgeConditionKind.STREAK_DAYS && d.threshold != null && d.threshold > streak.current && !earnedCodes.has(d.code))
     .sort((a, b) => (a.threshold! - b.threshold!));
-  const nearestBadge = streakDefs.length ? { remaining: streakDefs[0].threshold! - streak.current, nameAr: streakDefs[0].nameAr } : null;
+  const nearestBadge = streakDefs.length ? { remaining: streakDefs[0].threshold! - streak.current, nameAr: td(streakDefs[0].nameAr) } : null;
   const curStation = roadmaps.flatMap((r) => r.stations).find((s) => s.state === "CURRENT" && s.progress);
-  const currentStation = curStation?.progress ? { done: curStation.progress.done, total: curStation.progress.total, label: curStation.label } : null;
+  const currentStation = curStation?.progress ? { done: curStation.progress.done, total: curStation.progress.total, label: td(curStation.label) } : null;
   const templates = await activeTemplatesMap(db);
-  const motivations = buildMotivations({ streakCurrent: streak.current, doneToday, nearestBadge, currentStation }, templates);
+  for (const k of Object.keys(templates) as (keyof typeof templates)[]) templates[k] = td(templates[k]);
+  const motivations = buildMotivations({ streakCurrent: streak.current, doneToday, nearestBadge, currentStation }, templates, await serverLocale());
 
   return { streak, points, roadmaps, badges: { earned, upcoming }, motivations, justAwarded };
 }

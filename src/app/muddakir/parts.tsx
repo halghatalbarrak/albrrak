@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useState, type ReactNode } from "react";
 import { useOpenedInView } from "@/lib/useListPlace";
 
@@ -41,6 +42,7 @@ export interface Gami { streakCurrent: number; badgeCount: number; latestBadge: 
 
 /** البطاقة الخضراء: «ورد اليوم» وحلقة الخطوات، ثمّ الأيّام المتتالية والأوسمة و«رحلتي». */
 export function Hero({ title, lines, done, total, note, gami }: { title: string; lines: string[]; done: number; total: number; note?: string | null; gami?: Gami | null }) {
+  const td = useDataText();
   const t = useT("muddakir");
   return (
     <section className={css.hero} data-testid="hafiz-hero">
@@ -58,7 +60,7 @@ export function Hero({ title, lines, done, total, note, gami }: { title: string;
         <a href="/me/journey" className={css.journey}>
           <span>
             {t("streakDays")}: <b>{arNum(gami.streakCurrent)}</b> · {t("badgesWord")}: <b>{arNum(gami.badgeCount)}</b>
-            {gami.latestBadge && <> · {gami.latestBadge.nameAr}</>}
+            {gami.latestBadge && <> · {td(gami.latestBadge.nameAr)}</>}
           </span>
           <span className={css.journeyGo}>{t("journeyGo")} ‹</span>
         </a>

@@ -1,14 +1,15 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
 import { useFormat } from "@/i18n/useFormat";
-import { fill } from "@/lib/ui-format";
+import { fill, HIJRI, INTL } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useOpenedInView } from "@/lib/useListPlace";
 import Link from "next/link";
 import { useMe } from "@/lib/useMe";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Button, Card, Badge, Field, Input, ui, sp } from "@/components/ui";
-import { useT } from "@/i18n/useT";
+import { useT, useLocale } from "@/i18n/useT";
 import { InvitePanel } from "./_InvitePanel";
 import { upcomingFirst } from "@/lib/date-order";
 
@@ -54,12 +55,12 @@ async function tok(): Promise<string | null> {
 
 const TZ = "Asia/Riyadh";
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+function fmt(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(INTL[locale], { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function fmtHijri(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+function fmtHijri(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleDateString(HIJRI[locale], { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 /** تحويل datetime-local (YYYY-MM-DDTHH:MM) المُدخَل بتوقيت الرياض (UTC+3) إلى ISO UTC */
@@ -82,6 +83,7 @@ const EMPTY_FORM = {
 };
 
 export default function AdminEventsPage() {
+  const locale = useLocale();
   const { comma } = useFormat();
   const tp = useT("pages");
   const { counted } = useFormat();
@@ -353,13 +355,13 @@ export default function AdminEventsPage() {
               <div>
                 <h3 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{ev.nameAr}</h3>
                 <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                  {ev.place} · {fmt(ev.departureAt)}
+                  {ev.place} · {fmt(ev.departureAt, locale)}
                 </p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs, opacity: 0.75 }}>
-                  {fmtHijri(ev.departureAt)}
+                  {fmtHijri(ev.departureAt, locale)}
                 </p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                  {t("lblDeadlineShort")} {fmt(ev.consentDeadline)} · {t("lblPriceShort")} {ev.pricePoints === 0 ? t("free") : fill(tp("pointsN"), { p0: ev.pricePoints })}
+                  {t("lblDeadlineShort")} {fmt(ev.consentDeadline, locale)} · {t("lblPriceShort")} {ev.pricePoints === 0 ? t("free") : fill(tp("pointsN"), { p0: ev.pricePoints })}
                 </p>
                 <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
                   {ev.targetCircleIds?.length
@@ -408,6 +410,7 @@ export default function AdminEventsPage() {
 }
 
 function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
+  const locale = useLocale();
   const tp = useT("pages");
   const t = useT("events");
   const [rows, setRows] = useState<{ consentId: string; studentId: string; decision: string; emergencyPhone: string; createdAt: string }[] | null>(null);
@@ -448,7 +451,7 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
                 {r.decision === "APPROVED" ? t("decisionApproved") : t("decisionRejected")}
               </td>
               <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}`, direction: "ltr" }}>{r.emergencyPhone}</td>
-              <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}` }}>{new Date(r.createdAt).toLocaleDateString("ar-SA-u-nu-latn")}</td>
+              <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}` }}>{new Date(r.createdAt).toLocaleDateString(INTL[locale])}</td>
             </tr>
           ))}
         </tbody>

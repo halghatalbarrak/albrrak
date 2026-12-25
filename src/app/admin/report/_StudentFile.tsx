@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useState, type ReactNode } from "react";
 import type { JourneyProfile } from "@/server/student-journey";
 import { KhatmCard } from "@/components/Khatm";
@@ -18,6 +19,7 @@ const RANK_TONE = { EXCELLENT: s.good, PASS: s.good, FAIL: s.bad };
 
 /** ملفّ الطالب تحت اسمه. يُحمَّل عند فتحه فقط. */
 export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean }) {
+  const td = useDataText();
   const { comma } = useFormat();
   const { surahName } = useFormat();
   const t = useT("journey"), tn = useT("nav"), tu = useT("unified"), tf = useT("followUp"), ta = useT("adminHome"), th = useT("hasad");
@@ -49,7 +51,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         {fact(t("circle"), p.circleName)}
         {fact(t("teacher"), p.teachers.length ? p.teachers.join(locale === "ar" ? comma : ", ") : null)}
         {fact(t("program"), p.program && (tn(PROGRAM[p.program] as never) || p.program))}
-        {p.program === "MARAQI" && fact(t("track"), p.trackName)}
+        {p.program === "MARAQI" && fact(t("track"), td(p.trackName))}
         {fact(t("position"), p.position ? fill(t("at"), { surah: surahName(p.position.surah), ayah: n(p.position.ayah) }) : p.lesson)}
         {canReveal && fact(t("nationalId"), nationalId ? <bdi>{nationalId}</bdi> : (
           <><span className={s.missing}>{idError ?? t("hidden")}</span> {!idError && <button type="button" className={m.btn} onClick={() => void reveal()}>{t("reveal")}</button>}</>
@@ -80,7 +82,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         <h2>{t("pointsBadges")}</h2>
         <p style={{ margin: "0 0 8px" }}>{t("balance")}: <b><bdi>{n(p.points)}</bdi></b></p>
         {p.badges.length === 0 ? <p className={s.muted} style={{ margin: 0 }}>{t("noBadges")}</p> : (
-          <ul className={s.rows}>{p.badges.map((b) => <li key={b.id}>{b.emoji} <b>{b.nameAr}</b><div className={s.muted}>{day(b.on)}</div></li>)}</ul>
+          <ul className={s.rows}>{p.badges.map((b) => <li key={b.id}>{b.emoji} <b>{td(b.nameAr)}</b><div className={s.muted}>{day(b.on)}</div></li>)}</ul>
         )}
       </section>
 
@@ -89,7 +91,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         {p.hasad.length === 0 ? <p className={s.muted} style={{ margin: 0 }}>{t("noHasad")}</p> : (
           <ul className={s.rows}>{p.hasad.map((h) => (
             <li key={h.id}>
-              <b>{h.label}</b>: {h.result ? <span className={RANK_TONE[h.result]}>{th(`g${h.result}`)}</span> : missing}
+              <b>{td(h.label)}</b>: {h.result ? <span className={RANK_TONE[h.result]}>{th(`g${h.result}`)}</span> : missing}
               {h.errors !== null && <> · {fill(t("errors"), { n: n(h.errors) })}</>}
               {h.decision && <> · {th(`d${h.decision}`)}</>}
               <div className={s.muted}>{day(h.on)}</div>

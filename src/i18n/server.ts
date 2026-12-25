@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/lib/locale";
 import { fill } from "@/lib/ui-format";
+import { dataText } from "./data-text";
 import { t, type Domain } from "./index";
 
 export async function serverLocale(): Promise<Locale> {
@@ -18,4 +19,10 @@ export type ServerText = (key: string, vars?: Record<string, string | number>) =
 export async function serverText(domain: Domain = "server"): Promise<ServerText> {
   const locale = await serverLocale();
   return (key, vars) => fill(t(locale, domain, key), vars ?? {});
+}
+
+/** `dataText` بلغة الطلب: لقيم القاعدة التي تدخل في نصٍّ يصوغه الخادم. */
+export async function serverDataText(): Promise<(value: string) => string> {
+  const locale = await serverLocale();
+  return (value) => dataText(value, locale, (key) => t(locale, "data", key));
 }

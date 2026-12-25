@@ -7,4 +7,7 @@ export const pwaEn: Record<keyof typeof pwaAr, string> = {
   iosStep1: "Tap the browser’s share button.",
   iosStep2: "Choose “Add to Home Screen”.",
   iosClose: "OK",
+  siteTitle: "Al-Barrak Circles Platform",
+  siteShort: "Al-Barrak Circles",
+  siteDescription: "Quran memorization circles platform",
 };

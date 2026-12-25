@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { HolidayRow } from "@/server/annual-holidays";
 import { AppShell, Skeleton } from "@/components/ui";
@@ -15,6 +16,7 @@ const EMPTY = { nameAr: "", startsOn: "", endsOn: "" };
 
 /** الإجازات السنويّة: يُدخلها المدير ويعدّلها، وتُستثنى من تاريخ الختمة المتوقّع. */
 export default function HolidaysPage() {
+  const td = useDataText();
   const { me } = useMe();
   const t = useT("holidays");
   const locale = useLocale();
@@ -68,7 +70,7 @@ export default function HolidaysPage() {
           </form>
           {rows.length === 0 ? <p className={c.empty}>{t("empty")}</p> : upcomingFirst(rows, (r) => r.startsOn, makkahDayDate(new Date()), (r) => r.endsOn).map((r) => (
             <section key={r.id} className={c.card} data-testid="holiday-row">
-              <b>{r.nameAr}</b>
+              <b>{td(r.nameAr)}</b>
               <div className={c.two}><div><div className={c.sub}>{t("from")}</div>{day(r.startsOn)}</div><div><div className={c.sub}>{t("to")}</div>{day(r.endsOn)}</div></div>
               <div className={c.acts}>
                 <button type="button" className={c.btn} disabled={busy} onClick={() => { setForm(r); setError(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("edit")}</button>

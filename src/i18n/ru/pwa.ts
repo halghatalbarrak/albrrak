@@ -7,4 +7,7 @@ export const pwaRu: Record<keyof typeof pwaAr, string> = {
   iosStep1: "Нажмите в браузере кнопку «Поделиться».",
   iosStep2: "Выберите «На экран „Домой“».",
   iosClose: "Хорошо",
+  siteTitle: "Платформа кружков аль-Баррака",
+  siteShort: "Кружки аль-Баррака",
+  siteDescription: "Платформа кружков заучивания Корана",
 };

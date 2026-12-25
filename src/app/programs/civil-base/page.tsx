@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 
@@ -55,6 +56,7 @@ const centered: React.CSSProperties = {
 const CRUMB_KEYS = [{ label: "home", href: "/" }, { label: "programs" }, { label: "primer" }];
 
 export default function CivilBaseLadderPage() {
+  const td = useDataText();
   const tp = useT("pages");
   const tpr = useT("programsPage");
   const { me } = useMe();
@@ -140,8 +142,8 @@ export default function CivilBaseLadderPage() {
           ) : position.current ? (
             <>
               <strong>{tpr("yourPositionNow")}</strong>{" "}
-              {position.current.chapterName ? <>{tp("chapterOpen")}{position.current.chapterName}{tp("quoteClose")} — </> : null}
-              {tp("lessonOpen")}{position.current.lessonName}{tp("lessonClose")}{" "}{position.current.lessonIndexInChapter}{" "}{tp("of")}{" "}{position.current.lessonsInChapter})
+              {position.current.chapterName ? <>{tp("chapterOpen")}{td(position.current.chapterName)}{tp("quoteClose")} — </> : null}
+              {tp("lessonOpen")}{td(position.current.lessonName)}{tp("lessonClose")}{" "}{position.current.lessonIndexInChapter}{" "}{tp("of")}{" "}{position.current.lessonsInChapter})
               {" · "}{tp("youFinished")}{" "}{position.completedLessons}{" "}{tp("of")}{" "}{position.totalLessons} ({position.percent}%)
               {position.deferredIsLatest ? <> · <strong style={{ color: ui.color.bronze }}>{tpr("lastSessionDeferred")}</strong></> : null}
             </>
@@ -180,7 +182,7 @@ export default function CivilBaseLadderPage() {
                 }}
                 title={fill(tp("approxHeight"), { p0: height })}
               >
-                <strong>{s.ordinal === 0 ? tp("introduction") : fill(tp("chapterN"), { p0: s.ordinal })}:</strong> {s.nameAr}
+                <strong>{s.ordinal === 0 ? tp("introduction") : fill(tp("chapterN"), { p0: s.ordinal })}:</strong> {td(s.nameAr)}
                 {"  "}
                 <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>
                   {tp("weight")}{" "}{s.weight}

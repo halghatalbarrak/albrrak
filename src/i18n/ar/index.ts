@@ -70,3 +70,4 @@ export { homeAr as home } from "./home";
 export { pagesAr as pages } from "./pages";
 export { analyticsAr as analytics } from "./analytics";
 export { serverAr as server } from "./server";
+export { dataAr as data } from "./data";

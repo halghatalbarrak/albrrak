@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from "next";
 
 import { startupImage } from "@/lib/app-open";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { serverLocale, serverText } from "@/i18n/server";
 
 // شاشة الحافظ قابلةٌ للتثبيت وتعمل بلا إنترنت (§٨): manifest + لون السمة + نمط تطبيق iOS.
-export const metadata: Metadata = {
-  title: tMuddakir("programName"),
-  manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: tMuddakir("programName"), statusBarStyle: "default", startupImage },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await serverLocale();
+  const title = (await serverText("muddakir"))("programName");
+  return {
+    title,
+    manifest: locale === "ar" ? "/manifest.webmanifest" : `/manifest.${locale}.webmanifest`,
+    appleWebApp: { capable: true, title, statusBarStyle: "default", startupImage },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#8a6d3b",

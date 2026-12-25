@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { fill } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import { KhatmCard } from "@/components/Khatm";
@@ -43,6 +44,7 @@ const centered: React.CSSProperties = {
 };
 
 export default function MePage() {
+  const td = useDataText();
   const tp = useT("pages");
   const { hijri } = useFormat();
   const tm = useT("me");
@@ -190,7 +192,7 @@ export default function MePage() {
               <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>
                 {balance.transactions.slice(0, 5).map((t) => (
                   <div key={t.id} style={{ display: "flex", justifyContent: "space-between", gap: sp(2), alignItems: "center" }}>
-                    <span>{t.itemName}{t.note ? <span style={{ color: ui.color.muted }}> — {t.note}</span> : null}</span>
+                    <span>{td(t.itemName)}{t.note ? <span style={{ color: ui.color.muted }}> — {td(t.note)}</span> : null}</span>
                     <Badge tone={t.amount >= 0 ? "success" : "danger"}>{t.amount >= 0 ? "+" : "−"}{arNum(Math.abs(t.amount))}</Badge>
                   </div>
                 ))}
@@ -260,7 +262,7 @@ export default function MePage() {
           <Card style={{ marginBottom: sp(6), maxWidth: 640 }}>
             <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, marginBottom: 2 }}>{tm("yourStatus")}</div>
             <div style={{ fontSize: ui.text.lg, fontWeight: 700 }}>{tp(STATE_KEY[sess.state ?? ""] ?? sess.state ?? "")}</div>
-            {sess.positionLabel && <p style={{ color: ui.color.muted, margin: `${sp(2)} 0 0` }}>{tp("yourPositionColon")}{" "}{sess.positionLabel}</p>}
+            {sess.positionLabel && <p style={{ color: ui.color.muted, margin: `${sp(2)} 0 0` }}>{tp("yourPositionColon")}{" "}{td(sess.positionLabel)}</p>}
           </Card>
           {sess.program === "QAIDAH_MADANIYYAH" && (
             <a href="/programs/civil-base" style={{ textDecoration: "none" }}><Button variant="bronze">{tm("openCivilBaseLadder")}</Button></a>
@@ -278,7 +280,7 @@ export default function MePage() {
           )}
 
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: sp(4), marginBottom: sp(6) }}>
-            <Stat label={tp("yourPosition")} value={sess.positionLabel ?? "—"} hint={tp("memorizingNow")} />
+            <Stat label={tp("yourPosition")} value={td(sess.positionLabel ?? "—")} hint={tp("memorizingNow")} />
             <Stat label={tp("consolidated")} value={sess.raasikhCount != null ? fill(tp("passagesN"), { p0: sess.raasikhCount }) : "—"} tone="bronze" hint={tp("firmlyKept")} />
             {sess.today && <Stat label={tp("dueToday")} value={fill(tp("todayLoad"), { p0: sess.today.tarseekhCount, p1: sess.today.khums })} tone="primary" />}
             {sess.weekly && <Stat label={tp("reviewCycle")} value={`${sess.weekly.percent}%`} tone={sess.weekly.complete ? "success" : "primary"} hint={fill(tp("doneOf"), { p0: sess.weekly.done, p1: sess.weekly.required })} />}

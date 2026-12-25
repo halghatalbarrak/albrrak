@@ -5,6 +5,8 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { LOCALES, LOCALE_COOKIE, LOCALE_LABEL, coerceLocale, type Locale } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 
+const GROUP: Record<Locale, string> = { ar: "اللغة", en: "Language", ru: "Язык" };
+
 // زرّ اللغة (التوطين، PR-1): يحفظ الاختيار في cookie (لمن لم يسجّل) وفي حساب المستخدم إن كان
 // مسجَّلاً (PATCH /api/me/locale)، ثمّ يُعيد التحميل ليسري الاتّجاه واللغة (يُضبطان خادميّاً).
 function readCookieLocale(): Locale {
@@ -35,12 +37,13 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <div role="group" aria-label="اللغة / Language / Язык" style={{ display: "flex", gap: 2, alignItems: "center" }}>
+    <div role="group" aria-label={GROUP[current]} style={{ display: "flex", gap: 2, alignItems: "center" }}>
       {LOCALES.map((l) => (
         <button
           key={l}
           onClick={() => void choose(l)}
           aria-pressed={l === current}
+          lang={l}
           title={LOCALE_LABEL[l]}
           style={{
             border: `1px solid ${l === current ? ui.color.goldLine : ui.color.border}`,

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
 import { useFormat } from "@/i18n/useFormat";
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -9,8 +10,8 @@ import { AppShell, Card, Button, Field, Input, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
 import type { GuardianChildrenResponse } from "@/server/guardian-page";
 import { arNum } from "@/lib/format";
-import { fill } from "@/lib/ui-format";
-import { useT } from "@/i18n/useT";
+import { fill, HIJRI, INTL } from "@/lib/ui-format";
+import { useT, useLocale } from "@/i18n/useT";
 
 function Broken({ onRetry }: { onRetry: () => void }) {
   const tEv = useT("events");
@@ -62,16 +63,16 @@ interface EventDetail {
 
 const TZ = "Asia/Riyadh";
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+function fmt(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(INTL[locale], { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+function fmtTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(INTL[locale], { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 }
 
-function fmtHijri(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+function fmtHijri(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleDateString(HIJRI[locale], { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 async function tok(): Promise<string | null> {
@@ -80,6 +81,7 @@ async function tok(): Promise<string | null> {
 }
 
 function ConsentPageInner() {
+  const locale = useLocale();
   const { comma } = useFormat();
   const tp = useT("pages");
   const tEv = useT("events");
@@ -200,15 +202,15 @@ function ConsentPageInner() {
             <span style={{ fontWeight: 600 }}>{tEv("lblEventPlace")}</span><span>{event.place}</span>
             <span style={{ fontWeight: 600 }}>{tEv("lblDeparture")}</span>
             <span>
-              {fmtHijri(event.departureAt)}<br />
-              <span style={{ color: ui.color.text }}>{fmt(event.departureAt)}</span>
+              {fmtHijri(event.departureAt, locale)}<br />
+              <span style={{ color: ui.color.text }}>{fmt(event.departureAt, locale)}</span>
             </span>
-            {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv("lblReturn")}</span><span>{fmtTime(event.returnAt)}</span></>}
+            {event.returnAt && <><span style={{ fontWeight: 600 }}>{tEv("lblReturn")}</span><span>{fmtTime(event.returnAt, locale)}</span></>}
             {event.meetingPoint && <><span style={{ fontWeight: 600 }}>{tEv("lblMeetingPoint")}</span><span>{event.meetingPoint}</span></>}
             {event.whatToBring && <><span style={{ fontWeight: 600 }}>{tEv("lblWhatToBring")}</span><span>{event.whatToBring}</span></>}
             {(event.supervisorNames ?? []).length > 0 && <><span style={{ fontWeight: 600 }}>{tEv("lblSupervisors")}</span><span>{(event.supervisorNames ?? []).join(comma)}</span></>}
             <span style={{ fontWeight: 600 }}>{tEv("lblPrice")}</span><span>{event.pricePoints === 0 ? tEv("free") : fill(tp("pointsN"), { p0: event.pricePoints })}</span>
-            <span style={{ fontWeight: 600 }}>{tEv("lblDeadline")}</span><span>{fmt(event.consentDeadline)}</span>
+            <span style={{ fontWeight: 600 }}>{tEv("lblDeadline")}</span><span>{fmt(event.consentDeadline, locale)}</span>
           </div>
           {event.consentText && (
             <div style={{ marginTop: sp(3), padding: sp(3), background: ui.color.surface, borderRadius: ui.radius.md, fontSize: ui.text.xs, whiteSpace: "pre-wrap", color: ui.color.text }}>

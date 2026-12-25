@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
@@ -121,6 +122,7 @@ function GuardianNotesSection({ studentId }: { studentId: string }) {
 }
 
 function ChildCard({ child }: { child: ChildData }) {
+  const td = useDataText();
   const tG = useT("guardian");
   const status = child.attendance.status;
   return (
@@ -137,7 +139,7 @@ function ChildCard({ child }: { child: ChildData }) {
           <span style={{ fontWeight: 700, fontSize: ui.text.base }}>{child.name}</span>
           {child.programName && (
             <span style={{ marginInlineStart: sp(2), color: ui.color.muted, fontSize: ui.text.xs }}>
-              {child.programName}
+              {td(child.programName)}
             </span>
           )}
         </div>
@@ -169,7 +171,7 @@ function ChildCard({ child }: { child: ChildData }) {
           {arNum(child.weekPoints)} {tG("pointsUnit")}
         </span>
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("nextStation")}</span>
-        <span>{child.nextStationLabel ?? tG("noNextStation")}</span>
+        <span>{child.nextStationLabel ? td(child.nextStationLabel) : tG("noNextStation")}</span>
       </div>
       <KidButtons studentId={child.studentId} name={child.name} />
       <GuardianNotesSection studentId={child.studentId} />

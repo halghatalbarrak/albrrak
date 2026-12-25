@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { RESTART_OPTIONS, type HasadKind } from "@/lib/hasad-rating";
 import type { HasadAutoRow, HasadOverview, HasadStageRow } from "@/server/hasad-overview";
@@ -25,6 +26,7 @@ const plainHes = (h: SessionResult["hesitations"][number]) => ({ faceNo: h.faceN
 
 /** الحصاد (§١٤): ثلاثة أوضاع، وشاشة جلسةٍ واحدة، وقرارٌ إلزاميّ. */
 export default function HasadPage() {
+  const td = useDataText();
   const { me } = useMe();
   const t = useT("hasad");
   const locale = useLocale();
@@ -68,7 +70,7 @@ export default function HasadPage() {
   const body = (r: SessionResult) => ({ errors: r.errors.map(plain), hesitations: r.hesitations.map(plainHes), decision: r.decision, restartFrom: r.restartFrom });
 
   const startAuto = (r: HasadAutoRow) => void begin(`/api/hasad/faces/${r.stageId}`, single, {
-    kind: "AUTO", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${r.stageLabel}`,
+    kind: "AUTO", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${td(r.stageLabel)}`,
     submit: (x) => apiFetch(`/api/students/${r.studentId}/hasad`, { method: "POST", body: { stageId: r.stageId, ...body(x) } }),
   });
 
@@ -77,9 +79,9 @@ export default function HasadPage() {
     void begin(`/api/stage-exams/faces?studentId=${r.studentId}&mainStageId=${r.mainStageId}`, (b) => {
       const { hizbs } = b as { hizbs: { stageId: string; label: string; pages: number[] }[] };
       ids = hizbs.map((h) => h.stageId);
-      return hizbs.flatMap((h, group) => h.pages.map((page) => ({ page, group, label: h.label })));
+      return hizbs.flatMap((h, group) => h.pages.map((page) => ({ page, group, label: td(h.label) })));
     }, {
-      kind: "STAGE", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${r.label}`,
+      kind: "STAGE", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${td(r.label)}`,
       submit: (x) => apiFetch(`/api/students/${r.studentId}/stage-exam`, {
         method: "POST",
         body: {
@@ -148,7 +150,7 @@ export default function HasadPage() {
                 return (
                   <div key={`${r.studentId}-${r.stageId}`} className={s.row}>
                     <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
-                    <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: r.stageLabel })}</small></div>
+                    <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: td(r.stageLabel) })}</small></div>
                     <span className={`${s.pill} ${days > 0 ? s.wait : s.good}`}>{days > 0 ? fill(t("dueSince"), { n: n(days) }) : t("dueToday")}</span>
                     {r.canStart
                       ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => startAuto(r)}>{t("start")}</button>
@@ -167,7 +169,7 @@ export default function HasadPage() {
               {data.stage.map((r) => (
                 <div key={`${r.studentId}-${r.mainStageId}`} className={s.row}>
                   <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
-                  <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: r.label })}</small></div>
+                  <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: td(r.label) })}</small></div>
                   <span className={`${s.pill} ${r.state === "READY" ? s.good : s.wait}`}>{fill(t(`state${r.state}`), { date: r.endsOn ? hijriDayMonth(r.endsOn, locale) : "" })}</span>
                   {r.canStart ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => startStage(r)}>{t("startStage")}</button>
                     : r.canDefer ? <button type="button" className={c.btn} disabled={busy} onClick={() => void defer(r)}>{t("defer")}</button>
@@ -186,7 +188,7 @@ export default function HasadPage() {
               {data.recent.map((r) => (
                 <div key={r.id} className={s.row} data-testid="recent">
                   <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
-                  <div><b>{r.name}</b><small>{r.circle} · {r.label} · {hijriDayMonth(makkahDayDate(new Date(r.at)), locale)}</small></div>
+                  <div><b>{r.name}</b><small>{r.circle} · {td(r.label)} · {hijriDayMonth(makkahDayDate(new Date(r.at)), locale)}</small></div>
                   <span className={`${s.pill} ${r.rank === "FAIL" ? s.bad : s.good}`}>{t(`g${r.rank}`)}</span>
                   <span className={s.note}>{r.decision && t(`d${r.decision}`)}</span>
                 </div>

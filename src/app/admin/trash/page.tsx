@@ -1,10 +1,13 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
+import { INTL } from "@/lib/ui-format";
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Badge, Button, EmptyState, Select, Skeleton, Table, type Column, sp, ui } from "@/components/ui";
-import { useT } from "@/i18n/useT";
+import { useT, useLocale } from "@/i18n/useT";
 
 type TrashKind = "user" | "circle" | "student";
 
@@ -27,11 +30,13 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("ar-SA-u-nu-latn", { year: "numeric", month: "short", day: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(INTL[locale], { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function TrashPage() {
+  const locale = useLocale();
+  const td = useDataText();
   const t = useT("trash");
   const { me } = useMe();
   const [items, setItems] = useState<TrashItem[] | null>(null);
@@ -89,8 +94,8 @@ export default function TrashPage() {
       key: "kind", header: t("colKind"),
       cell: (r) => <Badge tone="neutral">{t(KIND_KEY[r.kind])}</Badge>,
     },
-    { key: "label", header: t("colLabel"), cell: (r) => <strong>{r.label}</strong> },
-    { key: "deletedAt", header: t("colDeletedAt"), cell: (r) => formatDate(r.deletedAt) },
+    { key: "label", header: t("colLabel"), cell: (r) => <strong>{td(r.label)}</strong> },
+    { key: "deletedAt", header: t("colDeletedAt"), cell: (r) => formatDate(r.deletedAt, locale) },
     { key: "deletedBy", header: t("colDeletedBy"), cell: (r) => r.deletedByName ?? "—" },
     {
       key: "actions", header: t("colActions"),

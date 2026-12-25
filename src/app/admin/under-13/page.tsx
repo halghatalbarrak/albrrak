@@ -1,11 +1,11 @@
 "use client";
 
-import { fill } from "@/lib/ui-format";
+import { fill, INTL } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Badge, Card, Skeleton, sp, ui } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
-import { useT } from "@/i18n/useT";
+import { useT, useLocale } from "@/i18n/useT";
 
 interface Under13Row {
   id: string;
@@ -29,6 +29,7 @@ const CRUMB_KEYS = [
 ];
 
 function RowCard({ r }: { r: Under13Row }) {
+  const locale = useLocale();
   const tp = useT("pages");
   return (
     <Card data-testid="under13-row">
@@ -36,7 +37,7 @@ function RowCard({ r }: { r: Under13Row }) {
         <div>
           <span style={{ fontWeight: 700, fontSize: ui.text.base }}>{r.name}</span>
           <span style={{ marginInlineStart: sp(2), color: ui.color.muted, fontSize: ui.text.xs }}>
-            {r.birthDate ? new Date(r.birthDate).toLocaleDateString("ar-SA-u-nu-latn") : tp("noBirthDate")}
+            {r.birthDate ? new Date(r.birthDate).toLocaleDateString(INTL[locale]) : tp("noBirthDate")}
             {r.age !== null ? fill(tp("yearsParen"), { p0: r.age }) : ""}
           </span>
         </div>
