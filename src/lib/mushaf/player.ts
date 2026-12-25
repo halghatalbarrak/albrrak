@@ -90,7 +90,11 @@ export const player = {
   resume() {
     if (!point) return;
     // انقطع أو لم يبدأ ⟵ الآية من أوّلها، وإلّا من حيث وقف.
-    if (state.status === "failed" || !sound || sound.ended || sound.src !== audioUrl(state.options.reciter, point.at)) { play(); return; }
+    if (state.status === "failed" || !sound || sound.ended || sound.src !== audioUrl(state.options.reciter, point.at)) {
+      point = { ...point, at: { ...point.at } }; // آيةٌ «جديدة»: يعود المصحف إلى صفحتها إن قُلِّب أثناء الانقطاع
+      play();
+      return;
+    }
     set({ status: "loading" });
     wait(STALL_MS, fail);
     sound.play().catch(() => fail());

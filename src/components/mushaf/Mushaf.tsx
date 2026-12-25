@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Modal } from "@/components/ui/Modal";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
-import { ayahBefore } from "@/lib/mushaf/audio";
+import { pageRange } from "@/lib/mushaf/audio";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { PAGE_COUNT, pageOf, pageStart, type AyahRef } from "@/lib/mushaf/pages";
 import { inRange, MARK_KINDS, posKey, toggleMark, type AyahRange, type MarkKind, type MushafMarkAt, type MushafPos, type PastSpot, type TodayMark } from "@/lib/mushaf/marks";
@@ -208,10 +208,5 @@ export function Mushaf({ page: startPage, ranges, focus, title, listen = false, 
   );
 }
 
-/** من أوّل آيةٍ في الصفحة إلى آخرها. */
-const pageRange = (page: number): AyahRange => {
-  const from = pageStart(page), to = page < PAGE_COUNT ? ayahBefore(pageStart(page + 1))! : { surah: 114, ayah: 6 };
-  return { fromSurah: from.surah, fromAyah: from.ayah, toSurah: to.surah, toAyah: to.ayah };
-};
 const SLOTS = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
 const SURAHS = Array.from({ length: 114 }, (_, i) => i + 1);

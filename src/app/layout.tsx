@@ -7,6 +7,7 @@ import "./legacy.css";
 import { LatinDigits } from "@/components/LatinDigits";
 import { ImpersonationBar } from "@/components/ImpersonationBar";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
+import { SessionGuard } from "@/components/kid/SessionGuard";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { LOCALE_COOKIE, resolveLocale, dirFor } from "@/lib/locale";
@@ -53,6 +54,7 @@ export default async function RootLayout({
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <RegisterSW />
+        <SessionGuard />
         <LatinDigits />
         <LocaleProvider locale={locale}>
           <ImpersonationBar />

@@ -2185,6 +2185,54 @@ model QuranDayEvent {
   @@index([dayId, studentId])
 }
 
+// ═══════════════ وضع الطالب وربط جهازه (بند ١٤ و١٥) ═══════════════
+// جهازٌ في وضع الطالب: رمزه في المتصفّح، وهنا بصمته وحدها. الفصل بتاريخٍ لا بحذف. بلا FK.
+model KidDevice {
+  id              String    @id @default(cuid())
+  tokenHash       String    @unique
+  kind            String // MODE: حساب وليّ الأمر نفسه | LINKED: جهاز الابن
+  label           String // نوع الجهاز
+  activeStudentId String?
+  // جلسة وليّ الأمر مشفّرةً بمفتاحٍ من رمز الجهاز، لا يُفتح من هنا. لوضع MODE وحده.
+  sealed          String?
+  createdAt       DateTime  @default(now())
+  lastUsedAt      DateTime  @default(now())
+  endedAt         DateTime?
+}
+
+model KidDeviceChild {
+  id         String    @id @default(cuid())
+  deviceId   String
+  studentId  String
+  guardianId String
+  linkedAt   DateTime  @default(now())
+  lastUsedAt DateTime?
+  endedAt    DateTime?
+
+  @@unique([deviceId, studentId])
+  @@index([guardianId, endedAt])
+}
+
+// رابط الربط: مرّةً واحدة وخمس عشرة دقيقة.
+model KidLink {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  guardianId String
+  studentId  String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+}
+
+// رمزٌ من أربعة أرقام مبصوماً: لوليّ الأمر (الخروج) أو للطالب (فتح شاشته).
+model KidCode {
+  subjectId   String    @id // User.id لوليّ الأمر، أو Student.id
+  hash        String
+  failed      Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
 // ═══════════════ المصحف: مواضع الأخطاء (بند ١٢) ═══════════════
 // موضع خطأٍ أو تردّدٍ على كلمةٍ أو آية. لا أثر له على الحساب: عدّ التسميع والحصاد في جداوله كما هو.
 // بلا FK (نمط الجداول المتأخّرة الآمن). إزالة العلامة بتاريخٍ لا بحذف.

@@ -12,7 +12,7 @@ import { MushafButton } from "./MushafButton";
 import s from "./spots.module.css";
 
 /** «مواضع أخطائي»: كلّ موضعٍ بتاريخه، يُفتح مظلَّلاً، ويُعلَّم أنّه رُوجع. `fold`: تُجلب عند فتحها. */
-export function MistakeSpots({ studentId, fold = false }: { studentId: string; fold?: boolean }) {
+export function MistakeSpots({ studentId, fold = false, mine = studentId === "me" }: { studentId: string; fold?: boolean; mine?: boolean }) {
   const t = useT("mushaf");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
@@ -65,7 +65,7 @@ export function MistakeSpots({ studentId, fold = false }: { studentId: string; f
         {reviewed.length > 0 && <details className={s.more}><summary>{fill(t("showReviewed"), { n: n(reviewed.length) })}</summary><ul className={s.list}>{reviewed.map(row)}</ul></details>}
       </>
     );
-  const title = t(studentId === "me" ? "mySpots" : "spotsTitle");
+  const title = t(mine ? "mySpots" : "spotsTitle");
   return fold
     ? <details className={s.fold} data-testid="mistake-spots" onToggle={(e) => { if (e.target === e.currentTarget && e.currentTarget.open) setOpen(true); }}><summary>{title}</summary>{open && body}</details>
     : <section className={s.fold} data-testid="mistake-spots"><h2>{title}</h2>{body}</section>;

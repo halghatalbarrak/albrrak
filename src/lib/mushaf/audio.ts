@@ -1,5 +1,5 @@
 import { SURAH_AYAH_COUNTS } from "@/server/quran-ordinal";
-import type { AyahRef } from "./pages";
+import { PAGE_COUNT, pageStart, type AyahRef } from "./pages";
 import type { AyahRange } from "./marks";
 
 // الاستماع في المصحف: الصوت آيةً آية من everyayah.com، يُبثّ منه ولا يُحفظ عندنا. دوالّ نقيّة يستعملها المشغّل.
@@ -69,3 +69,9 @@ export function following(p: PlayPoint, range: AyahRange, o: Pick<ListenOptions,
   const rounds = p.rounds + 1;
   return o.rangeRepeat === 0 || rounds < o.rangeRepeat ? { at: { surah: range.fromSurah, ayah: range.fromAyah }, said: 0, rounds } : null;
 }
+
+/** من أوّل آيةٍ في الصفحة إلى آخرها. */
+export const pageRange = (page: number): AyahRange => {
+  const from = pageStart(page), to = page < PAGE_COUNT ? ayahBefore(pageStart(page + 1))! : { surah: 114, ayah: 6 };
+  return { fromSurah: from.surah, fromAyah: from.ayah, toSurah: to.surah, toAyah: to.ayah };
+};

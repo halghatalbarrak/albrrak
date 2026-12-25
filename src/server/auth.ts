@@ -5,6 +5,7 @@ import {
   type JWTVerifyGetKey,
 } from "jose";
 import { Role, type PrismaClient } from "@prisma/client";
+import { KID_COOKIE } from "@/lib/kid-cookie";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
 import { AuthenticationError, aerr, authErr } from "./errors";
@@ -120,6 +121,9 @@ export async function requireAuth(
   // **يُدخَل سياق الطلب تزامنيًّا هنا — قبل أيّ await** — فيقع في سياق المعالج فيرثه كلّ
   // ما بعده، فيُختَم كلّ حدثٍ لاحقٍ بالفاعل الحقيقيّ عند الانتحال (بلا لمس المعالجات).
   enterRequestContext();
+
+  // متصفّحٌ في وضع الطالب: لا حساب فيه لأحد، ولو حمل رمز دخول (وقبله middleware.ts).
+  if ((req.headers.get("cookie") ?? "").includes(`${KID_COOKIE}=`)) throw aerr("kidModeLocked");
 
   const sub = await verifiedSub(req);
   const realUser = await db.user.findUnique({

@@ -1,0 +1,26 @@
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+.pair > button, .tap { min-height:44px; }
+.text { margin:0 0 12px; line-height:1.8; }
+.hint { display:block; margin:4px 0 0; color:var(--color-muted); font-size:13px; }
+.code { direction:ltr; text-align:center; font-size:24px !important; letter-spacing:.5em; min-height:52px; }
+.qr { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.qr img { background:#fff; border-radius:12px; max-width:100%; height:auto; }
+.fold { margin:16px 0; padding:0 14px; border:1px solid var(--color-border); border-radius:14px; background:var(--color-surface); }
+.fold > summary { min-height:48px; display:flex; align-items:center; font-weight:700; cursor:pointer; }
+.fold[open] { padding-bottom:12px; }
+.list, .lines { list-style:none; margin:0; padding:0; }
+.list li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--color-border); }
+.lines li { padding:4px 0; font-size:14px; }
+.small { margin:14px 0 4px; font-size:14px; }
+
+.page { min-height:100dvh; max-width:640px; margin:0 auto; padding:14px 14px 40px; display:flex; flex-direction:column; gap:14px; color:var(--color-text); }
+.bar { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.bar h1 { margin:0; font-size:20px; overflow-wrap:anywhere; }
+.open { min-height:64px; width:100%; border:0; border-radius:16px; background:var(--color-primary); color:var(--color-on-primary); font:inherit; font-size:20px; font-weight:700; cursor:pointer; }
+.page h2 { margin:0; font-size:17px; }
+.card { padding:14px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); }
+.card p { margin:4px 0 12px; }
+.acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.big { min-height:50px; border:1px solid var(--color-border); border-radius:12px; background:var(--color-bg); color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+.center { margin:auto; width:100%; max-width:380px; display:flex; flex-direction:column; gap:14px; text-align:center; }
+.center .field { text-align:start; }
