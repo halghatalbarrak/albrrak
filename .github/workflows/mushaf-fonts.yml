@@ -1,0 +1,40 @@
+name: Mushaf page fonts
+
+# خطوط المجمع لصفحات المصحف وتخطيطها (طبعة 1441): بناءٌ وتحقّقٌ من الصفحات 604، ثمّ رفعٌ إلى مكان ملفّات المصحف الحاليّ.
+# أيّ اختلافٍ يوقفه قبل الرفع. لا يتّصل بقاعدة البيانات، ولا يحذف شيئاً.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: تنزيل المصادر بنسخها المثبَّتة وبصماتها
+        run: |
+          mkdir -p "$RUNNER_TEMP/src" && cd "$RUNNER_TEMP/src"
+          get() { # الحزمة، المجلد، البصمة
+            f=$(npm pack "$1" --silent)
+            echo "$3  $f" | sha256sum -c -
+            mkdir -p "$2" && tar xzf "$f" -C "$2"
+          }
+          get @tlawat/mushaf-fonts-qpc-v4@1.20260912.0 fonts af5953849cdfd95f7056ce29c120bb6aa29ea3a5ac43db55aee042bfb66f715d
+          get quran-qcf4@1.1.0 layout 59ebe0b551f4948d4143970d88abd1dc05339a766ce76ea669455196efdd1207
+          get open-quran-view@1.2.0 check c02b4d66b294e747c5672b1bb6b5c552e85d1c36d21e60ce3a30e15dd79b7676
+          unzip -q check/package/dist/data/packs/text/hafs-tanzil-604/pack.zip -d tanzil
+          pip install --quiet fonttools==4.69.1 brotli==1.2.1
+      - name: البناء والتحقّق من الصفحات 604
+        run: |
+          python3 -I scripts/mushaf/build_pages.py "$RUNNER_TEMP/src/fonts/package/fonts" "$RUNNER_TEMP/src/layout/package" \
+            prisma/migrations/19_mushaf_faces_1441/migration.sql "$RUNNER_TEMP/src/tanzil/pages" "$RUNNER_TEMP/pages"
+      - name: الرفع إلى مكان ملفّات المصحف
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/mushaf/upload.mjs "$RUNNER_TEMP/pages"
