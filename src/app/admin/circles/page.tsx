@@ -87,7 +87,7 @@ export default function AdminCirclesPage() {
                     {manages ? <Link href={`/admin/unified?circle=${x.id}`}>{x.nameAr}</Link> : <span>{x.nameAr}</span>}
                     {manages && (
                       <RowMenu name={x.nameAr} groups={[
-                        [{ label: t("open"), href: `/admin/unified?circle=${x.id}` }, { label: t("edit"), href: `/admin/circles/${x.id}/edit` }],
+                        [{ label: t("open"), href: `/admin/unified?circle=${x.id}` }, { label: tn("tabArifs"), href: `/admin/arifs?circle=${x.id}` }, { label: t("edit"), href: `/admin/circles/${x.id}/edit` }],
                         [
                           { label: t(x.isDisabled ? "enable" : "disable"), onSelect: () => void send(x, "PATCH", { disabled: !x.isDisabled }) },
                           { label: t("remove"), onSelect: () => setRemoving(x), danger: true },

@@ -105,7 +105,7 @@ export default function AdminStudentsPage() {
           ...when(r.state === "AWAITING_READING_TEST" && !r.pendingPlacementId && records, { label: t("aReadingTest"), onSelect: open("reading") }),
         ],
         [
-          ...when(manages && active, { label: t("aUnified"), href: `/admin/unified?student=${r.id}` }),
+          ...when(manages && active && r.circleId, { label: t("aUnified"), href: `/admin/unified?circle=${r.circleId}&student=${r.id}` }),
           ...when(manages, { label: t("aEdit"), onSelect: open("edit") }, { label: t("aPlacement"), href: `/admin/students/${r.id}/placement` }, { label: t("aWeakness"), href: `/admin/students/${r.id}/weakness` }),
         ],
         when(manages && active,

@@ -9,7 +9,6 @@ export const adminHomeEn: Record<AdminHomeKey, string> = {
   loadFailed: "The data did not load.",
   retry: "Try again",
   qaUnified: "Unified screen",
-  qaAttendance: "Attendance",
   qaReport: "Student journey",
   qaAddStudent: "+ Add student",
   kStudents: "Enrolled students",

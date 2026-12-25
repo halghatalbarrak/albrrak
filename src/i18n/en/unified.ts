@@ -64,6 +64,7 @@ export const unifiedEn: Record<UnifiedKey, string> = {
   excuseSent: "Excuse request sent; awaiting approval.",
   backToList: "← Student list",
   pickStudent: "Choose a student from the list",
+  pastDay: "Earlier day: {date}. Only attendance can be edited.",
   trackPill: "Track: {name}",
   stagePill: "Stage: {name}",
   weekPill: "Weekly review: {pct}",

@@ -7,12 +7,14 @@ import Link from "next/link";
 import { useListPlace } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
 import { apiFetch } from "@/lib/api-fetch";
+import { overlayMarks, readMarks } from "@/lib/attendance-queue";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { bothCalendars, fill, num } from "@/lib/ui-format";
 import { AppShell, EmptyState, Skeleton } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 
 import type { Circle, DayLock, GrantItem, MarkAttFn, PanelDetail, PointValues, PostFn, Student, UploadInfo } from "./_types";
+import { useAttendanceQueue } from "./_useAttendanceQueue";
 import { AutoAssignMissingBtn } from "./_AutoAssignMissingBtn";
 import { BulkCorrectDialog } from "./_BulkCorrectDialog";
 import type { KhatmResult } from "@/server/estimate-khatm";
@@ -43,11 +45,19 @@ export default function UnifiedPage() {
   const { me } = useMe();
   const t = useT("unified");
   const ts = useT("substitutes");
+  const tn = useT("nav");
+  const ta = useT("attendance");
+  const tl = useT("attendanceLock");
   const locale = useLocale();
-  const date = useMemo(() => makkahDayDate(new Date()), []);
+  const today = useMemo(() => makkahDayDate(new Date()), []);
+  const [picked, setPicked] = useState(today);
 
   const [circles, setCircles] = useState<Circle[]>([]);
   const [circleId, setCircleId] = useState("");
+  // بالإنابة: الحضور والتسميع والرفع وحدها، وليومه. والخادم يرفض ما عداها. واليوم الماضي (past) يُصحَّح حضوره وحده.
+  const behalf = circles.find((x) => x.id === circleId)?.substitute;
+  const date = behalf ? today : picked;
+  const past = date !== today;
   const [board, setBoard] = useState<Board | null>(null);
   const [items, setItems] = useState<GrantItem[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "unauth">("loading");
@@ -64,6 +74,9 @@ export default function UnifiedPage() {
   const menu = useRef<HTMLDetailsElement>(null);
   // رقم آخر تأشير حضور: ردُّ قراءةٍ بدأت قبله قديمٌ فلا يمحو ما أشّره المعلّم بعدها.
   const edits = useRef(0);
+  // الحلقة واليوم المعروضان الآن: ردٌّ لغيرهما وصل متأخّراً فيُهمل.
+  const shown = useRef("");
+  const loaded = useRef("");
 
   const students = board?.students ?? null;
   const roles = me?.roles ?? [];
@@ -102,21 +115,27 @@ export default function UnifiedPage() {
 
   const load = useCallback(async (cid: string) => {
     const seq = edits.current;
-    const res = await apiFetch(`/api/circles/${cid}/unified?date=${date}`);
+    const want = `${cid}|${date}`;
+    shown.current = want;
+    const res = await apiFetch(`/api/circles/${cid}/unified?date=${date}`).catch(() => null);
+    if (shown.current !== want) return;
+    if (!res) { if (loaded.current === want) say(t("noNetwork"), "err"); else setStatus("error"); return; }
+    loaded.current = want;
     if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
     if (!res.ok) { setStatus("error"); return; }
     const next = (await res.json()) as Board;
-    if (seq !== edits.current) return;
-    setBoard(next);
+    if (seq !== edits.current || shown.current !== want) return;
+    setBoard({ ...next, students: overlayMarks(next.students, readMarks(), cid, date) });
     setStatus("ready");
-  }, [date]);
+  }, [date, say, t]);
+  const queue = useAttendanceQueue(() => { say(ta("synced")); if (circleId) void load(circleId); });
 
   const loadDetail = useCallback(async (studentId: string, program: string | null) => {
     setDetailLoading((p) => new Set(p).add(studentId));
     const res = await apiFetch(`/api/students/${studentId}/unified-panel?date=${date}&program=${program ?? ""}`).catch(() => null);
     if (res?.ok) {
       const d = (await res.json()) as PanelDetail;
-      setDetails((p) => new Map(p).set(studentId, d));
+      if (shown.current.endsWith(`|${date}`)) setDetails((p) => new Map(p).set(studentId, d));
     }
     setDetailLoading((p) => { const n = new Set(p); n.delete(studentId); return n; });
   }, [date]);
@@ -148,7 +167,7 @@ export default function UnifiedPage() {
   const cur = index >= 0 && !board?.noClass ? students![index] : null;
   const curId = cur?.studentId;
   const curProgram = cur?.program ?? null;
-  const known = curId ? details.has(curId) : true;
+  const known = curId && !past ? details.has(curId) : true;
   useEffect(() => {
     if (curId && !known) void loadDetail(curId, curProgram);
   }, [curId, curProgram, known, loadDetail]);
@@ -168,8 +187,11 @@ export default function UnifiedPage() {
     patch([studentId], next);
     const res = await apiFetch(`/api/circles/${circleId}/mark-attendance`, { method: "POST", body: { studentId, status: next, date } }).catch(() => null);
     if (res?.ok) {
+      queue.forget([studentId], date);
       say(t("attSaved"));
       void load(circleId);
+    } else if (!res && queue.keep([{ circleId, studentId, date, status: next }])) {
+      say(ta("offlineSaved"));
     } else {
       patch([studentId], prev);
       say((res && (await failText(res)).error) ?? t("saveFailed"), "err");
@@ -212,7 +234,8 @@ export default function UnifiedPage() {
     if (!ids.length) return;
     patch(ids, "PRESENT");
     const res = await apiFetch(`/api/circles/${circleId}/mark-all-present`, { method: "POST", body: { studentIds: ids, date } }).catch(() => null);
-    if (res?.ok) { say(t("attSaved")); void load(circleId); }
+    if (res?.ok) { queue.forget(ids, date); say(t("attSaved")); void load(circleId); }
+    else if (!res && queue.keep(ids.map((studentId) => ({ circleId, studentId, date, status: "PRESENT" })))) say(ta("offlineSaved"));
     else { patch(ids, null); say((res && (await failText(res)).error) ?? t("saveFailed"), "err"); }
   };
 
@@ -228,6 +251,15 @@ export default function UnifiedPage() {
     else say(fill(t("bulkDone"), { n: num(total, locale) }));
     setDetails(new Map());
     void load(circleId);
+  };
+
+  const pickDay = (d: string) => {
+    if (!d || d > today || d === date) return;
+    setBoard(null); setChecked(null); setKhatm(null); setDetails(new Map()); setPicked(d);
+  };
+  const requestUnlock = (day: { circleId: string; date: string }) => {
+    const reason = window.prompt(tl("unlockReasonPrompt"));
+    if (reason?.trim()) void post(`/api/circles/${day.circleId}/attendance/unlock-request`, { date: day.date, reason }, tl("unlockRequested"));
   };
 
   const toggleKhatm = async () => {
@@ -253,9 +285,6 @@ export default function UnifiedPage() {
   }
   if (!circles.length) return shell(<><SubstituteNotices /><EmptyState title={t("noCircles")} /></>);
 
-  // بالإنابة: الحضور والتسميع والرفع وحدها. والخادم يرفض ما عداها.
-  const behalf = circles.find((x) => x.id === circleId)?.substitute;
-
   const uniform = items.filter((i) => i.requiresPresent).map((i) => i.id);
   const presentIds = (students ?? []).filter(isHere).map((s) => s.studentId);
   const khatmDay = (id: string) => { const k = khatm?.get(id); return k?.kind === "DATE" ? k.date : "9999"; };
@@ -279,28 +308,43 @@ export default function UnifiedPage() {
           ))}
         </div>
         <div className={c.acts}>
+          {!behalf && <input type="date" className={c.btn} aria-label={ta("date")} data-testid="day-pick" value={date} max={today} onChange={(e) => pickDay(e.target.value)} />}
+          {past && <button type="button" className={c.btn} data-testid="day-today" onClick={() => pickDay(today)}>{t("today")}</button>}
           {!behalf && <Link className={c.btn} data-testid="add-student-btn" href={`/admin/students/new?circle=${circleId}`}>{t("addStudentBtn")}</Link>}
           {!behalf && <Link className={c.btn} href={`/admin/circles/${circleId}/weakness`}>{t("weaknessCircle")}</Link>}
           <button type="button" className={c.btn} disabled={!!board?.noClass || !students?.some((s) => s.attendanceStatus == null)} onClick={() => void markAllPresent()}>{t("allPresent")}</button>
           {!behalf && <details className={c.more} ref={menu}>
             <summary className={c.btn} data-testid="more-tools">{t("moreTools")}</summary>
             <div className={c.menu}>
-              {tool(t(checked ? "bulkCancel" : "bulkSelect"), () => { setChecked(checked ? null : new Set()); setBulkItem(""); }, { pressed: !!checked })}
-              {uniform.length > 0 && presentIds.length > 0 && tool(t("grantUniform"), () => void grantBulk(presentIds, uniform), { testId: "grant-uniform-btn" })}
+              {!past && tool(t(checked ? "bulkCancel" : "bulkSelect"), () => { setChecked(checked ? null : new Set()); setBulkItem(""); }, { pressed: !!checked })}
+              {!past && uniform.length > 0 && presentIds.length > 0 && tool(t("grantUniform"), () => void grantBulk(presentIds, uniform), { testId: "grant-uniform-btn" })}
               {tool(t("khatmSort"), () => void toggleKhatm(), { pressed: !!khatm, testId: "khatm-sort-btn" })}
               {isAdmin && !!students?.length && tool(t("bulkFixTitle"), () => setShowBulkCorrect(true), { testId: "bulk-correct-positions-btn" })}
+              <Link className={c.btn} data-testid="open-arifs" href={`/admin/arifs?circle=${circleId}`}>{tn("tabArifs")}</Link>
             </div>
           </details>}
         </div>
       </div>
 
+      {queue.pending.count > 0 && (
+        <div className={`${c.notice} ${c.hideOpen}`} data-testid="attendance-pending" style={{ marginBottom: 12 }}>
+          <button type="button" className={c.btn} onClick={() => void queue.flush()}>{fill(ta("syncPending"), { n: num(queue.pending.count, locale) })}</button>
+          {queue.pending.locked.map((d) => (
+            <p key={`${d.circleId}|${d.date}`} style={{ margin: "8px 0 0" }}>
+              <b>{tl("offlineLockedBadge")}</b> · {circles.find((x) => x.id === d.circleId)?.nameAr} · {bothCalendars(d.date, locale)}. {tl("offlineLockedHint")}{" "}
+              <button type="button" className={c.btn} onClick={() => requestUnlock(d)}>{tl("requestUnlock")}</button>
+            </p>
+          ))}
+        </div>
+      )}
+      {past && <p className={`${c.notice} ${c.hideOpen}`} data-testid="past-day" style={{ marginBottom: 12 }}>{fill(t("pastDay"), { date: bothCalendars(date, locale) })}</p>}
       {behalf && (
         <p className={c.notice} data-testid="substitute-bar" style={{ marginBottom: 12 }}>
           {fill(ts("onBehalfBar"), { teacher: behalf.teacherName, from: bothCalendars(behalf.startsOn, locale), to: bothCalendars(behalf.endsOn, locale) })}
         </p>
       )}
       <div className={c.hideOpen}>
-        {!behalf && <AutoAssignMissingBtn students={students} circleId={circleId} onDone={() => void load(circleId)} />}
+        {!behalf && !past && <AutoAssignMissingBtn students={students} circleId={circleId} onDone={() => void load(circleId)} />}
         {checked && (
           <div className={c.bulk}>
             <span>{fill(t("bulkCount"), { n: num(checked.size, locale) })}</span>
@@ -326,7 +370,7 @@ export default function UnifiedPage() {
           <section className={c.panelBox}>
             {cur ? (
               <StudentPanel
-                key={cur.studentId} s={cur} circleId={circleId} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
+                key={`${cur.studentId}|${date}`} s={cur} past={past} circleId={circleId} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
                 values={board?.pointValues ?? NO_VALUES} absentDefault={!!board?.absentDefault} post={post}
                 detail={details.get(cur.studentId) ?? null} detailLoading={detailLoading.has(cur.studentId)}
                 markAtt={markAtt} isPending={pending.has(cur.studentId)} grantManual={grantManual}

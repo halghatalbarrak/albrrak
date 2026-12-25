@@ -44,6 +44,7 @@ export interface AdminStudentRow {
   state: string;
   gender: string;
   circle: string | null;
+  circleId: string | null;
   guardian: string | null;
   /** قرار تحديدٍ معلّقٌ لهذا الطالب (بانتظار اعتماد المدير)، أو null. */
   pendingPlacementId: string | null;
@@ -74,7 +75,7 @@ export async function listStudentsForAdmin(
         user: { select: { nameAsInId: true, birthDate: true, gender: true } },
         enrollments: {
           where: { endedAt: null },
-          select: { id: true, suspendedAt: true, circle: { select: { nameAr: true } }, program: { select: { key: true } } },
+          select: { id: true, suspendedAt: true, circleId: true, circle: { select: { nameAr: true } }, program: { select: { key: true } } },
           take: 1,
         },
         guardians: {
@@ -111,6 +112,7 @@ export async function listStudentsForAdmin(
       state: r.state,
       gender: r.user.gender,
       circle: activeEnrollment?.circle?.nameAr ?? null,
+      circleId: activeEnrollment?.circleId ?? null,
       guardian: g ? (g.phone && !g.nameAsInId.includes(g.phone) ? `${g.nameAsInId} (${g.phone})` : g.nameAsInId) : null,
       pendingPlacementId: pendingByStudent.get(r.id) ?? null,
       enrollmentId: activeEnrollment?.id ?? null,

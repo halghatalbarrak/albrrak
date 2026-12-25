@@ -42,7 +42,8 @@ export default function ArifsPage() {
       if (res.ok) {
         const cs = ((await res.json()) as { circles?: Circle[] }).circles ?? [];
         setCircles(cs);
-        if (cs.length) setCircleId((prev) => prev || cs[0].id); // لا اختيارٌ مفروض: تُحمَّل الأولى
+        const wanted = new URLSearchParams(window.location.search).get("circle"); // من بطاقة الحلقة أو شاشتها
+        if (cs.length) setCircleId((prev) => prev || (cs.find((c) => c.id === wanted) ?? cs[0]).id);
       } else if (res.status === 401 || res.status === 403) setStatus("unauth");
     })();
   }, []);
@@ -86,7 +87,7 @@ export default function ArifsPage() {
     );
 
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/arifs"
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/circles"
       title={tr("title")} crumbs={[{ label: tr("crumbHome"), href: "/" }, { label: tr("crumbOps") }, { label: tr("crumbArifs") }]}>
       <p style={{ color: ui.color.muted, margin: `0 0 ${sp(4)}`, fontSize: ui.text.base }}>
         {tr("intro")}

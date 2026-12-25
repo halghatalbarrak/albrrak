@@ -101,7 +101,7 @@ async function managerSummary(db: PrismaClient, today: Date, off: boolean): Prom
     { key: "circles", label: "الحلقات", value: ar(circlesTotal), tone: "bronze", href: "/admin/circles" },
     { key: "apps", label: "طلبات معلّقة", value: ar(pendingApps), hint: pendingApps ? "بانتظار القبول" : "لا جديد", tone: pendingApps ? "danger" : "success", href: "/admin/applications" },
     { key: "approvals", label: "اعتمادات معلّقة", value: ar(pendingApprovals), hint: pendingApprovals ? "بانتظار قرارك" : "لا جديد", tone: pendingApprovals ? "danger" : "success", href: "/admin/approvals" },
-    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circlesTotal), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
+    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circlesTotal), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/unified" },
   ];
 
   let nextStep: NextStep;
@@ -110,7 +110,7 @@ async function managerSummary(db: PrismaClient, today: Date, off: boolean): Prom
   } else if (pendingApprovals > 0) {
     nextStep = { title: `لديك ${ar(pendingApprovals)} اعتمادًا معلّقًا`, cta: "افتح الاعتمادات", href: "/admin/approvals", tone: "primary" };
   } else if (circlesTotal > 0 && missing > 0) {
-    nextStep = { title: `${ar(missing)} من ${ar(circlesTotal)} حلقةٍ لم يُرصد حضورها اليوم`, cta: "أكمِل رصد الحضور", href: "/admin/attendance", tone: "bronze" };
+    nextStep = { title: `${ar(missing)} من ${ar(circlesTotal)} حلقةٍ لم يُرصد حضورها اليوم`, cta: "أكمِل رصد الحضور", href: "/admin/unified", tone: "bronze" };
   } else {
     nextStep = { title: "لا إجراءَ معلّقًا — كلّ شيءٍ محدَّث", cta: "تصفّح الطلاب", href: "/admin/students", tone: "success" };
   }
@@ -133,7 +133,7 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, 
   const cards: SummaryCard[] = [
     { key: "circles", label: "حلقاتي", value: ar(circleIds.length), tone: "bronze", href: "/admin/circles" },
     { key: "students", label: "طلاب حلقاتي", value: ar(studentsCount), tone: "primary", href: "/admin/circles" },
-    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circleIds.length), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circleIds.length > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
+    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circleIds.length), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circleIds.length > 0 && missing > 0 ? "primary" : "success", href: "/admin/unified" },
     { key: "session", label: "جلسات اليوم", value: off ? "—" : ar(sessionsToday), hint: "سُجّلت", tone: "bronze", href: "/admin/session" },
   ];
 
@@ -141,7 +141,7 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, 
   if (circleIds.length === 0) {
     nextStep = { title: "لم تُسنَد إليك حلقةٌ بعد", cta: "راجِع الحلقات", href: "/admin/circles", tone: "primary" };
   } else if (missing > 0) {
-    nextStep = { title: `${ar(missing)} من حلقاتك لم يُرصد حضورها اليوم`, cta: "سجّل الحضور", href: "/admin/attendance", tone: "primary" };
+    nextStep = { title: `${ar(missing)} من حلقاتك لم يُرصد حضورها اليوم`, cta: "سجّل الحضور", href: "/admin/unified", tone: "primary" };
   } else if (off) {
     nextStep = { title: "لا حلقات اليوم", cta: "مسيرة الطالب", href: "/admin/report", tone: "success" };
   } else {

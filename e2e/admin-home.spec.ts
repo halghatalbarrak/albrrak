@@ -238,7 +238,7 @@ test("بطاقات اليوم: حضورٌ وحلقاتٌ لم ترفع وطلب�
   ];
   await open(page, "/admin", ["SUPER_ADMIN"], "ar", { ...waiting({ applications: 2, approvals: 1 }), circles });
   const att = page.getByTestId("kAttendance"), missing = page.getByTestId("kNotUploaded"), requests = page.getByTestId("kRequests");
-  await expect(att.getByRole("link")).toHaveAttribute("href", "/admin/attendance", { timeout: 10_000 });
+  await expect(att.getByRole("link")).toHaveAttribute("href", "/admin/report/today", { timeout: 10_000 });
   await expect(att).toContainText("86%");
   await expect(att).toContainText("24 من 28");
   // المتأخّرة أوّلاً، والتي رفعت لا تظهر، وكلّ حلقةٍ تفتح شاشتها.

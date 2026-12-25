@@ -2,7 +2,7 @@
  * عدد ما في كلّ تبويب، دون فتحه. لكلّ تبويبٍ عدُّ القائمة نفسها التي تعرضها صفحته وبنطاق صاحبها:
  * القوائم بعدد عناصرها، والطلبات والاعتمادات بالمنتظر للقرار وحده. وما لا قائمة فيه أو لا يملك فتحه فبلا عدد.
  */
-import { ApprovalKind, ApprovalStatus, ProgramKey, Role, StageKind, type PrismaClient } from "@prisma/client";
+import { ProgramKey, Role, StageKind, type PrismaClient } from "@prisma/client";
 
 import { findActiveItem, navSections } from "@/components/ui/nav";
 import { MUDDAKIR_HOME, hasStudentPage } from "@/lib/home-for";
@@ -11,7 +11,6 @@ import { prisma } from "@/lib/prisma";
 import { notMuddakirOnly } from "./admin-modes";
 import { listAnnualHolidays } from "./annual-holidays";
 import { countPendingApplications } from "./application";
-import { listRecordableCircles } from "./attendance";
 import { getPlacementBoard } from "./circle-placement";
 import { getSubstitutePage } from "./circle-substitute";
 import { listPointItems } from "./economy";
@@ -51,10 +50,6 @@ const steps = (program: ProgramKey, kind: StageKind) => list(({ db }) => db.stag
 
 const COUNTERS: Record<string, Counter> = {
   "/admin/circles": list(({ db }) => db.circle.count({ where: { deletedAt: null } })),
-  "/admin/attendance": list(async ({ id, db }) => (await listRecordableCircles(id, db)).length),
-  "/admin/attendance-lock": waiting(({ db }) => db.approval.count({ where: { kind: ApprovalKind.ATTENDANCE_UNLOCK, status: ApprovalStatus.PENDING } })),
-  "/admin/arifs": list(async ({ id, db }) =>
-    db.arifAppointment.count({ where: { endedAt: null, circleId: { in: (await listRecordableCircles(id, db)).map((x) => x.id) } } })),
   "/admin/substitutes": list(async ({ id, db }) => {
     const { given, received } = await getSubstitutePage(id, db);
     return given.length + received.length;
