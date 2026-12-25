@@ -74,7 +74,7 @@ export default function MePage() {
         if (bres.ok) setBalance((await bres.json()) as Ledger | null);
         if (meData.roles.includes("GUARDIAN")) {
           const gres = await fetch("/api/me/guarded", { headers: auth });
-          if (gres.ok) setHasChildren(((await gres.json()) as { students: unknown[] }).students.length > 0);
+          if (gres.ok) setHasChildren(!!((await gres.json()) as { students?: unknown[] }).students?.length);
         }
       } catch {
         setErr(tp("serverUnreachable"));
