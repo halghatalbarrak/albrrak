@@ -2,7 +2,7 @@
 // (реальные переводы). Справочник: docs/I18N_GLOSSARY.md.
 // Стражи CI (glossary-guards.test.ts): без транслитерации названия азбуки и без торговых терминов в экономике.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
-export { gamificationAr as gamification } from "@/i18n/ar/gamification";
+export { gamificationRu as gamification } from "./gamification";
 export { attendanceLockRu as attendanceLock } from "./attendance-lock";
 export { displayAr as display } from "@/i18n/ar/display";
 export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";
@@ -11,7 +11,7 @@ export { applicationsAr as applications } from "@/i18n/ar/applications";
 export { approvalsAr as approvals } from "@/i18n/ar/approvals";
 export { arifsAr as arifs } from "@/i18n/ar/arifs";
 export { circlesAr as circles } from "@/i18n/ar/circles";
-export { economyAr as economy } from "@/i18n/ar/economy";
+export { economyRu as economy } from "./economy";
 export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
 export { grantPointsAr as grantPoints } from "@/i18n/ar/grant-points";
 export { hasadRu as hasad } from "./hasad";

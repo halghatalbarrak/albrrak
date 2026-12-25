@@ -2,7 +2,7 @@
 // populates real translations. Reference: docs/I18N_GLOSSARY.md.
 // CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
-export { gamificationAr as gamification } from "@/i18n/ar/gamification";
+export { gamificationEn as gamification } from "./gamification";
 export { attendanceLockEn as attendanceLock } from "./attendance-lock";
 export { displayAr as display } from "@/i18n/ar/display";
 export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";
@@ -11,7 +11,7 @@ export { applicationsAr as applications } from "@/i18n/ar/applications";
 export { approvalsAr as approvals } from "@/i18n/ar/approvals";
 export { arifsAr as arifs } from "@/i18n/ar/arifs";
 export { circlesAr as circles } from "@/i18n/ar/circles";
-export { economyAr as economy } from "@/i18n/ar/economy";
+export { economyEn as economy } from "./economy";
 export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
 export { grantPointsAr as grantPoints } from "@/i18n/ar/grant-points";
 export { hasadEn as hasad } from "./hasad";

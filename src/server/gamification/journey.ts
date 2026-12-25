@@ -43,7 +43,11 @@ export async function getMyJourney(userId: string, db: PrismaClient = prisma, no
   if (!studentId) return null;
 
   const justAwarded = await evaluateBadges(db, studentId, now); // منحٌ كسولٌ idempotent
+  return journeyOf(studentId, db, now, justAwarded);
+}
 
+/** رحلة الطالب كما هي الآن، قراءةً بلا منح. */
+export async function journeyOf(studentId: string, db: PrismaClient = prisma, now: Date = new Date(), justAwarded: string[] = []): Promise<JourneyView> {
   const today = makkahDayDate(now);
   const marks = await studentDayMarks(studentId, db, now);
   const streak = computeStreak(marks);

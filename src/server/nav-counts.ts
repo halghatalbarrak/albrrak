@@ -16,7 +16,7 @@ import { periodCircles } from "./circle-period";
 import { getPlacementBoard } from "./circle-placement";
 import { getSubstitutePage } from "./circle-substitute";
 import { listPointItems } from "./economy";
-import { listBadgeDefinitions } from "./gamification/badges";
+import { countGamiStudents } from "./gamification/students";
 import { listAllReferenceValues } from "./list-values";
 import { countLoginLinks } from "./login-links";
 import { listMarketItems, listPendingGuardianGifts, listSellableItems } from "./market";
@@ -83,7 +83,7 @@ const COUNTERS: Record<string, Counter> = {
   "/programs/maraqi": steps(ProgramKey.MARAQI, StageKind.MAIN_STAGE),
   "/programs/civil-base": steps(ProgramKey.QAIDAH_MADANIYYAH, StageKind.CHAPTER),
   "/admin/economy": list(async ({ id, db }) => (await listPointItems(id, db)).length),
-  "/admin/gamification": list(async ({ db }) => (await listBadgeDefinitions(db)).length),
+  "/admin/gamification": list((c) => countGamiStudents(c, c.mode, c.db)),
   "/admin/market": async ({ id, db }) => {
     const [items, gifts] = await Promise.all([listMarketItems(id, db), listPendingGuardianGifts(id, db)]);
     return { n: items.length, pending: gifts.length };

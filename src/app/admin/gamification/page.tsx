@@ -1,119 +1,110 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-import { supabaseBrowser } from "@/lib/supabase-browser";
+import { useEffect, useMemo, useState } from "react";
+import type { JourneyView } from "@/server/gamification/journey";
+import type { GamiStudent } from "@/server/gamification/students";
+import { Journey } from "@/components/Journey";
+import { AppShell, Skeleton } from "@/components/ui";
+import m from "@/components/ui/manage.module.css";
+import { useLocale, useT } from "@/i18n/useT";
+import { apiFetch } from "@/lib/api-fetch";
+import { normalizeArabic } from "@/lib/normalize-arabic";
+import { fill, num } from "@/lib/ui-format";
+import { useAdminMode } from "@/lib/useAdminMode";
+import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Input, Badge, ui, sp } from "@/components/ui";
-import { arNum } from "@/lib/format";
-import { tGami as t } from "@/i18n/ar/gamification";
+import s from "../report/journey.module.css";
+import { GamificationSettings } from "./_Settings";
 
-// شاشة إدارة التلعيب (ل٦، §٥/§٦): المدير يفعّل/يعطّل/يعدّل تعريفات الأوسمة (الاسم/الوصف/العتبة)
-// وقوالب رسائل التحفيز (النصّ بمتغيّراته). النوع والرمز ثابتان. الصلاحيّة مفروضةٌ في الخادم.
+/** «التلعيب»: الطلاب ومرحلة كلٍّ منهم، والضغط على الاسم يفتح شاشة رحلته نفسها للعرض. والإعدادات لمن يملكها خلف زرّها. */
+export default function GamificationPage() {
+  const { me, loading } = useMe();
+  const t = useT("gamification");
+  const locale = useLocale();
+  const { mode, modes } = useAdminMode({ roles: me?.roles ?? [], muddakirStaff: me?.muddakirStaff });
+  const asked = modes.length > 1 ? mode : null;
+  const [rows, setRows] = useState<GamiStudent[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
+  const [search, setSearch] = useState("");
+  const [circle, setCircle] = useState("");
+  const { id: openId, open, close } = useOpenInUrl("student");
+  const { id: settings, open: openSettings, close: closeSettings } = useOpenInUrl("settings");
+  const canSet = !!me?.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER");
 
-interface BadgeDef { id: string; code: string; kind: string; threshold: number | null; category: string; nameAr: string; descAr: string; emoji: string | null; active: boolean }
-interface Template { kind: string; textAr: string; active: boolean }
-interface Payload { badges: BadgeDef[]; templates: Template[] }
+  useEffect(() => {
+    if (loading) return;
+    let live = true;
+    setFailed(false);
+    apiFetch(`/api/gamification/students${asked ? `?mode=${asked}` : ""}`)
+      .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); return ((await r.json()) as { students: GamiStudent[] }).students; })
+      .then((x) => { if (live) setRows(x); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [loading, asked, again]);
 
-const VARS: Record<string, string> = {
-  STREAK_AT_RISK: "{days}", FIRST_STEP: "—", BADGE_NEAR: "{remaining} · {badge}", STATION_PROGRESS: "{done} · {total} · {station}",
-};
+  const circles = useMemo(() => [...new Map((rows ?? []).flatMap((r) => (r.circleId ? [[r.circleId, r.circleName!] as const] : [])))].sort((a, b) => a[1].localeCompare(b[1], "ar")), [rows]);
+  const q = normalizeArabic(search);
+  const shown = (rows ?? []).filter((r) => (!circle || r.circleId === circle) && (!q || normalizeArabic(r.name).includes(q)));
+  const stage = ({ stage: x }: GamiStudent) => (!x ? t("noStage") : x.kind === "NAME" ? x.name : fill(t(`st${x.kind}`), { n: "n" in x ? num(x.n, locale) : "" }));
 
-async function token(): Promise<string | null> {
-  const { data: { session } } = await supabaseBrowser().auth.getSession();
-  return session?.access_token ?? null;
-}
-const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `${sp(5)} 0 ${sp(2)}` };
-
-export default function GamificationAdminPage() {
-  const { me } = useMe();
-  const [data, setData] = useState<Payload | null>(null);
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
-  const [msg, setMsg] = useState<string | null>(null);
-  const [badgeDraft, setBadgeDraft] = useState<Record<string, Partial<BadgeDef>>>({});
-  const [tplDraft, setTplDraft] = useState<Record<string, string>>({});
-
-  const load = useCallback(async () => {
-    setStatus("loading"); setMsg(null);
-    try {
-      const tok = await token();
-      if (!tok) { setStatus("unauth"); return; }
-      const res = await fetch("/api/admin/gamification", { headers: { authorization: `Bearer ${tok}` } });
-      if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
-      if (!res.ok) { setStatus("error"); return; }
-      setData((await res.json()) as Payload);
-      setBadgeDraft({}); setTplDraft({}); setStatus("ready");
-    } catch { setStatus("error"); }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-
-  async function post(body: Record<string, unknown>) {
-    setMsg(null);
-    const tok = await token();
-    if (!tok) { setStatus("unauth"); return; }
-    const res = await fetch("/api/admin/gamification", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok}` }, body: JSON.stringify(body) });
-    if (res.ok) { setMsg(t("savedMsg")); await load(); }
-    else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? "تعذّر."); }
-  }
-
-  if (status === "unauth")
-    return <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}><p>{t("journeyNeedLogin")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("journeyLogin")}</a></main>;
+  const student = rows?.find((r) => r.id === openId) ?? null;
+  const showSettings = canSet && !!settings;
+  const inside = showSettings || !!student;
+  useListPlace(inside);
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} userName={me?.name} activeHref="/admin/gamification"
-      title={t("adminTitle")} crumbs={[{ label: "الرئيسة", href: "/" }, { label: "الإدارة" }, { label: t("adminTitle") }]}>
-
-      {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
-      {status === "loading" && <p style={{ color: ui.color.muted }}>{t("journeyLoading")}</p>}
-      {status === "error" && <p style={{ color: ui.color.danger }}>{t("journeyErrLoad")} <Button variant="ghost" size="sm" onClick={() => void load()}>{t("journeyRetry")}</Button></p>}
-
-      {status === "ready" && data && (
-        <>
-          <h2 style={sectionTitle}>{t("adminBadges")}</h2>
-          {data.badges.map((b) => {
-            const d = badgeDraft[b.id] ?? {};
-            const nameAr = d.nameAr ?? b.nameAr, descAr = d.descAr ?? b.descAr;
-            const threshold = d.threshold !== undefined ? d.threshold : b.threshold;
-            return (
-              <Card key={b.id} style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
-                <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-                  <span style={{ fontSize: ui.text.lg }}>{b.emoji ?? "🏅"}</span>
-                  <Badge tone="neutral">{b.code}</Badge>
-                  <Badge tone={b.active ? "success" : "neutral"}>{b.active ? t("colActive") : "—"}</Badge>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => void post({ action: "badge", id: b.id, patch: { active: !b.active } })}>{b.active ? t("disableBtn") : t("enableBtn")}</Button>
-                </div>
-                <Input value={nameAr} onChange={(e) => setBadgeDraft((p) => ({ ...p, [b.id]: { ...p[b.id], nameAr: e.target.value } }))} aria-label={t("colBadge")} />
-                <Input value={descAr} onChange={(e) => setBadgeDraft((p) => ({ ...p, [b.id]: { ...p[b.id], descAr: e.target.value } }))} aria-label={t("colCondition")} />
-                {(b.kind === "STREAK_DAYS" || b.kind === "FACES_HEARD_NO_ERROR") && (
-                  <div style={{ display: "flex", gap: sp(2), alignItems: "center" }}>
-                    <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("colThreshold")}</span>
-                    <Input type="number" style={{ width: 96 }} value={threshold ?? ""} onChange={(e) => setBadgeDraft((p) => ({ ...p, [b.id]: { ...p[b.id], threshold: e.target.value ? Number(e.target.value) : null } }))} aria-label={t("colThreshold")} />
-                    <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>({arNum(b.threshold ?? 0)})</span>
-                  </div>
-                )}
-                <div><Button type="button" size="sm" disabled={!badgeDraft[b.id]} onClick={() => void post({ action: "badge", id: b.id, patch: { nameAr, descAr, ...(threshold !== b.threshold ? { threshold } : {}) } })}>{t("saveBtn")}</Button></div>
-              </Card>
-            );
-          })}
-
-          <h2 style={sectionTitle}>{t("adminTemplates")}</h2>
-          {data.templates.map((tpl) => {
-            const text = tplDraft[tpl.kind] ?? tpl.textAr;
-            return (
-              <Card key={tpl.kind} style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
-                <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-                  <Badge tone="neutral">{tpl.kind}</Badge>
-                  <Badge tone={tpl.active ? "success" : "neutral"}>{tpl.active ? t("colActive") : "—"}</Badge>
-                  <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("varsHint")}: {VARS[tpl.kind] ?? "—"}</span>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => void post({ action: "template", kind: tpl.kind, patch: { active: !tpl.active } })}>{tpl.active ? t("disableBtn") : t("enableBtn")}</Button>
-                </div>
-                <Input value={text} onChange={(e) => setTplDraft((p) => ({ ...p, [tpl.kind]: e.target.value }))} aria-label={t("colText")} />
-                <div><Button type="button" size="sm" disabled={tplDraft[tpl.kind] === undefined || tplDraft[tpl.kind] === tpl.textAr} onClick={() => void post({ action: "template", kind: tpl.kind, patch: { textAr: text } })}>{t("saveBtn")}</Button></div>
-              </Card>
-            );
-          })}
-        </>
+      title={t("adminTitle")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("adminTitle") }]}>
+      {failed && <p className={m.error}>{t("journeyErrLoad")} <button type="button" className={m.btn} onClick={() => setAgain((n) => n + 1)}>{t("journeyRetry")}</button></p>}
+      {!rows && !failed && <Skeleton height={320} />}
+      {inside && (
+        <header className={s.bar}>
+          <button type="button" className={m.btn} onClick={showSettings ? closeSettings : close}>{t("back")}</button>
+          <h2>{showSettings ? t("settings") : student!.name}</h2>
+        </header>
+      )}
+      {showSettings ? <GamificationSettings /> : student && <StudentJourney key={student.id} id={student.id} />}
+      {rows && (
+        <div hidden={inside} data-testid="gami-list">
+          <div className={m.head}>
+            <input type="search" placeholder={t("search")} aria-label={t("search")} value={search} onChange={(e) => setSearch(e.target.value)} />
+            {circles.length > 1 && (
+              <select aria-label={t("circle")} value={circle} onChange={(e) => setCircle(e.target.value)}>
+                <option value="">{t("allCircles")}</option>
+                {circles.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            )}
+            <span className={s.muted}>{fill(t("studentsCount"), { n: num(shown.length, locale) })}</span>
+            {canSet && <button type="button" className={m.btn} style={{ minHeight: 44 }} data-testid="gami-settings" onClick={() => openSettings("1")}>{t("settings")}</button>}
+          </div>
+          {shown.length === 0 && <p className={m.empty}>{t(rows.length ? "noMatch" : "noStudents")}</p>}
+          <div className={s.list}>
+            {shown.map((r) => (
+              <button key={r.id} type="button" className={`${s.item} ${s.name}`} data-testid="gami-student" onClick={() => open(r.id)}>
+                <span>{r.name}{r.circleName && <small style={{ display: "block", maxWidth: "none", textAlign: "start" }}>{r.circleName}</small>}</span>
+                <b className={`${m.badge} ${r.stage ? m.ok : ""}`} style={{ whiteSpace: "normal" }}>{stage(r)}</b>
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </AppShell>
   );
+}
+
+function StudentJourney({ id }: { id: string }) {
+  const t = useT("gamification");
+  const [data, setData] = useState<JourneyView | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setFailed(false);
+    apiFetch(`/api/gamification/students/${id}`)
+      .then((r) => (r.ok ? (r.json() as Promise<JourneyView>) : Promise.reject(new Error(String(r.status)))))
+      .then((x) => { if (live) setData(x); }, () => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [id, again]);
+  if (failed) return <p className={m.error}>{t("journeyErrLoad")} <button type="button" className={m.btn} onClick={() => setAgain((n) => n + 1)}>{t("journeyRetry")}</button></p>;
+  return data ? <article data-testid="gami-journey"><Journey data={data} studentId={id} /></article> : <Skeleton height={320} />;
 }

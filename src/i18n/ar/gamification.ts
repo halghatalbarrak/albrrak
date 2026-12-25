@@ -54,6 +54,7 @@ export const gamificationAr = {
 
   // شاشة المدير (ل٦)
   adminTitle: "التلعيب",
+  notActive: "معطّل",
   adminBadges: "الأوسمة",
   adminTemplates: "رسائل التحفيز",
   colBadge: "الوسام",
@@ -65,7 +66,35 @@ export const gamificationAr = {
   savedMsg: "حُفِظ",
   enableBtn: "تفعيل",
   disableBtn: "تعطيل",
-  varsHint: "المتغيّرات المتاحة",
+  varsHint: "كلمات تتبدّل تلقائياً",
+
+  // قائمة الطلاب
+  crumbHome: "الرئيسة",
+  crumbAdmin: "الإدارة",
+  settings: "الإعدادات",
+  back: "رجوع",
+  search: "ابحث باسم الطالب",
+  circle: "الحلقة",
+  allCircles: "كل الحلقات",
+  studentsCount: "عدد الطلاب: {n}",
+  noMatch: "لا نتائج لهذا البحث.",
+  noStudents: "لا طلاب لك هنا.",
+  noStage: "بلا مرحلة",
+  stSTAGE: "المرحلة {n}",
+  stDEGREE: "التثبيت · الدرجة {n}",
+  stPERMANENT: "الورد الدائم",
+  stDONE: "أتمّ القاعدة",
+  failed: "تعذّر الحفظ.",
+  kSTREAK_AT_RISK: "تنبيه السلسلة",
+  kFIRST_STEP: "الخطوة الأولى",
+  kBADGE_NEAR: "وسامٌ قريب",
+  kSTATION_PROGRESS: "التقدّم في المرحلة",
+  vdays: "الأيام",
+  vremaining: "الباقي",
+  vbadge: "الوسام",
+  vdone: "المنجز",
+  vtotal: "الكل",
+  vstation: "المرحلة",
 } as const;
 
 export type GamificationKey = keyof typeof gamificationAr;

@@ -24,10 +24,10 @@ const MUDDAKIR_PATHS = ["/admin/muddakir", "/muddakir"];
 const CIRCLES_PATHS = [
   "/admin/unified", "/admin/circles", "/admin/attendance", "/admin/attendance-lock", "/admin/arifs", "/admin/substitutes",
   "/admin/applications", "/admin/approvals", "/admin/enrollment", "/admin/placement", "/admin/report", "/admin/analytics", "/admin/hasad",
-  "/admin/economy", "/admin/gamification", "/admin/market", "/admin/display", "/programs",
+  "/admin/economy", "/admin/market", "/admin/display", "/programs",
 ];
 
-/** وضع الصفحة نفسها، أو null لصفحةٍ مشتركة (الطلاب، الفعاليّات، المستخدمون، الإجازات…) تتبع آخر اختيار. */
+/** وضع الصفحة نفسها، أو null لصفحةٍ مشتركة (الطلاب، التلعيب، الفعاليّات، المستخدمون، الإجازات…) تتبع آخر اختيار. */
 export function pathMode(path: string): AdminMode | null {
   const under = (list: string[]) => list.some((p) => path === p || path.startsWith(`${p}/`));
   if (under(MUDDAKIR_PATHS)) return "muddakir";

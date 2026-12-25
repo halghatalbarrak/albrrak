@@ -5,7 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, ui } from "@/components/ui";
 import { EconomyForm, LIST, type Item } from "../../shared";
-import { tEconomy as tEco } from "@/i18n/ar/economy";
+import { useT } from "@/i18n/useT";
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -16,6 +16,7 @@ async function token(): Promise<string | null> {
 export default function EditEconomyItemPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { me } = useMe();
+  const tEco = useT("economy");
   const [item, setItem] = useState<Item | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -31,7 +32,7 @@ export default function EditEconomyItemPage({ params }: { params: Promise<{ id: 
       if (!found) { setErr(tEco("errItemNotFound")); return; }
       setItem(found);
     })();
-  }, [id]);
+  }, [id, tEco]);
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/economy"
