@@ -8,7 +8,6 @@ import { brandImagesAr } from "@/i18n/ar/brand-images";
 import { sectionHeroAr } from "@/i18n/ar/section-hero";
 import { BRAND_ASSETS, BRAND_ASSET_KEYS, badgeAsset, DECOR, fitsAsset, getBrandAsset } from "../brand-assets";
 import { readImageInfo } from "../image-info";
-import { hasChest, JOURNEY_PATH, partOf, PART_SIZE } from "../journey-path";
 
 const PUBLIC = path.join(process.cwd(), "public");
 
@@ -43,10 +42,9 @@ describe("سجلّ صور المنصّة", () => {
     expect(files.filter((f) => /["'`(]\/brand\//.test(readFileSync(path.join(process.cwd(), "src", f), "utf8")))).toEqual([]);
   });
 
-  it("الأوسمة بأنواع شروطها القائمة، وما لا صورة له يبقى برمزه", () => {
-    const none = Object.values(BadgeConditionKind).filter((k) => !badgeAsset(k)).sort();
-    expect(none).toEqual(["FACES_HEARD_NO_ERROR", "FIRST_WEEK_COMPLETE", "STAGE_RECITATION_NO_ERROR", "TATHBIT_CERTIFICATE", "TRACK_OR_DEGREE_COMPLETE"]);
-    expect(badgeAsset(undefined)).toBeNull();
+  it("لكلّ نوع وسامٍ صورة، والمجهول يبقى برمزه", () => {
+    for (const k of Object.values(BadgeConditionKind)) expect(badgeAsset(k), k).toMatch(/^badge\./);
+    for (const k of [undefined, "", "OTHER", "constructor"]) expect(badgeAsset(k)).toBeNull();
   });
 });
 
@@ -70,15 +68,4 @@ describe("باب كلّ قسم", () => {
     for (const p of ["/admin/unified", "/admin/hasad", "/muddakir", "/muddakir/supervisor", "/guardian/screen", "/messages", "/admin/brand-images"]) expect(sectionHeroAr).toHaveProperty(`${sectionDoor(p)!.text}_title`);
   });
   it("لا ذكر لشاشة المسجد عند وليّ الأمر", () => expect(sectionHeroAr.family_title + sectionHeroAr.family_desc + sectionHeroAr.messages_desc).not.toContain("شاشة المسجد"));
-});
-
-describe("طريق الخريطة", () => {
-  it("24 موضعاً داخل الصورة، صاعدةً من أسفلها", () => {
-    expect(PART_SIZE).toBe(24);
-    for (const [i, [x, y]] of JOURNEY_PATH.entries()) { expect(x).toBeGreaterThan(5); expect(x).toBeLessThan(95); if (i) expect(y).toBeLessThan(JOURNEY_PATH[i - 1]![1]); }
-  });
-  it("الصناديق بعد كلّ خمسٍ وعند الأخيرة، والجزء من الحاليّة", () => {
-    expect(Array.from({ length: 12 }, (_, i) => i).filter((i) => hasChest(i, 12))).toEqual([4, 9, 11]);
-    expect([partOf(0, 60), partOf(24, 60), partOf(-1, 60), partOf(-1, 10)]).toEqual([0, 1, 2, 0]);
-  });
 });

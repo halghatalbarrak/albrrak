@@ -74,7 +74,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
 
   it("وليّ الأمر ⟵ أبناؤه والرسائل والبيدر، بلا صفحة طالبٍ ولا إدارة سوق", () => {
     expect(keys(["GUARDIAN"])).toEqual(["family", "bidder"]);
-    expect(hrefs(["GUARDIAN"])).toEqual(["/guardian", "/guardian/events", "/guardian/screen", "/messages", "/bidder"]);
+    expect(hrefs(["GUARDIAN"])).toEqual(["/guardian", "/guardian/journey", "/guardian/events", "/guardian/screen", "/messages", "/bidder"]);
     expect(hrefs(["STUDENT", "GUARDIAN"]).filter((h) => h === "/messages")).toHaveLength(1);
   });
 
@@ -189,7 +189,7 @@ describe("وضعا الإدارة: «الحلقات» و«المُدَّكِر»
 
   it("معلّمٌ في حلقته حفّاظ ⟵ حضورهم وتقاريرهم في «المُدَّكِر»، ولا شيء من إدارته", () => {
     const own = ["/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey"];
-    expect(hrefs(["TEACHER"], [], { mode: "muddakir", teachesMuddakir: true })).toEqual([...own, "/bidder"]);
+    expect(hrefs(["TEACHER"], [], { mode: "muddakir", teachesMuddakir: true })).toEqual([...own, "/admin/gamification", "/bidder"]);
     expect(hrefs(["TEACHER"], [], { mode: "circles", teachesMuddakir: true }).filter((h) => own.includes(h))).toEqual([]);
   });
 });

@@ -43,7 +43,7 @@ export default function JourneyPage() {
     if (status === "notstudent") return <p style={{ color: ui.color.muted }}>{t("journeyNotStudent")}</p>;
     if (status === "error") return <p style={{ color: ui.color.danger }}>{t("journeyErrLoad")} <Button variant="ghost" size="sm" onClick={() => void load()}>{t("journeyRetry")}</Button></p>;
     if (status !== "ready" || !data) return null;
-    return <Journey data={data} studentId="me" />;
+    return <Journey data={data} studentId="me" reports="/me" />;
   };
 
   if (status === "unauth")

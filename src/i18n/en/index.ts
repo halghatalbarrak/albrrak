@@ -71,4 +71,3 @@ export { serverEn as server } from "./server";
 export { dataEn as data } from "./data";
 export { sectionHeroEn as sectionHero } from "./section-hero";
 export { brandImagesEn as brandImages } from "./brand-images";
-export { journeyMapEn as journeyMap } from "./journey-map";

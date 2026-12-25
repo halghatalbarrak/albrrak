@@ -3,12 +3,12 @@ import { test, expect, type Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "block" });
 const SESSION = JSON.stringify({ access_token: "a.b.c", refresh_token: "mock", expires_at: 9999999999, token_type: "bearer", user: { id: "user-1" } });
-const st = (i: number, now: number) => ({ state: i < now ? "DONE" : i === now ? "CURRENT" : "LOCKED", stars: i < now ? i % 4 : 0, span: { from: { surah: 78, ayah: i + 1 }, to: { surah: 78, ayah: i + 3 } }, ...(i === now ? { progress: { done: 3, total: 8 } } : {}) });
-const MAPS = { maps: [{ program: "MARAQI", stage: "المرحلة الأولى", stageNo: null, stations: Array.from({ length: 30 }, (_, i) => st(i, 6)) }] };
-const badge = (kind: string, code: string, nameAr: string) => ({ kind, code, nameAr, descAr: "شرط تجريبي", emoji: "🎯", category: "REGULARITY", earnedAt: "2026-05-10" });
+const station = (n: number) => ({ n, state: n < 7 ? "DONE" : n === 7 ? "CURRENT" : "LOCKED", stars: n < 7 ? 2 : null, range: { fromSurah: 78, fromAyah: n, toSurah: 78, toAyah: n + 1 }, pages: null, label: null, progress: null });
+const badge = (kind: string, code: string, nameAr: string) => ({ kind, code, nameAr, descAr: "شرط تجريبي", emoji: "🎯", category: "REGULARITY", progress: null, earnedAt: "2026-05-10" });
 const JOURNEY = {
-  streak: { current: 5, longest: 12 }, points: { balance: 340, week: 25, last: null }, motivations: [], justAwarded: [], roadmaps: [],
-  badges: { earned: [badge("STREAK_DAYS", "A", "أسبوع كامل"), badge("FIRST_DAY", "B", "أوّل يوم")], upcoming: [badge("HIFZ_KHATM", "C", "ختم الحفظ"), badge("TATHBIT_CERTIFICATE", "D", "شهادة التثبيت")] },
+  name: "طالب تجريبي", started: true, finished: [], maps: [{ programKey: "MARAQI", stage: "المرحلة الأولى", stations: Array.from({ length: 12 }, (_, i) => station(i + 1)) }],
+  next: badge("HIFZ_KHATM", "C", "ختم الحفظ"), today: { tasks: [], points: [] }, streak: { current: 5, longest: 12 }, points: { balance: 340, week: 25, last: null }, motivations: [], justAwarded: [], roadmaps: [],
+  badges: { earned: [badge("STREAK_DAYS", "A", "أسبوع كامل")], upcoming: [badge("HIFZ_KHATM", "C", "ختم الحفظ"), badge("TATHBIT_CERTIFICATE", "D", "شهادة التثبيت")] },
 };
 
 async function login(page: Page, roles: string[], locale = "ar") {
@@ -22,7 +22,6 @@ async function login(page: Page, roles: string[], locale = "ar") {
   await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مستخدم تجريبي", roles, muddakirStaff: [], student: roles.includes("STUDENT") ? { id: "s1" } : null } }));
   await page.route("**/api/khatm?*", (r) => r.fulfill({ json: { me: { kind: "NO_TRACK", donePct: 0 } } }));
   await page.route("**/api/me/journey", (r) => r.fulfill({ json: JOURNEY }));
-  await page.route("**/api/journey-map?*", (r) => r.fulfill({ json: MAPS }));
   await page.route("**/api/guardian/children", (r) => r.fulfill({ json: { children: [], pendingEventsCount: 0, pendingMarketCount: 0 } }));
 }
 /** لا تمرير أفقيّ، ولا صورة مكسورة بعد إظهارها كلّها. */
@@ -33,30 +32,13 @@ async function sound(page: Page) {
 }
 
 for (const width of [390, 1300]) for (const locale of ["ar", "en"]) {
-  test(`«رحلتي» ${width} ${locale}: المحطات والدبّوس والصناديق والأوسمة، والطريق لا ينعكس`, async ({ page }) => {
+  test(`«رحلتي» ${width} ${locale}: صورها ظاهرة، وبلا بطاقة باب`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await login(page, ["STUDENT"], locale);
     await page.goto("/me/journey");
-    const map = page.getByTestId("journey-map"), stations = map.getByTestId("journey-station");
-    await expect(stations).toHaveCount(24, { timeout: 15_000 });
-    await expect(map.getByTestId("journey-pin")).toHaveCount(1);
-    await expect(map.getByTestId("journey-chest")).toHaveCount(4);
-    await expect(map.locator('[data-testid="journey-chest"][data-open]')).toHaveCount(1);
+    await expect(page.getByTestId("station")).toHaveCount(12, { timeout: 15_000 });
+    for (const f of ["jmap", "pin", "bd-1", "bd-2", "bd-3", "bd-5"]) await expect(page.locator(`img[src$="/${f}.webp"]`).first(), f).toBeVisible();
     await expect(page.getByTestId("section-hero")).toHaveCount(0);
-    const [a, b] = [(await stations.nth(0).boundingBox())!, (await stations.nth(1).boundingBox())!];
-    expect(b.x).toBeGreaterThan(a.x); // الثانية يمين الأولى في كلّ لغة
-    expect(b.y).toBeLessThan(a.y);
-    // dispatchEvent: المحطّة الحاليّة تنبض فلا «تستقرّ».
-    await stations.nth(3).dispatchEvent("click");
-    await expect(page.getByTestId("journey-info")).toContainText("3");
-    await expect(page.getByTestId("journey-info")).not.toContainText(/حزب|hizb/i);
-    await page.keyboard.press("Escape");
-    await page.getByTestId("journey-parts").getByRole("button").last().click();
-    await expect(stations).toHaveCount(6);
-    await expect(map.getByTestId("journey-chest")).toHaveCount(2);
-    const icons = page.getByTestId("badge-icon");
-    await expect(icons).toHaveCount(4);
-    expect(await icons.evaluateAll((x) => x.map((e) => [e.tagName, getComputedStyle(e).filter !== "none"]))).toEqual([["IMG", false], ["IMG", false], ["IMG", true], ["SPAN", true]]);
     await sound(page);
   });
 
@@ -73,27 +55,6 @@ for (const width of [390, 1300]) for (const locale of ["ar", "en"]) {
     }
   });
 }
-
-test("من يقلّل الحركة لا تتحرّك له المحطّة ولا الدبّوس", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await login(page, ["STUDENT"]);
-  await page.goto("/me/journey");
-  const pin = page.getByTestId("journey-pin");
-  await expect(pin).toBeVisible({ timeout: 15_000 });
-  for (const x of [pin, page.locator('[data-state="CURRENT"]')]) expect(await x.evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
-});
-
-test("تعذّر الخريطة: رسالةٌ وإعادة محاولة", async ({ page }) => {
-  await login(page, ["STUDENT"]);
-  let ok = false;
-  await page.route("**/api/journey-map?*", (r) => r.fulfill(ok ? { json: MAPS } : { status: 500, json: {} }));
-  await page.goto("/me/journey");
-  const alert = page.getByRole("alert").filter({ hasText: "تعذّر تحميل الخريطة" });
-  await expect(alert).toBeVisible({ timeout: 15_000 });
-  ok = true;
-  await alert.getByRole("button").click();
-  await expect(page.getByTestId("journey-map")).toBeVisible();
-});
 
 test("«صور المنصة» على 390: بطاقةٌ لكلّ صورة، والاستبدال والتنبيه والإعادة", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -141,7 +102,7 @@ test("شاشة المسجد: الفانوس في النصيحة المكتوبة
   await expect(lantern).toBeVisible({ timeout: 15_000 });
   expect(Math.abs((await lantern.boundingBox())!.height - 129.6)).toBeLessThan(2); // 12% من ارتفاع الشاشة
   await sound(page);
-  body = { ...base, segments: seg("ASR", null), shows: { ASR: [{ type: "program", programNameAr: "مراقي", durationSec: 20, ranking: [{ rank: 1, name: "طالب تجريبي", circle: null, points: 90, badges: [{ nameAr: "أوّل يوم", emoji: "🌱", kind: "FIRST_DAY" }, { nameAr: "شهادة", emoji: "📜", kind: "TATHBIT_CERTIFICATE" }] }] }] } };
+  body = { ...base, segments: seg("ASR", null), shows: { ASR: [{ type: "program", programNameAr: "مراقي", durationSec: 20, ranking: [{ rank: 1, name: "طالب تجريبي", circle: null, points: 90, badges: [{ nameAr: "أوّل يوم", emoji: "🌱", kind: "FIRST_DAY" }, { nameAr: "شهادة", emoji: "📜" }] }] }] } };
   await page.reload();
   await expect(page.getByTestId("badge-icon")).toHaveCount(2, { timeout: 15_000 });
   await expect(page.locator("img[data-testid=badge-icon]")).toHaveCount(1);

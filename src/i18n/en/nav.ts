@@ -54,6 +54,8 @@ export const navEn: Record<NavKey, string> = {
   tabGuardianChildren: "My children",
   tabExcuse: "Leave request",
   tabHomeScreen: "Home screen",
+  tabGuardianJourney: "Children's journey",
+  tabStudentsJourney: "Students' journey",
   tabGuardianEvents: "Events & trips",
   tabGuardianScreen: "Home screen",
   tabLoginLinks: "Send login details",

@@ -3,6 +3,8 @@
 //   المكوّن: useBrandAsset(key)                               (src/components/BrandAssets.tsx)
 // والاسم والمكان المعروضان للإدارة في نصوص brandImages (name_/place_)، ونصّ الأوسمة البديل اسمُ الوسام نفسه.
 
+import type { BadgeConditionKind } from "@prisma/client";
+
 export type AssetShape = "door" | "map" | "square";
 interface Asset { file: string; width: number; height: number; shape: AssetShape }
 
@@ -54,15 +56,16 @@ export function getBrandAsset(key: BrandAssetKey, overrides: BrandOverrides = {}
   return overrides[key] ?? { src: `/brand/${file}`, width, height };
 }
 
-/** صورة كلّ وسامٍ من أوسمة GAMIFICATION_RULES §٥ بنوع شرطه. وما لا صورة له يبقى برمزه. */
-const BADGE_ASSET: Record<string, BrandAssetKey> = {
-  STREAK_DAYS: "badge.streak",
-  STAGE_COMPLETE: "badge.stage",
-  WEEK_NO_ERROR: "badge.noMistake",
-  HIFZ_KHATM: "badge.khatm",
+/** صورة كلّ وسامٍ من أوسمة GAMIFICATION_RULES §٥ بنوع شرطه. الأوسمة أكثر من الصور، فتشترك المتقاربة. */
+const BADGE_ASSET: Record<BadgeConditionKind, BrandAssetKey> = {
+  STREAK_DAYS: "badge.streak", FIRST_WEEK_COMPLETE: "badge.streak",
   FIRST_DAY: "badge.firstDay",
+  STAGE_COMPLETE: "badge.stage", TRACK_OR_DEGREE_COMPLETE: "badge.stage",
+  HIFZ_KHATM: "badge.khatm", TATHBIT_CERTIFICATE: "badge.khatm",
+  WEEK_NO_ERROR: "badge.noMistake", STAGE_RECITATION_NO_ERROR: "badge.noMistake", FACES_HEARD_NO_ERROR: "badge.noMistake",
 };
-export const badgeAsset = (kind: string | undefined): BrandAssetKey | null => (kind && BADGE_ASSET[kind]) || null;
+/** null لنوعٍ مجهول (بياناتٌ مخزَّنة من قبل)، فيبقى الوسام برمزه. */
+export const badgeAsset = (kind: string | undefined): BrandAssetKey | null => (kind && Object.hasOwn(BADGE_ASSET, kind) ? BADGE_ASSET[kind as BadgeConditionKind] : null);
 
 const RATIO: Record<AssetShape, number> = { door: 16 / 9, map: 9 / 16, square: 1 };
 /** أتناسب أبعادُ الصورة مكانها؟ بسماحية 2%. */
