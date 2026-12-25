@@ -14,7 +14,7 @@ const db = new PrismaClient();
 const LOCALES = ["en", "ru"] as const;
 const TABS = 4; // صفحاتٌ تُفتح معاً
 
-/** شاشة العرض العامّة عربيّةٌ دائماً، وصفحة المعاينة للمطوّرين. */
+/** شاشة العرض في المسجد عربيّةٌ دائماً، وصفحة معاينة المكوّنات للمطوّرين ببياناتٍ تجريبيّة. */
 const SKIP = new Set(["/display/[token]", "/appshell-preview"]);
 /** صفحات الزائر بلا حساب. */
 const PUBLIC = ["/login", "/apply", "/activate", "/activate?token=none", "/kid", "/listener/join", "/verify/none", "/guardian/consent?token=none"];
@@ -45,6 +45,7 @@ test.afterAll(() => db.$disconnect());
 
 async function as(browser: Browser, baseURL: string | undefined, locale: string, authId: string | null) {
   const context = await browser.newContext({ baseURL, serviceWorkers: "block" });
+  await context.clock.setFixedTime(CLASS_DAY);
   await context.addCookies([{ name: "albrrak.locale", value: locale, domain: "localhost", path: "/" }]);
   if (authId) {
     const session = { access_token: await mint(authId), refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: authId, role: "authenticated" } };
@@ -88,9 +89,11 @@ const arabic = (page: Page) => page.evaluate((names) => {
 }, entered);
 
 async function visit(page: Page, url: string): Promise<string[]> {
-  await page.goto(url, { waitUntil: "load" });
+  // ما يرسمه الخادم قبل عمل المتصفّح: فلا تومض العربية ثمّ تتبدّل.
+  const first = await (await page.goto(url, { waitUntil: "load" }))?.text().catch(() => "") ?? "";
   await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
   const found = new Set(await arabic(page));
+  if (first.includes(' dir="rtl"')) found.add("الرسم الأوّل بالعربية");
   // التبويبات داخل الصفحة، والأقسام المطويّة.
   await page.evaluate(() => document.querySelectorAll("details:not([open])").forEach((d) => d.setAttribute("open", "")));
   const tabs = page.locator('main [role="tab"][aria-selected="false"], main button[aria-expanded="false"]');
@@ -110,7 +113,6 @@ async function sweep(browser: Browser, baseURL: string | undefined, locale: stri
   const queue = [...urls], bad: string[] = [];
   await Promise.all(Array.from({ length: TABS }, async () => {
     const page = await context.newPage();
-    await page.clock.setFixedTime(CLASS_DAY);
     for (let url = queue.shift(); url; url = queue.shift()) bad.push(...(await visit(page, url)));
   }));
   await context.close();

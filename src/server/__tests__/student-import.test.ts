@@ -35,6 +35,16 @@ function row(o: Partial<Record<string, string>>): string[] {
   return IMPORT_COLUMNS.map((c) => o[c.key] ?? "");
 }
 
+describe("ملفٌّ بلغة القارئ", () => {
+  it.each(["en", "ru"] as const)("%s: ترويسة القالب والقيم تُفهم، والعمود الناقص باسمه", (l) => {
+    const header = IMPORT_COLUMNS.map((c) => c[l]).join(",");
+    expect(parseStudentsCsv(`${header}\n`, l).ok).toBe(true);
+    expect(parseStudentsCsv(IMPORT_COLUMNS.slice(1).map((c) => c[l]).join(","), l).missingColumns).toEqual([IMPORT_COLUMNS[0][l]]);
+    expect(matchReference(l === "en" ? "Saudi Arabia" : "Саудовская Аравия", NAT)?.id).toBe("nat-sa");
+    expect(parseGender(l === "en" ? "Male" : "мужской")).toBe("MALE");
+  });
+});
+
 describe("تطبيع ومطابقة", () => {
   it("toLatinDigits يحوّل المشرقية", () => {
     expect(toLatinDigits("٠١٢٣٤٥٦٧٨٩")).toBe("0123456789");

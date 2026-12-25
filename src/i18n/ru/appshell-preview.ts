@@ -1,0 +1,16 @@
+export const appshellPreviewRu: Record<string, string> = {
+  nextStep: "Следующий шаг",
+  pendingApps5: "5 заявок ждут рассмотрения",
+  reviewApps: "Рассмотреть заявки",
+  unifiedComponentsForm: "Форма из общих компонентов",
+  choose: "Выберите…",
+  fajrCircle: "Кружок фаджр",
+  asrCircle: "Кружок аср",
+  openModal: "Открыть окно",
+  emptyState: "Пустое состояние",
+  refresh: "Обновить",
+  loadingSkeleton: "Загрузка (скелет)",
+  delete: "Удалить",
+  cancel: "Отмена",
+  modalExample: "Пример окна в стиле платформы. Закрывается клавишей Esc или щелчком снаружи.",
+};

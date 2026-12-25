@@ -22,7 +22,7 @@ export { pwaRu as pwa } from "./pwa";
 export { navRu as nav } from "./nav";
 export { unifiedRu as unified } from "./unified";
 export { meRu as me } from "./me";
-export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
+export { appshellPreviewRu as appshellPreview } from "./appshell-preview";
 export { programsPageRu as programsPage } from "./programs-page";
 export { sellRu as sell } from "./sell";
 export { verifyRu as verify } from "./verify";

@@ -13,7 +13,8 @@ import { modeHome, saveMode } from "@/lib/admin-mode";
 import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
 import { useNavCounts } from "@/lib/useNavCounts";
-import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
+import { useLocale } from "@/i18n/useT";
+import { dirFor } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { Skeleton } from "./Skeleton";
@@ -65,7 +66,6 @@ export interface AppShellProps {
 /**
  * هيكل اللوحة — إعادة التصميم ٢٠٢٦ (§١٣):
  * شريط جانبيّ بأقسام + أيقونات + تبويبات أعلى الصفحة.
- * لغة الواجهة تُقرأ بعد التركيب من lang الصفحة، فلا يختلف رسم الخادم عن المتصفّح.
  * ارتفاع الترويسة يتغيّر بالمفتاح والعرض، فيُكتب في --shell-top ليقرأه ما يلصق تحتها.
  * من له أكثر من دورٍ يجد في كلّ صفحةٍ رئيسيّةٍ لدورٍ روابطَ صفحات أدواره الأخرى.
  */
@@ -74,8 +74,7 @@ export function AppShell({
   title, crumbs, headerExtra, children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const [locale, setLocale] = useState<Locale>("ar");
-  useEffect(() => { setLocale(coerceLocale(document.documentElement.lang)); }, []);
+  const locale = useLocale();
   const tAppshell = (key: AppshellKey) => shellText(locale, key);
   const { me, loading } = useMe();
   // إلى أن يُعرف سجلّ الطالب لا تظهر «صفحتي»: ظهورُها ثمّ اختفاؤها أسوأ من تأخّرها.

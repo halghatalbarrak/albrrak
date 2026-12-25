@@ -1,0 +1,16 @@
+export const appshellPreviewEn: Record<string, string> = {
+  nextStep: "Next step",
+  pendingApps5: "You have 5 applications waiting for review",
+  reviewApps: "Review applications",
+  unifiedComponentsForm: "A form with shared components",
+  choose: "Choose…",
+  fajrCircle: "Fajr circle",
+  asrCircle: "Asr circle",
+  openModal: "Open a dialog",
+  emptyState: "Empty state",
+  refresh: "Refresh",
+  loadingSkeleton: "Loading (skeleton)",
+  delete: "Delete",
+  cancel: "Cancel",
+  modalExample: "An example dialog in the platform style. Close it with Esc or a click outside.",
+};

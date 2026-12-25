@@ -10,7 +10,7 @@ import { arNum } from "@/lib/format";
 import { IMPORT_COLUMNS } from "@/lib/student-import-columns";
 import { AppShell, Button, Select, Table, ui, sp, type Column } from "@/components/ui";
 import type { StudentImportKey } from "@/i18n/ar/student-import";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 
 interface Ref { id: string; nameAr: string }
 interface Circle { id: string; nameAr: string; programKey: string }
@@ -62,6 +62,7 @@ export default function StudentImportPage() {
   const td = useDataText();
   const { comma } = useFormat();
   const t = useT("studentImport");
+  const locale = useLocale();
   const { me } = useMe();
   const isSuper = (me?.roles ?? []).includes("SUPER_ADMIN");
 
@@ -146,7 +147,7 @@ export default function StudentImportPage() {
   }
 
   function downloadTemplate() {
-    const header = IMPORT_COLUMNS.map((c) => c.ar).join(",");
+    const header = IMPORT_COLUMNS.map((c) => c[locale]).join(",");
     const blob = new Blob(["﻿" + header + "\n"], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
