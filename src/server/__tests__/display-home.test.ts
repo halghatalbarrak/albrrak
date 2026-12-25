@@ -42,6 +42,13 @@ describe("لوليّ الأمر وحده", () => {
     expect(data.slides[0]!.top.filter((x) => x.isSon).map((x) => x.rank)).toEqual([7]);
     for (const id of f.secrets) expect(JSON.stringify(data)).not.toContain(id);
   });
+  it("ابنٌ بلا نقاط: بلا ترتيبٍ ولا صفّ، ومن نقاطه صفرٌ لا يظهر في الأوائل", async () => {
+    const f = await family();
+    await prisma.pointTransaction.deleteMany({ where: { studentId: { in: f.ids.slice(3) } } });
+    const slide = (await homePreview(f.guardian, f.son, prisma, NOW)).slides[0]!;
+    expect(slide.son.rank).toBeNull();
+    expect(slide.top.map((x) => x.points)).toEqual([30, 20, 10]);
+  });
   it("المدير والمعلّم ووليّ أمرٍ آخر، ومن فُكّ ربطه بالابن: يُمنعون من الخادم", async () => {
     const f = await family();
     const { pair } = await pairTv(null, "TV", prisma, NOW);

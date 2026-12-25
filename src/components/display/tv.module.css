@@ -6,5 +6,6 @@
 .cover{object-fit:cover}
 .shade{position:absolute;inset:0;background:var(--display-overlay)}
 .body{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--u)*4) calc(var(--w)*3) calc(var(--u)*3)}
+.logo{position:absolute;top:calc(var(--u)*3);inset-inline-start:calc(var(--w)*2.5);height:calc(var(--u)*13);width:auto;box-sizing:border-box;padding:calc(var(--u)*1);border-radius:calc(var(--u)*2);background:#fffaf0}
 .fade{animation:tvFade .8s ease both}
 @keyframes tvFade{from{opacity:0}to{opacity:1}}

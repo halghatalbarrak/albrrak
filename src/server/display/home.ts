@@ -14,7 +14,7 @@ import { buildMotivations } from "@/server/gamification/motivation";
 import { computeStreak } from "@/server/gamification/streak";
 import { assertMyChild } from "@/server/kid-mode";
 import { muddakirProgramId } from "@/server/muddakir-profile";
-import { rankCircle, rankProgram } from "./ranking";
+import { earners, rankCircle, rankProgram } from "./ranking";
 import { BUILD, DEFAULT_SLIDE_SEC, background } from "./render";
 
 // ═══════════════ شاشة البيت (DISPLAY_SCREEN_RULES §١٣) ═══════════════
@@ -50,7 +50,7 @@ export async function homeData(studentId: string, db: PrismaClient = prisma, now
   const streak = computeStreak(marks).current;
   const motivation = buildMotivations({ streakCurrent: streak, doneToday: marks[marks.length - 1]?.status === "COMPLETE", nearestBadge: null, currentStation: null })[0]?.text ?? null;
   const slides = await Promise.all(programs.map(async (p) => {
-    const rows = p.circleId ? await rankCircle(p.circleId, db) : await rankProgram(p.programId, db);
+    const rows = earners(p.circleId ? await rankCircle(p.circleId, db) : await rankProgram(p.programId, db));
     return {
       type: "home", programNameAr: programName(p.key), durationSec: DEFAULT_SLIDE_SEC,
       son: { name, points: balance, rank: rows.findIndex((r) => r.studentId === studentId) + 1 || null, streak, motivation, badges: badges.map((b) => ({ nameAr: b.nameAr, emoji: b.emoji ?? "🏅" })) },

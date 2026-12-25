@@ -1,29 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { partitionRanking, pickBackground, rankingPages } from "@/lib/display-tv";
+import { PAGE_SEC, pickBackground, racePage, rankingPage, stepAt, stepsOf } from "@/lib/display-tv";
 
 // ش٤: دوالّ العرض النقيّة — تقسيم المنصّة واختيار الخلفيّة.
 
-describe("partitionRanking — منصّة تتويجٍ 2·1·3 ثمّ البقيّة", () => {
-  const rank = (n: number) => Array.from({ length: n }, (_, i) => ({ rank: i + 1 }));
+const rank = (n: number) => Array.from({ length: n }, (_, i) => ({ rank: i + 1 }));
+const ranks = (rows: { rank: number }[]) => rows.map((x) => x.rank);
 
-  it("ثمانية: المنصّة بترتيب العرض 2·1·3، ثمّ صفوف 4–8 كاملةً", () => {
-    const { podium, rows } = partitionRanking(rank(8));
-    expect(podium.map((x) => x.rank)).toEqual([2, 1, 3]);
-    expect(rows.map((x) => x.rank)).toEqual([4, 5, 6, 7, 8]);
+describe("الترتيب — منصّةٌ ثابتة 2·1·3، وصفحات البقيّة", () => {
+  it("المنصّة نفسها في كلّ صفحة، والبقيّة كلّهم بلا نقصٍ ولا تكرار", () => {
+    for (const n of [4, 10, 11, 35, 80]) {
+      const { pages } = rankingPage(rank(n), 0);
+      const all = Array.from({ length: pages }, (_, p) => rankingPage(rank(n), p));
+      for (const x of all) expect(ranks(x.podium)).toEqual([2, 1, 3]);
+      expect(all.flatMap((x) => ranks(x.rows))).toEqual(ranks(rank(n)).slice(3));
+    }
+    expect(rankingPage(rank(35), 0).pages).toBe(5);
   });
-
-  it("أكثر من عشرة: عشرةٌ في الأولى، ثمّ البقيّة صفحاتٍ بلا نقص", () => {
-    const pages = rankingPages(rank(30));
-    expect(pages.map((p) => p.length)).toEqual([10, 14, 6]);
-    expect(pages.flat().map((x) => x.rank)).toEqual(rank(30).map((x) => x.rank));
-    expect(rankingPages(rank(6))).toHaveLength(1);
+  it("أقلّ من ثلاثة: المنصّة بعددهم وبلا قائمة", () => {
+    expect(rankingPage(rank(1), 0)).toEqual({ podium: rank(1), rows: [], pages: 1 });
+    expect(ranks(rankingPage(rank(2), 0).podium)).toEqual([2, 1]);
+    expect(rankingPage([], 0).podium).toEqual([]);
   });
+});
 
-  it("أقلّ من ثلاثة: لا يكسر", () => {
-    expect(partitionRanking(rank(1)).podium.map((x) => x.rank)).toEqual([1]);
-    expect(partitionRanking(rank(2)).podium.map((x) => x.rank)).toEqual([2, 1]);
-    expect(partitionRanking([]).podium).toEqual([]);
+describe("دورة الشاشة", () => {
+  const items = [{ durationSec: 20, ranking: rank(24) }, { durationSec: 20, circles: rank(9) }, { durationSec: 20, ranking: rank(5) }];
+  const steps = stepsOf(items);
+  it("كلّ صفحةٍ 8 ثوانٍ، وما له صفحةٌ واحدة بمدّته", () => {
+    expect(steps.map((x) => [x.idx, x.page, x.ms / 1000])).toEqual([[0, 0, PAGE_SEC], [0, 1, PAGE_SEC], [0, 2, PAGE_SEC], [1, 0, PAGE_SEC], [1, 1, PAGE_SEC], [2, 0, 20]]);
+    expect(racePage(rank(9), 1).rows).toEqual([{ rank: 9 }]);
+  });
+  it("الموضع من الساعة: يتبدّل عند الحدّ تماماً ويعود من أوّله", () => {
+    expect(stepAt(steps, 7_999)).toEqual({ at: 0, inMs: 7_999, leftMs: 1 });
+    expect(stepAt(steps, 8_000)).toEqual({ at: 1, inMs: 0, leftMs: 8_000 });
+    expect(stepAt(steps, 60_000 + 1_000)).toEqual({ at: 0, inMs: 1_000, leftMs: 7_000 });
+    expect(stepAt([], 5).leftMs).toBe(Infinity);
   });
 });
 

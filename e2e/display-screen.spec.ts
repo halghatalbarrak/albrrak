@@ -37,24 +37,59 @@ test("التلفاز: صورٌ ثمّ إعلانٌ ثمّ حلقات العصر 
   await expect(tv.getByText("منافسة حلقات العصر")).toBeVisible();
 });
 
-test("الترتيب: لا يسقط أحد، ومع كلّ اسمٍ حلقته، والبقيّة في الصفحة التالية", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+const students = (n: number, from = 1) => Array.from({ length: n }, (_, i) => ({ rank: from + i, name: `طالب ${from + i}`, circle: `حلقة ${from + i}`, points: 900 - (from + i) * 10, badges: [] }));
+const only = (r: object[]) => payload(ASR, { shows: { ASR: [{ type: "program", programNameAr: "مراقي · حلقات العصر", durationSec: 20, ranking: r }] } });
+
+test("أكثر من 30: المنصّة ثابتة والقائمة تتبدّل كلّ 8 ثوانٍ حتى يظهر الجميع", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.clock.install({ time: ASR });
-  const all = Array.from({ length: 13 }, (_, i) => ({ rank: i + 1, name: `طالب ${i + 1}`, circle: `حلقة ${i + 1}`, points: 500 - i * 10, badges: [] }));
-  const slide = (r: object[]) => ({ type: "program", programNameAr: "مراقي · حلقات العصر", durationSec: 20, ranking: r });
-  await page.route("**/api/display/tok", (r) => r.fulfill({ json: payload(ASR, { shows: { ASR: [slide(all.slice(0, 10)), slide(all.slice(10))] } }) }));
+  await page.route("**/api/display/tok", (r) => r.fulfill({ json: only(students(35)) }));
   await page.goto("/display/tok");
-  const tv = page.getByTestId("tv"), rows = page.getByTestId("tv-row");
+  const tv = page.getByTestId("tv"), rows = page.getByTestId("tv-row"), podium = page.getByTestId("tv-podium"), pager = page.getByTestId("tv-pager");
   await expect(tv).toHaveAttribute("data-look", "asr");
-  await expect(rows).toHaveCount(7);
-  for (const r of all.slice(0, 10)) {
-    await expect(tv.getByText(r.name, { exact: true })).toBeInViewport({ ratio: 1 });
-    await expect(tv.getByText(r.circle, { exact: true })).toBeInViewport({ ratio: 1 });
+  const seen: string[] = [];
+  for (let p = 1; p <= 5; p++) {
+    await expect(pager).toContainText(`صفحة ${p} من 5`);
+    for (const n of [1, 2, 3]) await expect(podium.getByText(`طالب ${n}`, { exact: true })).toBeInViewport({ ratio: 1 });
+    for (const row of await rows.all()) await expect(row).toBeInViewport({ ratio: 1 });
+    await expect(pager).toBeInViewport({ ratio: 1 });
+    seen.push(...(await rows.locator("b:first-child").allInnerTexts()));
+    await page.clock.runFor(8_050);
   }
-  await page.clock.runFor(20_500);
-  await expect(tv.getByText("طالب 11", { exact: true })).toBeVisible();
-  await expect(rows).toHaveCount(3);
+  expect(seen).toEqual(students(32, 4).map((r) => r.name));
+  await expect(pager).toContainText("صفحة 1 من 5");
 });
+
+for (const n of [1, 2, 3])
+  test(`من له نقاطٌ ${n}: المنصّة بعددهم وبلا قائمة`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.clock.install({ time: ASR });
+    await page.route("**/api/display/tok", (r) => r.fulfill({ json: only(students(n)) }));
+    await page.goto("/display/tok");
+    await expect(page.getByTestId("tv-podium").locator("> div")).toHaveCount(n);
+    await expect(page.getByTestId("tv-row")).toHaveCount(0);
+    await expect(page.getByTestId("tv-pager")).toHaveCount(0);
+  });
+
+for (const viewport of [{ width: 360, height: 780 }, { width: 780, height: 360 }])
+  test(`استعراض الإدارة على جوال ${viewport.width}: الشاشة كاملةً وأزرار التنقّل بلا انتظار`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await login(page);
+    await page.route("**/api/admin/display/preview?*", (r) => r.fulfill({ json: only(students(20)) }));
+    await page.goto("/admin/display/preview?what=ASR");
+    const nav = page.getByTestId("preview-nav"), pager = page.getByTestId("tv-pager");
+    await expect(nav).toContainText("الشاشة 1 من 3");
+    await nav.getByRole("button", { name: "التالي" }).click();
+    await expect(pager).toContainText("صفحة 2 من 3");
+    await nav.getByRole("button", { name: "السابق" }).click();
+    await nav.getByRole("button", { name: "السابق" }).click();
+    await expect(pager).toContainText("صفحة 3 من 3");
+    await expect(nav).toContainText("الشاشة 3 من 3");
+    for (const x of [page.getByTestId("tv"), nav]) await expect(x).toBeInViewport({ ratio: 0.99 });
+    const box = (await page.getByTestId("tv").boundingBox())!;
+    expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);
+    expect(await fits(page)).toBe(true);
+  });
 
 async function login(page: Page) {
   await page.addInitScript((session) => {

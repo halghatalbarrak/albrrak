@@ -9,7 +9,7 @@ import s from "./stage.module.css";
 const W = 1280, H = 720; // يُرسم بمقاس التلفاز ثمّ يُصغَّر كلّه، فلا يختلف خطٌّ ولا سطر
 
 /** عرض الحاوية ⟵ نسبة التصغير. */
-function useScale() {
+export function useScale() {
   const ref = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   useEffect(() => {
@@ -22,8 +22,8 @@ function useScale() {
   }, []);
   return { ref, scale };
 }
-const box = (scale: number): CSSProperties => ({ width: W, height: H, transform: `translate(-50%,-50%) scale(${scale})` });
-const STAGE = { width: W, height: H };
+export const box = (scale: number): CSSProperties => ({ width: W, height: H, transform: `translate(-50%,-50%) scale(${scale})` });
+export const STAGE = { width: W, height: H };
 
 /** البثّ المباشر: ما على التلفاز الآن نفسه، والضغط يملأ به الشاشة (وفي الجوال القائم يُدار عرضاً). */
 export function LiveStage({ load, label, close }: { load: () => Promise<Response>; label: string; close: string }) {
