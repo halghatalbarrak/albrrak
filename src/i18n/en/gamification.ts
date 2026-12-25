@@ -65,6 +65,7 @@ export const gamificationEn = {
   childrenJourney: "Children's journey",
   pickChild: "Choose a child",
   noChildren: "No children are linked to your account.",
+  hafizJourneyHidden: "A child in the Muddakir program sees that journey with the supervisor only.",
   adminTitle: "Gamification",
   notActive: "Off",
   adminBadges: "Badges",
