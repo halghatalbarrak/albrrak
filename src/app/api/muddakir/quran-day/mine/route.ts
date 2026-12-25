@@ -1,14 +1,16 @@
 import { requireAuth } from "@/server/auth";
 import { verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
+import { myTurn } from "@/server/quran-day-live";
 import { apologise, myQuranDay, sendExcuse } from "@/server/quran-day-absence";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/muddakir/quran-day/mine — الاعتذار والإيقاف للحافظ نفسه.
+// GET /api/muddakir/quran-day/mine — الاعتذار والإيقاف للحافظ نفسه، و?turn=1 لوحته الآن في اليوم الحيّ.
 export async function GET(req: Request): Promise<Response> {
   try {
-    return Response.json(await myQuranDay((await requireAuth(req)).id), { headers: { "Cache-Control": "private, no-store" } });
+    const { id } = await requireAuth(req);
+    return Response.json(new URL(req.url).searchParams.has("turn") ? { turn: await myTurn(id) } : await myQuranDay(id), { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

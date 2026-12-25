@@ -156,6 +156,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     push("muddakir", "grpMuddakir", "book", group("muddakirSupervisor", [
       tab("tabMuddakirSupervisorList", "/admin/muddakir"),
       tab("tabMuddakirMeeting", "/muddakir/supervisor"),
+      ...(hasStaff("MANAGER") ? [] : [tab("tabQuranDay", "/admin/muddakir/quran-day")]),
       ...(hasStaff("MANAGER") ? [] : [tab("tabGamification", "/admin/gamification")]),
     ]));
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ListenerHafiz } from "@/server/muddakir-listeners";
+import { useState } from "react";
 import { AppShell, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
@@ -20,9 +21,13 @@ export default function ListenerPage() {
   const t = useT("listeners");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
-  const { view, failed, load, emit, events, unsent, lost } = useQuranDay();
+  const { view, failed, load, emit, act, events, unsent, lost } = useQuranDay();
   const { id, open, close } = useOpenInUrl("hafiz");
-  const chosen = view?.dayId ? view.hafiz.find((h) => h.id === id && h.hizbs?.length) : undefined;
+  const [error, setError] = useState<string | null>(null);
+  const live = view?.live;
+  const onBoard = live?.turnId ? view?.hafiz[0] : undefined;
+  const run = async (action: Parameters<typeof act>[0]) => setError(await act(action));
+  const chosen = view?.dayId && !live ? view.hafiz.find((h) => h.id === id && h.hizbs?.length) : undefined;
   useListPlace(!!chosen);
   const range = (m: ListenerHafiz["memorized"][number]) => {
     const pages = m.from === m.to ? fill(t("pageOne"), { from: n(m.from) }) : fill(t("range"), { from: n(m.from), to: n(m.to) });
@@ -38,7 +43,17 @@ export default function ListenerPage() {
           <div className={c.form}>
             {lost > 0 && <p role="alert" className={c.error}>{fill(t("lost"), { n: n(lost) })}</p>}
             {(view.dayId || unsent > 0) && <p className={s.save} role="status" data-testid="save-state" style={{ margin: 0 }}>{unsent ? fill(t("unsent"), { n: n(unsent) }) : t("saved")}</p>}
-            {chosen ? <Session key={chosen.id} studentId={chosen.id} name={chosen.name} hizbs={chosen.hizbs!} events={events.get(chosen.id) ?? []} onClose={close} emit={(...a) => emit(chosen.id, ...a)} /> : (
+            {live && (
+              <section className={`${c.card} ${s.board}`} data-testid="my-board">
+                <div><span>{t("myBoard")}</span><b>{live.number ? n(live.number) : "—"}</b></div>
+                {live.status !== "OFF" && <button type="button" className={c.btn} onClick={() => void run(live.status === "PAUSED" ? "back" : "break")}>{t(live.status === "PAUSED" ? "endBreak" : onBoard ? "takeBreak" : "takeBreakNow")}</button>}
+              </section>
+            )}
+            {error && <p role="alert" className={c.error}>{t(error as "failed")}</p>}
+            {live ? (onBoard?.hizbs?.length
+              ? <Session key={live.turnId} studentId={onBoard.id} name={onBoard.name} hizbs={onBoard.hizbs} events={events.get(onBoard.id) ?? []} emit={(...a) => emit(onBoard.id, ...a)} onFinish={() => run("finish")} />
+              : <p className={c.note} role="status" data-testid="board-wait">{t(live.status === "OFF" ? "wNotMarked" : live.status === "PAUSED" ? "wBreak" : !live.launched ? "wNotLaunched" : live.paused ? "wPaused" : "wFree")}</p>
+            ) : chosen ? <Session key={chosen.id} studentId={chosen.id} name={chosen.name} hizbs={chosen.hizbs!} events={events.get(chosen.id) ?? []} onClose={close} emit={(...a) => emit(chosen.id, ...a)} /> : (
               <>
                 <p className={c.note}>{t(view.dayId ? "dayOpen" : "dayClosed")}</p>
                 {view.hafiz.length === 0 && <p className={c.empty}>{t("mineNone")}</p>}
