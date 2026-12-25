@@ -18,7 +18,7 @@ export interface GamiStudent { id: string; name: string; circleId: string | null
 interface Actor { id: string; roles: Role[] }
 
 /**
- * من يراهم: الإدارة كلَّ الطلاب (وفي وضع المُدَّكِر حفّاظه)، ومدير برنامج المُدَّكِر حفّاظه، ومشرفه من يشرف عليهم،
+ * من يراهم: الإدارة كلَّ الطلاب (وفي وضع مُدَّكِر حفّاظه)، ومدير برنامج مُدَّكِر حفّاظه، ومشرفه من يشرف عليهم،
  * والمعلّم طلاب حلقاته وحدهم. null ⟵ ليست له الصفحة.
  */
 async function scope(actor: Actor, mode: AdminMode | undefined, db: PrismaClient): Promise<Prisma.StudentWhereInput | null> {

@@ -5,7 +5,7 @@ import { requireMuddakir } from "@/server/muddakir-staff";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/muddakir/hafiz/:id/report — تقرير الحافظ كاملاً، لمن يرى رئيسيّة المُدَّكِر.
+// GET /api/muddakir/hafiz/:id/report — تقرير الحافظ كاملاً، لمن يرى رئيسيّة مُدَّكِر.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
     const { caps } = await requireMuddakir(req, "view");

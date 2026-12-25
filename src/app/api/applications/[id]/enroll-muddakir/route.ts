@@ -5,7 +5,7 @@ import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 
 // POST /api/applications/[id]/enroll-muddakir
-// يقبل الطلب ويُلحق الطالب بالمُدَّكِر في خطوةٍ واحدة (المدير فقط).
+// يقبل الطلب ويُلحق الطالب بمُدَّكِر في خطوةٍ واحدة (المدير فقط).
 // Body: { circleId, track?, supervisorId?, deliveryMode? }
 export async function POST(
   req: Request,

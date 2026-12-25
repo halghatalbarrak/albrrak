@@ -8,7 +8,7 @@ import { dateVal, isoOf, loadDayEngineSettings } from "./muddakir-day";
 import { muddakirProgramId } from "./muddakir-profile";
 import { latestPositionChange, loadJuz, loadStages, POSITION_ACTION, type PositionChange } from "./muddakir-order";
 
-// ═══════════════ المُدَّكِر — موضع الحافظ (§١) ═══════════════
+// ═══════════════ مُدَّكِر — موضع الحافظ (§١) ═══════════════
 //
 // المحفوظ مجموعةُ أوجهٍ (نطاقٌ أو أكثر) لا «آخر وجه»، ومصدره حالة الأوجه وحدها. ضبطُه يغيّر الحالات
 // فقط: المحفوظ السابق في المراجعة، وغيره جديد. لا يُحذف صفٌّ ولا تاريخٌ ولا خطأ، والتغيير نفسه في

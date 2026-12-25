@@ -14,7 +14,7 @@ import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
 import s from "./placement.module.css";
 
-/** تسكين من بقيت له الحلقة: معلّم الحلقة في حلقته، ومدير المدّكر لطلاب المدّكر، والإدارة. */
+/** تسكين من بقيت له الحلقة: معلّم الحلقة في حلقته، ومدير مدّكر لطلاب مدّكر، والإدارة. */
 export default function PlacementPage() {
   const { me } = useMe();
   const { base, q: sideQ } = useSide();

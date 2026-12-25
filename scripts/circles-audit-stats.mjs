@@ -62,7 +62,7 @@ async function main() {
     console.log(`${c.nameAr} · ${c.timeSlot} · طلاب ${mine.length} · ${tally(mine.map((e) => e.program?.key ?? "بلا برنامج"))} · لهم ملفّ مدّكر ${mine.filter((e) => profiles.has(e.studentId)).length}`);
   }
   const active = (id) => circleOf.get(id);
-  console.log(`ملفّات المدّكر: ${profiles.size} · في حلقة ${[...profiles].filter((id) => active(id)?.circleId).length} · بلا حلقة ${[...profiles].filter((id) => active(id) && !active(id).circleId).length} · بلا قيدٍ نشط ${[...profiles].filter((id) => !active(id)).length}`);
+  console.log(`ملفّات مدّكر: ${profiles.size} · في حلقة ${[...profiles].filter((id) => active(id)?.circleId).length} · بلا حلقة ${[...profiles].filter((id) => active(id) && !active(id).circleId).length} · بلا قيدٍ نشط ${[...profiles].filter((id) => !active(id)).length}`);
 }
 
 main()

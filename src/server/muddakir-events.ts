@@ -9,7 +9,7 @@ import { deriveWard } from "./muddakir-ward";
 import { settleDaily } from "./points-daily";
 import { hafizStop } from "./quran-day-suspension";
 
-// ═══════════════ استقبال أحداث المُدَّكِر (المرحلة ٤، §٨) ═══════════════
+// ═══════════════ استقبال أحداث مُدَّكِر (المرحلة ٤، §٨) ═══════════════
 //
 // الجهاز يرسل دفعة أحداثٍ كلٌّ بـclientEventId يولّده الجهاز، فالإرسال **idempotent**: المكرّر
 // يُتجاهل بلا خطأ (قيد clientEventId الفريد). يومُ الحدث يُحسب في الخادم بتوقيت مكّة من occurredAt

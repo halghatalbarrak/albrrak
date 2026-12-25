@@ -6,19 +6,19 @@ import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
 import { enrolledHafizIds } from "./muddakir-profile";
 
-// ═══════════════ أدوار المدّكر المُحصَّرة وصلاحيّاتها (§٢، و١) ═══════════════
+// ═══════════════ أدوار مدّكر المُحصَّرة وصلاحيّاتها (§٢، و١) ═══════════════
 //
-// الأدوار (MANAGER/ADMIN/SUPERVISOR/EXAMINER) إسنادٌ خاصٌّ بالمدّكر (MuddakirStaff)، لا دورٌ عامٌّ في
+// الأدوار (MANAGER/ADMIN/SUPERVISOR/EXAMINER) إسنادٌ خاصٌّ بمدّكر (MuddakirStaff)، لا دورٌ عامٌّ في
 // Role — فلا تفتح شيئاً في مراقي أو بقيّة المنصّة. سارّي المشرف/المختبِر يقبلان الدورَ العامّ القائم
-// (ARIF/RECITER) أو دور المدّكر الخاصّ. مدير المنصّة (SUPER_ADMIN/CIRCLE_MANAGER) فوق الجميع.
+// (ARIF/RECITER) أو دور مدّكر الخاصّ. مدير المنصّة (SUPER_ADMIN/CIRCLE_MANAGER) فوق الجميع.
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-/** أدوار منصّةٍ تُعادل إدارة المدّكر الكاملة (فوق مدير البرنامج). */
+/** أدوار منصّةٍ تُعادل إدارة مدّكر الكاملة (فوق مدير البرنامج). */
 export const PLATFORM_MANAGE_ROLES: readonly Role[] = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER];
 const isPlatformManager = (roles: readonly Role[]): boolean => roles.some((r) => PLATFORM_MANAGE_ROLES.includes(r));
 
-// ── حصر وظائف المدّكر (قرار مدير المنصّة): من يحمل وظيفةً في المدّكر لا يحمل غيرها ──
+// ── حصر وظائف مدّكر (قرار مدير المنصّة): من يحمل وظيفةً في مدّكر لا يحمل غيرها ──
 // لا دورَ عامّاً في المنصّة، ولا وظيفة مدّكرٍ ثانية. وظيفةٌ واحدةٌ فقط. (الحافظ ليس طاقماً فلا تمسّه.)
 
 /** الأدوار التي هي وظائف. وليّ الأمر والطالب صفتا مستفيدٍ لا وظيفة، فلا يمسّهما الحصر. */
@@ -27,19 +27,19 @@ export const jobRoles = <R extends string>(roles: readonly R[]): R[] => roles.fi
 /**
  * يتحقّق من الحصر على الحالة النهائيّة: إن كانت هناك وظيفة مدّكرٍ واحدةٌ على الأقلّ فيجب ألّا يصحبها
  * دورٌ عامّ، وألّا تتجاوز الوظائف واحدة. (لا قيدَ على من لا وظيفة مدّكرٍ له — حافظٌ أو كادرٌ عامّ.)
- * استثناء واحد مُصرَّح به: معلّم (TEACHER) مع مدير برنامج المدّكر (MANAGER) — صلاحيّاتٌ منفصلة.
+ * استثناء واحد مُصرَّح به: معلّم (TEACHER) مع مدير برنامج مدّكر (MANAGER) — صلاحيّاتٌ منفصلة.
  */
 export function assertMuddakirExclusivity(allRoles: readonly string[], staff: readonly string[]): void {
   const roles = jobRoles(allRoles);
   if (staff.length === 0) return;
   if (staff.length > 1) throw verr("muddakirSingleFunction");
   if (roles.length === 0) return;
-  // الاستثناء المُصرَّح به: معلّم فقط + مدير المدّكر فقط
+  // الاستثناء المُصرَّح به: معلّم فقط + مدير مدّكر فقط
   if (roles.length === 1 && roles[0] === "TEACHER" && staff.length === 1 && staff[0] === "MANAGER") return;
   throw verr("muddakirSingleFunction");
 }
 
-/** أدوار المدّكر النشطة لمستخدم (endedAt = null). */
+/** أدوار مدّكر النشطة لمستخدم (endedAt = null). */
 export async function activeStaffRoles(db: Db, userId: string): Promise<MuddakirStaffRole[]> {
   const rows = await db.muddakirStaff.findMany({ where: { userId, endedAt: null }, select: { role: true } });
   return [...new Set(rows.map((r) => r.role))];
@@ -50,11 +50,11 @@ export interface MuddakirCaps {
   admin: boolean;    // الإداريّ — يطّلع، وإجراءاته بطلب
   supervise: boolean; // يملك سارّي المشرف (ARIF أو SUPERVISOR الخاصّ أو مدير)
   examine: boolean;  // يملك سارّي المختبِر (RECITER أو EXAMINER الخاصّ أو مدير)
-  view: boolean;     // يرى إدارة المدّكر (أيٌّ ممّا سبق)
+  view: boolean;     // يرى إدارة مدّكر (أيٌّ ممّا سبق)
   staffRoles: MuddakirStaffRole[];
 }
 
-/** صلاحيّات المدّكر لفاعلٍ (دورُه العامّ + إسناد المدّكر). */
+/** صلاحيّات مدّكر لفاعلٍ (دورُه العامّ + إسناد مدّكر). */
 export async function muddakirCaps(db: Db, actor: { id: string; roles: Role[] }): Promise<MuddakirCaps> {
   const staff = await activeStaffRoles(db, actor.id);
   const manage = isPlatformManager(actor.roles) || staff.includes(MuddakirStaffRole.MANAGER);
@@ -70,11 +70,11 @@ const capsForUser = async (db: Db, userId: string): Promise<MuddakirCaps> => {
   return muddakirCaps(db, { id: userId, roles: u.roles });
 };
 
-/** هل يملك المستخدم سارّي المشرف في المدّكر (ARIF أو SUPERVISOR الخاصّ)؟ */
+/** هل يملك المستخدم سارّي المشرف في مدّكر (ARIF أو SUPERVISOR الخاصّ)؟ */
 export async function isSupervisorCapable(db: Db, userId: string): Promise<boolean> {
   return (await capsForUser(db, userId)).supervise;
 }
-/** هل يملك المستخدم سارّي المختبِر في المدّكر (RECITER أو EXAMINER الخاصّ)؟ */
+/** هل يملك المستخدم سارّي المختبِر في مدّكر (RECITER أو EXAMINER الخاصّ)؟ */
 export async function isExaminerCapable(db: Db, userId: string): Promise<boolean> {
   return (await capsForUser(db, userId)).examine;
 }
@@ -132,7 +132,7 @@ export async function endStaff(args: { actorUserId: string; targetUserId: string
 
 export interface StaffRow { userId: string; name: string; role: MuddakirStaffRole }
 
-/** إسنادات المدّكر النشطة (لشاشة المدير). */
+/** إسنادات مدّكر النشطة (لشاشة المدير). */
 export async function listStaff(db: PrismaClient = prisma): Promise<StaffRow[]> {
   const rows = await db.muddakirStaff.findMany({ where: { endedAt: null }, select: { userId: true, role: true } });
   const ids = [...new Set(rows.map((r) => r.userId))];
@@ -166,7 +166,7 @@ export async function listSupervisorCandidates(db: PrismaClient = prisma): Promi
 
 export interface AssignableUser { id: string; name: string }
 
-/** مستخدمون نشطون لإسناد أدوار المدّكر — إلا طالباً لا وظيفة له وليس ملحقاً بالبرنامج. */
+/** مستخدمون نشطون لإسناد أدوار مدّكر — إلا طالباً لا وظيفة له وليس ملحقاً بالبرنامج. */
 export async function listAssignableUsers(db: PrismaClient = prisma): Promise<AssignableUser[]> {
   const users = await db.user.findMany({ where: { isActive: true }, select: { id: true, nameAsInId: true, roles: true, student: { select: { id: true } } } });
   const enrolled = await enrolledHafizIds(db);
@@ -177,12 +177,12 @@ export async function listAssignableUsers(db: PrismaClient = prisma): Promise<As
 /** هل الفاعل مدير منصّة (يحقّ له تعيين «مدير البرنامج»)؟ */
 export const isPlatformManagerRoles = (roles: readonly Role[]): boolean => isPlatformManager(roles);
 
-// ── حارس المسارات: يسمح لمدير المنصّة أو ذوي أدوار المدّكر بحسب الحاجة ──
+// ── حارس المسارات: يسمح لمدير المنصّة أو ذوي أدوار مدّكر بحسب الحاجة ──
 
 export type MuddakirNeed = "view" | "manage" | "supervise" | "examine";
 export interface MuddakirActor extends Actor { caps: MuddakirCaps }
 
-/** يصادق الطلب ويتحقّق من صلاحيّة المدّكر المطلوبة؛ يرمي 403 إن لم تتوفّر. */
+/** يصادق الطلب ويتحقّق من صلاحيّة مدّكر المطلوبة؛ يرمي 403 إن لم تتوفّر. */
 export async function requireMuddakir(req: Request, need: MuddakirNeed, db: PrismaClient = prisma): Promise<MuddakirActor> {
   const actor = await requireAuth(req, db);
   const caps = await muddakirCaps(db, actor);

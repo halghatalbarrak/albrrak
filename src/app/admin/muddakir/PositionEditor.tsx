@@ -50,7 +50,7 @@ export interface PositionChoice {
   page: number | null;
   /** الأوجه المشتركة التي يقرّرها المدير. */
   shared: number[];
-  /** مفتاح نصّه في قاموس المُدَّكِر. */
+  /** مفتاح نصّه في قاموس مُدَّكِر. */
   problem: string | null;
 }
 

@@ -21,14 +21,14 @@ import { closeProgramHistory, recordProgramEntry } from "./program-placement";
 import { enrolledHafizIds, ensureMuddakirProfile, muddakirProgramId } from "./muddakir-profile";
 import { getProgramSetting } from "./settings";
 
-// ═══════════════ المُدَّكِر — الإلحاق والإسناد (المرحلة ٣) ═══════════════
+// ═══════════════ مُدَّكِر — الإلحاق والإسناد (المرحلة ٣) ═══════════════
 //
-// الإلحاق: Enrollment بـprogramId=المُدَّكِر (يُبقي حلقة الطالب نفسها، نمط applyDueOn) + ملفٌّ
+// الإلحاق: Enrollment بـprogramId=مُدَّكِر (يُبقي حلقة الطالب نفسها، نمط applyDueOn) + ملفٌّ
 // افتراضيّ، idempotent. الإسناد: MuddakirSupervision بسقف maxHafizPerSupervisor من Setting،
 // مفروضٌ في الخادم بقفلٍ متبادلٍ (advisory) آمنٍ من التسابق. إعادة الإسناد تُنهي السابق (لا حذف).
 
 // ── الصلاحيّات (§٢) ──
-// إدارة المُدَّكِر (إلحاق/إسناد): المدير فقط — SUPER_ADMIN أو CIRCLE_MANAGER. المشرف (ARIF) يرى
+// إدارة مُدَّكِر (إلحاق/إسناد): المدير فقط — SUPER_ADMIN أو CIRCLE_MANAGER. المشرف (ARIF) يرى
 // حفّاظه للقراءة فقط. الحرّاس نقيّون (يأخذون أدوار المستخدم) ليُختبروا وتستدعيهما الصفحة/الإجراء.
 const MANAGE_ROLES: readonly Role[] = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER];
 
@@ -41,7 +41,7 @@ export function assertCanManageMuddakir(roles: readonly Role[]): void {
   if (!canManageMuddakir(roles)) throw aerr("notAuthorizedManageMuddakir");
 }
 
-/** هل يرى المستخدم عرض المُدَّكِر؟ مديرٌ (كامل) أو مشرفٌ ARIF (حفّاظه للقراءة فقط). */
+/** هل يرى المستخدم عرض مُدَّكِر؟ مديرٌ (كامل) أو مشرفٌ ARIF (حفّاظه للقراءة فقط). */
 export function canViewMuddakir(roles: readonly Role[]): boolean {
   return canManageMuddakir(roles) || roles.includes(Role.ARIF);
 }
@@ -67,8 +67,8 @@ export interface EnrollMuddakirResult {
 }
 
 /**
- * يُلحق حافظًا ببرنامج المُدَّكِر: ينهي قيده النشط (إن كان ببرنامجٍ آخر) ويُنشئ قيدًا جديدًا
- * بالحلقة نفسها وprogramId=المُدَّكِر، ويضمن ملفَّه الافتراضيّ. idempotent: إن كان ملتحقًا فعلًا
+ * يُلحق حافظًا ببرنامج مُدَّكِر: ينهي قيده النشط (إن كان ببرنامجٍ آخر) ويُنشئ قيدًا جديدًا
+ * بالحلقة نفسها وprogramId=مُدَّكِر، ويضمن ملفَّه الافتراضيّ. idempotent: إن كان ملتحقًا فعلًا
  * لا يكرّر قيدًا ولا ملفًّا.
  */
 export async function enrollInMuddakir(
@@ -81,7 +81,7 @@ export async function enrollInMuddakir(
   });
   if (!student) throw verr("hafizNotFound");
 
-  // م٤: المُدَّكِر لمن عمره ١٣ فأكثر
+  // م٤: مُدَّكِر لمن عمره ١٣ فأكثر
   const bd = student.user.birthDate;
   if (bd && computeAge(bd, new Date()) < 13) {
     throw verr("notYetThirteen");
@@ -95,7 +95,7 @@ export async function enrollInMuddakir(
       select: { id: true, circleId: true, programId: true },
     });
 
-    // ملتحقٌ بالمُدَّكِر فعلًا ⟵ idempotent: اضمن الملفّ فقط، بلا قيدٍ جديد.
+    // ملتحقٌ بمُدَّكِر فعلًا ⟵ idempotent: اضمن الملفّ فقط، بلا قيدٍ جديد.
     if (active?.programId === programId) {
       await ensureMuddakirProfile(tx, args.studentId);
       if (args.deliveryMode) {
@@ -240,7 +240,7 @@ export interface HafizRow {
   paused: { since: string; reason: string | null } | null;
 }
 
-// جداول المُدَّكِر بلا FK (نصّيّة)، فتُجلب الأسماء باستعلاماتٍ منفصلة بالمعرّفات.
+// جداول مُدَّكِر بلا FK (نصّيّة)، فتُجلب الأسماء باستعلاماتٍ منفصلة بالمعرّفات.
 async function namesByStudentId(db: PrismaClient, ids: string[]): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   const rows = await db.student.findMany({ where: { id: { in: ids } }, select: { id: true, user: { select: { nameAsInId: true } } } });
@@ -323,12 +323,12 @@ export interface SupervisorRow {
   full: boolean;
 }
 
-/** المشرفون (ARIF أو مشرفو المدّكر المُسنَدون) مع حِمل كلٍّ والسقف — لاختيار المشرف في الشاشة. */
+/** المشرفون (ARIF أو مشرفو مدّكر المُسنَدون) مع حِمل كلٍّ والسقف — لاختيار المشرف في الشاشة. */
 export async function listSupervisorsWithLoad(db: PrismaClient = prisma): Promise<SupervisorRow[]> {
   const programId = await muddakirProgramId(db);
   const max = await maxHafizPerSupervisor(programId, db);
   const arifs = await db.user.findMany({ where: { roles: { has: Role.ARIF }, isActive: true }, select: { id: true, nameAsInId: true } });
-  // مشرفو المدّكر الخاصّون (SUPERVISOR) — نشطون، ممّن ليسوا ARIF أصلاً.
+  // مشرفو مدّكر الخاصّون (SUPERVISOR) — نشطون، ممّن ليسوا ARIF أصلاً.
   const staff = await db.muddakirStaff.findMany({ where: { role: MuddakirStaffRole.SUPERVISOR, endedAt: null }, select: { userId: true } });
   const staffIds = [...new Set(staff.map((s) => s.userId))].filter((id) => !arifs.some((a) => a.id === id));
   const staffUsers = staffIds.length ? await db.user.findMany({ where: { id: { in: staffIds }, isActive: true }, select: { id: true, nameAsInId: true } }) : [];

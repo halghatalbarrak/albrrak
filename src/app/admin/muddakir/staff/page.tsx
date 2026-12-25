@@ -8,7 +8,7 @@ import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Select, Table, Badge, EmptyState, ui, sp, type Column } from "@/components/ui";
 import { useT } from "@/i18n/useT";
 
-// شاشة طاقم المُدَّكِر (و٤، §٢): مدير البرنامج يُعيّن/يُنهي الإداريّ والمشرف والمختبِر؛ ومدير
+// شاشة طاقم مُدَّكِر (و٤، §٢): مدير البرنامج يُعيّن/يُنهي الإداريّ والمشرف والمختبِر؛ ومدير
 // المنصّة وحده يُعيّن «مدير البرنامج». يُقترح للإشراف من أتمّ نصف القرآن. الصلاحيّة في الخادم.
 
 type StaffRole = "MANAGER" | "ADMIN" | "SUPERVISOR" | "EXAMINER";

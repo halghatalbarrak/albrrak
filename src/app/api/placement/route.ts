@@ -4,7 +4,7 @@ import { getPlacementBoard, placeInCircle } from "@/server/circle-placement";
 import { verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
 
-// تسكين طالبٍ بلا حلقة: معلّم الحلقة في حلقته، ومدير المدّكر لطلاب المدّكر، والإدارة. الحارس في الخادم.
+// تسكين طالبٍ بلا حلقة: معلّم الحلقة في حلقته، ومدير مدّكر لطلاب مدّكر، والإدارة. الحارس في الخادم.
 export async function GET(req: Request) {
   try {
     const actor = await requireAuth(req);

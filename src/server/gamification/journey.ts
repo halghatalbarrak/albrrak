@@ -38,7 +38,7 @@ export interface JourneyView {
   justAwarded: string[]; // رموز الأوسمة الممنوحة في هذا العرض (لحظة الاحتفاء)
 }
 
-/** ملخّصٌ خفيفٌ للتلعيب (للـPWA في المدّكر): يدخل ردّ /today فيُخزَّن ويظهر بلا إنترنت. */
+/** ملخّصٌ خفيفٌ للتلعيب (للـPWA في مدّكر): يدخل ردّ /today فيُخزَّن ويظهر بلا إنترنت. */
 export interface GamiSummary { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null; kind?: string } | null }
 export async function gamiSummary(studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<GamiSummary> {
   const [streak, earned] = await Promise.all([
@@ -57,7 +57,7 @@ export async function getMyJourney(userId: string, db: PrismaClient = prisma, no
   return journeyOf(studentId, db, now, justAwarded);
 }
 
-/** أوسمةٌ لا ينالها إلّا حافظ المُدَّكِر (evaluator)، فلا تُعرض قادمةً لغيره. */
+/** أوسمةٌ لا ينالها إلّا حافظ مُدَّكِر (evaluator)، فلا تُعرض قادمةً لغيره. */
 const HAFIZ_ONLY: BadgeConditionKind[] = [
   BadgeConditionKind.TRACK_OR_DEGREE_COMPLETE, BadgeConditionKind.HIFZ_KHATM, BadgeConditionKind.TATHBIT_CERTIFICATE,
   BadgeConditionKind.WEEK_NO_ERROR, BadgeConditionKind.STAGE_RECITATION_NO_ERROR, BadgeConditionKind.FACES_HEARD_NO_ERROR,

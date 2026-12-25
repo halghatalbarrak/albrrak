@@ -171,7 +171,7 @@ export async function performOrRequest<T>(
 export interface SetStaffResult { applied: MuddakirStaffRole[]; requested: MuddakirStaffRole[] }
 
 /**
- * واجهةٌ موحّدةٌ لتعيين طاقم المدّكر من نافذة الأدوار (و١): تُوازن أدوار المستخدم الحاليّة مع
+ * واجهةٌ موحّدةٌ لتعيين طاقم مدّكر من نافذة الأدوار (و١): تُوازن أدوار المستخدم الحاليّة مع
  * المطلوبة، فتُعيّن الناقص وتُنهي الزائد. **التخزين في MuddakirStaff** كما هو (لا دور Role عامّ).
  * مدير المنصّة/البرنامج ⟵ تنفيذٌ مباشر (assignStaff/endStaff بحارسها: MANAGER لمدير المنصّة وحده)؛
  * والإداريّ ⟵ طلبٌ معلّقٌ لكلّ تغيير (SET_STAFF) يعتمده المدير. الإنهاء إلغاءٌ (endedAt) لا حذف.

@@ -98,7 +98,7 @@ export async function quickAddStudent(
   const program = await db.program.findUnique({ where: { id: input.programId }, select: { key: true } });
   if (!program) throw verr("quickAddProgramRequired");
 
-  // م٤: المدّكِر مشروطٌ بـ١٣ عامًا فأكثر
+  // م٤: مدّكِر مشروطٌ بـ١٣ عامًا فأكثر
   if (program.key === ProgramKey.MUDDAKIR) {
     const age = computeAge(input.birthDate, new Date());
     if (age < 13) throw verr("notYetThirteen");

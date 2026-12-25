@@ -8,7 +8,7 @@
 /* المغرب: ألوان الغروب */
 .maghrib{--ink:#fff5e8;--soft:#ffd9b3;--gold:#ffd577;--card:rgba(74,20,16,.62);--line:rgba(255,196,128,.45);--first:linear-gradient(180deg,#ffd27a,#f08a35);--firstInk:#41130a;--shadow:rgba(50,8,6,.4);
   background:radial-gradient(48% 46% at 50% 104%,#ffe39a 0,rgba(255,176,84,.85) 32%,rgba(255,140,60,0) 72%),linear-gradient(180deg,#4d1522 0,#8e2a2b 38%,#d2552f 72%,#f3913f 100%)}
-/* المُدَّكِر: أخضر وذهبيّ */
+/* مُدَّكِر: أخضر وذهبيّ */
 .muddakir{--ink:#fbf6e4;--soft:#cfe0c6;--gold:#f3cf73;--card:rgba(3,38,27,.62);--line:rgba(226,184,92,.5);--first:linear-gradient(180deg,#f8e2a0,#d3a03a);--firstInk:#12301f;--shadow:rgba(0,20,12,.4);
   background:radial-gradient(60% 60% at 50% -8%,rgba(240,205,112,.38) 0,rgba(240,205,112,0) 70%),linear-gradient(180deg,#0f5a40 0,#0a4431 50%,#062c20 100%)}
 /* الافتراضيّة: ليلٌ ونجوم */

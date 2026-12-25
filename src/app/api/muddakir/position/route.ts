@@ -3,7 +3,7 @@ import { errorResponse } from "@/server/http";
 import { getHafizPosition, getMushafMap, rangesFrom, setHafizPosition, setStartPosition } from "@/server/muddakir-position";
 import { requireMuddakir } from "@/server/muddakir-staff";
 
-// موضع الحافظ — مدير المُدَّكِر وحده (caps.manage)، مباشرةً وفي أيّ وقت.
+// موضع الحافظ — مدير مُدَّكِر وحده (caps.manage)، مباشرةً وفي أيّ وقت.
 async function manager(req: Request) {
   const actor = await requireMuddakir(req, "view");
   if (!actor.caps.manage) throw aerr("positionByManager");

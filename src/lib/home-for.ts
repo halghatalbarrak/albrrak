@@ -14,7 +14,7 @@ export interface HomeForInput {
   isListener?: boolean;
   /** سجلّ الطالب كما يردّه /api/me: ‏null ⟵ لا سجلّ له، وغير معروفٍ ⟵ يُحكم بالدور. */
   student?: unknown;
-  /** هل للمعلّم حلقةٌ نشطة؟ غير معروفٍ ⟵ لا يُقدَّم على طاقم المُدَّكِر. */
+  /** هل للمعلّم حلقةٌ نشطة؟ غير معروفٍ ⟵ لا يُقدَّم على طاقم مُدَّكِر. */
   teacherHasCircles?: boolean;
 }
 
@@ -23,7 +23,7 @@ export const ADMIN_HOME = "/admin";
 export const isAdminHome = (roles: readonly string[]): boolean =>
   roles.some((r) => r === "TECH_ADMIN" || r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER");
 
-/** رئيسيّة المُدَّكِر: لمن يدير البرنامج (مديره وإداريّه، وإدارة المنصّة). */
+/** رئيسيّة مُدَّكِر: لمن يدير البرنامج (مديره وإداريّه، وإدارة المنصّة). */
 export const MUDDAKIR_HOME = "/admin/muddakir/overview";
 export const runsProgram = (staff: readonly string[]): boolean => staff.includes("MANAGER") || staff.includes("ADMIN");
 
@@ -61,7 +61,7 @@ export function roleHomes(me: HomeForInput): RoleHome[] {
 export const homeFor = (me: HomeForInput): string | null => roleHomes(me)[0]?.href ?? null;
 
 /**
- * الوجهة بعد الدخول مباشرةً. المعلّم الذي في طاقم المُدَّكِر يمرّ بـ«/» لأنّ وجهته تتوقّف على حلقاته،
+ * الوجهة بعد الدخول مباشرةً. المعلّم الذي في طاقم مُدَّكِر يمرّ بـ«/» لأنّ وجهته تتوقّف على حلقاته،
  * وكذلك من لا صفحة لدوره. ولا أحد يُرسَل إلى «صفحتي» احتياطاً.
  */
 export function landingAfterLogin(me: HomeForInput): string {

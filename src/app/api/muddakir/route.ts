@@ -21,7 +21,7 @@ import { errorResponse } from "@/server/http";
 import { verr, aerr } from "@/server/errors";
 
 // GET /api/muddakir — المدير (منصّةٌ أو برنامجٌ): الحفّاظ + المشرفون. المشرف:
-// حفّاظه فقط للقراءة. (يقبل أدوار المدّكر المُحصَّرة كما الأدوار العامّة.)
+// حفّاظه فقط للقراءة. (يقبل أدوار مدّكر المُحصَّرة كما الأدوار العامّة.)
 export async function GET(req: Request) {
   try {
     const actor = await requireMuddakir(req, "view");

@@ -2,8 +2,8 @@
 // ١) التسكينات حسب الوضع (ACTIVE/REVIEW_ONLY)
 // ٢) الطاقم النشط حسب الدور (MANAGER/ADMIN/SUPERVISOR/EXAMINER)
 // ٣) عدد الإسنادات النشطة (حافظ ← مشرف)
-// ٤) ملفّات حفّاظٍ بلا قيدٍ نشطٍ في المُدَّكِر (لا تظهر في صفحاته)
-// ٦) قواعد نقاط المُدَّكِر التلقائيّة: كم منها يعمل، وكم حافظاً كسب منها أو من غيرها — أعدادٌ فقط
+// ٤) ملفّات حفّاظٍ بلا قيدٍ نشطٍ في مُدَّكِر (لا تظهر في صفحاته)
+// ٦) قواعد نقاط مُدَّكِر التلقائيّة: كم منها يعمل، وكم حافظاً كسب منها أو من غيرها — أعدادٌ فقط
 // ٥) موضع بدايةٍ محفوظ (startPage) لم يُطبَّق على الأوجه — العدد فقط
 // ٧) البيدر: كم ثمرةً يراها الطلاب، ولماذا لا يرون الباقي، وحال ثمرة الآيفون — بلا أسماء
 import { PrismaClient } from "@prisma/client";
@@ -79,7 +79,7 @@ try {
   console.log(`\n٣) الإسنادات النشطة (حافظ ← مشرف): ${supCnt}`);
   console.log(`٤) ملفّات بلا قيدٍ نشطٍ في مُدَّكِر: في برنامجٍ آخر ${outside[0].other} · بلا أيّ قيد ${outside[0].none}`);
   console.log(`٥) موضع بداية محفوظ: ${positions[0].saved} · منه لم يُطبَّق: ${positions[0].unapplied}`);
-  console.log(`٦) قواعد نقاط المُدَّكِر التلقائيّة: ${rules.length ? rules.map((r) => `${r.kind} ${r.live}/${r.cnt}`).join(" · ") : "لا قاعدة"} · حفّاظ كسبوا نقاطاً: ${earned[0].with_points} من ${earned[0].hafiz}`);
+  console.log(`٦) قواعد نقاط مُدَّكِر التلقائيّة: ${rules.length ? rules.map((r) => `${r.kind} ${r.live}/${r.cnt}`).join(" · ") : "لا قاعدة"} · حفّاظ كسبوا نقاطاً: ${earned[0].with_points} من ${earned[0].hafiz}`);
 
   const fruits = await prisma.$queryRaw`
     SELECT LEFT(id, 8) AS id, active, "pricePoints" AS points, stock, scope::text AS scope, "approvalStatus"::text AS status, "deletedAt" IS NOT NULL AS deleted,

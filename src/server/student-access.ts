@@ -26,7 +26,7 @@ export async function canReadStudent(reader: Reader, studentId: string, all: rea
   return !!enrollment?.circleId && canSubstitute(reader.id, enrollment.circleId, new Date(), db);
 }
 
-/** من يرى بطاقة ختمة الطالب: من سبق، ومشرف المُدَّكِر لحفّاظه، وإدارة المُدَّكِر لكلّ حفّاظه. ٤٠٣ إن كان فيهم من ليس له. */
+/** من يرى بطاقة ختمة الطالب: من سبق، ومشرف مُدَّكِر لحفّاظه، وإدارة مُدَّكِر لكلّ حفّاظه. ٤٠٣ إن كان فيهم من ليس له. */
 export async function assertReadsKhatm(reader: { id: string; roles: Role[] }, ids: string[], all: readonly Role[], db: PrismaClient = prisma): Promise<void> {
   if (reader.roles.some((r) => all.includes(r))) return;
   const mine = { studentId: { in: ids } };

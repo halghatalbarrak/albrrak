@@ -8,14 +8,14 @@ import { verr } from "./errors";
 import { getProgramSetting, setProgramSetting } from "./settings";
 import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 
-// ═══════════════ إعدادات المدّكر الإداريّة (و٣، §٩/§١٢) ═══════════════
+// ═══════════════ إعدادات مدّكر الإداريّة (و٣، §٩/§١٢) ═══════════════
 //
-// إدارة سلّم التثبيت، وإعدادات البرنامج المسموحة، وبنود النقاط الخاصّة بالمدّكر (AUTO لأحداث
+// إدارة سلّم التثبيت، وإعدادات البرنامج المسموحة، وبنود النقاط الخاصّة بمدّكر (AUTO لأحداث
 // MUDDAKIR_*)، وعرض سجلّ الرفع المبكّر. التنفيذ المباشر للمدير؛ والإداريّ بطلبٍ (executeRequest).
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-/** مفاتيح إعدادات المدّكر المسموح ضبطها (§٩/§١٢) — لا مفتاحَ خارجها. */
+/** مفاتيح إعدادات مدّكر المسموح ضبطها (§٩/§١٢) — لا مفتاحَ خارجها. */
 /** موعد اليوم القرآنيّ القادم (YYYY-MM-DD) كما يحدّده المدير. تذكيرٌ في «نظرة عامّة»، ولا يفتح اليوم. */
 export const NEXT_QURAN_DAY = "nextQuranDay";
 
@@ -29,7 +29,7 @@ export const MUDDAKIR_SETTING_KEYS = [
   "tilawaModelSize", // "full" | "lite" — حجم النموذج (full افتراضياً)
 ] as const;
 
-/** أحداث المدّكر التلقائيّة — بنودها وحدها يحرّرها مدير البرنامج (بقيّة الاقتصاد لمدير المنصّة). */
+/** أحداث مدّكر التلقائيّة — بنودها وحدها يحرّرها مدير البرنامج (بقيّة الاقتصاد لمدير المنصّة). */
 export const MUDDAKIR_AUTO_EVENTS: readonly AutoEventType[] = [
   AutoEventType.MUDDAKIR_DAY_COMPLETE, AutoEventType.MUDDAKIR_FACE_HEARD,
   AutoEventType.MUDDAKIR_STAGE_COMPLETE, AutoEventType.MUDDAKIR_SHORTFALL,
@@ -76,11 +76,11 @@ export async function setMuddakirSetting(key: string, value: Prisma.InputJsonVal
   await db.auditLog.create({ data: { action: "UPDATE", entity: "MuddakirSetting", entityId: key, actorId, label: JSON.stringify(value) } });
 }
 
-// ── بنود نقاط المدّكر (AUTO لأحداث MUDDAKIR_* وحدها) ──
+// ── بنود نقاط مدّكر (AUTO لأحداث MUDDAKIR_* وحدها) ──
 
 export interface MuddakirPointItemInput { id?: string; nameAr: string; value: number; eventType: AutoEventType; active?: boolean }
 
-/** يُنشئ/يعدّل بند نقاطٍ خاصّاً بالمدّكر (AUTO مربوطٌ بحدث MUDDAKIR_*). حدثٌ واحدٌ لبندٍ مفعّلٍ واحد. */
+/** يُنشئ/يعدّل بند نقاطٍ خاصّاً بمدّكر (AUTO مربوطٌ بحدث MUDDAKIR_*). حدثٌ واحدٌ لبندٍ مفعّلٍ واحد. */
 export async function setMuddakirPointItem(input: MuddakirPointItemInput, actorId: string, db: Db = prisma): Promise<{ id: string }> {
   if (!MUDDAKIR_AUTO_EVENTS.includes(input.eventType)) throw verr("pointItemOutsideMuddakirEvents");
   const nameAr = input.nameAr?.trim();
@@ -101,7 +101,7 @@ export async function setMuddakirPointItem(input: MuddakirPointItemInput, actorI
 
 export interface MuddakirPointRow { id: string; nameAr: string; value: number; active: boolean; eventType: AutoEventType }
 
-/** بنود نقاط المدّكر (AUTO المربوطة بأحداث MUDDAKIR_*). */
+/** بنود نقاط مدّكر (AUTO المربوطة بأحداث MUDDAKIR_*). */
 export async function listMuddakirPointItems(db: Db = prisma): Promise<MuddakirPointRow[]> {
   const rules = await db.autoGrantRule.findMany({ where: { eventType: { in: [...MUDDAKIR_AUTO_EVENTS] } }, select: { pointItemId: true, eventType: true, active: true } });
   if (!rules.length) return [];

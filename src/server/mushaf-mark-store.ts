@@ -65,7 +65,7 @@ export async function lineOf(db: Db, page: number, pos: MushafPos, line: number)
   return (page > 2 ? has.find((r) => r.lineNo === line) : undefined)?.lineNo ?? has[0]?.lineNo ?? null;
 }
 
-// ── سرد المُدَّكِر (المختبِر) ──
+// ── سرد مُدَّكِر (المختبِر) ──
 
 /** موضعٌ أدخله المختبِر بصفحته وسطره، أو ظلّله على المصحف (فمعه آيته وكلمته ونوعه). */
 export interface RecitationErrorInput { page: number; lineNo: number; surah?: number; ayah?: number; word?: number; kind?: MarkKind }

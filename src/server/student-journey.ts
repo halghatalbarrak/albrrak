@@ -31,7 +31,7 @@ const iso = (d: Date): string => d.toISOString().slice(0, 10);
 
 export interface JourneyListRow { id: string; name: string; circleId: string | null; circleName: string | null }
 
-/** الأسماء وحلقاتها فقط. المعلّم: طلاب حلقاته. الإدارة: كلّ المقيَّدين. وكلّ جانبٍ (الحلقات أو المُدَّكِر) طلابه وحدهم. */
+/** الأسماء وحلقاتها فقط. المعلّم: طلاب حلقاته. الإدارة: كلّ المقيَّدين. وكلّ جانبٍ (الحلقات أو مُدَّكِر) طلابه وحدهم. */
 export async function listJourneyStudents(actor: JourneyActor, mode: AdminMode, db: PrismaClient = prisma): Promise<JourneyListRow[]> {
   const rows = await db.enrollment.findMany({
     where: { ...enrolledIn(mode), student: { deletedAt: null }, ...(isManager(actor) ? {} : { circle: teaches(actor.id) }) },

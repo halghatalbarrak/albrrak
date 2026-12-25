@@ -108,7 +108,7 @@ async function applyDueOn(tx: Prisma.TransactionClient, studentId: string, today
   if (target?.key === ProgramKey.MARAQI) {
     await tx.student.update({ where: { id: studentId }, data: { state: StudentState.IN_MARAQI } });
   }
-  // الانتقال التلقائيّ إلى المُدَّكِر (nextProgramId ضبطه المدير) ⟵ ملفٌّ افتراضيّ (idempotent، §٢/م٣).
+  // الانتقال التلقائيّ إلى مُدَّكِر (nextProgramId ضبطه المدير) ⟵ ملفٌّ افتراضيّ (idempotent، §٢/م٣).
   if (target?.key === ProgramKey.MUDDAKIR) {
     await ensureMuddakirProfile(tx, studentId);
   }

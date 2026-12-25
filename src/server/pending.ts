@@ -55,7 +55,7 @@ export async function listPendingApprovals(mode: AdminMode, db: PrismaClient = p
     .filter((r) => !listed.has(r.id))
     .map((r) => ({ ...r, p: (r.payload ?? {}) as Record<string, unknown> }))
     .map((r) => ({ ...r, studentId: r.kind === ApprovalKind.ATTENDANCE_UNLOCK ? null : text(r.p.studentId) ?? r.subjectId }));
-  // «الحلقات» ما عدا حفّاظ المُدَّكِر، فلا يضيع اعتمادٌ حُذف صاحبه.
+  // «الحلقات» ما عدا حفّاظ مُدَّكِر، فلا يضيع اعتمادٌ حُذف صاحبه.
   const hafiz = await idsIn("muddakir", [...allTransitions, ...allGraduations, ...others].flatMap((r) => r.studentId ?? []), db);
   const both = mode === "circles" ? await idsIn("circles", [...hafiz], db) : hafiz;
   const here = (r: { studentId: string | null }) => (mode === "muddakir" ? !!r.studentId && hafiz.has(r.studentId) : !r.studentId || !hafiz.has(r.studentId) || both.has(r.studentId));

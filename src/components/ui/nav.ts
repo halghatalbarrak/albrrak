@@ -39,13 +39,13 @@ export interface NavOptions {
   /** أله سجلّ طالب؟ «صفحتي» و«رحلتي» لصاحب السجلّ وحده. غير معروفٍ ⟵ يُحكم بالدور. */
   hasStudent?: boolean;
   locale?: Locale;
-  /** معلّمٌ في حلقته حفّاظ: حضورهم وتقاريرهم في «المُدَّكِر». */
+  /** معلّمٌ في حلقته حفّاظ: حضورهم وتقاريرهم في «مُدَّكِر». */
   teachesMuddakir?: boolean;
   /** وضع من له الجانبان: تظهر أقسامه وحده. غير مذكورٍ ⟵ لا يُحجب شيء. */
   mode?: AdminMode;
 }
 
-/** أقسام كلّ جانب؛ وما عداها (الإدارة والأسرة والبيدر…) مشترك. «الرئيسية» للحلقات، والمُدَّكِر رئيسيّته أوّل تبويباته. */
+/** أقسام كلّ جانب؛ وما عداها (الإدارة والأسرة والبيدر…) مشترك. «الرئيسية» للحلقات، ومُدَّكِر رئيسيّته أوّل تبويباته. */
 const SIDE: Record<AdminMode, string[]> = {
   circles: ["home", "operate", "follow", "motivate"],
   muddakir: ["muddakirAdmin", "muddakir", "muddakirCircle", "muddakirExam"],
@@ -121,7 +121,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     ]);
   }
 
-  // نظائر صفحات الحلقات لطلاب المُدَّكِر وحدهم.
+  // نظائر صفحات الحلقات لطلاب مُدَّكِر وحدهم.
   const hafizAttendance = [tab("tabAttendance", "/admin/muddakir/attendance"), tab("tabCirclePeriod", "/admin/muddakir/attendance/period"), tab("tabJourney", "/admin/muddakir/journey")];
 
   // ── مُدَّكِر ── (صفحاته القائمة تبويباتٌ إلى أن يعيد §٤٤ ترتيبها)

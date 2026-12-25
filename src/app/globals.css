@@ -161,7 +161,7 @@ body { overflow-x: clip; } /* clip لا hidden: وإلّا لم تلصق الت�
 .appshell-account > span { flex:1; min-width:0; font-size:12px; color:var(--color-sidebar-text, inherit); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .appshell-account button { min-width:32px; min-height:32px; padding:0 6px !important; font-size:12px !important; }
 
-/* مفتاح الوضعين «الحلقات/المُدَّكِر»: في الترويسة، وعلى الجوّال صفٌّ كاملٌ فوقها. */
+/* مفتاح الوضعين «الحلقات/مُدَّكِر»: في الترويسة، وعلى الجوّال صفٌّ كاملٌ فوقها. */
 .appshell-modes { display:flex; flex-shrink:0; padding:3px; border-radius:999px; background:var(--color-primary-tint); border:1px solid var(--color-border); }
 .appshell-modes a { display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 20px; border-radius:999px; text-decoration:none; font-size:15px; font-weight:600; color:var(--color-text); white-space:nowrap; }
 .appshell-modes a[aria-current] { background:var(--color-primary); color:var(--color-on-primary); font-weight:700; }

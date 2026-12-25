@@ -49,7 +49,7 @@ export default function GamificationPage() {
   const stage = ({ stage: x }: GamiStudent) => (!x ? t("noStage") : x.kind === "NAME" ? td(x.name) : fill(t(`st${x.kind}`), { n: "n" in x ? num(x.n, locale) : "" }));
 
   const student = rows?.find((r) => r.id === openId) ?? null;
-  // «التقارير» صفحة الإدارة والمعلّم؛ ومشرف المُدَّكِر ومدير برنامجه ليست لهم.
+  // «التقارير» صفحة الإدارة والمعلّم؛ ومشرف مُدَّكِر ومدير برنامجه ليست لهم.
   const reports = student && (canSet || me?.roles.includes("TEACHER")) ? `${student.program === "MUDDAKIR" ? "/admin/muddakir/journey" : "/admin/report"}?student=${student.id}` : undefined;
   const showSettings = canSet && !!settings;
   const inside = showSettings || !!student;

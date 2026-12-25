@@ -112,7 +112,7 @@ export interface UserRow {
   roles: Role[];
   isActive: boolean;
   isStudent: boolean;
-  /** أدوار طاقم المدّكر النشطة (MuddakirStaff) — تُعرض شاراتٍ بجانب الأدوار العامّة. */
+  /** أدوار طاقم مدّكر النشطة (MuddakirStaff) — تُعرض شاراتٍ بجانب الأدوار العامّة. */
   muddakirStaff: MuddakirStaffRole[];
   /** تاريخ ميلاد المستخدم — لتحديد أهليّة دور STUDENT (≥١٣). */
   birthDate: Date | null;
@@ -138,11 +138,11 @@ export async function listUsers(actorId: string, db: PrismaClient = prisma): Pro
     },
     orderBy: { createdAt: "asc" },
   });
-  // أدوار المدّكر النشطة لكلّ المستخدمين دفعةً واحدة (لا استعلامٌ لكلّ صفّ).
+  // أدوار مدّكر النشطة لكلّ المستخدمين دفعةً واحدة (لا استعلامٌ لكلّ صفّ).
   const staff = await db.muddakirStaff.findMany({ where: { endedAt: null }, select: { userId: true, role: true } });
   const staffBy = new Map<string, MuddakirStaffRole[]>();
   for (const s of staff) staffBy.set(s.userId, [...new Set([...(staffBy.get(s.userId) ?? []), s.role])]);
-  // حفّاظ المدّكر — studentId → true
+  // حفّاظ مدّكر — studentId → true
   const hafizIds = new Set((await db.muddakirProfile.findMany({ select: { studentId: true } })).map((p) => p.studentId));
   return rows.map((r) => ({
     id: r.id,
@@ -190,7 +190,7 @@ export async function createStaff(
 
   const name = args.name?.trim();
   if (!name) throw verr("staffNameRequired");
-  // حصر الوظائف (و١): موظّف المدّكر بلا دورٍ عامّ (وظيفةٌ واحدة)؛ وإلّا فدورٌ عامٌّ واحدٌ على الأقلّ.
+  // حصر الوظائف (و١): موظّف مدّكر بلا دورٍ عامّ (وظيفةٌ واحدة)؛ وإلّا فدورٌ عامٌّ واحدٌ على الأقلّ.
   const newStaff = args.muddakirStaff ?? [];
   if (newStaff.length > 0) {
     assertMuddakirExclusivity(args.roles ?? [], newStaff);
@@ -266,7 +266,7 @@ export async function createStaff(
       });
       return user.id;
     });
-    // إسناد وظيفة المدّكر بعد الإنشاء (و١): الهدف بأدوارٍ عامّةٍ فارغة، فيمرّ حارس الحصر في assignStaff.
+    // إسناد وظيفة مدّكر بعد الإنشاء (و١): الهدف بأدوارٍ عامّةٍ فارغة، فيمرّ حارس الحصر في assignStaff.
     for (const role of newStaff) await assignStaff({ actorUserId: actorId, targetUserId: userId, role }, db);
     return { userId, activationUrl: activationUrl(token) };
   } catch (e) {
@@ -407,7 +407,7 @@ export async function setRoles(
 export interface SetRolesAndStaffResult { roles: Role[]; muddakirApplied: MuddakirStaffRole[] }
 
 /**
- * يضبط الأدوار العامّة ووظيفة المدّكر معاً في حفظٍ واحد (نافذة الأدوار). يفرض حصر الوظائف (و١) على
+ * يضبط الأدوار العامّة ووظيفة مدّكر معاً في حفظٍ واحد (نافذة الأدوار). يفرض حصر الوظائف (و١) على
  * الحالة النهائيّة، ثمّ يطبّق بترتيبٍ يتجاوز دورة الحُرّاس: يُنهي الزائد من الوظائف، ثمّ يضبط الأدوار
  * العامّة (تُصفَّر قبل الإسناد إن صار موظّف مدّكر)، ثمّ يُسند الوظيفة الجديدة. للمدير المباشر (مدير المنصّة).
  */

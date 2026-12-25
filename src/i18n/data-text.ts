@@ -22,10 +22,10 @@ const PREFIX: Record<string, Record<Exclude<Locale, "ar">, string>> = {
 };
 
 /** اسم البرنامج محفوظٌ في القاعدة بـ«ال»، ويُعرض بلا «ال». */
-const PROGRAM_NAME = /(ال|لل)مُ?دَ?ّ?َ?كِ?ر(?![\u0621-\u064A])/g;
+const PROGRAM_NAME = /(?<![\u0621-\u064A])((?:[وفبك]\p{M}*){0,2})(ا\p{M}*ل|ل\p{M}*ل)\p{M}*م\p{M}*د\p{M}*ك\p{M}*ر\p{M}*(?![\u0621-\u064A])/gu;
 
 export function dataText(stored: string, locale: Locale, dict: (key: string) => string): string {
-  const value = stored && stored.replace(PROGRAM_NAME, (_, al: string) => `${al === "لل" ? "ل" : ""}مُدَّكِر`);
+  const value = stored && stored.replace(PROGRAM_NAME, (_, before: string, al: string) => `${before}${al.startsWith("ل") ? "ل" : ""}مُدَّكِر`);
   if (locale === "ar" || !value) return value;
   const key = plain(value);
   const hit = dict(key);

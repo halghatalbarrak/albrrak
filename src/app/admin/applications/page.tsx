@@ -44,7 +44,7 @@ export default function AdminApplicationsPage() {
   const [err, setErr] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<Record<string, string>>({});
 
-  // نموذج الإلحاق بالمُدّكِر (inline)
+  // نموذج الإلحاق بمُدّكِر (inline)
   const [enrollingApp, setEnrollingApp] = useState<Row | null>(null);
   const [enrollCircles, setEnrollCircles] = useState<CircleOpt[]>([]);
   const [enrollSupervisors, setEnrollSupervisors] = useState<SupervisorOpt[]>([]);

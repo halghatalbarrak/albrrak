@@ -1,6 +1,6 @@
 /**
- * فصل وضعَي الإدارة في الخادم: ما يُعدّ في «الحلقات» وما يُعدّ في «المُدَّكِر».
- * الفصل بالقيد لا بالحلقة: طالب المُدَّكِر في «المُدَّكِر» وحده ولو كانت له حلقة (قرار المدير، ديسمبر ٢٠٢٦).
+ * فصل وضعَي الإدارة في الخادم: ما يُعدّ في «الحلقات» وما يُعدّ في «مُدَّكِر».
+ * الفصل بالقيد لا بالحلقة: طالب مُدَّكِر في «مُدَّكِر» وحده ولو كانت له حلقة (قرار المدير، ديسمبر ٢٠٢٦).
  * ومن له قيدٌ في الاثنين يظهر في كلٍّ منهما بقيده الخاصّ. عرضٌ وصلاحيّة، ولا يُعدَّل بيان.
  */
 import type { AdminMode } from "@/lib/admin-mode";
@@ -8,7 +8,7 @@ import { ProgramKey, TimeSlot, type Prisma, type PrismaClient } from "@prisma/cl
 import { MUDDAKIR_AUTO_EVENTS } from "./muddakir-config";
 import { MUDDAKIR_ITEM_IDS } from "./points-ledger";
 
-/** قيدٌ نشطٌ في هذا الجانب: المُدَّكِر، أو ما عداه. القاعدة الواحدة للفصل، ولا تُكتب في مكانٍ آخر. */
+/** قيدٌ نشطٌ في هذا الجانب: مُدَّكِر، أو ما عداه. القاعدة الواحدة للفصل، ولا تُكتب في مكانٍ آخر. */
 export const enrolledIn = (mode: AdminMode): Prisma.EnrollmentWhereInput => mode === "muddakir"
   ? { endedAt: null, program: { key: ProgramKey.MUDDAKIR } }
   : { endedAt: null, AND: [{ OR: [{ programId: null }, { program: { key: { not: ProgramKey.MUDDAKIR } } }] }] };
@@ -18,7 +18,7 @@ export const studentIn = (mode: AdminMode): Prisma.StudentWhereInput => mode ===
   ? { AND: [{ enrollments: { some: enrolledIn("muddakir") } }] }
   : { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
 
-/** حلقةٌ في هذا الجانب: في المُدَّكِر ما فيها حافظ، وفي الحلقات ما عدا حلقةً كلُّ من فيها حفّاظ. */
+/** حلقةٌ في هذا الجانب: في مُدَّكِر ما فيها حافظ، وفي الحلقات ما عدا حلقةً كلُّ من فيها حفّاظ. */
 export const circleIn = (mode: AdminMode): Prisma.CircleWhereInput => mode === "muddakir"
   ? { AND: [{ enrollments: { some: { ...enrolledIn("muddakir"), student: { deletedAt: null } } } }] }
   : { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
@@ -26,7 +26,7 @@ export const circleIn = (mode: AdminMode): Prisma.CircleWhereInput => mode === "
 /** وضع «الحلقات» = حلقات العصر والمغرب. */
 export const CIRCLES_MODE = { deletedAt: null, timeSlot: { in: [TimeSlot.ASR, TimeSlot.MAGHRIB] }, ...circleIn("circles") } satisfies Prisma.CircleWhereInput;
 
-/** الجانب من رابط الطلب: الحلقات ما لم يُطلب المُدَّكِر صراحةً. */
+/** الجانب من رابط الطلب: الحلقات ما لم يُطلب مُدَّكِر صراحةً. */
 export const modeOf = (req: Request): AdminMode => (new URL(req.url).searchParams.get("mode") === "muddakir" ? "muddakir" : "circles");
 
 /** من هؤلاء الطلاب من هو في هذا الجانب. */
@@ -34,7 +34,7 @@ export async function idsIn(mode: AdminMode, ids: string[], db: PrismaClient): P
   return new Set((await db.student.findMany({ where: { id: { in: ids }, ...studentIn(mode) }, select: { id: true } })).map((s) => s.id));
 }
 
-/** يُسقط ما مُنح عن ورد المُدَّكِر: ليس من نقاط الحلقات. */
+/** يُسقط ما مُنح عن ورد مُدَّكِر: ليس من نقاط الحلقات. */
 export async function withoutMuddakirPoints<T extends { id: string }>(db: PrismaClient, rows: T[]): Promise<T[]> {
   if (!rows.length) return rows;
   const ids = rows.map((r) => r.id);
