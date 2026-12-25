@@ -1,7 +1,7 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from "adhan";
 
 import { addDays, hijriParts } from "@/lib/hijri-month";
-import { NO_ADJUST, PRAYERS, type Prayer, type PrayerAdjust } from "@/lib/display-schedule";
+import { PRAYERS, type Prayer } from "@/lib/display-schedule";
 
 // ═══════════════ مواقيت الصلاة للمدينة المنوّرة (DISPLAY_SCREEN_RULES §١٠) ═══════════════
 //
@@ -10,7 +10,7 @@ import { NO_ADJUST, PRAYERS, type Prayer, type PrayerAdjust } from "@/lib/displa
 // (ظلّ المثل)، بإحداثيّات المسجد النبويّ. لا أوقاتٌ ثابتة. القرار من مدير المنصّة (أكتوبر ٢٠٢٦).
 //
 // رمضان: أمّ القرى تجعل العشاء بعد المغرب بـ١٢٠ دقيقة (بدل ٩٠ في سائر السنة). يُحدَّد رمضان بتقويم
-// islamic-umalqura عبر Intl — لا بتواريخ مكتوبة. والتعديل اليدويّ بالدقائق لكل صلاة يُطبَّق فوق ذلك.
+// islamic-umalqura عبر Intl — لا بتواريخ مكتوبة.
 
 const MADINAH = new Coordinates(24.4672, 39.6111); // المسجد النبويّ — مرجع الحساب
 const RAMADAN_ISHA_AFTER_MAGHRIB_MIN = 120;
@@ -35,14 +35,8 @@ export function madinahPrayerTimes(dateISO: string, hijriAdjust = 0): Record<Pra
   return times;
 }
 
-/** المواقيت كلحظاتٍ مطلقة (Date) بعد تطبيق التعديل اليدويّ بالدقائق لكل صلاة. */
-export function madinahPrayerTimesAdjusted(dateISO: string, adjust: PrayerAdjust = NO_ADJUST, hijriAdjust = 0): Record<Prayer, Date> {
-  const base = madinahPrayerTimes(dateISO, hijriAdjust);
-  return Object.fromEntries(PRAYERS.map((p) => [p, new Date(base[p].getTime() + (adjust[p] ?? 0) * 60_000)])) as Record<Prayer, Date>;
-}
-
-/** خريطة لحظاتٍ (ms) للصلوات الخمس بعد التعديل — ملائمةٌ لـ resolveWindow. */
-export function madinahPrayerMs(dateISO: string, adjust: PrayerAdjust = NO_ADJUST, hijriAdjust = 0): Record<Prayer, number> {
-  const t = madinahPrayerTimesAdjusted(dateISO, adjust, hijriAdjust);
+/** لحظات الصلوات الخمس (ms). */
+export function madinahPrayerMs(dateISO: string, hijriAdjust = 0): Record<Prayer, number> {
+  const t = madinahPrayerTimes(dateISO, hijriAdjust);
   return Object.fromEntries(PRAYERS.map((p) => [p, t[p].getTime()])) as Record<Prayer, number>;
 }

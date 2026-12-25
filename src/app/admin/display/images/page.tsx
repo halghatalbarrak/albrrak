@@ -10,14 +10,14 @@ import { useFormat } from "@/i18n/useFormat";
 import { apiFetch } from "@/lib/api-fetch";
 import { compressImage } from "@/lib/compress-image";
 import { AD_SLOT, AUTO_SEASONS, DATED_SEASONS, DEFAULT_SLOT, MONTH_SLOTS, YEARS, isDated, isSpecial } from "@/lib/display-seasons";
-import { PRAYERS } from "@/lib/display-schedule";
+import { PRAYERS, type Prayer } from "@/lib/display-schedule";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { fill, fullDate } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
-import { PRAYER_LABEL } from "../SavedContent";
 import { useSlotName } from "../slot-name";
 import s from "../display.module.css";
 
+const PRAYER_LABEL: Record<Prayer, string> = { FAJR: "prayerFajr", DHUHR: "prayerDhuhr", ASR: "prayerAsr", MAGHRIB: "prayerMaghrib", ISHA: "prayerIsha" };
 interface Img { id: string; year: number | null; slot: string; imageUrl: string | null; textAr: string | null; hidden: boolean; durationSec: number | null; prayers: string[]; everyN: number | null; startsOn: string | null; endsOn: string | null }
 interface SeasonDate { season: string; nameAr: string | null; startsOn: string; endsOn: string }
 interface Library {
@@ -43,8 +43,6 @@ export default function DisplayImagesPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
-  const [screen, setScreen] = useState("");
-  useEffect(() => { setScreen(new URLSearchParams(window.location.search).get("screen") ?? ""); }, []);
 
   const load = useCallback(async () => {
     const res = await apiFetch(`/api/admin/display/library${year === null ? "" : `?year=${year}`}`).catch(() => null);
@@ -71,7 +69,7 @@ export default function DisplayImagesPage() {
       setBusy(fill(t("uploading"), { p0: i + 1, p1: files.length }));
       const form = new FormData();
       form.append("file", await compressImage(file, MAX_PX, QUALITY));
-      form.append("target", "image"); form.append("slot", slot); form.append("year", String(lib.year));
+      form.append("slot", slot); form.append("year", String(lib.year));
       const res = await fetch("/api/admin/display/upload", { method: "POST", body: form, headers: { authorization: `Bearer ${session?.access_token ?? ""}` } }).catch(() => null);
       if (!res?.ok) { error = ((await res?.json().catch(() => ({}))) as { error?: string } | undefined)?.error ?? tp("uploadFailed"); break; }
     }
@@ -102,7 +100,7 @@ export default function DisplayImagesPage() {
             {isDated(slot) && <DateForm key={`${lib.year}${date?.startsOn}${date?.endsOn}`} slot={slot} year={lib.year} date={date} post={post} />}
             <div className={s.row}>
               <Upload label={t("uploadImages")} busy={busy} onFiles={(f) => void upload(f, slot)} />
-              {imgs.some((i) => !i.hidden) && screen && <Link className={s.link} href={`/admin/display/preview?screen=${screen}&what=${slot}&year=${slot === DEFAULT_SLOT ? "" : lib.year}`}>{t("preview")}</Link>}
+              {imgs.some((i) => !i.hidden) && <Link className={s.link} href={`/admin/display/preview?what=${slot}&year=${slot === DEFAULT_SLOT ? "" : lib.year}`}>{t("preview")}</Link>}
             </div>
             <Images imgs={imgs} year={lib.year} post={post} base={lib.view.durationSec} />
           </div>

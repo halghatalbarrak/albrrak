@@ -20,7 +20,7 @@ test("التلفاز: صورٌ ثمّ إعلانٌ ثمّ حلقات العصر 
   const wrong = Date.parse("2020-01-01T00:00:00Z"); // ساعة الجهاز
   await page.clock.install({ time: wrong });
   let down = false;
-  const start = ASR - 32_000;
+  const start = ASR - 30_000; // بداية دورة الصور: الشريحة من الساعة، فيتّفق التلفاز والبثّ المباشر
   await page.route("**/api/display/tok", async (r) => (down ? r.abort() : r.fulfill({ json: payload(start) })));
   await page.goto("/display/tok");
   const tv = page.getByTestId("tv");
@@ -45,33 +45,63 @@ async function login(page: Page) {
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/**", (r) => r.fulfill({ status: 500, json: {} }));
   await page.route("**/api/me", (r) => r.fulfill({ json: { id: "u1", name: "مدير تجريبي", roles: ["SUPER_ADMIN"], muddakirStaff: [], student: null } }));
-  await page.route("**/api/admin/display", (r) => r.fulfill({ json: { screens: [{ id: "s1", kind: "MOSQUE", nameAr: "مسجد التجربة", studentId: null, active: true, hasActiveToken: true, copy: "ready" }], programs: [], deleted: 0 } }));
 }
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
-test("الإدارة: على الشاشة الآن، والجدول، والاستعراض كما ستظهر", async ({ page }) => {
+test("الإدارة: الشاشات الأربع واستعراضها، ورابطٌ واحدٌ ثابت", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await login(page);
   const now = Date.now();
-  await page.route("**/api/admin/display/today?*", (r) => r.fulfill({ json: {
-    now: { show: "ASR", untilMs: now + 3_600_000 }, images: plan([PIC]), holiday: null,
+  await page.route("**/api/admin/display", (r) => r.fulfill({ json: r.request().method() === "POST" ? { token: "fixed-token" } : {
+    serverNowMs: now, now: { show: "ASR", untilMs: now + 3_600_000 }, next: { show: "MAGHRIB", atMs: now + 3_600_000 }, images: plan([PIC]),
     today: [{ show: "ASR", startMs: now - 3_600_000, endMs: now + 3_600_000 }, { show: "MAGHRIB", startMs: now + 3_600_000, endMs: now + 9_000_000 }] } }));
   let asked = "";
-  await page.route("**/api/admin/display/preview?*", (r) => { asked = new URL(r.request().url()).search; return r.fulfill({ json: payload(ASR + 1000) }); });
+  let live = payload(ASR - 30_000);
+  await page.route("**/api/admin/display/preview?*", (r) => { asked = new URL(r.request().url()).search; return r.fulfill({ json: asked.includes("NOW") ? live : payload(ASR + 1000) }); });
   await page.goto("/admin/display");
-  await expect(page.getByTestId("now")).toHaveText("إنجاز حلقات العصر ومنافستها");
-  await expect(page.getByRole("link", { name: /^استعراض/ })).toHaveCount(5); // الآن + أربعة أوقات
-  await expect(page.getByRole("button", { name: "نسخ رابط الشاشة" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "الصور والمواسم" })).toHaveAttribute("href", "/admin/display/images?screen=s1");
+  await expect(page.getByTestId("now")).toHaveText("حلقات العصر");
+  await expect(page.getByTestId("next")).toContainText("حلقات المغرب");
+  // البثّ المباشر يعمل وحده، والضغط يملأ به الشاشة ثمّ يعود.
+  const liveView = page.getByTestId("live");
+  await expect(liveView.locator("img").last()).toHaveAttribute("src", PIC);
+  await expect(page.getByTestId("thumb")).toHaveCount(4);
+  await page.getByRole("button", { name: "تكبير البثّ المباشر" }).click();
+  await expect(liveView).toHaveAttribute("data-full", "true");
+  expect(await liveView.boundingBox()).toEqual({ x: 0, y: 0, width: 360, height: 780 });
+  await page.getByRole("button", { name: "إغلاق" }).click();
+  await expect(liveView).not.toHaveAttribute("data-full", "true");
+  live = payload(ASR + 1000);
+  await expect(page.getByRole("link", { name: /^استعراض: / })).toHaveCount(4);
+  await expect(page.getByRole("link", { name: "الإعدادات" })).toHaveAttribute("href", "/admin/display/images");
+  await page.getByRole("button", { name: "نسخ رابط الشاشة" }).click();
+  await expect(page.getByText(/\/display\/fixed-token$/)).toBeVisible();
   expect(await fits(page)).toBe(true);
 
-  await page.getByRole("link", { name: "استعراض: إنجاز حلقات العصر ومنافستها" }).click();
+  await page.getByRole("link", { name: "استعراض: حلقات العصر" }).click();
+  await page.waitForURL(/display\/preview/);
   await expect(page.getByTestId("tv").getByText("مراقي · حلقات العصر")).toBeVisible();
   expect(asked).toContain("what=ASR");
   const box = (await page.getByTestId("tv").boundingBox())!;
   expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);
   await page.getByRole("button", { name: "رجوع" }).click();
-  await expect(page.getByTestId("now")).toBeVisible();
+  await expect(liveView.getByText("مراقي · حلقات العصر")).toBeVisible();
+});
+
+test("التلفاز والبثّ المباشر على الشريحة نفسها وإن فُتحا في وقتين", async ({ browser, baseURL }) => {
+  const src = async (openedAt: number, wait: number) => {
+    const page = await browser.newPage({ baseURL });
+    await page.clock.install({ time: openedAt });
+    await page.route("**/api/display/tok", (r) => r.fulfill({ json: payload(openedAt) }));
+    await page.goto("/display/tok");
+    await expect(page.getByTestId("tv").locator("img").last()).toHaveAttribute("src", /brand/);
+    await page.clock.runFor(wait);
+    const out = await page.getByTestId("tv").locator("img").last().getAttribute("src");
+    await page.close();
+    return out;
+  };
+  const t = ASR - 3_600_000;
+  expect(await src(t, 13_000)).toBe(PIC2);
+  expect(await src(t + 12_000, 1_000)).toBe(PIC2);
 });
 
 test("الصور والمواسم: العام، وصلوات الصورة، وتاريخ الاختبارات، والنسخ من عامٍ سابق", async ({ page }) => {
@@ -85,7 +115,7 @@ test("الصور والمواسم: العام، وصلوات الصورة، وت
     return r.fulfill({ json: { year, currentYear: 1448, hijriDay: "2026-12-30", adjust: 0, view: { perView: 1, durationSec: 20 }, dates: [], shownSlot: "DEFAULT", shownYear: null, counts: { 1448: 2 },
       images: [image("d1", "DEFAULT", null, { prayers: ["ASR"] }), image("d2", "DEFAULT", null), ...(year === 1448 ? [image("a1", "AD", 1448, { imageUrl: null, textAr: "درسٌ بعد العشاء", everyN: 3, startsOn: "2026-12-30", endsOn: "2027-01-05" })] : [])] } });
   });
-  await page.goto("/admin/display/images?screen=s1");
+  await page.goto("/admin/display/images");
   await expect(page.getByRole("radio", { name: /1448/ })).toBeChecked();
   await expect(page.getByRole("radiogroup", { name: "العام الهجريّ" }).getByRole("radio")).toHaveCount(10);
   await page.getByRole("button", { name: /^الصور الافتراضيّة/ }).click();

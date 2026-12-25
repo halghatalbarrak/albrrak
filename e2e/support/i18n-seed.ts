@@ -132,9 +132,7 @@ export async function seedI18n(db: PrismaClient): Promise<Record<string, string>
   const badges = await db.badgeDefinition.findMany({ take: 6 });
   for (const b of badges) await db.badgeGrant.create({ data: { studentId: id("s-hafiz"), badgeDefId: b.id, sourceEvent: "SEED" } });
 
-  const screen = await db.displayScreen.create({ data: { kind: "MOSQUE", nameAr: "Demo screen" } });
-  await db.displaySlide.create({ data: { screenId: screen.id, ordinal: 1, kind: "PROGRAM", programId: maraqi.id } });
-  for (const n of [1, 2]) await db.displaySchedule.create({ data: { screenId: screen.id, ordinal: n, startMode: "PRAYER", prayer: "ASR", rel: "AFTER", offsetMin: 10, durationMin: 30, contentMode: "PROGRAM", programId: maraqi.id } });
+  await db.homeTv.create({ data: { tokenHash: "demo", pairHash: "demo", pairUntil: ago(1), label: "LG TV", guardianId: id("guardian"), studentId: id("s-student"), linkedAt: ago(2), lastSeenAt: ago(1) } });
   await db.displayImage.createMany({ data: [
     { slot: "DEFAULT", imageUrl: "/brand/display-mosque-bg.webp", createdBy: id("super"), prayers: ["ASR"] },
     { slot: "AD", year: 1448, textAr: "Demo notice", everyN: 3, startsOn: ago(3), endsOn: ago(0), createdBy: id("super") },

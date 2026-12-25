@@ -1,4 +1,4 @@
--- صور المسجد والمواسم في الشاشة التحفيزيّة (بند ١٠). إضافةٌ فقط: أربعة جداول جديدة، ولا مساس ببيانٍ قائم.
+-- صور المسجد والمواسم في الشاشة التحفيزيّة (بند ١٠). وتلفاز البيت. إضافةٌ فقط: خمسة جداول جديدة، ولا مساس ببيانٍ قائم.
 -- CreateTable
 CREATE TABLE "DisplayImage" (
     "id" TEXT NOT NULL,
@@ -51,6 +51,32 @@ CREATE TABLE "DisplayConfig" (
 
     CONSTRAINT "DisplayConfig_pkey" PRIMARY KEY ("id")
 );
+
+-- CreateTable
+CREATE TABLE "HomeTv" (
+    "id" TEXT NOT NULL,
+    "tokenHash" TEXT NOT NULL,
+    "pairHash" TEXT NOT NULL,
+    "pairUntil" TIMESTAMP(3) NOT NULL,
+    "label" TEXT NOT NULL,
+    "guardianId" TEXT,
+    "studentId" TEXT,
+    "linkedAt" TIMESTAMP(3),
+    "lastSeenAt" TIMESTAMP(3),
+    "endedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "HomeTv_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "HomeTv_tokenHash_key" ON "HomeTv"("tokenHash");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "HomeTv_pairHash_key" ON "HomeTv"("pairHash");
+
+-- CreateIndex
+CREATE INDEX "HomeTv_guardianId_endedAt_idx" ON "HomeTv"("guardianId", "endedAt");
 
 -- CreateIndex
 CREATE INDEX "DisplayImage_year_slot_idx" ON "DisplayImage"("year", "slot");

@@ -35,12 +35,6 @@ export function rankCircle(circleId: string, db: PrismaClient = prisma): Promise
   return rankBy({ circleId }, db);
 }
 
-/** ترتيب طلاب مجموعة حلقاتٍ — طالبٌ في أكثر من حلقة يُحسب مرّة (dedup باستعلام واحد). */
-export function rankByCircles(circleIds: string[], db: PrismaClient = prisma): Promise<RankRow[]> {
-  if (!circleIds.length) return Promise.resolve([]);
-  return rankBy({ circleId: { in: circleIds } }, db);
-}
-
 /** ترتيب طلاب حلقاتِ وقتٍ واحد، كلّ برنامجٍ على حدة (لا خلط بين البرامج، §٤). البرنامج الأكثر طلاباً أوّلاً. */
 export async function rankCircleSlot(circleIds: string[], db: PrismaClient = prisma): Promise<{ key: ProgramKey; rows: RankRow[] }[]> {
   if (!circleIds.length) return [];

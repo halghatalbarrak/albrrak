@@ -11,6 +11,7 @@ const PUBLIC_ROUTES = new Set([
   "activate/route.ts",              // تفعيل بريمز بـtoken لمرّة واحدة
   "listener/join/route.ts",         // تسجيل المسمّعين: رمز رابطٍ ينتهي بعد ٧ أيّام؛ وبجلسةٍ requireAuth
   "display/[token]/route.ts",       // شاشة التلفاز: token مشفَّر يحمي
+  "tv/route.ts",                    // تلفاز البيت: رمزه السرّيّ في الترويسة، ولا يعرض شيئاً حتى يربطه وليّ الأمر
   "registration-options/route.ts",  // قوائم نموذج القيد — قراءة عامّة بلا بيانات حساسة
   "verify/[token]/route.ts",        // تحقّق الشهادة — token عامّ بلا معرّفات داخلية
   "cron/weekly-reports/route.ts",   // محمي بـCRON_SECRET header لا بـrequireAuth

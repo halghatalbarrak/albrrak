@@ -3,7 +3,7 @@ import { Role, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { aerr } from "@/server/errors";
 
-// حارس إدارة الشاشات (مدير المنصّة) — في وحدةٍ مستقلّة ليتشاركه admin.ts وschedules.ts بلا دورةٍ دائريّة.
+// حارس إدارة الشاشات (مدير المنصّة).
 const PLATFORM_MANAGE: readonly Role[] = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER];
 
 export async function assertDisplayAdmin(actorUserId: string, db: PrismaClient = prisma): Promise<void> {

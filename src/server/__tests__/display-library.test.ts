@@ -1,21 +1,20 @@
-import { DisplayScreenKind, Gender, PointGrantSource, ProgramKey, Role, TimeSlot } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { Gender, PointGrantSource, ProgramKey, Role, TimeSlot } from "@prisma/client";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { NO_ADJUST } from "@/lib/display-schedule";
-import { buildTimeline, previewTimeline, screenToday, type TvSegment } from "../display/auto";
+import { buildTimeline, screenToday, type TvSegment } from "../display/auto";
 import { addImage, copyYear, deleteImage, getLibrary, reorderImages, setHijriAdjust, setImage, setSeasonDate, setYearView } from "../display/library";
 import { getPreview, getPublicScreen } from "../display/public";
-import { createScreen, issueToken } from "../display/screens";
+import { mosqueToken } from "../display/screens";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
 
+beforeAll(() => { process.env.DISPLAY_TOKEN_KEY = Buffer.alloc(32, 7).toString("base64"); });
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 // مكتبة صور المسجد والجدول التلقائيّ على قاعدةٍ حقيقيّة (بند ١٠).
 
 const admin = async () => (await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] })).id;
-const mosque = async () => ({ id: (await createScreen({ kind: DisplayScreenKind.MOSQUE, nameAr: "مسجد" }, prisma)).id, adjust: NO_ADJUST });
 const NOON = new Date("2026-12-30T10:00:00Z"); // الأربعاء 13:00 بمكّة، رجب 1448
 const ASR = new Date("2026-12-30T13:00:00Z"); // 16:00
 const urls = (s: TvSegment) => s.plan?.images.map((i) => i.url);
@@ -93,7 +92,7 @@ describe("المكتبة", () => {
 
 describe("الشاشة", () => {
   it("بلا صورٍ ولا طلابٍ: مقاطع متّصلة، والخلفيّة مكان الفراغ", async () => {
-    const t = await buildTimeline(await mosque(), prisma, NOON);
+    const t = await buildTimeline(prisma, NOON);
     expect(t.segments.length).toBeGreaterThan(0);
     expect(t.segments.every((s) => s.show === null && s.plan !== null)).toBe(true);
     expect(t.segments[0]!.endMs).toBeGreaterThan(NOON.getTime());
@@ -106,7 +105,7 @@ describe("الشاشة", () => {
     const ad = await addImage(a, { slot: "AD", year: 1448, textAr: "إعلان" }, prisma, NOON);
     await setImage(a, ad.id, { startsOn: "2026-12-31", endsOn: "2026-12-31", everyN: 1 }, prisma);
     await setYearView(a, 1448, 2, 10, prisma);
-    const t = await buildTimeline(await mosque(), prisma, NOON);
+    const t = await buildTimeline(prisma, NOON);
     expect(t.segments.slice(0, 2).map(urls)).toEqual([["any"], ["any", "asr"]]);
     expect(t.segments[0]!.plan).toMatchObject({ perView: 2, durationSec: 10, ads: [], slot: "DEFAULT" });
     expect(t.segments.filter((s) => s.startMs >= Date.parse("2026-12-30T21:00:00Z")).every((s) => s.plan!.ads[0]?.text === "إعلان")).toBe(true);
@@ -115,8 +114,7 @@ describe("الشاشة", () => {
     const p = await createProgram(prisma, ProgramKey.MARAQI);
     const ids = [await circle("الصفا", TimeSlot.ASR, p.id, [10, 30]), await circle("المروة", TimeSlot.ASR, p.id, [50]),
       await circle("قباء", TimeSlot.MAGHRIB, p.id, [900]), await circle("بنات", TimeSlot.ASR, p.id, [800], Gender.FEMALE)];
-    const s = await mosque();
-    const { token } = await issueToken(s.id, prisma);
+    const token = await mosqueToken(await admin(), prisma);
     const r = await getPublicScreen(token, "1.1.1.1", prisma, ASR);
     const data = (r as { data: { segments: TvSegment[]; shows: Record<string, { type: string; ranking?: { points: number }[]; circles?: { name: string; average: number }[] }[]>; slides: unknown[] } }).data;
     expect(data.segments[0]!.show).toBe("ASR");
@@ -124,41 +122,44 @@ describe("الشاشة", () => {
     expect(data.shows.ASR![0]!.ranking!.map((x) => x.points)).toEqual([50, 30, 10]);
     expect(data.shows.ASR![1]!.circles!.map((c) => [c.name, c.average])).toEqual([["المروة", 50], ["الصفا", 20]]);
     expect(data.slides).toHaveLength(2);
-    for (const id of [...ids, s.id, p.id]) expect(JSON.stringify(data)).not.toContain(id);
+    for (const id of [...ids, p.id]) expect(JSON.stringify(data)).not.toContain(id);
     // وصفحة الإدارة تقول الشيء نفسه.
-    expect((await screenToday(s, prisma, ASR)).now.show).toBe("ASR");
+    expect((await screenToday(prisma, ASR)).now.show).toBe("ASR");
   });
-  it("المجموعة المحفوظة لحلقات العصر تحلّ محلّ الترتيب التلقائيّ في وقتها", async () => {
+  it("الشاشة التالية ووقتها: تُتخطّى شاشةٌ بلا بيانات، وبعد آخر عرضٍ تعود الافتراضيّة", async () => {
     const p = await createProgram(prisma, ProgramKey.MARAQI);
-    const c = await circle("الصفا", TimeSlot.ASR, p.id, [1, 2, 3]);
-    const s = await mosque();
-    const g = await prisma.displayGroup.create({ data: { screenId: s.id, nameAr: "نجوم العصر", circleIds: [c] } });
-    await prisma.displaySlide.create({ data: { screenId: s.id, ordinal: 0, kind: "GROUP", groupId: g.id } });
-    const t = await previewTimeline(s, { show: "ASR" }, prisma, NOON);
-    expect(t.shows.ASR).toMatchObject([{ programNameAr: "نجوم العصر" }]);
+    expect((await screenToday(prisma, NOON)).next).toBeNull(); // لا طلاب بعد
+    await circle("قباء", TimeSlot.MAGHRIB, p.id, [5]);
+    const t = await screenToday(prisma, NOON); // الأربعاء ظهراً
+    expect([t.now.show, t.next]).toEqual([null, { show: "MAGHRIB", atMs: t.today[1]!.startMs }]);
+    await circle("الصفا", TimeSlot.ASR, p.id, [5]);
+    const asr = await screenToday(prisma, ASR);
+    expect([asr.now.show, asr.next]).toEqual(["ASR", { show: "MAGHRIB", atMs: asr.now.untilMs }]);
+    const thu = await screenToday(prisma, new Date("2026-12-31T15:00:00Z")); // الخميس 18:00
+    expect([thu.now.show, thu.next]).toEqual(["MAGHRIB", { show: null, atMs: thu.now.untilMs }]);
+    const fri = await screenToday(prisma, new Date("2027-01-01T09:00:00Z"));
+    expect(new Date(fri.next!.atMs).toISOString().slice(0, 10)).toBe("2027-01-03"); // الأحد
   });
-  it("الصور المحفوظة في الشرائح تبقى حتى تُرفع صورٌ افتراضيّة", async () => {
-    const s = await mosque();
-    await prisma.displaySlide.create({ data: { screenId: s.id, ordinal: 0, kind: "IMAGE", imageUrl: "saved", durationSec: 15 } });
-    expect(urls((await buildTimeline(s, prisma, NOON)).segments[0]!)).toEqual(["saved"]);
-    await addImage(await admin(), { slot: "DEFAULT", year: null, imageUrl: "new" }, prisma);
-    expect(urls((await buildTimeline(s, prisma, NOON)).segments[0]!)).toEqual(["new"]);
+  it("البثّ المباشر هو ما يستلمه التلفاز نفسه", async () => {
+    const p = await createProgram(prisma, ProgramKey.MARAQI);
+    await circle("الصفا", TimeSlot.ASR, p.id, [10, 30]);
+    const tv = await getPublicScreen(await mosqueToken(await admin(), prisma), "1.1.1.1", prisma, ASR);
+    expect(await getPreview({ now: true }, prisma, ASR)).toEqual((tv as { data: unknown }).data);
   });
   it("الاستعراض لا يغيّر المعروض", async () => {
-    const s = await mosque();
     await addImage(await admin(), { slot: "RAMADAN", year: 1450, imageUrl: "r50" }, prisma);
-    const before = JSON.stringify(await buildTimeline(s, prisma, NOON));
-    const p = (await getPreview(s.id, { slot: "RAMADAN", year: 1450 }, prisma, NOON))!;
+    const before = JSON.stringify(await buildTimeline(prisma, NOON));
+    const p = await getPreview({ slot: "RAMADAN", year: 1450 }, prisma, NOON);
     expect(urls(p.segments[0]!)).toEqual(["r50"]);
-    expect(JSON.stringify(await buildTimeline(s, prisma, NOON))).toBe(before);
+    expect(JSON.stringify(await buildTimeline(prisma, NOON))).toBe(before);
   });
   it("تعديل الرؤية يبدّل صور الموسم فوراً", async () => {
-    const a = await admin(), s = await mosque();
+    const a = await admin();
     await addImage(a, { slot: "RAMADAN", year: 1448, imageUrl: "ramadan" }, prisma);
     await addImage(a, { slot: "DEFAULT", year: null, imageUrl: "base" }, prisma);
     const first = new Date("2027-02-08T09:00:00Z"); // 1 رمضان بأمّ القرى
-    expect(urls((await buildTimeline(s, prisma, first)).segments[0]!)).toEqual(["ramadan"]);
+    expect(urls((await buildTimeline(prisma, first)).segments[0]!)).toEqual(["ramadan"]);
     await setHijriAdjust(a, -1, prisma);
-    expect(urls((await buildTimeline(s, prisma, first)).segments[0]!)).toEqual(["base"]);
+    expect(urls((await buildTimeline(prisma, first)).segments[0]!)).toEqual(["base"]);
   });
 });

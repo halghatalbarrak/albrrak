@@ -23,31 +23,39 @@ const MIN_REFRESH = 60, MAX_BACKOFF = 300, MAX_WAIT_MS = 30_000, MIN_SLIDE_SEC =
 const u = (n: number): string => `calc(var(--u) * ${n})`;
 const w = (n: number): string => `calc(var(--w) * ${n})`;
 
-/** ما يُعرض في لحظة: مفتاحه (يبدأ العدّ من أوّله حين يتغيّر) وشرائحه وحدُّه. */
-function playlist(data: Payload, nowMs: number): { key: string; items: (Slide | Frame)[]; endMs: number } {
-  if (data.kind === "HOME") {
-    const a = pickActiveWindow(data.schedules, nowMs);
-    return a ? { key: `s${a.startMs}`, items: a.slides, endMs: a.endMs } : { key: "default", items: data.slides, endMs: 0 };
-  }
+/** ما يُعرض في لحظة: مفتاحه وشرائحه وبدايته وحدُّه. */
+function playlist(data: Payload, nowMs: number): { key: string; items: (Slide | Frame)[]; startMs: number; endMs: number } {
+  if (data.kind === "HOME") return { key: "home", items: data.slides, startMs: 0, endMs: 0 };
   // انقطع الاتّصال حتى انتهى الجدول ⟵ آخر مقطعٍ معروف، فلا تظهر فارغة.
   const seg = pickActiveWindow(data.segments, nowMs) ?? data.segments[data.segments.length - 1]!;
-  if (seg.show) return { key: seg.show, items: data.shows[seg.show] ?? [], endMs: seg.endMs };
+  if (seg.show) return { key: seg.show, items: data.shows[seg.show] ?? [], startMs: seg.startMs, endMs: seg.endMs };
   const p = seg.plan!;
-  return { key: JSON.stringify(p), items: buildFrames(p.images, p.ads, p.perView, p.durationSec), endMs: seg.endMs };
+  return { key: JSON.stringify(p), items: buildFrames(p.images, p.ads, p.perView, p.durationSec), startMs: 0, endMs: seg.endMs };
+}
+
+/** الشريحة الجارية وما بقي لها، من الساعة وحدها: فكلّ من يفتح الشاشة (التلفاز والبثّ المباشر) يرى الشريحة نفسها. */
+function slideAt(items: { durationSec: number }[], elapsedMs: number): { idx: number; leftMs: number } {
+  const len = items.map((x) => Math.max(MIN_SLIDE_SEC, x.durationSec) * 1000), total = len.reduce((a, b) => a + b, 0);
+  if (items.length < 2) return { idx: 0, leftMs: Infinity };
+  let t = ((elapsedMs % total) + total) % total, idx = 0;
+  while (t >= len[idx]!) t -= len[idx++]!;
+  return { idx, leftMs: len[idx]! - t };
 }
 
 interface Props {
+  /** أوّل شريحةٍ وحدها بلا تتابع (الصورة المصغّرة). */ still?: boolean;
+ 
   /** جلب البيانات. */ load: () => Promise<Response>;
   /** تحديثٌ مستمرّ (التلفاز)، أو مرّةٌ واحدة (الاستعراض). */ live?: boolean;
   /** مقاس المسرح في الاستعراض. */ stage?: { width: number; height: number };
 }
 
-export function DisplayTv({ load, live = true, stage }: Props) {
+export function DisplayTv({ load, live = true, still = false, stage }: Props) {
   const [data, setData] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
   const [nowMs, setNowMs] = useState(0);
-  const [idx, setIdx] = useState(0);
-  const skew = useRef(0); // ساعة التلفاز قد تكون خاطئة: نعتمد ساعة الخادم
+  const opened = useRef(0); /* الاستعراض يبدأ من أوّل شريحة {live=false} */
+  const skew = useRef<number | null>(null); // ساعة التلفاز قد تكون خاطئة: نعتمد ساعة الخادم
 
   // ── التحديث الآليّ وإعادة الاتّصال (مؤقّتٌ واحدٌ يُنظَّف) ──
   useEffect(() => {
@@ -60,10 +68,13 @@ export function DisplayTv({ load, live = true, stage }: Props) {
         if (!res.ok) throw new Error(String(res.status));
         const j = (await res.json()) as Payload;
         if (!alive) return;
-        if (build !== null && j.build !== build) { window.location.reload(); return; } // نُشر تحديثٌ للموقع
+        if (build !== null && j.build !== build && !stage) { window.location.reload(); return; } // نُشر تحديثٌ للموقع
         build = j.build; wait = 0;
-        skew.current = j.serverNowMs - Date.now();
-        setData(j); setFailed(false); setNowMs(j.serverNowMs);
+        // زمن الطلب يختلف قليلاً كلّ مرّة: لا تُضبط الساعة لأجله فتعود شريحةٌ مضت.
+        const off = j.serverNowMs - Date.now();
+        if (skew.current === null || Math.abs(off - skew.current) > 2000) skew.current = off;
+        opened.current ||= Date.now() + skew.current;
+        setData(j); setFailed(false); setNowMs(Date.now() + skew.current);
         next = Math.max(MIN_REFRESH, j.refreshSec);
       } catch {
         if (!alive) return;
@@ -74,30 +85,23 @@ export function DisplayTv({ load, live = true, stage }: Props) {
     };
     void run();
     return () => { alive = false; clearTimeout(timer); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- مقاس المسرح يتغيّر بلا إعادة جلب
   }, [load, live]);
 
   const now = useMemo(() => (data ? playlist(data, nowMs) : null), [data, nowMs]);
   const key = now?.key ?? "";
   const endMs = now?.endMs ?? 0;
+  const { idx, leftMs } = still || !now ? { idx: 0, leftMs: Infinity } : slideAt(now.items, nowMs - (live ? now.startMs : opened.current));
+  const cur = now?.items[idx] ?? null;
 
-  // ── الساعة: عند حدّ العرض تماماً، وإلّا كلّ نصف دقيقة ──
+  // ── الساعة: عند حدّ الشريحة أو العرض تماماً، وإلّا كلّ نصف دقيقة ──
   useEffect(() => {
     if (!nowMs) return;
-    const left = endMs - (Date.now() + skew.current);
-    const id = setTimeout(() => setNowMs(Date.now() + skew.current), left > 0 ? Math.min(MAX_WAIT_MS, left + 50) : MAX_WAIT_MS);
+    const real = () => Date.now() + (skew.current ?? 0);
+    const late = real() - nowMs, end = endMs > nowMs ? endMs - nowMs : Infinity;
+    const id = setTimeout(() => setNowMs(real()), Math.max(20, Math.min(MAX_WAIT_MS, leftMs, end) - late + 20));
     return () => clearTimeout(id);
-  }, [nowMs, endMs]);
-
-  // ── تتابع الشرائح ──
-  useEffect(() => { setIdx(0); }, [key]);
-  const count = now?.items.length ?? 0;
-  const cur = count ? now!.items[idx % count]! : null;
-  const durationSec = Math.max(MIN_SLIDE_SEC, cur?.durationSec ?? 0);
-  useEffect(() => {
-    if (count < 2) return;
-    const id = setTimeout(() => setIdx((i) => (i + 1) % count), durationSec * 1000);
-    return () => clearTimeout(id);
-  }, [idx, count, durationSec, key]);
+  }, [nowMs, endMs, leftMs]);
 
   const size = stage ? ({ width: stage.width, height: stage.height, "--u": `${stage.height / 100}px`, "--w": `${stage.width / 100}px` } as CSSProperties) : {};
   const { image, video } = data ? pickBackground(data.background, data.kind) : { image: null, video: null };
@@ -110,7 +114,7 @@ export function DisplayTv({ load, live = true, stage }: Props) {
   );
   if (!data) return shell(<div className={s.body}><p style={{ fontSize: u(3) }}>{failed ? t.unavailable : t.loadingTv}</p></div>);
 
-  const at = `${key}:${count ? idx % count : 0}`;
+  const at = `${key}:${idx}`;
   if (cur?.type === "images") return shell(<Photos key={at} urls={cur.urls} />, false);
   if (cur?.type === "ad" && cur.url) return shell(<Photos key={at} urls={[cur.url]} />, false);
   return shell(

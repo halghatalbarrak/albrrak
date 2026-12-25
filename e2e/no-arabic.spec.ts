@@ -15,9 +15,9 @@ const LOCALES = ["en", "ru"] as const;
 const TABS = 4; // صفحاتٌ تُفتح معاً
 
 /** شاشة العرض في المسجد عربيّةٌ دائماً، وصفحة معاينة المكوّنات للمطوّرين ببياناتٍ تجريبيّة. */
-const SKIP = new Set(["/display/[token]", "/admin/display/preview", "/appshell-preview"]);
+const SKIP = new Set(["/display/[token]", "/admin/display/preview", "/guardian/screen/preview", "/appshell-preview"]);
 /** صفحات الزائر بلا حساب. */
-const PUBLIC = ["/login", "/apply", "/activate", "/activate?token=none", "/kid", "/listener/join", "/verify/none", "/guardian/consent?token=none"];
+const PUBLIC = ["/login", "/apply", "/activate", "/activate?token=none", "/kid", "/tv", "/listener/join", "/verify/none", "/guardian/consent?token=none"];
 
 function appPages(dir = path.join(process.cwd(), "src/app"), route = ""): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -141,7 +141,7 @@ for (const locale of LOCALES) {
       await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
       const links = await page.evaluate(() => [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]')].map((a) => a.pathname));
       await context.close();
-      const found = await sweep(browser, baseURL, locale, `i18n-${key}-auth`, [...new Set(["/", ...links, "/me", "/guardian", "/muddakir"])]);
+      const found = await sweep(browser, baseURL, locale, `i18n-${key}-auth`, [...new Set(["/", ...links, "/me", "/guardian", "/guardian/screen", "/muddakir"])]);
       if (found.length) bad[key] = found;
     }
     expect(bad).toEqual({});

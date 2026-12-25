@@ -35,12 +35,12 @@ describe("الجدول عند حدود الأوقات", () => {
     expect(at(list, prayers(THU).FAJR - 1).prayer).toBe("ISHA");
     expect(at(list, prayers(THU).FAJR).prayer).toBe("FAJR");
   });
-  it("الإجازة: صورٌ طول اليوم ولو كان أربعاء", () => {
-    expect(showWindows(WED, p, [{ startsOn: WED, endsOn: THU }])).toEqual([]);
-    expect(showWindows(SUN, prayers(SUN), [{ startsOn: WED, endsOn: THU }]).map((w) => w.show)).toEqual(["ASR", "MAGHRIB"]);
+  it("المواعيد ثابتة: الأحد–الخميس كلّ أسبوع", () => {
+    expect(showWindows(WED, p).map((w) => w.show)).toEqual(["ASR", "MAGHRIB", "MUDDAKIR"]);
+    expect(showWindows(SUN, prayers(SUN)).map((w) => w.show)).toEqual(["ASR", "MAGHRIB"]);
   });
   it("مُدَّكِر إن جاوز منتصف الليل أكمل في اليوم التالي", () => {
-    const late = (d: string) => madinahPrayerMs(d, { FAJR: 0, DHUHR: 0, ASR: 0, MAGHRIB: 0, ISHA: 120 });
+    const late = (d: string) => { const t = prayers(d); return { ...t, ISHA: t.ISHA + 120 * 60_000 }; };
     const today = segments(THU, 1, midnight, late);
     expect(today[0]).toMatchObject({ show: "MUDDAKIR", startMs: midnight(THU), endMs: late(WED).ISHA + 3 * HOUR });
     expect(today[1]!.show).toBeNull();

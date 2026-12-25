@@ -1844,6 +1844,23 @@ model DisplayConfig {
   updatedAt   DateTime @updatedAt
 }
 
+// تلفاز البيت: يربطه وليّ الأمر بشاشة ابنه برمز QR. بصمات الرموز وحدها، وفكّ الربط بتاريخٍ لا بحذف. بلا FK.
+model HomeTv {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  pairHash   String    @unique
+  pairUntil  DateTime
+  label      String // نوع التلفاز
+  guardianId String?
+  studentId  String?
+  linkedAt   DateTime?
+  lastSeenAt DateTime?
+  endedAt    DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([guardianId, endedAt])
+}
+
 // ═══════════════ سجل العمليات (الحذف الناعم) ═══════════════
 model AuditLog {
   id       String   @id @default(cuid())

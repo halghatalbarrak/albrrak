@@ -1,10 +1,9 @@
-/** E2E — صفحة الشاشات تفرّق بين: جارٍ التحميل، وتعذّر التحميل، ولا توجد شاشات. كلّ الطلبات مُزوَّرة. */
+/** E2E — صفحة شاشة المسجد: جارٍ التحميل، ثمّ تعذّره، ثمّ الشاشات الأربع. ولا إنشاء ولا حذف ولا شرائح. كلّ الطلبات مُزوَّرة. */
 import { expect, test } from "@playwright/test";
 
 const SESSION = JSON.stringify({ access_token: "a.b.c", refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: "u1", email: "t@t.t", role: "authenticated" } });
-const NONE = "لا شاشات بعد.";
 
-test("تحميلٌ ثمّ تعذّرٌ ثمّ محاولةٌ ناجحة، ولا تُقال «لا شاشات» إلا بعد النجاح", async ({ page }) => {
+test("تحميلٌ ثمّ تعذّرٌ ثمّ محاولةٌ ناجحة", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addInitScript((session) => {
     const orig = Storage.prototype.getItem;
@@ -21,16 +20,16 @@ test("تحميلٌ ثمّ تعذّرٌ ثمّ محاولةٌ ناجحة، ولا
   await page.goto("/admin/display");
   const main = page.locator("main, .appshell-main").last();
   await expect(main.locator('[aria-busy="true"]')).toBeVisible();
-  await expect(page.getByText(NONE)).toHaveCount(0);
+  await expect(page.getByTestId("now")).toHaveCount(0);
 
   release();
-  await expect(main.getByRole("alert").filter({ hasText: "تعذّر تحميل الشاشات" })).toBeVisible();
-  await expect(page.getByText(NONE)).toHaveCount(0);
+  await expect(main.getByRole("alert").filter({ hasText: "تعذّر تحميل الصفحة" })).toBeVisible();
+  await expect(page.getByTestId("now")).toHaveCount(0);
 
-  reply = { screens: [], programs: [], deleted: 1 };
+  reply = { serverNowMs: Date.now(), next: null, now: { show: null, untilMs: Date.now() + 3_600_000 }, images: { images: [], slot: null }, today: [] };
   await main.getByRole("button", { name: "أعد المحاولة" }).click();
-  await expect(page.getByText(NONE)).toBeVisible();
-  await expect(main.getByRole("link", { name: /سلّة المحذوفات/ })).toHaveAttribute("href", "/admin/trash");
+  await expect(page.getByTestId("now")).toHaveText("الافتراضيّة");
+  for (const name of [/إنشاء/, /حذف/, /مجموعة/, /شريحة/, /موعد/]) await expect(main.getByRole("button", { name })).toHaveCount(0);
   await expect(main.getByRole("alert")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

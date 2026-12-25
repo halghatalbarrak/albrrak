@@ -54,6 +54,7 @@ export { listenersRu as listeners } from "./listeners";
 export { muddakirOverviewRu as muddakirOverview } from "./muddakir-overview";
 export { placementRu as placement } from "./placement";
 export { kidRu as kid } from "./kid";
+export { homeScreenRu as homeScreen } from "./homeScreen";
 export { followUpRu as followUp } from "./follow-up";
 export { guardianMessageRu as guardianMessage } from "./guardian-message";
 export { mushafRu as mushaf } from "./mushaf";
