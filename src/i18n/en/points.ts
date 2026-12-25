@@ -66,7 +66,6 @@ export const pointsEn = {
   TAKEN_BACK: "Earlier points were cancelled because their reason changed.",
   DAY_CHANGED: "Earlier points were cancelled because the day’s record changed.",
   GIVEN_BY: "From {by}",
-  NOTE: "",
   UNKNOWN: "Not recorded",
   NOT_CONFIRMED: "No points for this day: the supervisor did not confirm its week.",
   BOUGHT: "You picked a fruit from Al-Baydar.",
