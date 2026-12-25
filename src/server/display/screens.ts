@@ -74,7 +74,12 @@ export async function resolveScreenByToken(token: string, db: PrismaClient = pri
   if (!t) return null;
   const row = await db.displayScreenToken.findUnique({ where: { tokenHash: hashToken(t) }, select: { revokedAt: true, screenId: true } });
   if (!row || row.revokedAt) return null;
-  const screen = await db.displayScreen.findUnique({ where: { id: row.screenId }, select: { id: true, kind: true, nameAr: true, studentId: true, refreshSec: true, active: true, deletedAt: true, adjFajr: true, adjDhuhr: true, adjAsr: true, adjMaghrib: true, adjIsha: true } });
+  return screenById(row.screenId, db);
+}
+
+/** شاشةٌ مفعّلةٌ غير محذوفة. */
+export async function screenById(id: string, db: PrismaClient = prisma): Promise<ResolvedScreen | null> {
+  const screen = await db.displayScreen.findUnique({ where: { id } });
   if (!screen || !screen.active || screen.deletedAt) return null;
   return { id: screen.id, kind: screen.kind, nameAr: screen.nameAr, studentId: screen.studentId, refreshSec: screen.refreshSec, adjust: { FAJR: screen.adjFajr, DHUHR: screen.adjDhuhr, ASR: screen.adjAsr, MAGHRIB: screen.adjMaghrib, ISHA: screen.adjIsha } };
 }

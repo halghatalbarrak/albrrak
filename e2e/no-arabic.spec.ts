@@ -15,7 +15,7 @@ const LOCALES = ["en", "ru"] as const;
 const TABS = 4; // صفحاتٌ تُفتح معاً
 
 /** شاشة العرض في المسجد عربيّةٌ دائماً، وصفحة معاينة المكوّنات للمطوّرين ببياناتٍ تجريبيّة. */
-const SKIP = new Set(["/display/[token]", "/appshell-preview"]);
+const SKIP = new Set(["/display/[token]", "/admin/display/preview", "/appshell-preview"]);
 /** صفحات الزائر بلا حساب. */
 const PUBLIC = ["/login", "/apply", "/activate", "/activate?token=none", "/kid", "/listener/join", "/verify/none", "/guardian/consent?token=none"];
 

@@ -15,6 +15,7 @@ afterAll(() => prisma.$disconnect());
 // ش٢: القراءة العامّة — لا تكشف معرّفاتٍ داخليّة، الملغى يُرفَض، المعطّل يُستبعَد، الصفر يظهر، وحدّ معدّل.
 
 const NOW = new Date("2026-05-20T09:00:00.000Z");
+const MAGHRIB_SHOW = new Date("2026-05-20T16:30:00.000Z"); // الأربعاء 19:30 بمكّة: وقت حلقات المغرب
 
 async function seedProgramWithStudents() {
   const prog = await createProgram(prisma, ProgramKey.MARAQI);
@@ -49,7 +50,7 @@ describe("شاشة المسجد — ترتيب البرنامج بلا معرّ�
     await prisma.displaySlide.create({ data: { screenId: screen.id, ordinal: 0, kind: DisplaySlideKind.PROGRAM, programId: prog.id } });
     const { token } = await issueToken(screen.id, prisma);
 
-    const r = await getPublicScreen(token, "1.2.3.4", prisma, NOW);
+    const r = await getPublicScreen(token, "1.2.3.4", prisma, MAGHRIB_SHOW);
     expect(r.ok).toBe(true);
     const data = (r as { ok: true; data: { slides: { type: string; ranking: { rank: number; points: number; name: string }[] }[] } }).data;
     const ranking = data.slides[0].ranking;

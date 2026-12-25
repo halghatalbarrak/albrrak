@@ -1,4 +1,4 @@
-import { DisplayScreenKind, DisplayScheduleContent, DisplaySlideKind, type DisplaySchedule, type DisplaySlide, type PrismaClient } from "@prisma/client";
+import { DisplayScreenKind, DisplayScheduleContent, DisplaySlideKind, type DisplaySchedule, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { splitDisplayName } from "@/lib/display-name";
@@ -11,8 +11,11 @@ import { computeStreak } from "@/server/gamification/streak";
 import { buildMotivations } from "@/server/gamification/motivation";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { hhmmMakkah, resolveWindow, PRAYERS, type Prayer } from "@/lib/display-schedule";
-import { resolveScreenByToken, type ResolvedScreen } from "./screens";
-import { rankByCircles, rankCircle, rankProgram, type RankRow } from "./ranking";
+import { resolveScreenByToken, screenById, type ResolvedScreen } from "./screens";
+import { buildTimeline, previewTimeline, type PreviewWhat, type TvSegment } from "./auto";
+import { DEFAULT_SLIDE_SEC, background, renderDisplaySlide } from "./render";
+import { rankCircle, rankProgram } from "./ranking";
+import { hijriAdjust } from "./library";
 import { withinRateLimit } from "./rate-limit";
 import { madinahPrayerMs, madinahPrayerTimesAdjusted } from "./prayer-times";
 import { toScheduleDef } from "./schedules";
@@ -24,68 +27,13 @@ import { toScheduleDef } from "./schedules";
 // شريحةٌ لكل برنامجٍ له. أسماءُ عرضٍ (الأوّل+الأب+العائلة)، ونقاطٌ، وأوسمةٌ (الخمسة الأوائل في المسجد).
 // §١٠: نُرسل مع الدورة الافتراضيّة «جدول اليوم» (نوافذ المواعيد محلولةً بأوقات الصلاة) ليختار المتصفّح.
 
-const DEFAULT_SLIDE_SEC = 20;
-const TOP_WITH_BADGES = 5; // المسجد: الأوسمة بجانب الخمسة الأوائل فقط
 const HOME_TOP = 10;
 
 export type PublicResult = { ok: true; data: unknown } | { ok: false; status: 404 | 429 };
 
-interface PublicRankItem { rank: number; name: string; points: number; badges: string[] }
-
-async function badgeEmojis(studentId: string, db: PrismaClient): Promise<string[]> {
-  return (await listStudentBadges(studentId, db)).map((b) => b.emoji ?? "🏅");
-}
-
-async function rankItems(rows: RankRow[], db: PrismaClient, withBadgesTop: number): Promise<PublicRankItem[]> {
-  const out: PublicRankItem[] = [];
-  for (let i = 0; i < rows.length; i++) {
-    out.push({ rank: i + 1, name: splitDisplayName(rows[i].name).display, points: rows[i].points, badges: i < withBadgesTop ? await badgeEmojis(rows[i].studentId, db) : [] });
-  }
-  return out;
-}
-
-async function background(kind: DisplayScreenKind, db: PrismaClient) {
-  const bg = await db.displayBackground.findFirst({ where: { screenKind: kind, active: true }, orderBy: { createdAt: "desc" }, select: { assetUrl: true, assetType: true } });
-  return bg ? { url: bg.assetUrl, type: bg.assetType } : null;
-}
-
-/** شريحة ترتيب برنامج (المسجد/المحتوى المجدوَل). null إن غاب البرنامج. */
-async function programRankingSlide(programId: string, db: PrismaClient, durationSec = DEFAULT_SLIDE_SEC): Promise<unknown | null> {
-  const prog = await db.program.findUnique({ where: { id: programId }, select: { key: true } });
-  if (!prog) return null;
-  return { type: "program", programNameAr: programName(prog.key), durationSec, ranking: await rankItems(await rankProgram(programId, db), db, TOP_WITH_BADGES) };
-}
-
-/** يحوّل صفّ DisplaySlide إلى شريحة عرض (برنامج⟵ترتيب، صورة⟵صورة، مجموعة⟵ترتيب مخصَّص). null إن ناقص. */
-async function renderDisplaySlide(s: DisplaySlide, db: PrismaClient): Promise<unknown | null> {
-  if (s.kind === DisplaySlideKind.IMAGE && s.imageUrl) return { type: "image", imageUrl: s.imageUrl, durationSec: s.durationSec };
-  if (s.kind === DisplaySlideKind.PROGRAM && s.programId) return programRankingSlide(s.programId, db, s.durationSec);
-  if (s.kind === DisplaySlideKind.GROUP && s.groupId) return groupRankingSlide(s.groupId, db, s.durationSec);
-  return null;
-}
-
-/** شريحة ترتيب مجموعة حلقات (ج-١٤). null إن الطلاب أقلّ من minStudents أو المجموعة محذوفة. */
-async function groupRankingSlide(groupId: string, db: PrismaClient, durationSec = DEFAULT_SLIDE_SEC): Promise<unknown | null> {
-  const g = await db.displayGroup.findFirst({ where: { id: groupId, deletedAt: null }, select: { nameAr: true, circleIds: true, minStudents: true } });
-  if (!g || g.circleIds.length === 0) return null;
-  const rows = await rankByCircles(g.circleIds, db);
-  if (rows.length < g.minStudents) return null;
-  return { type: "program", programNameAr: g.nameAr, durationSec, ranking: await rankItems(rows, db, TOP_WITH_BADGES) };
-}
-
 async function imageSlides(screenId: string, db: PrismaClient) {
   const imgs = await db.displaySlide.findMany({ where: { screenId, active: true, kind: DisplaySlideKind.IMAGE }, orderBy: { ordinal: "asc" }, select: { imageUrl: true, durationSec: true } });
   return imgs.filter((s) => s.imageUrl).map((s) => ({ type: "image", imageUrl: s.imageUrl, durationSec: s.durationSec }));
-}
-
-async function mosquePayload(screenId: string, db: PrismaClient) {
-  const slides = await db.displaySlide.findMany({ where: { screenId, active: true }, orderBy: { ordinal: "asc" } });
-  const out: unknown[] = [];
-  for (const s of slides) {
-    const r = await renderDisplaySlide(s, db);
-    if (r) out.push(r);
-  }
-  return out;
 }
 
 interface SonCtx { name: string; balance: number; badges: { nameAr: string; emoji: string | null }[]; streak: number; motivation: string | null }
@@ -151,13 +99,9 @@ async function homeProgramSlide(studentId: string, programId: string, db: Prisma
 
 // ───────────── جدول اليوم (§١٠) ─────────────
 
-/** يبني شرائح محتوى موعدٍ: برنامجٌ بعينه (حسب نوع الشاشة)، أو الشرائح المختارة. */
+/** يبني شرائح محتوى موعدٍ لشاشة البيت: برنامجٌ بعينه، أو الشرائح المختارة. (للمسجد جدولٌ تلقائيّ: auto.ts) */
 async function buildScheduleSlides(screen: ResolvedScreen, r: DisplaySchedule, db: PrismaClient, now: Date): Promise<unknown[]> {
   if (r.contentMode === DisplayScheduleContent.PROGRAM && r.programId) {
-    if (screen.kind === DisplayScreenKind.MOSQUE) {
-      const s = await programRankingSlide(r.programId, db);
-      return s ? [s] : [];
-    }
     if (screen.studentId) {
       const s = await homeProgramSlide(screen.studentId, r.programId, db, now);
       return s ? [s] : [];
@@ -185,7 +129,7 @@ async function resolveToday(screen: ResolvedScreen, db: PrismaClient, now: Date)
   const bounds = makkahDayBounds(dateISO);
   const prayers = madinahPrayerTimesAdjusted(dateISO, screen.adjust);
   const prayerMs = madinahPrayerMs(dateISO, screen.adjust);
-  const rows = await db.displaySchedule.findMany({ where: { screenId: screen.id, active: true }, orderBy: { ordinal: "asc" } });
+  const rows = await db.displaySchedule.findMany({ where: { screenId: screen.id, active: true, deletedAt: null }, orderBy: { ordinal: "asc" } });
   const schedules: { startMs: number; endMs: number; slides: unknown[] }[] = [];
   for (const r of rows) {
     const w = resolveWindow(toScheduleDef(r), dateISO, prayerMs, bounds.start.getTime());
@@ -204,12 +148,26 @@ export async function getPublicScreen(token: string, ip: string, db: PrismaClien
   if (!screen) return { ok: false, status: 404 };
   if (!(await withinRateLimit(token, ip, db, now))) return { ok: false, status: 429 };
 
-  const bg = await background(screen.kind, db);
-  const day = await resolveToday(screen, db, now);
-  const base = { nameAr: screen.nameAr, refreshSec: screen.refreshSec, background: bg, ...day };
-  if (screen.kind === DisplayScreenKind.MOSQUE) {
-    return { ok: true, data: { kind: "MOSQUE", ...base, slides: await mosquePayload(screen.id, db) } };
-  }
+  if (screen.kind === DisplayScreenKind.MOSQUE) return { ok: true, data: await mosqueData(screen, await buildTimeline(screen, db, now), db, now) };
+  const [bg, day] = await Promise.all([background(screen.kind, db), resolveToday(screen, db, now)]);
   const slides = screen.studentId ? await homePayload(screen.studentId, screen.id, db, now) : [];
-  return { ok: true, data: { kind: "HOME", ...base, slides } };
+  return { ok: true, data: { kind: "HOME", nameAr: screen.nameAr, refreshSec: screen.refreshSec, background: bg, serverNowMs: now.getTime(), build: BUILD, ...day, slides } };
+}
+
+// نسخة الموقع: إن تغيّرت أعادت الشاشة المفتوحة تحميل نفسها، فلا تبقى على صفحةٍ قديمة أشهراً.
+const BUILD = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 8);
+
+async function mosqueData(screen: ResolvedScreen, t: { segments: TvSegment[]; shows: Partial<Record<string, unknown[]>> }, db: PrismaClient, now: Date) {
+  const cur = t.segments[0]!;
+  return {
+    kind: "MOSQUE", nameAr: screen.nameAr, refreshSec: screen.refreshSec, background: await background(screen.kind, db), serverNowMs: now.getTime(), build: BUILD, hijriAdjust: await hijriAdjust(db), ...t,
+    // المعروض الآن شرائحَ بالصيغة السابقة: لشاشةٍ مفتوحةٍ على الصفحة القديمة حتى تُحدَّث.
+    slides: cur.show ? t.shows[cur.show] : cur.plan!.images.map((i) => ({ type: "image", imageUrl: i.url, durationSec: i.durationSec ?? cur.plan!.durationSec })),
+  };
+}
+
+/** استعراض المدير لشاشة مسجدٍ كما ستظهر. الصلاحية على المستدعي. */
+export async function getPreview(screenId: string, what: PreviewWhat, db: PrismaClient = prisma, now: Date = new Date()) {
+  const screen = await screenById(screenId, db);
+  return screen && mosqueData(screen, await previewTimeline(screen, what, db, now), db, now);
 }

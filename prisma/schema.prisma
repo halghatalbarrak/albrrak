@@ -1792,6 +1792,58 @@ model DisplaySchedule {
   @@index([deletedAt])
 }
 
+// ───────────── صور المسجد والمواسم (بند ١٠) ─────────────
+
+// صورةٌ أو إعلانٌ لشاشات المسجد. slot: DEFAULT | M1…M12 | مفتاح موسم | AD (display-seasons.ts).
+// year: العام الهجريّ (1448…1457)، وnull للافتراضيّة المشتركة بين الأعوام. الحذف ناعم.
+model DisplayImage {
+  id          String    @id @default(cuid())
+  year        Int?
+  slot        String
+  imageUrl    String? // null لإعلانٍ نصّيّ
+  textAr      String? // لإعلانٍ نصّيّ
+  ordinal     Int       @default(0)
+  hidden      Boolean   @default(false)
+  durationSec Int? // null = مدّة العام
+  prayers     String[]  @default([]) // فارغٌ = كلّ الأوقات
+  everyN      Int? // للإعلان: بعد كم صورةٍ يظهر
+  startsOn    DateTime? @db.Date // للإعلان، شاملٌ للطرفين
+  endsOn      DateTime? @db.Date
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+  deletedById String?
+
+  @@index([year, slot])
+}
+
+// طريقة عرض صور عامٍ هجريّ.
+model DisplayYear {
+  year        Int      @id
+  perView     Int      @default(1) // صورةٌ أو صورتان أو ثلاثٌ معاً
+  durationSec Int      @default(20)
+  updatedAt   DateTime @updatedAt
+}
+
+// موعد موسمٍ يحدّده المدير (الدراسة والحفل والمناسبات الخاصّة).
+model DisplaySeasonDate {
+  id       String   @id @default(cuid())
+  year     Int
+  season   String
+  nameAr   String? // للمناسبة الخاصّة
+  startsOn DateTime @db.Date
+  endsOn   DateTime @db.Date
+
+  @@unique([year, season])
+}
+
+// إعدادٌ واحد لشاشات المسجد (id = "main"): تعديل التاريخ الهجريّ حسب الرؤية.
+model DisplayConfig {
+  id          String   @id
+  hijriAdjust Int      @default(0) // −١ | ٠ | ١
+  updatedAt   DateTime @updatedAt
+}
+
 // ═══════════════ سجل العمليات (الحذف الناعم) ═══════════════
 model AuditLog {
   id       String   @id @default(cuid())

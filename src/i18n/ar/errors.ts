@@ -360,6 +360,18 @@ export const errorsAr = {
   displayFileTypeUnsupported: "نوع الملفّ غير مدعوم (png/jpg/webp/mp4).",
   displayFileTooBig: "الملفّ أكبر من الحدّ.",
   displayTargetRequired: "الهدف مطلوب (slide/background).",
+  displayYearRange: "العام الهجريّ بين 1448 و1457.",
+  displaySlotInvalid: "الشهر أو الموسم غير معروف.",
+  displayDurationChoice: "المدّة 10 أو 20 أو 30 ثانية أو دقيقة.",
+  displayDateInvalid: "اكتب تاريخ البداية والنهاية.",
+  displayEndBeforeStart: "تاريخ النهاية قبل البداية.",
+  displayAdEvery: "عدد الصور قبل الإعلان بين 1 و50.",
+  displayAdText: "نصّ الإعلان مطلوب، ولا يزيد على 300 حرف.",
+  displayImageNotFound: "الصورة غير موجودة.",
+  displayPrayersInvalid: "اختيار الصلوات غير صالح.",
+  displayViewInvalid: "اختر عدد الصور ومدّتها.",
+  displayHijriAdjustRange: "تعديل التاريخ الهجريّ يومٌ واحد بالزيادة أو النقص.",
+  displayCopyFromEarlier: "اختر عاماً سابقاً للنسخ منه.",
 
   // الجلسات (daily-session · qaidah-session · session-deferral · stage-exam · stage-exam-leave)
   sessionStudentNotEnrolledActive: "الطالب غير منتسبٍ لحلقة نشطة.",
