@@ -1,3 +1,4 @@
+import { modeOf } from "@/server/admin-modes";
 import { Role, type AttendanceStatus } from "@prisma/client";
 import { assertCanRecordCircle, getSessionRoster, recordSession, type AttendanceMark } from "@/server/attendance";
 import { requireRoles } from "@/server/auth";
@@ -16,7 +17,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     if (!date) throw verr("dateRequired");
     await assertCanRecordCircle(actor.id, id, undefined, date);
     const noClass = (await classCalendar()).noClass(date);
-    return Response.json({ roster: noClass ? [] : await getSessionRoster(id, date), noClass });
+    return Response.json({ roster: noClass ? [] : await getSessionRoster(id, date, modeOf(req)), noClass });
   } catch (e) {
     return errorResponse(e);
   }
@@ -48,6 +49,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       date: b.date,
       exceptions,
       recorderId: actor.id,
+      mode: modeOf(req),
     });
     return Response.json(result, { status: 201 });
   } catch (e) {

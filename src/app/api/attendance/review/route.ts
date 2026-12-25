@@ -1,3 +1,4 @@
+import { modeOf } from "@/server/admin-modes";
 import { Role } from "@prisma/client";
 import { confirmAbsence, getAbsenceReview } from "@/server/absence-review";
 import { requireRoles } from "@/server/auth";
@@ -10,7 +11,7 @@ const ROLES = [Role.TEACHER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
 export async function GET(req: Request): Promise<Response> {
   try {
     const actor = await requireRoles(req, ROLES);
-    return Response.json(await getAbsenceReview(actor.id));
+    return Response.json(await getAbsenceReview(actor.id, modeOf(req)));
   } catch (e) {
     return errorResponse(e);
   }

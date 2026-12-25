@@ -1,5 +1,6 @@
 "use client";
 
+import { useSide } from "@/lib/useAdminMode";
 import { KhatmLine } from "@/components/Khatm";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -10,7 +11,6 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 import { fill, num } from "@/lib/ui-format";
-import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
 import { useNarrow } from "@/lib/use-narrow";
 import { StudentDialog, type DialogKind } from "./_Dialogs";
@@ -36,14 +36,14 @@ const MAX_BADGES = 3;
 /** قائمة الطلاب (§٤): جدولٌ مضغوط على الحاسوب، وبطاقةٌ لكلّ طالب على الجوال، و«⋯» واحد للإجراءات. */
 export default function AdminStudentsPage() {
   const { me } = useMe();
+  const { side, base } = useSide();
   const t = useT("studentsList");
   const tn = useT("nav");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
 
-  const { mode, modes } = useAdminMode({ roles: me?.roles ?? [], muddakirStaff: me?.muddakirStaff });
-  const muddakir = modes.length > 1 && mode === "muddakir";
-  const [everyone, setRows] = useState<Row[] | null>(null);
+  const muddakir = side === "muddakir";
+  const [rows, setRows] = useState<Row[] | null>(null);
   const [circles, setCircles] = useState<CircleOption[]>([]);
   const [failed, setFailed] = useState<"auth" | "load" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,12 +55,12 @@ export default function AdminStudentsPage() {
 
   const load = useCallback(async () => {
     setFailed(null);
-    const [students, list] = await Promise.all([apiFetch("/api/admin/students").catch(() => null), apiFetch("/api/admin/circles").catch(() => null)]);
+    const [students, list] = await Promise.all([apiFetch(`/api/admin/students?mode=${side}`).catch(() => null), apiFetch("/api/admin/circles").catch(() => null)]);
     if (students?.status === 401 || students?.status === 403) { setFailed("auth"); return; }
     if (!students?.ok) { setFailed("load"); return; }
     setRows(((await students.json()) as { students?: Row[] }).students ?? []);
     if (list?.ok) setCircles(((await list.json()) as { circles?: CircleOption[] }).circles ?? []);
-  }, []);
+  }, [side]);
   useEffect(() => {
     setFocus(new URLSearchParams(window.location.search).get("student"));
     void load();
@@ -71,11 +71,9 @@ export default function AdminStudentsPage() {
   const manages = superAdmin || roles.includes("CIRCLE_MANAGER");
   const records = superAdmin || roles.includes("REGISTRAR");
 
-  // كلّ وضعٍ بمن فيه: الحفّاظ في «المُدَّكِر»، وفي «الحلقات» كلّ أحدٍ إلّا من قيده في المُدَّكِر بلا حلقة.
-  const rows = useMemo(() => (modes.length < 2 ? everyone : everyone?.filter((r) => (muddakir ? r.program === "MUDDAKIR" : r.program !== "MUDDAKIR" || !!r.circle)) ?? null), [everyone, muddakir, modes.length]);
   const counts = useMemo(() => Object.fromEntries((Object.keys(CHIPS) as Chip[]).map((k) => [k, (rows ?? []).filter(CHIPS[k]).length])) as Record<Chip, number>, [rows]);
   const states = useMemo(() => [...new Set((rows ?? []).map((r) => r.state))], [rows]);
-  const focused = focus ? everyone?.find((r) => r.id === focus) : undefined;
+  const focused = focus ? rows?.find((r) => r.id === focus) : undefined;
   const q = normalizeArabic(search);
   const shown = focused ? [focused] : (rows ?? []).filter((r) =>
     CHIPS[chip](r) && (!circle || r.circle === circle) && (!state || r.state === state) && (!q || normalizeArabic(r.name).includes(q)));
@@ -140,7 +138,7 @@ export default function AdminStudentsPage() {
   const age = (r: Row) => (r.age === null ? null : fill(t("years"), { n: n(r.age) }));
 
   return (
-    <AppShell roles={roles} userName={me?.name} activeHref="/admin/students" title={rows ? `${title} (${n(counts.all)})` : title}
+    <AppShell roles={roles} userName={me?.name} activeHref={`${base}/students`} title={rows ? `${title} (${n(counts.all)})` : title}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: title }]}>
       {failed === "auth" && <p className={c.error}>{t("noPermission")}</p>}
       {failed === "load" && <p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}

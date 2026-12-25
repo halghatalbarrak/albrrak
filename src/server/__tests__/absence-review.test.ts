@@ -37,7 +37,7 @@ async function scaffold() {
   await prisma.dailySession.create({ data: { studentId: student.id, circleId: circle.id, date: new Date(`${DAY}T00:00:00Z`), tarseekhDone: true, murajaahDone: true, murajaahCount: 2 } });
   const mark = (status: AttendanceStatus, recorderId = teacher.id) => markStudentAttendance({ circleId: circle.id, studentId: student.id, status, date: DAY, recorderId, now: new Date() }, prisma);
   const open = () => unlockAttendanceDay({ circleId: circle.id, date: DAY, reason: "مراجعة", actorId: manager.id }, prisma);
-  const row = async (actorId = teacher.id) => (await getAbsenceReview(actorId, prisma)).circles[0]?.days[0]?.rows[0];
+  const row = async (actorId = teacher.id) => (await getAbsenceReview(actorId, "circles", prisma)).circles[0]?.days[0]?.rows[0];
   const days = async () => (await prisma.stageProgress.findFirstOrThrow({ where: { studentId: student.id } })).attendanceDays;
   return { circle, teacher, manager, other, student, mark, open, row, days };
 }
@@ -46,7 +46,7 @@ describe("الكشف", () => {
   it("يجمع «غائب» المحفوظ من شاشة الحضور: الحلقة واليوم والتسميع والمخصوم، ولا يغيّر شيئاً", async () => {
     const s = await scaffold();
     const before = await prisma.attendance.findMany();
-    const review = await getAbsenceReview(s.teacher.id, prisma, NOW);
+    const review = await getAbsenceReview(s.teacher.id, "circles", prisma, NOW);
     expect(review).toMatchObject({ pending: 1, canUnlock: false, circles: [{ circleId: s.circle.id, days: [{ date: DAY, locked: true, requested: false }] }] });
     expect(await s.row()).toMatchObject({ studentId: s.student.id, state: "PENDING", recited: ["tarseekh", "murajaah"], deducted: 10, returned: 0 });
     expect(await prisma.attendance.findMany()).toEqual(before);
@@ -55,14 +55,14 @@ describe("الكشف", () => {
 
   it("المعلّم حلقاته وحدها، والإدارة كلّها وتفتح اليوم", async () => {
     const s = await scaffold();
-    expect(await getAbsenceReview(s.other.id, prisma, NOW)).toEqual({ pending: 0, canUnlock: false, circles: [] });
-    expect(await getAbsenceReview(s.manager.id, prisma, NOW)).toMatchObject({ pending: 1, canUnlock: true });
+    expect(await getAbsenceReview(s.other.id, "circles", prisma, NOW)).toEqual({ pending: 0, canUnlock: false, circles: [] });
+    expect(await getAbsenceReview(s.manager.id, "circles", prisma, NOW)).toMatchObject({ pending: 1, canUnlock: true });
   });
 
   it("ما حُفظ بعد الإصلاح لا يدخل الكشف", async () => {
     const s = await scaffold();
     await prisma.event.updateMany({ where: { type: "ATTENDANCE_RECORDED" }, data: { createdAt: new Date("2026-12-25T00:00:00Z") } });
-    expect((await getAbsenceReview(s.teacher.id, prisma, NOW)).circles).toEqual([]);
+    expect((await getAbsenceReview(s.teacher.id, "circles", prisma, NOW)).circles).toEqual([]);
   });
 });
 
@@ -71,14 +71,14 @@ describe("التصحيح", () => {
     const s = await scaffold();
     await expect(s.mark("PRESENT")).rejects.toMatchObject({ key: "dayLockedRequestUnlock" });
     await requestAttendanceUnlock({ circleId: s.circle.id, date: DAY, reason: "مراجعة", requestedBy: s.teacher.id }, prisma);
-    expect((await getAbsenceReview(s.teacher.id, prisma)).circles[0].days[0]).toMatchObject({ locked: true, requested: true });
+    expect((await getAbsenceReview(s.teacher.id, "circles", prisma)).circles[0].days[0]).toMatchObject({ locked: true, requested: true });
     await s.open();
     for (let i = 0; i < 3; i++) await s.mark("PRESENT");
     expect(await getBalance(s.student.id, prisma)).toBe(2); // −١٠ +١٠ +٢
     expect((await prisma.pointTransaction.findMany({ where: { studentId: s.student.id } })).map((t) => t.amount).sort((a, b) => a - b)).toEqual([-10, 2, 10]);
     expect(await s.days()).toBe(1);
     expect(await s.row()).toMatchObject({ state: "CORRECTED", status: "PRESENT", deducted: 0, returned: 10 });
-    expect((await getAbsenceReview(s.teacher.id, prisma)).pending).toBe(0);
+    expect((await getAbsenceReview(s.teacher.id, "circles", prisma)).pending).toBe(0);
   });
 
   it("ضغطاتٌ متزامنة لا تعيد النقاط ولا تحسب اليوم أكثر من مرّة", async () => {

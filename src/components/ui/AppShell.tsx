@@ -79,10 +79,10 @@ export function AppShell({
   const { me, loading } = useMe();
   // إلى أن يُعرف سجلّ الطالب لا تظهر «صفحتي»: ظهورُها ثمّ اختفاؤها أسوأ من تأخّرها.
   const hasStudent = loading ? false : hasStudentPage({ roles, student: me?.student });
-  const who = { roles, muddakirStaff: muddakirStaff ?? me?.muddakirStaff ?? [] };
+  const who = { roles, muddakirStaff: muddakirStaff ?? me?.muddakirStaff ?? [], teachesMuddakir: me?.teachesMuddakir };
   const { mode, modes } = useAdminMode(who);
   const twoModes = modes.length > 1;
-  const sections = navSections(roles, who.muddakirStaff, { isHafiz: isHafiz ?? me?.isMuddakirHafiz, isListener: me?.isListener, hasStudent, locale, mode: twoModes && mode ? mode : undefined });
+  const sections = navSections(roles, who.muddakirStaff, { isHafiz: isHafiz ?? me?.isMuddakirHafiz, isListener: me?.isListener, teachesMuddakir: me?.teachesMuddakir, hasStudent, locale, mode: twoModes && mode ? mode : undefined });
   // المفتاح يغني عن رابطَي الحلقات والمُدَّكِر؛ تبقى روابط الأدوار الأخرى إن وُجدت.
   const allHomes = me ? roleHomes(me) : [];
   const homes = twoModes && allHomes.every((h) => ["admin", "circle", "muddakir"].includes(h.key)) ? [] : allHomes;

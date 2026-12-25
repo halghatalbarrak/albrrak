@@ -1,3 +1,4 @@
+import { enrolledIn, studentIn } from "./admin-modes";
 import { ApprovalKind, ApprovalStatus, ProgramKey, ProgressState, Role, StageKind, type PrismaClient } from "@prisma/client";
 
 import type { HasadSettings } from "@/lib/hasad-rating";
@@ -66,7 +67,7 @@ export async function getHasadOverview(actor: { id: string; roles: Role[] }, db:
   const ids = [...new Set([...canAuto, ...canStage, ...leaves, ...waiting, ...pendingRows, ...recent].map((r) => r.studentId))];
   const [students, stages] = await Promise.all([
     db.student.findMany({
-      where: { id: { in: ids }, deletedAt: null },
+      where: { id: { in: ids }, deletedAt: null, ...studentIn("circles") },
       select: { id: true, user: { select: { nameAsInId: true } }, enrollments: { where: { endedAt: null }, select: { circle: { select: { nameAr: true } } } } },
     }),
     db.stage.findMany({ where: { id: { in: [...recent.map((r) => r.stageId), ...pendingRows.map((p) => p.mainStageId)] } }, select: { id: true, nameAr: true } }),
@@ -102,7 +103,7 @@ export async function getHasadOverview(actor: { id: string; roles: Role[] }, db:
 
 async function ownStudents(teacherId: string, db: PrismaClient): Promise<string[]> {
   const rows = await db.enrollment.findMany({
-    where: { endedAt: null, circle: { teachers: { some: { teacherId, endedAt: null } } } },
+    where: { ...enrolledIn("circles"), circle: { teachers: { some: { teacherId, endedAt: null } } } },
     select: { studentId: true },
   });
   return [...new Set(rows.map((r) => r.studentId))];

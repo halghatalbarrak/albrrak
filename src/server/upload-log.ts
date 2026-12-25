@@ -6,6 +6,7 @@
  *   ٢. وقت رصد الحضور (العمود Attendance.uploadedAt) — وقت اكتمال الرصد أوّل مرّة.
  * والعمود يضيفه ترحيلٌ لم يُشغَّل بعد؛ فكلّ وصولٍ إليه هنا، ومحروسٌ بوجوده.
  */
+import { studentIn } from "./admin-modes";
 import { Role, type Prisma, type PrismaClient, type TimeSlot } from "@prisma/client";
 
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -135,7 +136,7 @@ export async function getUploadTable(
 
   const [settings, recorded, approvals, times, starts] = await Promise.all([
     getUploadDeadlineSettings(db),
-    db.attendance.groupBy({ by: ["circleId", "date"], where: { circleId: { in: ids }, date: { gte: from, lte: to } } }),
+    db.attendance.groupBy({ by: ["circleId", "date"], where: { student: studentIn("circles"), circleId: { in: ids }, date: { gte: from, lte: to } } }),
     db.event.findMany({
       where: { type: EV_APPROVED, subjectId: { in: ids.flatMap((id) => days.map((d) => `${id}:${d}`)) } },
       orderBy: { createdAt: "asc" },
@@ -147,6 +148,8 @@ export async function getUploadTable(
             SELECT "circleId", to_char("date", 'YYYY-MM-DD') AS day, max("uploadedAt") AS at
             FROM "Attendance"
             WHERE "date" BETWEEN ${days[0]}::date AND ${days[days.length - 1]}::date
+              AND NOT EXISTS (SELECT 1 FROM "Enrollment" e JOIN "Program" p ON p."id" = e."programId"
+                WHERE e."studentId" = "Attendance"."studentId" AND e."endedAt" IS NULL AND p."key" = 'MUDDAKIR')
             GROUP BY "circleId", "date" HAVING count(*) = count("uploadedAt")`
         : [],
     ),

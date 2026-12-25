@@ -1,5 +1,6 @@
 "use client";
 
+import { useSide } from "@/lib/useAdminMode";
 import { useState } from "react";
 import { AppShell, EmptyState, Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
@@ -17,7 +18,8 @@ export default function AbsenceReviewPage() {
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
   const { me } = useMe();
-  const { data, state, retry } = useLoad<AbsenceReview>("/api/attendance/review");
+  const { base, q: sideQ } = useSide();
+  const { data, state, retry } = useLoad<AbsenceReview>(`/api/attendance/review${sideQ}`);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -61,8 +63,8 @@ export default function AbsenceReviewPage() {
   );
 
   return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/attendance" title={t("reviewTitle")}
-      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbSelf"), href: "/admin/attendance" }, { label: t("reviewTitle") }]}>
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref={`${base}/attendance`} title={t("reviewTitle")}
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbSelf"), href: `${base}/attendance` }, { label: t("reviewTitle") }]}>
       <p className={m.note} style={{ marginBottom: 12 }}>{t("reviewWhy")}</p>
       {err && <p className={m.error} role="alert">{err}</p>}
       {state === "failed" && <p className={m.error}>{t("listFailed")} <button type="button" className={m.btn} onClick={retry}>{t("reviewRetry")}</button></p>}

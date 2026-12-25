@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { Role, type Gender, type PrismaClient, type ProgramKey, type TimeSlot } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getDisabledCircles } from "./circle-disable";
@@ -31,7 +32,7 @@ export async function listCircles(db: PrismaClient = prisma): Promise<CircleRow[
       select: { id: true, nameAr: true, timeSlot: true, gender: true, location: true, program: { select: { key: true, nameAr: true } } },
       orderBy: { nameAr: "asc" },
     }),
-    db.enrollment.groupBy({ by: ["circleId", "programId"], where: { endedAt: null }, _count: { _all: true } }),
+    db.enrollment.groupBy({ by: ["circleId", "programId"], where: enrolledIn("circles"), _count: { _all: true } }),
     db.program.findMany({ select: { id: true, key: true } }),
     db.circleTeacher.findMany({ where: { endedAt: null }, select: { circleId: true, teacher: { select: { nameAsInId: true } } } }),
     getDisabledCircles(db),

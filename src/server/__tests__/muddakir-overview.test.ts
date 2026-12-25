@@ -94,7 +94,7 @@ describe("لا تختلط أرقام الوضعين", () => {
 
     const home = await getAdminHome({ id: manager.id, roles: [Role.SUPER_ADMIN] }, NOW, prisma);
     expect(home.circles.map((c) => c.id)).toEqual([asr.id]);
-    expect(home.kpis).toMatchObject({ students: 1, points: 5 });
+    expect(home.kpis).toMatchObject({ students: 0, points: 0 });
     expect(home.notes).toEqual([]);
     expect(JSON.stringify(home)).not.toContain(only.student.id);
     expect(home).not.toHaveProperty("muddakir");
@@ -102,7 +102,7 @@ describe("لا تختلط أرقام الوضعين", () => {
     const day = await getCirclesDay(null, "2026-06-10");
     expect(JSON.stringify(day)).toContain(asr.id);
     expect(JSON.stringify(day)).not.toContain(isha.id);
-    expect((await listJourneyStudents({ id: manager.id, roles: [Role.SUPER_ADMIN] }, prisma)).map((s) => s.id).sort()).toEqual([both.student.id, other.student.id].sort());
+    expect((await listJourneyStudents({ id: manager.id, roles: [Role.SUPER_ADMIN] }, "circles", prisma)).map((s) => s.id)).toEqual([other.student.id]);
     expect((await getMuddakirOverview(prisma, NOW)).hafiz.map((h) => h.studentId).sort()).toEqual([only.student.id, both.student.id].sort());
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSide } from "@/lib/useAdminMode";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -16,7 +17,7 @@ interface Circle { id: string; nameAr: string; }
 interface RosterRow { studentId: string; name: string; status: string; note: string | null; programKey: string | null; }
 interface Mark { studentId: string; status: string }
 /** marks: حالة كلّ طالبٍ كما ظهرت على الشاشة. وما حُفظ قبل هذا الإصلاح فيه exceptions وحدها (بلا الحاضرين). */
-interface QueuedSession { circleId: string; date: string; marks?: Mark[]; exceptions?: Mark[] }
+interface QueuedSession { circleId: string; date: string; /** جانب القائمة (المُدَّكِر). */ q?: string; marks?: Mark[]; exceptions?: Mark[] }
 interface CardData {
   roster: RosterRow[];
   loadState: "loading" | "ready" | "error";
@@ -61,6 +62,7 @@ const isExcused = (s: string) => s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED";
 export default function AttendancePage() {
   const tLock = useT("attendanceLock");
   const { me } = useMe();
+  const { base, q: sideQ, and: sideAnd } = useSide();
   const t = useT("attendance");
   const tHome = useT("adminHome");
   const locale = useLocale();
@@ -94,7 +96,7 @@ export default function AttendancePage() {
       try {
         const marks = s.marks ?? (await withPresent(s, token));
         if (!marks) { remain.push(s); continue; }
-        const res = await fetch(`/api/circles/${s.circleId}/attendance`, {
+        const res = await fetch(`/api/circles/${s.circleId}/attendance${s.q ?? ""}`, {
           method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
           body: JSON.stringify({ date: s.date, exceptions: marks }),
         });
@@ -116,7 +118,7 @@ export default function AttendancePage() {
     void (async () => {
       const token = await tok();
       if (!token) { setPageErr(t("needLogin")); setPageReady(true); return; }
-      const res = await fetch("/api/attendance/circles", { headers: { authorization: `Bearer ${token}` } });
+      const res = await fetch(`/api/attendance/circles${sideQ}`, { headers: { authorization: `Bearer ${token}` } });
       if (!res.ok) { setPageErr(t("circlesFailed")); setPageReady(true); return; }
       const j = (await res.json()) as { circles?: Circle[] };
       setCircles(j.circles ?? []);
@@ -124,7 +126,7 @@ export default function AttendancePage() {
       refreshPending();
       void flush();
     })();
-  }, [flush, refreshPending, t]);
+  }, [flush, refreshPending, t, sideQ]);
 
   // تحميل قوائم كل الحلقات عند تغيير التاريخ أو الحلقات
   useEffect(() => {
@@ -139,7 +141,7 @@ export default function AttendancePage() {
       if (!token) return;
       await Promise.all(circles.map(async (circle) => {
         try {
-          const res = await fetch(`/api/circles/${circle.id}/attendance?date=${encodeURIComponent(date)}`, {
+          const res = await fetch(`/api/circles/${circle.id}/attendance?date=${encodeURIComponent(date)}${sideAnd}`, {
             headers: { authorization: `Bearer ${token}` },
           });
           if (res.ok) {
@@ -152,7 +154,7 @@ export default function AttendancePage() {
         } catch { updateCard(circle.id, { loadState: "error" }); }
       }));
     })();
-  }, [circles, date, updateCard]);
+  }, [circles, date, updateCard, sideAnd]);
 
   // إعادة المزامنة عند عودة الاتصال
   useEffect(() => {
@@ -178,7 +180,7 @@ export default function AttendancePage() {
     const token = await tok();
     if (!token) { updateCard(circleId, { saving: false, err: t("needLogin") }); return; }
     try {
-      const res = await fetch(`/api/circles/${circleId}/attendance`, {
+      const res = await fetch(`/api/circles/${circleId}/attendance${sideQ}`, {
         method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
         body: JSON.stringify({ date, exceptions: marks }),
       });
@@ -189,12 +191,12 @@ export default function AttendancePage() {
         const j = (await res.json().catch(() => ({}))) as { error?: string; key?: string };
         updateCard(circleId, { saving: false, err: j.error ?? t("saveFailed") });
         if (isLockError(j.key)) {
-          const q = readQueue(); q.push({ circleId, date, marks }); writeQueue(q); refreshPending();
+          const q = readQueue(); q.push({ circleId, date, marks, q: sideQ }); writeQueue(q); refreshPending();
           markLocked(circleId, date);
         }
       }
     } catch {
-      const q = readQueue(); q.push({ circleId, date, marks }); writeQueue(q); refreshPending();
+      const q = readQueue(); q.push({ circleId, date, marks, q: sideQ }); writeQueue(q); refreshPending();
       updateCard(circleId, { saving: false, msg: t("offlineSaved") });
     }
   }
@@ -219,7 +221,7 @@ export default function AttendancePage() {
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-      activeHref="/admin/attendance" title={t("title")}
+      activeHref={`${base}/attendance`} title={t("title")}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbOperate") }, { label: t("crumbSelf") }]}>
 
       <AbsenceReviewBanner />

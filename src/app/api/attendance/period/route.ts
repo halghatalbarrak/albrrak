@@ -1,3 +1,4 @@
+import { modeOf } from "@/server/admin-modes";
 import { Role } from "@prisma/client";
 import { requireRoles } from "@/server/auth";
 import { getCirclePeriod, isPeriod } from "@/server/circle-period";
@@ -9,7 +10,7 @@ export async function GET(req: Request) {
     const actor = await requireRoles(req, [Role.TEACHER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN]);
     const q = new URL(req.url).searchParams;
     const period = q.get("period");
-    return Response.json(await getCirclePeriod(actor, q.get("circle") || null, isPeriod(period) ? period : "month"));
+    return Response.json(await getCirclePeriod(actor, q.get("circle") || null, isPeriod(period) ? period : "month", modeOf(req)));
   } catch (e) {
     return errorResponse(e);
   }

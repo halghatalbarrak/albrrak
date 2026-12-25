@@ -60,18 +60,18 @@ describe("من يرى", () => {
 
   it("القائمة: المعلّم طلاب حلقته، والمدير الكلّ، والمحذوف لا يظهر", async () => {
     const s = await scaffold();
-    expect(await listJourneyStudents(s.as(s.own))).toEqual([{ id: s.student.id, name: s.user.nameAsInId, circleId: s.circle.id, circleName: s.circle.nameAr }]);
-    expect(await listJourneyStudents(s.as(s.other))).toEqual([]);
-    expect(await listJourneyStudents(s.as(s.manager))).toHaveLength(1);
+    expect(await listJourneyStudents(s.as(s.own), "circles")).toEqual([{ id: s.student.id, name: s.user.nameAsInId, circleId: s.circle.id, circleName: s.circle.nameAr }]);
+    expect(await listJourneyStudents(s.as(s.other), "circles")).toEqual([]);
+    expect(await listJourneyStudents(s.as(s.manager), "circles")).toHaveLength(1);
     expect((await list(new Request("http://x/api", { headers: { authorization: `Bearer ${(await actor([Role.STUDENT])).jwt}` } }))).status).toBe(403);
     await prisma.student.update({ where: { id: s.student.id }, data: { deletedAt: NOW } });
-    expect(await listJourneyStudents(s.as(s.manager))).toEqual([]);
+    expect(await listJourneyStudents(s.as(s.manager), "circles")).toEqual([]);
     expect((await call(s.own.jwt, s.student.id)).status).toBe(403);
   });
 
   it("رقم الهويّة لا يخرج في الملفّ ولا الشهر ولا القائمة", async () => {
     const s = await scaffold();
-    const bodies = [await (await call(s.manager.jwt, s.student.id)).text(), await (await call(s.manager.jwt, s.student.id, "?month=")).text(), JSON.stringify(await listJourneyStudents(s.as(s.manager)))];
+    const bodies = [await (await call(s.manager.jwt, s.student.id)).text(), await (await call(s.manager.jwt, s.student.id, "?month=")).text(), JSON.stringify(await listJourneyStudents(s.as(s.manager), "circles"))];
     for (const b of bodies) expect(b).not.toContain("1000000008");
   });
 });

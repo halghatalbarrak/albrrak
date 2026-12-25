@@ -2,6 +2,7 @@
  * التحليلات الموحّدة — منطق الخادم.
  * النطاق بالدور: مدير/مشرف كامل · معلّم حلقته فقط · مانح مجمَّع بلا أسماء.
  */
+import { enrolledIn, studentIn } from "./admin-modes";
 import {
   AttendanceStatus,
   CertificateTemplate,
@@ -127,27 +128,28 @@ async function buildCirclesOverview(
   const date = calendar.dates({ gte: rangeFrom, lt: rangeTo });
 
   const circleFilter = circleIds ? { in: circleIds } : undefined;
+  const student = studentIn("circles");
 
   const [attRows, sessRows, activeStudents, khatmCount, struggling] = await Promise.all([
     db.attendance.findMany({
-      where: { date, ...(circleFilter ? { circleId: circleFilter } : {}) },
+      where: { date, student, ...(circleFilter ? { circleId: circleFilter } : {}) },
       select: { date: true, status: true, circleId: true },
     }),
     db.dailySession.findMany({
-      where: { date, hifzMastered: true, ...(circleFilter ? { circleId: circleFilter } : {}) },
+      where: { date, student, hifzMastered: true, ...(circleFilter ? { circleId: circleFilter } : {}) },
       select: { date: true, circleId: true },
     }),
     db.student.count({
       where: {
         deletedAt: null,
         state: { in: ACTIVE_STATES },
-        ...(circleIds ? { enrollments: { some: { circleId: { in: circleIds }, endedAt: null } } } : {}),
+        ...(circleIds ? { enrollments: { some: { circleId: { in: circleIds }, ...enrolledIn("circles") } } } : student),
       },
     }),
     db.certificate.count({ where: { template: CertificateTemplate.KHATM, revokedAt: null } }),
     db.dailySession.count({
       where: {
-        date,
+        date, student,
         hifzAttempts: { gte: 2 },
         hifzMastered: false,
         ...(circleFilter ? { circleId: circleFilter } : {}),
@@ -177,7 +179,7 @@ async function buildCirclesOverview(
     });
     const studentCounts = await db.enrollment.groupBy({
       by: ["circleId"],
-      where: { circleId: { in: allCircles.map((c) => c.id) }, endedAt: null },
+      where: { circleId: { in: allCircles.map((c) => c.id) }, ...enrolledIn("circles") },
       _count: { studentId: true },
     });
     circles = allCircles.map((c) => {

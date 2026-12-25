@@ -42,7 +42,7 @@ describe("معلّم الحلقة", () => {
     expect((await prisma.student.findUniqueOrThrow({ where: { id } })).state).toBe(StudentState.AWAITING_PACE_TEST); // اختبار المقطع باقٍ
     const event = await prisma.event.findFirstOrThrow({ where: { type: "STUDENT_ENROLLED", subjectId: id } });
     expect(event).toMatchObject({ actorId: s.teacher.id, payload: { circleId: s.mine.id } });
-    expect((await getPlacementBoard(s.teacher.id, prisma)).recent).toMatchObject([{ studentId: id, circleName: s.mine.nameAr, at: event.createdAt.toISOString() }]);
+    expect((await getPlacementBoard(s.teacher.id, "circles", prisma)).recent).toMatchObject([{ studentId: id, circleName: s.mine.nameAr, at: event.createdAt.toISOString() }]);
   });
 
   it("لا ينقل من حلقةٍ أخرى، ولا يسكّن قبل القبول أو اعتماد اختبار القراءة، ولا المفصول، ولا طالب المدّكر", async () => {
@@ -55,14 +55,14 @@ describe("معلّم الحلقة", () => {
     }
     await expect(s.place(s.teacher.id, await s.hafiz(), s.mine.id)).rejects.toMatchObject(DENIED);
     expect(await prisma.enrollment.count({ where: { circleId: s.mine.id } })).toBe(0);
-    expect((await getPlacementBoard(s.teacher.id, prisma)).waiting).toEqual([]);
+    expect((await getPlacementBoard(s.teacher.id, "circles", prisma)).waiting).toEqual([]);
   });
 
   it("لا يرى إلا الاسم والعمر والبرنامج وحلقاته", async () => {
     const s = await scaffold();
     const id = await s.student(StudentState.AWAITING_PACE_TEST);
     await prisma.user.updateMany({ where: { student: { id } }, data: { phone: "0555000111" } });
-    const board = await getPlacementBoard(s.teacher.id, prisma);
+    const board = await getPlacementBoard(s.teacher.id, "circles", prisma);
     expect(board.waiting.map((x) => Object.keys(x).sort())).toEqual([["age", "gender", "name", "program", "studentId"]]);
     expect(board.circles.map((c) => c.id)).toEqual([s.mine.id]);
     expect(JSON.stringify(board)).not.toContain("0555000111");
@@ -72,7 +72,7 @@ describe("معلّم الحلقة", () => {
     const s = await scaffold();
     const [own, foreign] = [await s.student(StudentState.IN_MARAQI), await s.student(StudentState.IN_MARAQI)];
     for (const [id, circle] of [[own, s.mine.id], [foreign, s.other.id]]) await prisma.enrollment.create({ data: { studentId: id, circleId: circle, programId: s.maraqi.id } });
-    expect((await getPlacementBoard(s.teacher.id, prisma)).position.map((x) => x.studentId)).toEqual([own]);
+    expect((await getPlacementBoard(s.teacher.id, "circles", prisma)).position.map((x) => x.studentId)).toEqual([own]);
     expect(await getPlacementView(s.teacher.id, own, prisma)).toMatchObject({ full: false, programs: [], history: [] });
     const denied = { key: "placeChangeProgramAuthorized" };
     await expect(getPlacementView(s.teacher.id, foreign, prisma)).rejects.toMatchObject(denied);
@@ -97,7 +97,7 @@ describe("معلّم الحلقة", () => {
     const s = await scaffold();
     await prisma.circle.update({ where: { id: s.mine.id }, data: { gender: Gender.FEMALE } });
     const id = await s.student(StudentState.IN_MARAQI);
-    expect((await getPlacementBoard(s.teacher.id, prisma)).waiting).toEqual([]);
+    expect((await getPlacementBoard(s.teacher.id, "circles", prisma)).waiting).toEqual([]);
     await expect(s.place(s.teacher.id, id, s.mine.id)).rejects.toMatchObject({ key: "placementGender" });
   });
 });
@@ -106,7 +106,7 @@ describe("مدير المدّكر", () => {
   it("يسكّن طالب المدّكر في أيّ حلقة ويبقى في برنامجه، ولا ينقله بعدها، ولا يسكّن غير طلاب المدّكر", async () => {
     const s = await scaffold();
     const [hafiz, maraqi] = [await s.hafiz(), await s.student(StudentState.IN_MARAQI)];
-    expect((await getPlacementBoard(s.manager.id, prisma)).waiting.map((x) => x.studentId)).toEqual([hafiz]);
+    expect((await getPlacementBoard(s.manager.id, "muddakir", prisma)).waiting.map((x) => x.studentId)).toEqual([hafiz]);
     await expect(s.place(s.manager.id, maraqi, s.mine.id)).rejects.toMatchObject(DENIED);
     await s.place(s.manager.id, hafiz, s.other.id);
     expect(await prisma.enrollment.findMany({ where: { studentId: hafiz } })).toMatchObject([{ circleId: s.other.id, programId: s.muddakir.id, endedAt: null }]);
@@ -121,7 +121,7 @@ describe("غيرهم", () => {
     const people = [await createUser(prisma, { roles: [Role.TEACHER] }), await createUser(prisma, { roles: [Role.GUARDIAN] }), await createUser(prisma, { roles: [] })];
     await prisma.muddakirStaff.create({ data: { userId: people[2].id, role: MuddakirStaffRole.SUPERVISOR, assignedBy: s.manager.id } });
     for (const p of people) {
-      await expect(getPlacementBoard(p.id, prisma)).rejects.toMatchObject(DENIED);
+      await expect(getPlacementBoard(p.id, "circles", prisma)).rejects.toMatchObject(DENIED);
       await expect(s.place(p.id, id, s.mine.id)).rejects.toMatchObject(DENIED);
     }
     const boss = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });

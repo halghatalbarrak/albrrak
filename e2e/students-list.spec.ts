@@ -34,7 +34,7 @@ async function setup(page: Page, roles = ["SUPER_ADMIN"]) {
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/me", (r) => r.fulfill({ json: { name: "المدير", roles } }));
   await page.route("**/api/admin/circles", (r) => r.fulfill({ json: { circles: [{ id: "c1", nameAr: "الحلقة الأولى", gender: "MALE" }, { id: "c2", nameAr: "الحلقة الثانية", gender: "MALE" }] } }));
-  await page.route("**/api/admin/students", (r) => r.fulfill({ json: { students: STUDENTS } }));
+  await page.route("**/api/admin/students?mode=*", (r) => r.fulfill({ json: { students: STUDENTS } }));
   const log = (json?: unknown) => (r: Parameters<Parameters<Page["route"]>[1]>[0]) => {
     const q = r.request();
     if (q.method() === "GET") return r.fulfill({ json });

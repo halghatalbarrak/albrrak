@@ -52,8 +52,8 @@ describe("navSections — الأقسام بحسب الدور", () => {
     expect(keys(["TEACHER"])).toEqual(["home", "operate", "follow"]);
     expect(hrefs(["TEACHER"])).not.toContain("/admin/students");
     expect(hrefs(["TEACHER"])).toContain("/admin/placement"); // يسكّن في حلقته
-    expect(hrefs([], ["MANAGER"])).toContain("/admin/placement");
-    for (const role of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [role])).not.toContain("/admin/placement");
+    expect(hrefs([], ["MANAGER"])).toContain("/admin/muddakir/placement");
+    for (const role of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [role])).not.toContain("/admin/muddakir/placement");
   });
 
   it("المُسمِّع ⟵ المتابعة وسرد المُدَّكِر", () => {
@@ -172,7 +172,14 @@ describe("وضعا الإدارة: «الحلقات» و«المُدَّكِر»
 
   it("المُدَّكِر يفتح على «نظرة عامّة»، وفيه بيانات الحفّاظ والفعاليّات", () => {
     expect(item(L.muddakirAdmin, ...admin("muddakir"))!.href).toBe("/admin/muddakir/overview");
-    for (const h of ["/admin/students", "/admin/events"]) expect(hrefs(...admin("muddakir"))).toContain(h);
+    for (const h of ["/admin/muddakir/students", "/admin/muddakir/placement", "/admin/muddakir/approvals", "/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey", "/admin/events"]) expect(hrefs(...admin("muddakir"))).toContain(h);
+    expect(hrefs(...admin("muddakir"))).not.toContain("/admin/students");
     expect(hrefs(...admin("circles")).filter((h) => h.includes("muddakir"))).toEqual([]);
+  });
+
+  it("معلّمٌ في حلقته حفّاظ ⟵ حضورهم وتقاريرهم في «المُدَّكِر»، ولا شيء من إدارته", () => {
+    const own = ["/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey"];
+    expect(hrefs(["TEACHER"], [], { mode: "muddakir", teachesMuddakir: true })).toEqual(own);
+    expect(hrefs(["TEACHER"], [], { mode: "circles", teachesMuddakir: true }).filter((h) => own.includes(h))).toEqual([]);
   });
 });

@@ -14,7 +14,7 @@ import { addDays } from "@/lib/hijri-month";
 import { isLateKhatm } from "@/lib/hijri-span";
 import { surahName } from "@/lib/surah-names";
 import { prisma as defaultPrisma } from "@/lib/prisma";
-import { CIRCLES_MODE } from "./admin-modes";
+import { CIRCLES_MODE, enrolledIn, studentIn } from "./admin-modes";
 import { classCalendar, type ClassCalendar } from "./class-days";
 import { openFollowUps, type LastFollowUp } from "./follow-ups";
 
@@ -218,7 +218,7 @@ export async function getActiveStudentsInCircles(
 ): Promise<StudentBase[]> {
   const enrollments = await db.enrollment.findMany({
     where: {
-      endedAt: null,
+      ...enrolledIn("circles"),
       circleId: circleIds ? { in: circleIds } : { not: null },
       student: {
         deletedAt: null,
@@ -461,21 +461,21 @@ async function buildTodayCircles(
       by: ["circleId"],
       where: {
         circleId: { in: circleIds },
-        endedAt: null,
+        ...enrolledIn("circles"),
         student: { deletedAt: null, state: { in: ACTIVE_STATES } },
       },
       _count: { studentId: true },
     }),
     db.attendance.findMany({
       where: {
-        circleId: { in: circleIds },
+        circleId: { in: circleIds }, student: studentIn("circles"),
         date: { gte: new Date(todayMs), lt: new Date(tomorrowMs) },
       },
       select: { circleId: true, studentId: true, status: true },
     }),
     db.dailySession.findMany({
       where: {
-        circleId: { in: circleIds },
+        circleId: { in: circleIds }, student: studentIn("circles"),
         date: { gte: new Date(todayMs), lt: new Date(tomorrowMs) },
         hifzFromSurah: { not: null },
       },
@@ -728,12 +728,12 @@ async function buildCharts(
   // ابدأ من أوّل سجلّ حضور أو جلسة
   const [firstAtt, firstSess] = await Promise.all([
     db.attendance.findFirst({
-      where: circleIds ? { circleId: { in: circleIds } } : {},
+      where: { ...(circleIds ? { circleId: { in: circleIds } } : {}), student: studentIn("circles") },
       orderBy: { date: "asc" },
       select: { date: true },
     }),
     db.dailySession.findFirst({
-      where: { ...(circleIds ? { circleId: { in: circleIds } } : {}), hifzMastered: true },
+      where: { ...(circleIds ? { circleId: { in: circleIds } } : {}), student: studentIn("circles"), hifzMastered: true },
       orderBy: { date: "asc" },
       select: { date: true },
     }),
@@ -747,7 +747,7 @@ async function buildCharts(
 
   const todayMs = makkahDayStart(today).getTime();
   const startMs = Math.max(firstDate.getTime(), todayMs - 56 * 86_400_000); // آخر ٨ أسابيع فقط
-  const circleFilter = circleIds ? { circleId: { in: circleIds } } : {};
+  const circleFilter = { ...(circleIds ? { circleId: { in: circleIds } } : {}), student: studentIn("circles") };
   const date = (await classCalendar(db, today)).dates({ gte: new Date(startMs) });
 
   const [attAll, sessAll] = await Promise.all([

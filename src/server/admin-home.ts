@@ -32,7 +32,7 @@ import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings,
 import type { UploadStatus } from "@/lib/upload-status";
 import { classCalendar } from "./class-days";
 import { openFollowUps, type FollowReason, type LastFollowUp } from "./follow-ups";
-import { CIRCLES_MODE, notMuddakirOnly, withoutMuddakirPoints } from "./admin-modes";
+import { CIRCLES_MODE, studentIn, withoutMuddakirPoints } from "./admin-modes";
 import { getCirclesComparison, type CirclesComparison } from "./circles-comparison";
 import { newestFirst } from "@/lib/date-order";
 
@@ -148,10 +148,10 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     db.pointTransaction.findMany({ where: { studentId: { in: ids }, createdAt: { gte: weekStart, lt: dayEnd }, amount: { gt: 0 }, pointItemId: { not: TRIP_REFUND_ITEM_ID } }, select: { id: true, studentId: true, amount: true, createdAt: true } }).then((rows) => withoutMuddakirPoints(db, rows)),
     db.purchase.findMany({ where: { studentId: { in: ids }, createdAt: { gte: weekStart, lt: dayEnd } }, select: { id: true, pricePaid: true, createdAt: true } }).then((rows) => withoutRefunded(db, rows)),
     db.enrollment.findMany({ where: { studentId: { in: ids }, endedAt: null, startedAt: { gte: monthStart } }, select: { studentId: true }, distinct: ["studentId"] }),
-    db.attendance.groupBy({ by: ["date", "status"], where: { circleId: { in: circles.map((c) => c.id) }, date: calendar.dates({ gte: new Date(`${addDays(today, -30)}T00:00:00Z`), lte: todayDate }) }, _count: { _all: true } }),
+    db.attendance.groupBy({ by: ["date", "status"], where: { student: studentIn("circles"), circleId: { in: circles.map((c) => c.id) }, date: calendar.dates({ gte: new Date(`${addDays(today, -30)}T00:00:00Z`), lte: todayDate }) }, _count: { _all: true } }),
     buildFollowUp(students, todayDate, db),
     db.student.findMany({
-      where: { ...notMuddakirOnly, deletedAt: null, state: { in: [StudentState.AWAITING_READING_TEST, StudentState.PENDING_ACCEPTANCE] } },
+      where: { ...studentIn("circles"), deletedAt: null, state: { in: [StudentState.AWAITING_READING_TEST, StudentState.PENDING_ACCEPTANCE] } },
       select: { id: true, state: true, user: { select: { nameAsInId: true, gender: true } } },
     }),
     db.dailySession.findMany({
@@ -170,7 +170,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     listPendingFor(viewer, db),
     db.purchaseRequest.count({ where: { status: PurchaseRequestStatus.PENDING_GUARDIAN } }),
     db.studentNote.findMany({
-      where: { status: NoteStatus.NEW, student: notMuddakirOnly }, orderBy: { createdAt: "desc" }, take: LIST_MAX,
+      where: { status: NoteStatus.NEW, student: studentIn("circles") }, orderBy: { createdAt: "desc" }, take: LIST_MAX,
       select: { id: true, body: true, category: true, student: { select: { user: { select: { nameAsInId: true } } } }, author: { select: { nameAsInId: true } } },
     }),
     db.stageExam.count({ where: { status: StageExamStatus.IN_PROGRESS } }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSide } from "@/lib/useAdminMode";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { JourneyListRow } from "@/server/student-journey";
@@ -17,6 +18,7 @@ import s from "./journey.module.css";
 /** تقرير مسيرة الطالب: الأسماء تحت بعض، والضغط على الاسم يفتح ملفّه صفحةً كاملةً من أعلاها، والرجوع إلى المكان نفسه. */
 export default function JourneyPage() {
   const { me } = useMe();
+  const { side, q: sideQ } = useSide();
   const t = useT("journey");
   const locale = useLocale();
   const [rows, setRows] = useState<JourneyListRow[] | null>(null);
@@ -28,11 +30,11 @@ export default function JourneyPage() {
 
   const load = useCallback(async () => {
     setFailed(false);
-    const res = await apiFetch("/api/student-journey").catch(() => null);
+    const res = await apiFetch(`/api/student-journey${sideQ}`).catch(() => null);
     if (res?.ok) setRows(((await res.json()) as { students: JourneyListRow[] }).students);
     else if (res?.status === 401 || res?.status === 403) router.replace("/admin/report/today"); // ليست له المسيرة: ملخّص يومه كما كان
     else setFailed(true);
-  }, [router]);
+  }, [router, sideQ]);
   useEffect(() => { void load(); }, [load]);
 
   const circles = useMemo(() => [...new Map((rows ?? []).flatMap((r) => (r.circleId ? [[r.circleId, r.circleName!] as const] : [])))].sort((a, b) => a[1].localeCompare(b[1], "ar")), [rows]);
@@ -43,7 +45,7 @@ export default function JourneyPage() {
   useListPlace(!!student);
 
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/report" title={t("title")}
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref={side === "muddakir" ? "/admin/muddakir/journey" : "/admin/report"} title={t("title")}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbFollow") }, { label: t("title") }]}>
       {failed && <p className={m.error}>{t("loadFailed")} <button type="button" className={m.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {!rows && !failed && <Skeleton height={320} />}

@@ -2,7 +2,7 @@ import { StudentState, type PrismaClient, type Role } from "@prisma/client";
 
 import { makkahDayStart } from "@/lib/makkah-day";
 import { prisma } from "@/lib/prisma";
-import { notMuddakirOnly } from "./admin-modes";
+import { studentIn } from "./admin-modes";
 import { buildFollowUp, followUpScope, getActiveStudentsInCircles } from "./dashboard";
 import { aerr, verr } from "./errors";
 import type { FollowReason } from "./follow-ups";
@@ -21,7 +21,7 @@ export async function markFollowed(actor: Actor, body: { studentId?: unknown; no
   if (!student.length) {
     // من ينتظر القراءة أو القبول بلا حلقة: للإدارة وحدها.
     const waiting = circles === null && await db.student.findFirst({
-      where: { ...notMuddakirOnly, id: studentId, deletedAt: null, state: { in: [StudentState.AWAITING_READING_TEST, StudentState.PENDING_ACCEPTANCE] } }, select: { state: true },
+      where: { ...studentIn("circles"), id: studentId, deletedAt: null, state: { in: [StudentState.AWAITING_READING_TEST, StudentState.PENDING_ACCEPTANCE] } }, select: { state: true },
     });
     if (!waiting) throw aerr("studentOutOfScope");
     reasons = [waiting.state === StudentState.AWAITING_READING_TEST ? "AWAITING_READING" : "AWAITING_ACCEPTANCE"];

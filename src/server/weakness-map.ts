@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { Role, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -158,7 +159,7 @@ export interface CircleWeaknessMap {
 export async function getCircleWeaknessMap(circleId: string, db: PrismaClient = prisma): Promise<CircleWeaknessMap> {
   const circle = await db.circle.findUnique({
     where: { id: circleId },
-    select: { nameAr: true, enrollments: { where: { endedAt: null }, select: { studentId: true } } },
+    select: { nameAr: true, enrollments: { where: enrolledIn("circles"), select: { studentId: true } } },
   });
   const studentIds = circle?.enrollments.map((e) => e.studentId) ?? [];
 

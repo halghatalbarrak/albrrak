@@ -1,5 +1,6 @@
 "use client";
 
+import { useSide } from "@/lib/useAdminMode";
 import { useState } from "react";
 import Link from "next/link";
 import type { PlacementBoard, PlacementCandidate } from "@/server/circle-placement";
@@ -16,9 +17,10 @@ import s from "./placement.module.css";
 /** تسكين من بقيت له الحلقة: معلّم الحلقة في حلقته، ومدير المدّكر لطلاب المدّكر، والإدارة. */
 export default function PlacementPage() {
   const { me } = useMe();
+  const { base, q: sideQ } = useSide();
   const t = useT("placement"), nav = useT("nav");
   const locale = useLocale();
-  const { data, state, retry } = useLoad<PlacementBoard>("/api/placement");
+  const { data, state, retry } = useLoad<PlacementBoard>(`/api/placement${sideQ}`);
   const [pick, setPick] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function PlacementPage() {
   const stamp = (iso: string) => `${fullDate(makkahDayDate(new Date(iso)), locale).hijri} ${clock(iso, locale)}`;
 
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/placement" title={t("title")} crumbs={[{ label: nav("home"), href: "/" }, { label: t("title") }]}>
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref={`${base}/placement`} title={t("title")} crumbs={[{ label: nav("home"), href: "/" }, { label: t("title") }]}>
       {done && <p className={`${c.note} ${s.gap}`} role="status">{done}</p>}
       {error && <p className={c.error} role="alert">{error}</p>}
       {state === "failed" && !data && <p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
