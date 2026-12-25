@@ -533,3 +533,4 @@
 - مدموج ✅ PR #387: الاستماع في المصحف (`src/lib/mushaf/audio.ts`، `player.ts`، `src/components/mushaf/Listen.tsx`): 11 قارئاً من everyayah.com. بلا ترحيل.
 - مدموج ✅ PR #388: «تمت المتابعة» في «يحتاجون متابعة» (`src/server/follow-ups.ts`، `follow-up-done.ts`). ترحيل إضافةٍ طُبّق: `FollowUpDone`.
 - مدموج ✅ PR #389: وضع الطالب وربط جهازه (`src/server/kid-mode.ts`، `src/middleware.ts`، `/kid`). ترحيل إضافةٍ طُبّق: `KidDevice` و`KidDeviceChild` و`KidLink` و`KidCode`.
+- مدموج ✅ PR #390: أيقونة التطبيق وشاشة الفتح والمقدّمة، والدخول مرّةً واحدة (`src/lib/app-open.ts`، `resume-session.ts`، `scripts/icons/build.py`). بلا ترحيل.
