@@ -252,6 +252,7 @@ export const errorsAr = {
   marketStockPositive: "الكمية عددٌ صحيحٌ من 1 إلى 1000.",
   marketPointsUnset: "لم تُحدَّد نقاط هذه الثمرة بعد.",
   marketPricingInvalid: "اكتب أعداداً صحيحة للإضافة والحدّ الأعلى والميزانية.",
+  marketAdTextInvalid: "اكتب عبارةً لا تزيد على 120 حرفاً.",
   marketRepriceNothing: "اختر جائزةً واحدة على الأقلّ.",
   marketRepriceStale: "تغيّرت الجوائز بعد عرضها، ولم يُغيَّر شيء. راجع القائمة ثم أكّد.",
   suggestionNameRequired: "اكتب اسم الهدية.",

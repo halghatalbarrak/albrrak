@@ -234,6 +234,7 @@ export const errorsRu: Record<keyof typeof errorsAr, string> = {
   marketStockPositive: "Количество — целое число от 1 до 1000.",
   marketPointsUnset: "Баллы для этого плода ещё не заданы.",
   marketPricingInvalid: "Введите целые числа для надбавки, предела и бюджета.",
+  marketAdTextInvalid: "Напишите фразу не длиннее 120 символов.",
   marketRepriceNothing: "Выберите хотя бы один приз.",
   marketRepriceStale: "Призы изменились после показа списка, поэтому ничего не изменено. Проверьте список и подтвердите снова.",
   suggestionNameRequired: "Укажите название подарка.",
