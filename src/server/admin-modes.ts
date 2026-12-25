@@ -12,14 +12,14 @@ export const enrolledIn = (mode: AdminMode): Prisma.EnrollmentWhereInput => mode
   ? { endedAt: null, program: { key: ProgramKey.MUDDAKIR } }
   : { endedAt: null, AND: [{ OR: [{ programId: null }, { program: { key: { not: ProgramKey.MUDDAKIR } } }] }] };
 
-/** طالبٌ في هذا الجانب. من له قيدٌ في الاثنين ففيهما، ومن لا قيد له بعد (الطالب الجديد) ففي الحلقات. */
+/** طالبٌ في هذا الجانب. من له قيدٌ في الاثنين ففيهما، ومن لا قيد له بعد (الطالب الجديد) ففي الحلقات. الشرط داخل AND فلا يطغى عليه شرطٌ على enrollments يُضاف بجانبه. */
 export const studentIn = (mode: AdminMode): Prisma.StudentWhereInput => mode === "muddakir"
-  ? { enrollments: { some: enrolledIn("muddakir") } }
+  ? { AND: [{ enrollments: { some: enrolledIn("muddakir") } }] }
   : { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
 
 /** حلقةٌ في هذا الجانب: في المُدَّكِر ما فيها حافظ، وفي الحلقات ما عدا حلقةً كلُّ من فيها حفّاظ. */
 export const circleIn = (mode: AdminMode): Prisma.CircleWhereInput => mode === "muddakir"
-  ? { enrollments: { some: { ...enrolledIn("muddakir"), student: { deletedAt: null } } } }
+  ? { AND: [{ enrollments: { some: { ...enrolledIn("muddakir"), student: { deletedAt: null } } } }] }
   : { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
 
 /** وضع «الحلقات» = حلقات العصر والمغرب. */
