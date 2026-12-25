@@ -114,7 +114,7 @@ describe("navSections — أدوار المدّكر المُحصَّرة", () =>
   it("المشرف (SUPERVISOR أو ARIF) ⟵ حفّاظي واللقاء الأسبوعيّ", () => {
     for (const a of [[[], ["SUPERVISOR"]], [["ARIF"]]] as Args[]) {
       expect(keys(...a)).toEqual(["muddakir"]);
-      expect(hrefs(...a)).toEqual(["/admin/muddakir", "/muddakir/supervisor"]);
+      expect(hrefs(...a)).toEqual(["/admin/muddakir", "/muddakir/supervisor", "/admin/gamification"]);
     }
   });
 
