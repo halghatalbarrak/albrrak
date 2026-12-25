@@ -50,6 +50,7 @@ export { journeyEn as journey } from "./journey";
 export { leaveEn as leave } from "./leave";
 export { todayCirclesEn as todayCircles } from "./today-circles";
 export { hafizReportEn as hafizReport } from "./hafiz-report";
+export { expelEn as expel } from "./expel";
 export { listenersEn as listeners } from "./listeners";
 export { muddakirOverviewEn as muddakirOverview } from "./muddakir-overview";
 export { placementEn as placement } from "./placement";

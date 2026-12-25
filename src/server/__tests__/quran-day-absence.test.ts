@@ -180,16 +180,16 @@ describe("الموقوف", () => {
 });
 
 describe("قرار الإدارة", () => {
-  it("مدير البرنامج لا يعيد ولا يفصل", async () => {
+  it("مدير البرنامج لا يعيد", async () => {
     const { manager, h, id } = await suspended();
-    for (const p of [manager, h]) for (const body of [{ action: "restore", id }, { action: "expel", id, reason: "سبب" }]) expect((await decide(req(p, body))).status).toBe(403);
+    for (const p of [manager, h]) for (const body of [{ action: "restore", id }]) expect((await decide(req(p, body))).status).toBe(403);
     expect(await prisma.quranDaySuspension.count({ where: { decision: null } })).toBe(1);
   });
 
   it("«إعادته» بلا موعد: يُرفع الإيقاف وينتظر، والمدير يحدّد الموعد والمسمّع", async () => {
     const { boss, manager, l, h, id } = await suspended();
     expect((await decide(req(boss, { action: "restore", id }))).status).toBe(200);
-    expect(await result(await decide(req(boss, { action: "expel", id, reason: "سبب" })))).toEqual([400, "quranDayDecided"]);
+    expect(await result(await decide(req(boss, { action: "restore", id })))).toEqual([400, "quranDayDecided"]);
     expect(await my(h)).toMatchObject({ suspension: null, makeup: { date: null } });
     expect((await result(await todayScreen(req(h))))[1]).not.toBe("hafizSuspended");
     expect((await view(manager)).owed).toMatchObject([{ id, studentId: h.studentId, makeupDate: null, listenerId: l.id }]);
@@ -234,13 +234,11 @@ describe("قرار الإدارة", () => {
     expect((await excuse(h)).status).toBe(200);
   });
 
-  it("«فصله» بسببٍ ينهي التحاقه، وسجلّه باقٍ", async () => {
-    const { boss, h, id } = await suspended();
-    expect(await result(await decide(req(boss, { action: "expel", id, reason: " " })))).toEqual([400, "quranDayReasonRequired"]);
-    expect((await decide(req(boss, { action: "expel", id, reason: "غيابٌ متكرّر" }))).status).toBe(200);
-    expect([await prisma.enrollment.count({ where: { studentId: h.studentId } }), await prisma.enrollment.count({ where: { studentId: h.studentId, endedAt: null } })]).toEqual([1, 0]);
-    expect((await prisma.student.findUniqueOrThrow({ where: { id: h.studentId } })).state).toBe("WITHDRAWN");
-    expect(await prisma.muddakirFace.count({ where: { studentId: h.studentId } })).toBe(11);
+  it("الفصل ليس من هنا، وقرارات الفصل القديمة تبقى في السجلّ", async () => {
+    const { boss, id } = await suspended();
+    expect((await decide(req(boss, { action: "expel", id, reason: "سبب" }))).status).toBe(400);
+    expect(await prisma.enrollment.count({ where: { endedAt: null } })).toBe(1);
+    await prisma.quranDaySuspension.update({ where: { id }, data: { decision: "EXPELLED", decidedBy: boss.id, decidedAt: new Date(), reason: "غيابٌ متكرّر" } });
     expect((await view(boss)).decided[0]).toMatchObject({ decision: "EXPELLED", reason: "غيابٌ متكرّر" });
   });
 });
