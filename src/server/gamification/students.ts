@@ -1,9 +1,9 @@
-import { MuddakirRecitationKind, MuddakirPhase, ProgramKey, ProgressState, StageKind, type PrismaClient, type Role } from "@prisma/client";
+import { GuardianLinkStatus, MuddakirRecitationKind, MuddakirPhase, ProgramKey, ProgressState, Role, StageKind, type Prisma, type PrismaClient } from "@prisma/client";
 
 import type { AdminMode } from "@/lib/admin-mode";
 import { prisma } from "@/lib/prisma";
 import { maraqiKey } from "@/lib/maraqi-order";
-import { studentIn } from "../admin-modes";
+import { enrolledIn, studentIn } from "../admin-modes";
 import { aerr } from "../errors";
 import { HASAD_RESTARTED, loadMaraqiPhases, maraqiFrontierKey, phaseForFrontier } from "../maraqi-phase";
 import { listTathbitLadder } from "../muddakir-config";
@@ -18,18 +18,24 @@ export interface GamiStudent { id: string; name: string; circleId: string | null
 interface Actor { id: string; roles: Role[] }
 
 /**
- * من يراهم: الإدارة كلَّ الطلاب (وفي وضع المُدَّكِر حفّاظه)، ومدير برنامج المُدَّكِر حفّاظه، ومشرفه من يشرف عليهم.
- * null ⟵ ليست له الصفحة.
+ * من يراهم: الإدارة كلَّ الطلاب (وفي وضع المُدَّكِر حفّاظه)، ومدير برنامج المُدَّكِر حفّاظه، ومشرفه من يشرف عليهم،
+ * والمعلّم طلاب حلقاته وحدهم. null ⟵ ليست له الصفحة.
  */
-async function scope(actor: Actor, mode: AdminMode | undefined, db: PrismaClient) {
+async function scope(actor: Actor, mode: AdminMode | undefined, db: PrismaClient): Promise<Prisma.StudentWhereInput | null> {
   const platform = isPlatformManagerRoles(actor.roles);
   if (platform && mode !== "muddakir") return mode === "circles" ? studentIn("circles") : {};
+  const own: Prisma.StudentWhereInput[] = [];
+  if (!platform && actor.roles.includes(Role.TEACHER)) {
+    const taught = { enrollments: { some: { ...(mode ? enrolledIn(mode) : { endedAt: null }), circle: { teachers: { some: { teacherId: actor.id, endedAt: null } } } } } };
+    own.push(taught);
+  }
   const caps = await muddakirCaps(db, actor);
-  if (!caps.manage && !caps.supervise) return null;
-  const huffaz = await enrolledHafizIds(db);
-  if (caps.manage) return { id: { in: [...huffaz] } };
-  const mine = await db.muddakirSupervision.findMany({ where: { supervisorId: actor.id, endedAt: null }, select: { studentId: true } });
-  return { id: { in: mine.map((x) => x.studentId).filter((id) => huffaz.has(id)) } };
+  if (caps.manage || caps.supervise) {
+    const huffaz = await enrolledHafizIds(db);
+    const mine = caps.manage ? null : await db.muddakirSupervision.findMany({ where: { supervisorId: actor.id, endedAt: null }, select: { studentId: true } });
+    own.push({ id: { in: mine ? mine.map((x) => x.studentId).filter((id) => huffaz.has(id)) : [...huffaz] } });
+  }
+  return own.length ? { OR: own } : null;
 }
 
 export async function countGamiStudents(actor: Actor, mode: AdminMode | undefined, db: PrismaClient = prisma): Promise<number> {
@@ -61,10 +67,11 @@ export async function listGamiStudents(actor: Actor, mode: AdminMode | undefined
   return rows.map((r) => ({ ...r, stage: stages.get(r.id) ?? null })).sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 
-/** رحلة طالبٍ كما يراها هو، دون منح أوسمة. ٤٠٣ لمن ليس من طلابه. */
+/** رحلة طالبٍ كما يراها هو، دون منح أوسمة: لمن في نطاقه، ولوليّ الأمر أبناؤه. ٤٠٣ لغيرهم. */
 export async function readStudentJourney(actor: Actor, studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyView> {
   const where = await scope(actor, undefined, db);
-  if (!where || !(await db.student.count({ where: { AND: [{ id: studentId, deletedAt: null }, where] } }))) throw aerr("studentOutOfScope");
+  const has = (w: Prisma.StudentWhereInput) => db.student.count({ where: { AND: [{ id: studentId, deletedAt: null }, w] } });
+  if (!(where && await has(where)) && !(await has({ guardians: { some: { guardianId: actor.id, status: { not: GuardianLinkStatus.UNLINKED } } } }))) throw aerr("studentOutOfScope");
   return journeyOf(studentId, db, now);
 }
 

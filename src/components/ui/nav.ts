@@ -106,7 +106,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   // ── المتابعة ──
   if (teacher || supervises || reciter) {
     push("follow", "grpFollow", "chart", [
-      ...(teacher || supervises ? group("reports", [tab("tabJourney", "/admin/report"), tab("tabTodayCircles", "/admin/report/today"), tab("tabAnalytics", "/admin/analytics")]) : []),
+      ...(teacher || supervises ? group("reports", [tab("tabJourney", "/admin/report"), tab("tabTodayCircles", "/admin/report/today"), tab("tabAnalytics", "/admin/analytics"), ...(supervises ? [] : [tab("tabStudentsJourney", "/admin/gamification")])]) : []),
       { label: L("hasad"), href: "/admin/hasad" },
       ...group("curricula", [tab("tabMaraqi", "/programs/maraqi"), tab("tabCivilBase", "/programs/civil-base")]),
     ]);
@@ -159,7 +159,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ...(hasStaff("MANAGER") ? [] : [tab("tabGamification", "/admin/gamification")]),
     ]));
   }
-  if (options?.teachesMuddakir && mode === "muddakir" && !supervises) push("muddakirCircle", "grpMuddakir", "book", group("tabMuddakirRecords", hafizAttendance));
+  if (options?.teachesMuddakir && mode === "muddakir" && !supervises) push("muddakirCircle", "grpMuddakir", "book", group("tabMuddakirRecords", [...hafizAttendance, ...(has("ARIF") || muddakirStaff.length ? [] : [tab("tabStudentsJourney", "/admin/gamification")])]));
   if ((reciter || hasStaff("EXAMINER")) && !supervises)
     push("muddakirExam", "grpMuddakirExam", "book", [{ label: L("muddakirRecitation"), href: "/muddakir/recitation" }]);
   if (options?.isHafiz) push("muddakirHafiz", "grpMuddakir", "book", [{ label: L("muddakirHafiz"), href: "/muddakir" }]);
@@ -167,7 +167,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
 
   // ── الأسرة والطالب ──
   push("family", "grpFamily", "users", [
-    ...(has("GUARDIAN") ? group("guardianFollow", [tab("tabGuardianChildren", "/guardian"), tab("tabGuardianEvents", "/guardian/events"), tab("tabGuardianScreen", "/guardian/screen")]) : []),
+    ...(has("GUARDIAN") ? group("guardianFollow", [tab("tabGuardianChildren", "/guardian"), tab("tabGuardianJourney", "/guardian/journey"), tab("tabGuardianEvents", "/guardian/events"), tab("tabGuardianScreen", "/guardian/screen")]) : []),
     ...(student ? group("myJourney", [tab("myJourney", "/me/journey"), tab("myPage", "/me")]) : []),
     ...(student || has("GUARDIAN") ? [{ label: L("messages"), href: "/messages" }] : []),
   ]);
