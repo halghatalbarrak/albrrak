@@ -13,6 +13,7 @@ import * as sell from "@/app/api/market/sell/route";
 import * as suggestions from "@/app/api/market/suggestions/route";
 import { pointsFor } from "@/lib/market-price";
 import { getBalance } from "../economy";
+import { listAllPurchasesForAdmin, listPendingRequestsForGuardian, listStudentPurchaseRequests, listStudentPurchases } from "../market";
 import { enterKidMode } from "../kid-mode";
 import { prisma, resetDb } from "../testing/helpers";
 import { mintJwt } from "../testing/auth";
@@ -155,6 +156,28 @@ describe("من يرى البيدر، ومن يملك ماذا", () => {
     expect(await getBalance(hafiz.studentId)).toBe(5000);
     expect((await call(sell.POST, seller, { method: "POST", body: { code: await code(hafiz.studentId), marketItemId: await item("ج") } })).status).toBeLessThan(300);
     expect(await getBalance(hafiz.studentId)).toBe(4990);
+  });
+});
+
+describe("صورة الثمرة", () => {
+  it("المرفوعة في imageUrls تصل كلَّ من يراها: الطالب ووليّه والإدارة، وفي الطلبات والهدايا", async () => {
+    const { admin, son, guardian } = await scene();
+    const photo = { imageUrl: null, imageUrls: ["https://x.supabase.co/a.webp"] };
+    const { id } = (await add(admin, { nameAr: "ساعة", pricePoints: 10, imageUrls: photo.imageUrls })).body;
+    await prisma.marketItem.create({ data: { nameAr: "كرة", pricePoints: 0, imageUrls: photo.imageUrls, addedByUserId: guardian.id, approvalStatus: "PENDING", active: false } });
+    await prisma.purchase.create({ data: { studentId: son.studentId, marketItemId: id, pricePaid: 10, sellerUserId: admin.id } });
+    await prisma.purchaseRequest.create({ data: { studentId: son.studentId, guardianUserId: guardian.id, marketItemId: id, pricePaid: 10 } });
+
+    type Items = { items: object[]; gifts: object[] };
+    expect((await call<Items>(bidder.GET, son)).body.items).toMatchObject([photo]);
+    expect((await call<Items>(bidder.GET, guardian, { q: `?studentId=${son.studentId}` })).body.items).toMatchObject([photo]);
+    expect((await call<Items>(adminItems.GET, admin)).body.items).toMatchObject([photo]);
+    expect((await call<Items>(adminGifts.GET, admin)).body.gifts).toMatchObject([photo]);
+    expect((await call<Items>(gifts.GET, guardian)).body.gifts).toMatchObject([photo]);
+    expect(await listStudentPurchases(son.id)).toMatchObject([photo]);
+    expect(await listAllPurchasesForAdmin(admin.id)).toMatchObject([photo]);
+    expect(await listPendingRequestsForGuardian(guardian.id)).toMatchObject([photo]);
+    expect(await listStudentPurchaseRequests(son.id)).toMatchObject([photo]);
   });
 });
 

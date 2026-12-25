@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useT } from "@/i18n/useT";
+import { FruitPicture } from "@/components/baydar/Fruit";
 import { AppShell, Card, Button, ui } from "@/components/ui";
 import { arNum, fmtDate } from "@/lib/format";
 
@@ -12,6 +13,7 @@ interface PendingRequest {
   studentName: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   requestedAt: string;
 }
@@ -82,10 +84,7 @@ export default function GuardianMarketRequestsPage() {
             {requests.map((r) => (
               <Card key={r.id} style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                 <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-                  {r.imageUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.imageUrl} alt={r.itemName} style={{ width: 60, height: 60, objectFit: "cover", borderRadius: ui.radius.md }} />
-                  )}
+                  <FruitPicture item={{ ...r, nameAr: r.itemName }} small />
                   <div>
                     <div style={{ fontWeight: 700, color: ui.color.text }}>{r.itemName}</div>
                     <div style={{ color: ui.color.muted, fontSize: "0.9rem" }}>

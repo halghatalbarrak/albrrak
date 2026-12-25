@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useT } from "@/i18n/useT";
+import { FruitPicture } from "@/components/baydar/Fruit";
 import { AppShell, Button, ui } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { useFormat } from "@/i18n/useFormat";
@@ -13,6 +14,7 @@ interface Order {
   id: string;
   itemName: string;
   imageUrl: string | null;
+  imageUrls: string[];
   pricePaid: number;
   createdAt: string;
   deliveredAt: string | null;
@@ -67,9 +69,7 @@ export default function OrdersPage() {
                 key={o.id}
                 style={{ background: ui.color.surface, borderRadius: ui.radius.lg, padding: "1rem", display: "flex", gap: "1rem", alignItems: "center" }}
               >
-                {o.imageUrl && (
-                  <img src={o.imageUrl} alt={o.itemName} style={{ width: 56, height: 56, objectFit: "cover", borderRadius: ui.radius.md, flexShrink: 0 }} />
-                )}
+                <FruitPicture item={{ ...o, nameAr: o.itemName }} small />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700, color: ui.color.text }}>{o.itemName}</div>
                   <div style={{ color: ui.color.muted, fontSize: "0.85rem" }}>
