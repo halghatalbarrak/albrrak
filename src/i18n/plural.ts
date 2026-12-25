@@ -33,6 +33,14 @@ const UNITS = {
     ar: { one: "حلقة", two: "حلقتان", few: "{n} حلقات", many: "{n} حلقة", other: "{n} حلقة" },
     en: { one: "{n} circle", other: "{n} circles" }, ru: { one: "{n} кружок", few: "{n} кружка", many: "{n} кружков", other: "{n} кружка" },
   },
+  badge: {
+    ar: { one: "وسام واحد", two: "وسامان", few: "{n} أوسمة", many: "{n} وساماً", other: "{n} وسام" },
+    en: { one: "{n} badge", other: "{n} badges" }, ru: { one: "{n} награда", few: "{n} награды", many: "{n} наград", other: "{n} награды" },
+  },
+  station: {
+    ar: { one: "محطة واحدة", two: "محطتان", few: "{n} محطات", many: "{n} محطة", other: "{n} محطة" },
+    en: { one: "{n} station", other: "{n} stations" }, ru: { one: "{n} станция", few: "{n} станции", many: "{n} станций", other: "{n} станции" },
+  },
 } satisfies Record<string, Record<Locale, Forms>>;
 
 export type CountedUnit = keyof typeof UNITS;
