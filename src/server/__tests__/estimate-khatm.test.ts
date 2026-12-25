@@ -1,7 +1,6 @@
 import { AttendanceStatus, Role, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { isClassDay } from "@/lib/circle-days";
 import { addDays, hijriParts } from "@/lib/hijri-month";
 import { isLateKhatm, khatmTrend } from "@/lib/hijri-span";
 import { buildFollowUp, getActiveStudentsInCircles } from "../dashboard";
@@ -58,7 +57,7 @@ type Scaffold = Awaited<ReturnType<typeof scaffoldStudent>>;
 /** أيّام حلقةٍ متتالية من يوم. */
 function classDays(from: string, count: number): string[] {
   const out: string[] = [];
-  for (let d = from; out.length < count; d = addDays(d, 1)) if (isClassDay(d)) out.push(d);
+  for (let d = from; out.length < count; d = addDays(d, 1)) if (new Date(d).getUTCDay() <= 4) out.push(d);
   return out;
 }
 /** يومٌ حضر فيه وحفظ من موضعٍ إلى موضع، أو غاب (null). */
@@ -89,22 +88,25 @@ async function onAyahTrack(units: number) {
 const every = (n: number, days: number) => Array<number>(days).fill(n);
 
 describe("الموعد من الحفظ الفعليّ", () => {
-  it("بلا مسارٍ أو بلا سجلٍّ كافٍ: السبب بلا تخمين", async () => {
+  it("بلا مسار: السبب بلا تخمين", async () => {
     const program = await createProgram(prisma);
     await scaffoldTracks(program.id);
     const { student } = await scaffoldStudent(program.id);
     expect(await estimateKhatmDate(student.id, NOW, prisma)).toEqual({ kind: "NO_TRACK", donePct: 0 });
+  });
+  it("سجلٌّ دون عشرة أيّام لا يكفي", async () => {
     const s = await onAyahTrack(50);
     await s.work("2026-05-10", every(1, 5));
     expect((await estimateKhatmDate(s.id, NOW, prisma)).kind).toBe("INSUFFICIENT_DATA");
   });
 
-  it("الوتيرة ما أتمّه ÷ أيّامه المرصودة: نصف وحدةٍ في اليوم ⟵ ضعف الأيّام", async () => {
-    const whole = await onAyahTrack(32), half = await onAyahTrack(22);
-    await whole.work("2026-05-10", every(1, 12)); // بقي ٢٠
-    await half.work("2026-05-10", [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]); // بقي ١٦
-    expect(await estimateKhatmDate(whole.id, NOW, prisma)).toMatchObject({ kind: "DATE", remainingUnits: 20, date: classDays("2026-06-02", 20).at(-1) });
-    expect(await estimateKhatmDate(half.id, NOW, prisma)).toMatchObject({ kind: "DATE", remainingUnits: 16, date: classDays("2026-06-02", 32).at(-1) });
+  it.each([
+    ["وحدةٌ في اليوم", 32, every(1, 12), 20, 20],
+    ["نصف وحدةٍ في اليوم ⟵ ضعف الأيّام", 22, [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0], 16, 32],
+  ])("الوتيرة ما أتمّه ÷ أيّامه المرصودة: %s", async (_name, units, work, remainingUnits, days) => {
+    const s = await onAyahTrack(units);
+    await s.work("2026-05-10", work);
+    expect(await estimateKhatmDate(s.id, NOW, prisma)).toMatchObject({ kind: "DATE", remainingUnits, date: classDays("2026-06-02", days).at(-1) });
   });
 
   it("من حضر ولم يحفظ جديداً لا موعد له، وما لم يُتقن لا يُعدّ إنجازاً", async () => {
