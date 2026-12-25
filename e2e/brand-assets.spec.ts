@@ -50,8 +50,15 @@ for (const width of [390, 1300]) for (const locale of ["ar", "en"]) {
       const hero = page.getByTestId("section-hero");
       await expect(hero, path).toHaveCount(1, { timeout: 15_000 });
       await expect(hero).toHaveAttribute("data-door", door!);
-      expect((await hero.boundingBox())!.height).toBeGreaterThanOrEqual(92);
       await sound(page);
+      const card = (await hero.boundingBox())!, img = (await hero.locator("img").boundingBox())!, text = (await hero.locator("div").first().boundingBox())!;
+      expect(card.width).toBeCloseTo(width > 640 ? 440 : 366, 0);
+      expect(Math.abs(img.width - (card.width - 2))).toBeLessThan(1); // بعرض البطاقة، ومربّعة، والنصّ تحتها
+      expect(Math.abs(img.width - img.height)).toBeLessThan(1);
+      expect(text.y).toBeGreaterThanOrEqual(img.y + img.height - 1);
+      // المقاس المطلوب يكفي الارتفاع المقصوص، أو هو أقصى ما في الأصل
+      expect(await hero.locator("img").evaluate((i: HTMLImageElement) => Number(new URL(i.currentSrc).searchParams.get("w")))).toBeGreaterThanOrEqual(Math.min(960, (img.height * 16) / 9));
+      if (process.env.SHOTS && locale === "ar") await page.screenshot({ path: `${process.env.SHOTS}/${width}-${door}.png` });
     }
   });
 }
