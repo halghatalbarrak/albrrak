@@ -103,7 +103,7 @@ test("مواضع أخطائي: بتاريخها، والفتح مظلَّل، و
   await expect(spot).toContainText("الإخلاص · الآية 2 · الكلمة 1");
   await expect(spot).toContainText("تكرر 2 مرات");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
-  await spot.getByTestId("open-mushaf").click();
+  await spot.getByRole("button", { name: "افتح الموضع" }).click();
   await expect.poll(() => shade(page, 112, 2, 1)).toBe("error");
   await expect(page.getByTestId("mark-ERROR")).toHaveCount(0); // القراءة بلا تسجيل
   const where = page.getByTestId("mushaf-where");

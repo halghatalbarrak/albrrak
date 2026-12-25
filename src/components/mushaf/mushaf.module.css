@@ -43,7 +43,15 @@
 .kind[aria-pressed="true"] { border-color:var(--ink); opacity:1; }
 .kindError { background:#f2a49b; }
 .kindHesitation { background:#ffe27a; }
-.nav { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; font-size:14px; }
+.listen { display:flex; flex-direction:column; gap:6px; padding:6px 10px; border-top:1px solid var(--edge); }
+.listen p { margin:0; text-align:center; font-size:14px; }
+.controls { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+.controls .btn { padding:0 4px; }
+.play { background:var(--color-primary) !important; color:var(--color-on-primary) !important; }
+.options { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; max-height:46dvh; overflow-y:auto; }
+.options label, .bound { display:flex; flex-direction:column; gap:2px; min-width:0; margin:0; padding:0; border:0; font-size:13px; }
+.wide { grid-column:1 / -1; }
+.options select { width:100%; min-width:0 !important; padding:0 6px; border:1px solid var(--edge); border-radius:10px; background:var(--paper); }
 .picker { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .picker label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
 .picker select { width:100%; min-height:44px; padding:0 8px; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); font:inherit; }
