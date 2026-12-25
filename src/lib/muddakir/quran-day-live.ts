@@ -30,11 +30,13 @@ export function distribute(waiting: readonly Waiting[], free: readonly string[],
   const order = [...waiting].sort((a, b) => Number(!!b.pinnedTo) - Number(!!a.pinnedTo) || a.visited.length - b.visited.length || a.since - b.since || (a.id < b.id ? -1 : 1));
   const holder = new Map<string, Waiting>();
   const place = (w: Waiting, tried: Set<string>): boolean => {
+    // لوحةٌ خالية أوّلاً، فلا يُبدَّل مكان أحدٍ إلّا لضرورة.
+    const open = free.find((l) => !holder.has(l) && !tried.has(l) && mayVisit(w, l, present));
+    if (open) { holder.set(open, w); return true; }
     for (const l of free) {
       if (tried.has(l) || !mayVisit(w, l, present)) continue;
       tried.add(l);
-      const held = holder.get(l);
-      if (!held || place(held, tried)) { holder.set(l, w); return true; }
+      if (place(holder.get(l)!, tried)) { holder.set(l, w); return true; }
     }
     return false;
   };
