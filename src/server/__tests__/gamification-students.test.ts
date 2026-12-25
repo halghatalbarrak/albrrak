@@ -1,6 +1,7 @@
 import { MuddakirPhase, ProgramKey, ProgressState, Role, StageKind } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import { AuthorizationError } from "../errors";
 import { countGamiStudents, listGamiStudents, readStudentJourney } from "../gamification/students";
 import { getMyJourney } from "../gamification/journey";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
@@ -50,16 +51,16 @@ describe("نطاق قائمة التلعيب", () => {
     await prisma.muddakirSupervision.create({ data: { supervisorId: sup.id, studentId: s.hafiz.id } });
     expect(ids(await listGamiStudents(sup, "circles", prisma))).toEqual([s.hafiz.id]);
     await expect(readStudentJourney(sup, s.hafiz.id, prisma)).resolves.toMatchObject({ justAwarded: [] });
-    await expect(readStudentJourney(sup, s.other.id, prisma)).rejects.toMatchObject({ status: 403 });
-    await expect(readStudentJourney(manager, s.climber.id, prisma)).rejects.toMatchObject({ status: 403 });
+    await expect(readStudentJourney(sup, s.other.id, prisma)).rejects.toBeInstanceOf(AuthorizationError);
+    await expect(readStudentJourney(manager, s.climber.id, prisma)).rejects.toBeInstanceOf(AuthorizationError);
   });
 
   it("المعلّم ووليّ الأمر والطالب والمانح: 403", async () => {
     const s = await scaffold();
     for (const role of [Role.TEACHER, Role.GUARDIAN, Role.STUDENT, Role.DONOR, Role.RECITER]) {
       const a = await actor(role);
-      await expect(listGamiStudents(a, undefined, prisma)).rejects.toMatchObject({ status: 403 });
-      await expect(readStudentJourney(a, s.climber.id, prisma)).rejects.toMatchObject({ status: 403 });
+      await expect(listGamiStudents(a, undefined, prisma)).rejects.toBeInstanceOf(AuthorizationError);
+      await expect(readStudentJourney(a, s.climber.id, prisma)).rejects.toBeInstanceOf(AuthorizationError);
     }
   });
 });

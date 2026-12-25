@@ -113,7 +113,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     for (const requestedBy of [admin.user.id, "غيره"]) await prisma.muddakirAdminRequest.create({ data: { type: "SET_MODE", payload: {}, requestedBy } });
     await prisma.muddakirAdminRequest.create({ data: { type: "SET_MODE", payload: {}, requestedBy: admin.user.id, status: "APPROVED" } });
 
-    expect(await supervisor.counts("/admin/muddakir")).toEqual({ "/admin/muddakir": { n: 1 }, "/muddakir/supervisor": { n: 1 } });
+    expect(await supervisor.counts("/admin/muddakir")).toEqual({ "/admin/muddakir": { n: 1 }, "/muddakir/supervisor": { n: 1 }, "/admin/gamification": { n: 1 } });
     expect((await admin.counts("/admin/muddakir"))["/admin/muddakir/requests"]).toEqual({ pending: 1 });
     expect((await admin.counts("/admin/muddakir"))["/admin/muddakir"]).toEqual({ n: 2 });
     const m = await manager.counts("/admin/muddakir");
