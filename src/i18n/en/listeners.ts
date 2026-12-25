@@ -157,8 +157,6 @@ export const listenersEn: Record<ListenersKey, string> = {
   fixNote: "He is marked present, his suspension is lifted with no makeup day, and the points taken off are given back.",
   fixYes: "He was present",
   makeupDate: "Makeup day date",
-  expelTitle: "Dismiss {name}",
-  expelNote: "His enrolment in Muddakir ends. His record stays.",
   reason: "Reason",
   owedTitle: "Awaiting a makeup day ({n})",
   decidedTitle: "Decided",

@@ -54,6 +54,7 @@ export { journeyAr as journey } from "./journey";
 export { leaveAr as leave } from "./leave";
 export { todayCirclesAr as todayCircles } from "./today-circles";
 export { hafizReportAr as hafizReport } from "./hafiz-report";
+export { expelAr as expel } from "./expel";
 export { listenersAr as listeners } from "./listeners";
 export { muddakirOverviewAr as muddakirOverview } from "./muddakir-overview";
 export { placementAr as placement } from "./placement";

@@ -58,6 +58,8 @@ export interface AppShellProps {
   isHafiz?: boolean;
   userName?: string;
   activeHref?: string;
+  /** صفحة قرارٍ لا قائمة: بلا بطاقة الباب، فيظهر أوّل ما فيها من غير تمرير. */
+  noHero?: boolean;
   title: string;
   crumbs?: Crumb[];
   /** يظهر في الترويسة بجوار العنوان (مثل حالة الاتصال). */
@@ -72,7 +74,7 @@ export interface AppShellProps {
  * من له أكثر من دورٍ يجد في كلّ صفحةٍ رئيسيّةٍ لدورٍ روابطَ صفحات أدواره الأخرى.
  */
 export function AppShell({
-  roles, muddakirStaff, isHafiz, userName, activeHref,
+  roles, muddakirStaff, isHafiz, userName, activeHref, noHero,
   title, crumbs, headerExtra, children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -371,7 +373,7 @@ export function AppShell({
               })}
             </nav>
           )}
-          <SectionHero section={activeEntry?.section.key} />
+          {!noHero && <SectionHero section={activeEntry?.section.key} />}
           {children}
         </div>
       </main>

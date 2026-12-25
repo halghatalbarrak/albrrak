@@ -3,7 +3,6 @@ import { type Prisma, type PrismaClient, type QuranDay, type Role, MuddakirFaceS
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { liveMarks, type QuranDayType } from "@/lib/muddakir";
-import { expelIn } from "./enrollment";
 import { aerr, verr } from "./errors";
 import { moveToListener } from "./muddakir-listeners";
 import { activeHafizIds, enrolledHafizIds } from "./muddakir-profile";
@@ -285,17 +284,4 @@ export async function scheduleMakeup(actorId: string, id: string, date: unknown,
   const r = await db.quranDaySuspension.updateMany({ where: { id, makeupDayId: null }, data: { makeupDate: dateVal(date) } });
   if (!r.count) throw verr("quranDayDecided");
   await db.auditLog.create({ data: { action: "UPDATE", entity: "QuranDaySuspension", entityId: id, actorId, label: `QURAN DAY MAKEUP ${date}` } });
-}
-
-/** «فصله» من البرنامج مع السبب. سجلّه باقٍ. */
-export async function expelHafiz(actor: { id: string; roles: Role[] }, id: string, reason: unknown, db: PrismaClient = prisma): Promise<void> {
-  assertPlatform(actor.roles);
-  const text = textOf(reason);
-  await db.$transaction(async (tx) => {
-    const r = await tx.quranDaySuspension.updateMany({ where: { id, decision: null }, data: { decision: "EXPELLED", decidedBy: actor.id, decidedAt: new Date(), reason: text } });
-    if (!r.count) throw verr("quranDayDecided");
-    const { studentId } = await tx.quranDaySuspension.findUniqueOrThrow({ where: { id } });
-    if (!(await enrolledHafizIds(tx)).has(studentId)) throw verr("hafizNotEnrolledInMuddakir");
-    await expelIn(tx, actor.id, studentId, text);
-  });
 }

@@ -15,8 +15,8 @@ const FACES = 604;
 export type HafizAct = "position" | "supervisor" | "mode" | "tilawa" | "pause" | "return";
 
 /** بطاقة الحافظ: مختصرةٌ، وتُفتح لختمته المتوقّعة وأزرار المدير. المشرف يراها بلا أزرار. */
-export function HafizCard({ hafiz: h, open, onToggle, act, busy }: { hafiz: HafizRow; open: boolean; onToggle: () => void; act: ((what: HafizAct) => void) | null; busy: boolean }) {
-  const t = useT("muddakir");
+export function HafizCard({ hafiz: h, open, onToggle, act, busy, expels = false }: { hafiz: HafizRow; open: boolean; onToggle: () => void; act: ((what: HafizAct) => void) | null; busy: boolean; /** إدارة المنصّة وحدها تفصل. */ expels?: boolean }) {
+  const t = useT("muddakir"), te = useT("expel");
   const locale = useLocale();
   const { stageLabel } = useMuddakirText();
   const pct = Math.floor((h.memorized / FACES) * 100);
@@ -48,6 +48,7 @@ export function HafizCard({ hafiz: h, open, onToggle, act, busy }: { hafiz: Hafi
               {button("tilawa", `${t("tilawaSwitchLabel")}: ${t(h.tilawaEnabled ? "tilawaOn" : "tilawaOff")}`, h.tilawaEnabled)}
               <Link className={c.btn} href={`/admin/muddakir/overview?hafiz=${h.studentId}`}>{t("hafizReportBtn")}</Link>
               {h.paused ? button("return", t("returnBtn")) : button("pause", t("pauseBtn"))}
+              {expels && <Link className={`${c.link} ${s.expel}`} href={`/admin/muddakir/expel?hafiz=${h.studentId}`}>{te("link")}</Link>}
             </div>
           )}
         </div>

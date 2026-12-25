@@ -367,4 +367,6 @@ export const dataEn: Record<string, string> = {
   "التسميع لحافظ": "Listening to a hafiz",
   "الحصاد": "Harvest",
   "المحاولة الثالثة في الحصاد": "Third harvest attempt",
+  "محذوف": "Deleted",
+  "تسوية الرصيد": "Balance adjustment",
 };
