@@ -25,7 +25,7 @@ const MUDDAKIR_PATHS = ["/admin/muddakir", "/muddakir"];
 const CIRCLES_PATHS = [
   "/admin/unified", "/admin/circles", "/admin/attendance", "/admin/attendance-lock", "/admin/arifs", "/admin/substitutes",
   "/admin/applications", "/admin/approvals", "/admin/enrollment", "/admin/placement", "/admin/report", "/admin/analytics", "/admin/hasad",
-  "/admin/economy", "/admin/market", "/admin/display", "/programs",
+  "/admin/economy", "/admin/display", "/programs",
 ];
 
 /** قائمة الطلاب للحلقات (ونظيرها في المُدَّكِر /admin/muddakir/students)، وصفحة الطالب الواحد مشتركة. */

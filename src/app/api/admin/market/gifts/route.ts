@@ -5,7 +5,7 @@ import {
   listPendingGuardianGifts,
   rejectGuardianGift,
 } from "@/server/market";
-import { requireRoles } from "@/server/auth";
+import { assertNotPreview, requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
 
@@ -22,19 +22,20 @@ export async function GET(req: Request) {
   }
 }
 
-// PATCH /api/admin/market/gifts — اعتماد (action=approve + pricePoints) أو رفض (action=reject).
+// PATCH /api/admin/market/gifts — اعتماد (action=approve + pricePoints) أو رفض (action=reject + reason).
 export async function PATCH(req: Request) {
   try {
     const actor = await requireRoles(req, MANAGER);
+    assertNotPreview(actor);
     const body = (await req.json()) as Record<string, unknown>;
     if (typeof body.id !== "string") throw verr("idRequired");
     if (body.action === "reject") {
-      const item = await rejectGuardianGift(actor.id, body.id);
+      const item = await rejectGuardianGift(actor.id, body.id, typeof body.reason === "string" ? body.reason : "");
       return Response.json(item);
     }
     if (body.action === "approve") {
       if (typeof body.pricePoints !== "number") throw verr("approvedValueRequired");
-      const item = await approveGuardianGift(actor.id, body.id, body.pricePoints);
+      const item = await approveGuardianGift(actor.id, body.id, body.pricePoints, undefined, body.priceRiyal as number | null | undefined);
       return Response.json(item);
     }
     throw verr("unknownActionApproveReject");

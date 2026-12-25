@@ -116,7 +116,6 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   if (supervises) {
     push("motivate", "grpMotivate", "star", [
       ...group("pointsBadges", [tab("tabEconomy", "/admin/economy"), tab("tabGamification", "/admin/gamification")]),
-      ...group("marketBidder", [tab("tabMarketAdmin", "/admin/market"), tab("tabBidder", "/bidder"), tab("tabSell", "/sell")]),
       { label: L("eventsTrips"), href: "/admin/events" },
       { label: L("mosqueScreen"), href: "/admin/display" },
     ]);
@@ -172,10 +171,11 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     ...(student ? group("myJourney", [tab("myJourney", "/me/journey"), tab("myPage", "/me")]) : []),
     ...(student || has("GUARDIAN") ? [{ label: L("messages"), href: "/messages" }] : []),
   ]);
-  if ((student || has("GUARDIAN")) && !supervises)
-    push("bidder", "marketBidder", "gift", [{ label: L("tabBidder"), href: "/bidder" }]);
-
-  if (has("SELLER") && !supervises) push("market", "grpMarket", "bag", [{ label: L("tabSell"), href: "/sell" }]);
+  // البيدر لكلّ من يدخل: الطالب يجني، ووليّ الأمر يهدي، ومن سواهما يشاهد. والجني لأمين البيدر وحده.
+  const pick = has("SELLER") ? [tab("tabSell", "/sell")] : [];
+  push("bidder", "marketBidder", "gift", supervises
+    ? group("marketBidder", [tab("tabMarketAdmin", "/admin/market"), tab("tabBidder", "/bidder"), ...pick])
+    : [tab("tabBidder", "/bidder"), ...pick]);
   if (has("DONOR")) push("donors", "grpDonors", "heart", [{ label: L("donorDashboard"), href: "/admin/donor" }]);
 
   // ── الإدارة ── كلٌّ يرى ما تسمح به صلاحيّته في الخادم.

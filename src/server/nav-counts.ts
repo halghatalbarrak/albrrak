@@ -19,6 +19,7 @@ import { listPointItems } from "./economy";
 import { countGamiStudents } from "./gamification/students";
 import { listAllReferenceValues } from "./list-values";
 import { countLoginLinks } from "./login-links";
+import { countPendingSuggestions } from "./gift-suggestions";
 import { listMarketItems, listPendingGuardianGifts, listSellableItems } from "./market";
 import { listHafizForSupervisor } from "./muddakir-enrollment";
 import { enrolledHafizIds } from "./muddakir-profile";
@@ -85,8 +86,8 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/economy": list(async ({ id, db }) => (await listPointItems(id, db)).length),
   "/admin/gamification": list((c) => countGamiStudents(c, c.mode, c.db)),
   "/admin/market": async ({ id, db }) => {
-    const [items, gifts] = await Promise.all([listMarketItems(id, db), listPendingGuardianGifts(id, db)]);
-    return { n: items.length, pending: gifts.length };
+    const [items, gifts, suggestions] = await Promise.all([listMarketItems(id, db), listPendingGuardianGifts(id, db), countPendingSuggestions(db)]);
+    return { n: items.length, pending: gifts.length + suggestions };
   },
   "/sell": list(async ({ id, db }) => (await listSellableItems(id, db)).length),
 

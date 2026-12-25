@@ -10,4 +10,6 @@ export const sellEn: Record<keyof typeof sellAr, string> = {
   chooseFruit: "Choose the fruit",
   insufficientBalance: "Not enough points",
   noFruitsNow: "No fruits available now.",
+  deliver: "Hand over and deduct {n} points",
+  after: "Balance after: {n} points",
 };

@@ -1,107 +1,70 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase-browser";
-import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Input, Field, Select, ui, sp } from "@/components/ui";
+import { useEffect, useState } from "react";
+
+import s from "@/components/baydar/baydar.module.css";
+import { call } from "@/components/baydar/client";
+import { AppShell, Skeleton } from "@/components/ui";
+import m from "@/components/ui/manage.module.css";
 import { useT } from "@/i18n/useT";
+import { riyalOf } from "@/lib/market-price";
+import { useMe } from "@/lib/useMe";
 
-interface Guarded { studentId: string; name: string }
-
-async function token(): Promise<string | null> {
-  const { data: { session } } = await supabaseBrowser().auth.getSession();
-  return session?.access_token ?? null;
-}
-
-const LIST = "/bidder";
-const EMPTY = { nameAr: "", proposedPricePoints: "", imageUrl: "", scope: "child" as "child" | "public" };
-
-// صفحة إضافة ثمرة (وليّ الأمر) — النموذج وحده بمساحته. نفس API/التحقّق (POST /api/market/gifts)؛
-// بعد الإرسال يعود لبيدره (برسالة نجاحٍ عبر sessionStorage). الثمرة تبدأ بانتظار اعتماد الإدارة.
+/** وليّ الأمر يهدي: لابنه، أو لحلقة، أو لكلّ الطلاب. لا تظهر الهدية قبل قبول الإدارة، وهي تحدّد نقاطها. */
 export default function NewGiftPage() {
-  const tp = useT("pages");
-  const tMarket = useT("market");
+  const t = useT("market");
   const { me } = useMe();
   const router = useRouter();
-  const [guarded, setGuarded] = useState<Guarded[] | null>(null);
-  const [student, setStudent] = useState<string>("");
-  const [form, setForm] = useState<typeof EMPTY>(EMPTY);
-  const [err, setErr] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [kids, setKids] = useState<{ studentId: string; name: string }[] | null>(null);
+  const [circles, setCircles] = useState<{ id: string; nameAr: string }[]>([]);
+  const [form, setForm] = useState({ nameAr: "", riyal: "", stock: "1", imageUrl: "", to: "child", child: "", circle: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   useEffect(() => {
-    const initial = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("studentId") ?? "" : "";
-    void (async () => {
-      const t = await token();
-      if (!t) { window.location.href = "/login"; return; }
-      const res = await fetch("/api/me/guarded", { headers: { authorization: `Bearer ${t}` } });
-      if (res.ok) {
-        const list = ((await res.json()) as { students: Guarded[] }).students;
-        setGuarded(list);
-        setStudent(list.some((g) => g.studentId === initial) ? initial : list[0]?.studentId ?? "");
-      } else setGuarded([]);
-    })();
+    const asked = new URLSearchParams(window.location.search).get("studentId");
+    void Promise.all([call<{ students?: { studentId: string; name: string }[] }>("/api/me/guarded"), call<{ circles?: { id: string; nameAr: string }[] }>("/api/market/gifts")]).then(([k, c]) => {
+      const list = k.data?.students ?? [];
+      setKids(list); setCircles(c.data?.circles ?? []);
+      setForm((f) => ({ ...f, child: list.find((x) => x.studentId === asked)?.studentId ?? list[0]?.studentId ?? "" }));
+    });
   }, []);
 
-  const activeName = guarded?.find((g) => g.studentId === student)?.name ?? "";
-
-  async function addGift() {
-    setErr(null);
-    const t = await token();
-    if (!t) return;
-    setSaving(true);
-    const res = await fetch("/api/market/gifts", {
-      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
-      body: JSON.stringify({
-        nameAr: form.nameAr.trim(),
-        proposedPricePoints: Number(form.proposedPricePoints),
-        imageUrl: form.imageUrl.trim() || null,
-        targetStudentId: form.scope === "child" ? student : null,
-      }),
-    });
-    if (res.ok) {
-      if (typeof window !== "undefined") window.sessionStorage.setItem("bidderGiftSent", "1");
-      router.push(LIST);
-    } else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? tp("fruitSendFailed")); setSaving(false); }
-  }
+  const send = async () => {
+    setBusy(true); setError(null);
+    const r = await call("/api/market/gifts", { method: "POST", body: {
+      nameAr: form.nameAr, priceRiyal: riyalOf(form.riyal), stock: Number(form.stock), imageUrl: form.imageUrl.trim() || null,
+      targetStudentId: form.to === "child" ? form.child : null, circleId: form.to === "circle" ? form.circle : null,
+    } });
+    if (r.data) { router.push("/bidder"); return; }
+    setBusy(false); setError(r.error ?? t("errSave"));
+  };
+  const incomplete = !form.nameAr.trim() || (form.to === "circle" && !form.circle);
 
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/bidder"
-      title={tp("addFruit")}
-      crumbs={[{ label: tp("home"), href: "/" }, { label: tp("baydar"), href: LIST }, { label: tp("newFruit") }]}>
-
-      {guarded == null ? (
-        <p style={{ color: ui.color.muted }}>{tMarket("loading")}</p>
-      ) : guarded.length === 0 ? (
-        <Card style={{ maxWidth: 520 }}><p style={{ margin: 0 }}>{tMarket("noGuardianChildren")}</p></Card>
-      ) : (
-        <Card style={{ maxWidth: 640 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: sp(3) }}>
-            {guarded.length > 1 && (
-              <Field label={tp("child")}>
-                <Select value={student} onChange={(e) => setStudent(e.target.value)}>
-                  {guarded.map((g) => <option key={g.studentId} value={g.studentId}>{g.name}</option>)}
-                </Select>
-              </Field>
-            )}
-            <Field label={tp("fruitName")}><Input value={form.nameAr} onChange={(e) => setForm((f) => ({ ...f, nameAr: e.target.value }))} placeholder={tp("exampleBike")} /></Field>
-            <Field label={tp("suggestedValue")}><Input type="number" value={form.proposedPricePoints} onChange={(e) => setForm((f) => ({ ...f, proposedPricePoints: e.target.value }))} placeholder="50" /></Field>
-            <Field label={tp("imageUrlOptional")}><Input value={form.imageUrl} onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))} placeholder="https://…" style={{ direction: "ltr" }} /></Field>
-            <Field label={tp("forWhom")}>
-              <Select value={form.scope} onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value as "child" | "public" }))}>
-                <option value="child">{tMarket("giftScopeChild")} {activeName}</option>
-                <option value="public">{tMarket("giftGeneral")}</option>
-              </Select>
-            </Field>
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/bidder" title={t("giftNew")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbBaydar"), href: "/bidder" }, { label: t("giftNew") }]}>
+      {!kids ? <Skeleton height={320} /> : !kids.length ? <p className={m.empty}>{t("noGuardianChildren")}</p> : (
+        <div className={s.box} style={{ maxWidth: 560 }}>
+          <label className={m.field}>{t("giftName")}<input value={form.nameAr} maxLength={80} onChange={(e) => set({ nameAr: e.target.value })} /></label>
+          <label className={m.field}>{t("forWhom")}
+            <select value={form.to} onChange={(e) => set({ to: e.target.value })}><option value="child">{t("toChild")}</option><option value="circle">{t("toCircle")}</option><option value="all">{t("toAll")}</option></select>
+          </label>
+          {form.to === "child" && kids.length > 1 && <label className={m.field}>{t("guardianRequestStudent")}<select value={form.child} onChange={(e) => set({ child: e.target.value })}>{kids.map((k) => <option key={k.studentId} value={k.studentId}>{k.name}</option>)}</select></label>}
+          {form.to === "circle" && <label className={m.field}>{t("circle")}<select value={form.circle} onChange={(e) => set({ circle: e.target.value })}><option value="">{t("pickCircle")}</option>{circles.map((c) => <option key={c.id} value={c.id}>{c.nameAr}</option>)}</select></label>}
+          <div className={m.two}>
+            <label className={m.field}>{t("riyalOptional")}<input type="number" min="0" inputMode="decimal" value={form.riyal} onChange={(e) => set({ riyal: e.target.value })} /></label>
+            <label className={m.field}>{t("quantity")}<input type="number" min="1" inputMode="numeric" value={form.stock} onChange={(e) => set({ stock: e.target.value })} /></label>
           </div>
-          <p style={{ fontSize: ui.text.xs, color: ui.color.muted, marginTop: sp(2) }}>{tMarket("giftPendingApproval")}</p>
-          {err && <p style={{ color: ui.color.danger }}>{err}</p>}
-          <div style={{ display: "flex", gap: sp(2), marginTop: sp(2) }}>
-            <Button onClick={() => void addGift()} disabled={saving}>{saving ? tp("working") : tp("sendForApproval")}</Button>
-            <Button variant="ghost" onClick={() => router.push(LIST)}>{tMarket("formCancel")}</Button>
+          <label className={m.field}>{t("formImageUrl")}<input value={form.imageUrl} dir="ltr" placeholder="https://…" onChange={(e) => set({ imageUrl: e.target.value })} /></label>
+          <p className={m.note}>{t("giftNote")}</p>
+          {error && <p role="alert" className={m.error}>{error}</p>}
+          <div className={s.acts}>
+            <button type="button" className={m.btnPrimary} disabled={busy || incomplete} onClick={() => void send()}>{t("giftSend")}</button>
+            <button type="button" className={m.btn} onClick={() => router.push("/bidder")}>{t("formCancel")}</button>
           </div>
-        </Card>
+        </div>
       )}
     </AppShell>
   );

@@ -2,7 +2,9 @@
 
 import {
   GuardianLinkStatus,
+  MarketAudience,
   MarketItemApproval,
+  MarketItemType,
   MarketScope,
   PointGrantSource,
   ProgramKey,
@@ -11,13 +13,14 @@ import {
   type Prisma,
   type PrismaClient,
 } from "@prisma/client";
-import { muddakirProgramId } from "./muddakir-profile";
 
 import { prisma } from "@/lib/prisma";
 
+import { pointsFor } from "@/lib/market-price";
 import { getBalance } from "./economy";
 import { emitEvent } from "./events";
 import { withoutRefunded } from "./trip-refund";
+import { getMarketPricing } from "./market-settings";
 import { verr, aerr } from "./errors";
 
 // ═══════════════ الاقتصاد — السوق الحقيقيّ بالكود (م٦ب) ═══════════════
@@ -51,7 +54,7 @@ function isAdmin(roles: Role[]): boolean {
 }
 
 /** يرمي AuthorizationError إن لم يكن الفاعل من كادر الإدارة (كإدارة بنود م٦أ). */
-async function assertMarketAdmin(actorId: string, db: PrismaClient): Promise<Role[]> {
+export async function assertMarketAdmin(actorId: string, db: PrismaClient | Prisma.TransactionClient): Promise<Role[]> {
   const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
   if (!isAdmin(actor.roles)) {
@@ -83,6 +86,15 @@ export interface MarketItemInput {
   imageUrls?: string[];
   categoryId?: string | null;
   scope?: MarketScope;
+  /** السعر بالريال — للإدارة وحدها. */
+  priceRiyal?: number | null;
+}
+
+/** السعر بالريال: فارغٌ أو موجبٌ بهللتين. */
+export function validRiyal(v: unknown): number | null {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "number" || !Number.isFinite(v) || v <= 0 || v > 1_000_000) throw verr("marketRiyalInvalid");
+  return Math.round(v * 100) / 100;
 }
 
 /** يتحقّق من صحّة حقول السلعة (السعر عددٌ موجب، والمخزون null أو صفرٌ فأكثر). */
@@ -96,6 +108,7 @@ function validateItemInput(input: MarketItemInput): {
   imageUrls: string[];
   categoryId: string | null;
   scope: MarketScope;
+  priceRiyal: number | null;
 } {
   const nameAr = input.nameAr?.trim();
   if (!nameAr) throw verr("marketItemNameRequired");
@@ -117,7 +130,7 @@ function validateItemInput(input: MarketItemInput): {
     : [];
   const categoryId = typeof input.categoryId === "string" && input.categoryId.trim() !== "" ? input.categoryId.trim() : null;
   const scope: MarketScope = (input.scope && Object.values(MarketScope).includes(input.scope)) ? input.scope : MarketScope.ALL;
-  return { nameAr, pricePoints: input.pricePoints, imageUrl, stock, descriptionAr, sortOrder, imageUrls, categoryId, scope };
+  return { nameAr, pricePoints: input.pricePoints, imageUrl, stock, descriptionAr, sortOrder, imageUrls, categoryId, scope, priceRiyal: validRiyal(input.priceRiyal) };
 }
 
 export async function createMarketItem(
@@ -207,13 +220,38 @@ export async function softDeleteMarketItem(
   ]);
 }
 
-/** كلّ السلع (المفعّلة أوّلًا) — لشاشة الإدارة. */
-export async function listMarketItems(actorId: string, db: PrismaClient = prisma) {
+export interface AdminMarketItem extends SellableItem {
+  sortOrder: number;
+  scope: MarketScope;
+  active: boolean;
+  priceRiyal: number | null;
+  /** هديةٌ من وليّ أمر: لا تُحسب من ميزانية الإدارة. */
+  fromGuardian: boolean;
+  /** خاصّةٌ بطالبٍ أو بحلقة: اسمه أو اسمها. */
+  only: string | null;
+}
+
+/** كلّ الجوائز المعتمَدة (المفعّلة أوّلًا) — لشاشة الإدارة. وما ينتظر أو رُفض من الهدايا في قائمتها. */
+export async function listMarketItems(actorId: string, db: PrismaClient = prisma): Promise<AdminMarketItem[]> {
   await assertMarketAdmin(actorId, db);
-  return db.marketItem.findMany({
-    where: { deletedAt: null },
+  const rows = await db.marketItem.findMany({
+    where: { deletedAt: null, approvalStatus: MarketItemApproval.APPROVED, itemType: MarketItemType.PRODUCT },
     orderBy: [{ active: "desc" }, { sortOrder: "asc" }, { createdAt: "asc" }],
+    select: { ...ITEM_SELECT, sortOrder: true, scope: true, active: true, priceRiyal: true, addedByUserId: true, targetStudentId: true, audienceCircleId: true },
   });
+  const only = await audienceNames(rows, db);
+  return (await withCategory(rows, db)).map(({ addedByUserId, targetStudentId, audienceCircleId, ...r }) => ({ ...r, fromGuardian: !!addedByUserId, only: only({ targetStudentId, audienceCircleId }) }));
+}
+
+type Audience = { targetStudentId: string | null; audienceCircleId: string | null };
+/** لمن هي: اسم الطالب أو الحلقة، أو null لغير الخاصّة. */
+async function audienceNames(rows: Audience[], db: PrismaClient): Promise<(r: Audience) => string | null> {
+  const [students, circles] = await Promise.all([
+    db.student.findMany({ where: { id: { in: rows.flatMap((r) => r.targetStudentId ?? []) } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
+    db.circle.findMany({ where: { id: { in: rows.flatMap((r) => r.audienceCircleId ?? []) } }, select: { id: true, nameAr: true } }),
+  ]);
+  const name = new Map([...students.map((x) => [x.id, x.user.nameAsInId] as const), ...circles.map((c) => [c.id, c.nameAr] as const)]);
+  return (r) => { const id = r.targetStudentId ?? r.audienceCircleId; return id && (name.get(id) ?? "—"); };
 }
 
 export interface SellableItem {
@@ -225,24 +263,32 @@ export interface SellableItem {
   pricePoints: number;
   stock: number | null;
   categoryId: string | null;
+  category: string | null;
 }
 
-/**
- * الثمرات العامّة المتاحة للجَنْي (مفعّلة · معتمَدة · عامّة · المخزون غير نافد) — للبائع
- * قبل تحديد الطالب. لا تشمل ثمرة الوليّ المعلّقة (PENDING) ولا الموجَّهة لطالبٍ بعينه.
- */
-export async function listSellableItems(
-  actorId: string,
-  db: PrismaClient = prisma,
-): Promise<SellableItem[]> {
+const ITEM_SELECT = { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, categoryId: true } satisfies Prisma.MarketItemSelect;
+
+/** ما يُعرض في البيدر الآن: جائزةٌ معتمَدةٌ مفعّلةٌ حُدّدت نقاطها ولم تنفد. */
+export const SHOWN = {
+  active: true, deletedAt: null, itemType: MarketItemType.PRODUCT, approvalStatus: MarketItemApproval.APPROVED, pricePoints: { gt: 0 },
+  AND: [{ OR: [{ stock: null }, { stock: { gt: 0 } }] }],
+} satisfies Prisma.MarketItemWhereInput;
+/** لمن يشاهد فقط: بلا هديةٍ خاصّةٍ بطالبٍ أو بحلقة. */
+const OPEN = { ...SHOWN, targetStudentId: null, audienceCircleId: null } satisfies Prisma.MarketItemWhereInput;
+
+const showItems = async (where: Prisma.MarketItemWhereInput, db: PrismaClient, categoryId?: string | null): Promise<SellableItem[]> =>
+  withCategory(await db.marketItem.findMany({ where: { ...where, ...(categoryId ? { categoryId } : {}) }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], select: ITEM_SELECT }), db);
+
+/** اسم التصنيف مع كلّ ثمرة: منه أيقونتها إن لم تُرفع لها صورة. */
+async function withCategory<T extends { categoryId: string | null }>(rows: T[], db: PrismaClient): Promise<(T & { category: string | null })[]> {
+  const name = new Map((await db.marketItemCategory.findMany({ where: { id: { in: rows.flatMap((r) => r.categoryId ?? []) } }, select: { id: true, nameAr: true } })).map((c) => [c.id, c.nameAr]));
+  return rows.map((r) => ({ ...r, category: (r.categoryId && name.get(r.categoryId)) || null }));
+}
+
+/** ما في البيدر لغير طالبٍ بعينه — للبائع قبل تحديد الطالب. */
+export async function listSellableItems(actorId: string, db: PrismaClient = prisma): Promise<SellableItem[]> {
   await assertSeller(actorId, db);
-  const items = await db.marketItem.findMany({
-    where: { active: true, deletedAt: null, approvalStatus: MarketItemApproval.APPROVED, targetStudentId: null },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, categoryId: true },
-  });
-  // نُخفي النافد (stock=0) من الشبكة؛ والخادم يرفضه أيضًا في الجَنْي (حارسٌ مزدوج).
-  return items.filter((i) => i.stock == null || i.stock > 0);
+  return showItems(OPEN, db);
 }
 
 /**
@@ -259,52 +305,37 @@ export async function listSellableItemsForStudent(
 }
 
 /**
- * النطاقات المرئيّة لطالبٍ بعينه: ALL دائمًا + CIRCLES إن كان في حلقات + MUDDAKIR إن كان حافظًا.
+ * بيدر الطالب — القاعدة الواحدة للعرض والجَنْي معاً: ما للجميع، وما لجانبه (الحلقات أو المُدَّكِر)،
+ * وهديته الخاصّة، وهدية حلقته. وما عداها لا يراه ولا يجنيه.
  */
-async function getStudentVisibleScopes(studentId: string, db: PrismaClient): Promise<MarketScope[]> {
-  const scopes: MarketScope[] = [MarketScope.ALL];
-  // هل هو حافظٌ في المدّكر؟
-  try {
-    const mId = await muddakirProgramId(db);
-    const mEnroll = await db.enrollment.findFirst({
-      where: { studentId, programId: mId, endedAt: null },
-      select: { id: true },
-    });
-    if (mEnroll) scopes.push(MarketScope.MUDDAKIR);
-  } catch { /* برنامج غير مبذور */ }
-  // هل هو في برنامج حلقات (غير المدّكر)؟
-  const cEnroll = await db.enrollment.findFirst({
-    where: {
-      studentId,
-      endedAt: null,
-      program: { key: { not: ProgramKey.MUDDAKIR } },
-    },
-    select: { id: true },
-  });
-  if (cEnroll) scopes.push(MarketScope.CIRCLES);
-  return scopes;
+async function baydarOf(studentId: string, db: PrismaClient | Prisma.TransactionClient): Promise<Prisma.MarketItemWhereInput> {
+  const rows = await db.enrollment.findMany({ where: { studentId, endedAt: null }, select: { circleId: true, program: { select: { key: true } } } });
+  const hafiz = (r: (typeof rows)[number]) => r.program?.key === ProgramKey.MUDDAKIR;
+  return {
+    ...SHOWN,
+    scope: { in: [MarketScope.ALL, ...(rows.some(hafiz) ? [MarketScope.MUDDAKIR] : []), ...(rows.some((r) => !hafiz(r)) ? [MarketScope.CIRCLES] : [])] },
+    AND: [
+      ...SHOWN.AND,
+      { OR: [{ targetStudentId: null }, { targetStudentId: studentId }] },
+      { OR: [{ audienceCircleId: null }, { audienceCircleId: { in: rows.flatMap((r) => r.circleId ?? []) } }] },
+    ],
+  };
 }
 
-/**
- * محرّك عرض البيدر لطالب: مفعّلة · معتمَدة · (عامّة أو موجَّهة له) · في نطاقه · المخزون غير نافد.
- * لا يُرجِع addedByUserId إطلاقًا (خصوصيّة المصدر عن الطالب — ECONOMY_RULES الركن ٢-ب).
- * categoryId: تصفيةٌ اختياريّة بالتصنيف.
- */
-async function bidderItems(studentId: string, db: PrismaClient, categoryId?: string | null): Promise<SellableItem[]> {
-  const scopes = await getStudentVisibleScopes(studentId, db);
-  const items = await db.marketItem.findMany({
-    where: {
-      active: true,
-      deletedAt: null,
-      approvalStatus: MarketItemApproval.APPROVED,
-      OR: [{ targetStudentId: null }, { targetStudentId: studentId }],
-      scope: { in: scopes },
-      ...(categoryId ? { categoryId } : {}),
-    },
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, categoryId: true },
-  });
-  return items.filter((i) => i.stock == null || i.stock > 0);
+/** لا يُرجِع من أهداها ولا سعرها بالريال (خصوصيّة المصدر — ECONOMY_RULES الركن ٢-ب). */
+const bidderItems = async (studentId: string, db: PrismaClient, categoryId?: string | null): Promise<SellableItem[]> =>
+  showItems(await baydarOf(studentId, db), db, categoryId);
+
+/** الثمرة إن حُقّ لهذا الطالب جَنْيُها الآن، وإلّا سببُ المنع. كلّ مسارات الجَنْي تمرّ من هنا. */
+async function pickable(marketItemId: string, studentId: string, db: PrismaClient | Prisma.TransactionClient) {
+  const item = await db.marketItem.findUnique({ where: { id: marketItemId } });
+  if (!item || item.deletedAt) throw verr("marketItemNotFound");
+  if (!item.active) throw verr("marketItemDisabled");
+  if (item.approvalStatus !== MarketItemApproval.APPROVED) throw verr("marketItemNotApproved");
+  if (item.pricePoints < 1) throw verr("marketPointsUnset");
+  if (item.stock != null && item.stock <= 0) throw verr("marketStockOut");
+  if (!(await db.marketItem.count({ where: { AND: [{ id: item.id }, await baydarOf(studentId, db)] } }))) throw verr("marketItemNotInStudentBaydar");
+  return item;
 }
 
 // ═══════════════ كود الطالب المتغيّر (الطالب أو وليّه) ═══════════════
@@ -320,7 +351,7 @@ function newCode(): string {
  * يحسم الطالب المستهدف لطلب الكود: الطالب نفسه، أو وليٌّ نشطٌ عليه (GuardianLink ACTIVE).
  * دون ١٣ لا حساب له (م٤)، فوليّه هو من يُظهر كودَه — ولذا نقبل studentId من الوليّ.
  */
-async function resolveCodeTarget(
+export async function resolveCodeTarget(
   callerUserId: string,
   studentId: string | undefined,
   db: PrismaClient,
@@ -453,17 +484,7 @@ export async function sellToStudentByCode(args: SellArgs, db: PrismaClient = pri
     }
 
     // ٢) الثمرة مفعّلة · معتمَدة · في بيدر هذا الطالب · والمخزون متاح؟
-    const item = await tx.marketItem.findUnique({ where: { id: args.marketItemId } });
-    if (!item) throw verr("marketItemNotFound");
-    if (!item.active) throw verr("marketItemDisabled");
-    // م٦ب-٢: لا تُجنى ثمرةٌ غير معتمَدة (PENDING/REJECTED)، ولا ثمرةٌ موجَّهةٌ لطالبٍ آخر.
-    if (item.approvalStatus !== MarketItemApproval.APPROVED) {
-      throw verr("marketItemNotApproved");
-    }
-    if (item.targetStudentId != null && item.targetStudentId !== codeRow.studentId) {
-      throw verr("marketItemNotInStudentBaydar");
-    }
-    if (item.stock != null && item.stock <= 0) throw verr("marketStockOut");
+    const item = await pickable(args.marketItemId, codeRow.studentId, tx);
 
     // ٣) الرصيد يكفي السعر المثبّت؟ (الرصيد = SUM(amount) — دفتر م٦أ نفسه، داخل المعاملة)
     const agg = await tx.pointTransaction.aggregate({
@@ -580,17 +601,21 @@ async function assertGuardian(actorId: string, db: PrismaClient): Promise<void> 
 
 export interface GuardianGiftInput {
   nameAr: string;
-  proposedPricePoints: number;
+  /** سعرها بالريال إن عرفه: منه تُقترح النقاط على الإدارة. */
+  priceRiyal?: number | null;
+  /** العدد الذي يُحضره؛ واحدةٌ ما لم يذكر. */
+  stock?: number | null;
   imageUrl?: string | null;
-  /** طالبٌ بعينه (خاصّة به) أو null/غياب (عامّة لكلّ البيدر). */
+  /** لمن هي: ابنه، أو حلقةٌ بعينها، أو لا هذا ولا ذاك فلكلّ الطلاب. */
   targetStudentId?: string | null;
+  circleId?: string | null;
 }
 
-/**
- * وليّ الأمر يضيف ثمرةً (جائزة): تبدأ PENDING بقيمةٍ مقترحة، addedBy=الوليّ. الموجَّهة
- * تحتاج ولايةً نشطةً على الطالب (وإلّا رُفضت). القيمة المثبّتة تُساوي المقترحة حتى يعتمدها
- * المدير أو يعدّلها. المخزون الافتراضيّ ١ (جائزةٌ واحدةٌ يُحضِرها الوليّ).
- */
+/** حلقاتٌ يُهدى إليها: المفتوحة. */
+export const giftCircles = (db: PrismaClient = prisma): Promise<{ id: string; nameAr: string }[]> =>
+  db.circle.findMany({ where: { deletedAt: null }, orderBy: { nameAr: "asc" }, select: { id: true, nameAr: true } });
+
+/** وليّ الأمر يهدي جائزةً: تبدأ PENDING فلا يراها أحدٌ من الطلاب، والإدارة وحدها تحدّد نقاطها. */
 export async function addGuardianGift(
   guardianUserId: string,
   input: GuardianGiftInput,
@@ -600,31 +625,31 @@ export async function addGuardianGift(
 
   const nameAr = input.nameAr?.trim();
   if (!nameAr) throw verr("marketItemNameRequired");
-  if (!Number.isInteger(input.proposedPricePoints) || input.proposedPricePoints < 1) {
-    throw verr("marketProposedValuePositiveInt");
-  }
+  const priceRiyal = validRiyal(input.priceRiyal);
+  const stock = input.stock ?? 1;
+  if (!Number.isInteger(stock) || stock < 1 || stock > 1000) throw verr("marketStockPositive");
   const imageUrl = input.imageUrl?.trim() || null;
+  const targetStudentId = input.targetStudentId || null, audienceCircleId = input.circleId || null;
+  if (targetStudentId && audienceCircleId) throw verr("fieldRequiredOrInvalid");
 
-  let targetStudentId: string | null = null;
-  if (input.targetStudentId) {
-    // ثمرةٌ موجَّهة ⟵ لا بدّ من ولايةٍ نشطةٍ على هذا الطالب (رفضُ «لغير ابنه»).
+  if (targetStudentId) {
+    // لا بدّ من ولايةٍ نشطةٍ على هذا الطالب (رفضُ «لغير ابنه»).
     const link = await db.guardianLink.findFirst({
-      where: { guardianId: guardianUserId, studentId: input.targetStudentId, status: GuardianLinkStatus.ACTIVE },
+      where: { guardianId: guardianUserId, studentId: targetStudentId, status: GuardianLinkStatus.ACTIVE },
       select: { id: true },
     });
     if (!link) throw aerr("marketNoAddForStudent");
-    targetStudentId = input.targetStudentId;
   }
+  if (audienceCircleId && !(await db.circle.count({ where: { id: audienceCircleId, deletedAt: null } }))) throw verr("circleNotFound");
 
+  const suggested = priceRiyal === null ? null : pointsFor(priceRiyal, await getMarketPricing(db));
   const item = await db.marketItem.create({
     data: {
-      nameAr,
-      imageUrl,
-      pricePoints: input.proposedPricePoints, // القيمة المثبّتة = المقترحة حتى يعتمدها المدير
-      proposedPricePoints: input.proposedPricePoints,
-      stock: 1, // جائزةٌ واحدةٌ يُحضِرها الوليّ (الإدارة تعدّلها إن شاءت)
-      addedByUserId: guardianUserId,
-      targetStudentId,
+      nameAr, imageUrl, priceRiyal, stock,
+      pricePoints: suggested ?? 0, // لا يُعرض ولا يُجنى به قبل أن تحدّده الإدارة
+      proposedPricePoints: suggested,
+      addedByUserId: guardianUserId, donorGuardianId: guardianUserId,
+      targetStudentId, audienceCircleId, audience: audienceCircleId ? MarketAudience.CIRCLE : null,
       approvalStatus: MarketItemApproval.PENDING,
     },
   });
@@ -633,13 +658,27 @@ export async function addGuardianGift(
     subjectType: "MarketItem",
     subjectId: item.id,
     actorId: guardianUserId,
-    payload: { proposedPricePoints: input.proposedPricePoints, targetStudentId },
+    payload: { proposedPricePoints: suggested, targetStudentId, audienceCircleId },
   });
   return item;
 }
 
+export interface GuardianGift { id: string; nameAr: string; imageUrl: string | null; status: MarketItemApproval; reason: string | null; only: string | null; createdAt: Date }
+
+/** هدايا وليّ الأمر نفسه وحال كلٍّ منها، الأحدث أوّلاً. */
+export async function listGuardianGifts(guardianUserId: string, db: PrismaClient = prisma): Promise<GuardianGift[]> {
+  await assertGuardian(guardianUserId, db);
+  const rows = await db.marketItem.findMany({
+    where: { addedByUserId: guardianUserId, deletedAt: null }, orderBy: { createdAt: "desc" },
+    select: { id: true, nameAr: true, imageUrl: true, approvalStatus: true, rejectReason: true, targetStudentId: true, audienceCircleId: true, createdAt: true },
+  });
+  const only = await audienceNames(rows, db);
+  return rows.map((r) => ({ id: r.id, nameAr: r.nameAr, imageUrl: r.imageUrl, status: r.approvalStatus, reason: r.rejectReason, only: only(r), createdAt: r.createdAt }));
+}
+
 /**
  * بيدر طالبٍ لعرضه للطالب نفسه أو وليّه (نافذةٌ لا جَنْي): الثمرات المعتمَدة المتاحة له.
+ * ومن لا سجلّ طالبٍ له يشاهد المعروض للطلاب عامّةً، بلا هديةٍ خاصّة.
  * **لا يكشف المصدر** (addedBy) للطالب — خصوصيّة الركن ٢-ب. الوصول: الطالب أو وليٌّ نشط.
  */
 export async function listBidderForStudent(
@@ -656,6 +695,7 @@ export async function listBidderForStudent(
       return bidderItems(s.id, db, categoryId);
     }
   }
+  if (!studentId && !(await db.student.count({ where: { userId: viewerUserId } }))) return showItems(OPEN, db, categoryId);
   const target = await resolveCodeTarget(viewerUserId, studentId, db); // الطالب نفسه أو وليٌّ نشط
   return bidderItems(target, db, categoryId);
 }
@@ -664,73 +704,64 @@ export interface PendingGift {
   id: string;
   nameAr: string;
   imageUrl: string | null;
-  proposedPricePoints: number | null;
-  targetStudentId: string | null;
-  targetStudentName: string | null; // null = عامّة
-  proposedByName: string | null;    // للإدارة فقط — لا يظهر للطالب أبدًا
+  priceRiyal: number | null;
+  /** المقترح من السعر بالإعدادات الحاليّة. */
+  suggestedPoints: number | null;
+  stock: number | null;
+  /** اسم الابن أو الحلقة؛ null = لكلّ الطلاب. */
+  only: string | null;
+  audience: "STUDENT" | "CIRCLE" | "ALL";
+  proposedByName: string | null; // للإدارة وحدها — لا يظهر لطالبٍ أبدًا
   createdAt: Date;
 }
 
-/** ثمرات الوليّ المعلّقة (PENDING) — لشاشة الإدارة، مع مقترِحها والطالب المستهدف. */
+/** هدايا أولياء الأمور المنتظرة — لشاشة الإدارة، مع مُهديها ولمن هي. */
 export async function listPendingGuardianGifts(
   actorId: string,
   db: PrismaClient = prisma,
 ): Promise<PendingGift[]> {
   await assertMarketAdmin(actorId, db);
   const rows = await db.marketItem.findMany({
-    where: { approvalStatus: MarketItemApproval.PENDING },
+    where: { approvalStatus: MarketItemApproval.PENDING, deletedAt: null },
     orderBy: { createdAt: "desc" },
   });
-
-  // أسماء المقترِحين والطلاب المستهدَفين (بلا FK — استعلامٌ واحدٌ لكلٍّ).
-  const proposerIds = [...new Set(rows.map((r) => r.addedByUserId).filter((x): x is string => !!x))];
-  const targetIds = [...new Set(rows.map((r) => r.targetStudentId).filter((x): x is string => !!x))];
-  const [proposers, targets] = await Promise.all([
-    proposerIds.length
-      ? db.user.findMany({ where: { id: { in: proposerIds } }, select: { id: true, nameAsInId: true } })
-      : Promise.resolve([]),
-    targetIds.length
-      ? db.student.findMany({ where: { id: { in: targetIds } }, select: { id: true, user: { select: { nameAsInId: true } } } })
-      : Promise.resolve([]),
+  const [only, pricing, proposers] = await Promise.all([
+    audienceNames(rows, db),
+    getMarketPricing(db),
+    db.user.findMany({ where: { id: { in: rows.flatMap((r) => r.addedByUserId ?? []) } }, select: { id: true, nameAsInId: true } }),
   ]);
-  const proposerName = new Map(proposers.map((p) => [p.id, p.nameAsInId]));
-  const targetName = new Map(targets.map((t) => [t.id, t.user.nameAsInId]));
-
+  const proposer = new Map(proposers.map((p) => [p.id, p.nameAsInId]));
   return rows.map((r) => ({
-    id: r.id,
-    nameAr: r.nameAr,
-    imageUrl: r.imageUrl,
-    proposedPricePoints: r.proposedPricePoints,
-    targetStudentId: r.targetStudentId,
-    targetStudentName: r.targetStudentId ? targetName.get(r.targetStudentId) ?? null : null,
-    proposedByName: r.addedByUserId ? proposerName.get(r.addedByUserId) ?? null : null,
+    id: r.id, nameAr: r.nameAr, imageUrl: r.imageUrl, priceRiyal: r.priceRiyal, stock: r.stock,
+    suggestedPoints: r.priceRiyal === null ? r.proposedPricePoints : pointsFor(r.priceRiyal, pricing),
+    only: only(r), audience: r.targetStudentId ? "STUDENT" : r.audienceCircleId ? "CIRCLE" : "ALL",
+    proposedByName: (r.addedByUserId && proposer.get(r.addedByUserId)) || null,
     createdAt: r.createdAt,
   }));
 }
 
-/** الإدارة تعتمد ثمرة الوليّ: تثبّت القيمة النهائيّة (من المقترحة أو معدَّلة) ← APPROVED. */
+/** يبتّ في هديةٍ تنتظر مرّةً واحدة. */
+async function decideGift(itemId: string, data: Prisma.MarketItemUpdateManyMutationInput, late: "marketApproveOnlyPending" | "marketRejectOnlyPending", db: PrismaClient) {
+  if (!(await db.marketItem.count({ where: { id: itemId } }))) throw verr("marketItemNotFound");
+  const { count } = await db.marketItem.updateMany({ where: { id: itemId, approvalStatus: MarketItemApproval.PENDING }, data });
+  if (!count) throw verr(late);
+  return db.marketItem.findUniqueOrThrow({ where: { id: itemId } });
+}
+
+/** الإدارة تقبل هدية الوليّ وتحدّد نقاطها ← APPROVED. وتصحّح سعرها بالريال إن شاءت. */
 export async function approveGuardianGift(
   actorId: string,
   itemId: string,
   finalPricePoints: number,
   db: PrismaClient = prisma,
+  priceRiyal?: number | null,
 ) {
   await assertMarketAdmin(actorId, db);
   if (!Number.isInteger(finalPricePoints) || finalPricePoints < 1) {
     throw verr("marketApprovedValuePositiveInt");
   }
-  const existing = await db.marketItem.findUnique({
-    where: { id: itemId },
-    select: { id: true, approvalStatus: true },
-  });
-  if (!existing) throw verr("marketItemNotFound");
-  if (existing.approvalStatus !== MarketItemApproval.PENDING) {
-    throw verr("marketApproveOnlyPending");
-  }
-  const item = await db.marketItem.update({
-    where: { id: itemId },
-    data: { pricePoints: finalPricePoints, approvalStatus: MarketItemApproval.APPROVED },
-  });
+  const riyal = priceRiyal === undefined ? {} : { priceRiyal: validRiyal(priceRiyal) };
+  const item = await decideGift(itemId, { pricePoints: finalPricePoints, approvalStatus: MarketItemApproval.APPROVED, ...riyal }, "marketApproveOnlyPending", db);
   await emitEvent(db, {
     type: "GUARDIAN_GIFT_APPROVED",
     subjectType: "MarketItem",
@@ -741,25 +772,17 @@ export async function approveGuardianGift(
   return item;
 }
 
-/** الإدارة ترفض ثمرة الوليّ ← REJECTED (لا تُعرَض ولا تُجنى). */
+/** الإدارة ترفض هدية الوليّ بسببٍ يراه ← REJECTED (لا تُعرَض ولا تُجنى). */
 export async function rejectGuardianGift(
   actorId: string,
   itemId: string,
+  reason: string,
   db: PrismaClient = prisma,
 ) {
   await assertMarketAdmin(actorId, db);
-  const existing = await db.marketItem.findUnique({
-    where: { id: itemId },
-    select: { id: true, approvalStatus: true },
-  });
-  if (!existing) throw verr("marketItemNotFound");
-  if (existing.approvalStatus !== MarketItemApproval.PENDING) {
-    throw verr("marketRejectOnlyPending");
-  }
-  const item = await db.marketItem.update({
-    where: { id: itemId },
-    data: { approvalStatus: MarketItemApproval.REJECTED },
-  });
+  const rejectReason = reason?.trim();
+  if (!rejectReason) throw verr("rejectReasonRequiredMuddakir");
+  const item = await decideGift(itemId, { approvalStatus: MarketItemApproval.REJECTED, rejectReason }, "marketRejectOnlyPending", db);
   await emitEvent(db, {
     type: "GUARDIAN_GIFT_REJECTED",
     subjectType: "MarketItem",
@@ -816,14 +839,7 @@ export async function selfPurchase(
   const studentId = u.student.id;
 
   return db.$transaction(async (tx) => {
-    const item = await tx.marketItem.findUnique({ where: { id: marketItemId } });
-    if (!item) throw verr("marketItemNotFound");
-    if (!item.active) throw verr("marketItemDisabled");
-    if (item.approvalStatus !== MarketItemApproval.APPROVED) throw verr("marketItemNotApproved");
-    if (item.targetStudentId != null && item.targetStudentId !== studentId) {
-      throw verr("marketItemNotInStudentBaydar");
-    }
-    if (item.stock != null && item.stock <= 0) throw verr("marketStockOut");
+    const item = await pickable(marketItemId, studentId, tx);
 
     const agg = await tx.pointTransaction.aggregate({
       where: { studentId },
@@ -941,21 +957,24 @@ export interface MarketItemDetail {
   pricePoints: number;
   stock: number | null;
   active: boolean;
+  category: string | null;
 }
 
-/** تفاصيل ثمرة للطالب — معتمَدة ومفعَّلة فقط. */
+/** تفاصيل ثمرةٍ لمن هي في بيدره أو بيدر ابنه، أو معروضةٌ للجميع لمن يشاهد. */
 export async function getMarketItemDetail(
+  viewerUserId: string,
   itemId: string,
   db: PrismaClient = prisma,
 ): Promise<MarketItemDetail> {
-  const item = await db.marketItem.findUnique({
-    where: { id: itemId },
-    select: { id: true, nameAr: true, descriptionAr: true, imageUrl: true, imageUrls: true, pricePoints: true, stock: true, active: true, approvalStatus: true },
-  });
-  if (!item || item.approvalStatus !== MarketItemApproval.APPROVED || !item.active) {
-    throw verr("marketItemNotFound");
-  }
-  return { id: item.id, nameAr: item.nameAr, descriptionAr: item.descriptionAr, imageUrl: item.imageUrl, imageUrls: item.imageUrls, pricePoints: item.pricePoints, stock: item.stock, active: item.active };
+  const [own, children] = await Promise.all([
+    db.student.findUnique({ where: { userId: viewerUserId }, select: { id: true } }),
+    db.guardianLink.findMany({ where: { guardianId: viewerUserId, status: GuardianLinkStatus.ACTIVE }, select: { studentId: true } }),
+  ]);
+  const mine = await Promise.all([...(own ? [own.id] : []), ...children.map((c) => c.studentId)].map((id) => baydarOf(id, db)));
+  const item = await db.marketItem.findFirst({ where: { id: itemId, OR: own ? mine : [OPEN, ...mine] }, select: { ...ITEM_SELECT, active: true } });
+  if (!item) throw verr("marketItemNotFound");
+  const [{ id, nameAr, descriptionAr, imageUrl, imageUrls, pricePoints, stock, active, category }] = await withCategory([item], db);
+  return { id, nameAr, descriptionAr, imageUrl, imageUrls, pricePoints, stock, active, category };
 }
 
 // ═══════════════ تصنيفات البيدر (ج-١٢ب) ═══════════════
@@ -1094,12 +1113,7 @@ async function requestPurchaseGuardianConsent(
   marketItemId: string,
   db: PrismaClient,
 ): Promise<PurchaseRequestResult> {
-  const item = await db.marketItem.findUnique({ where: { id: marketItemId } });
-  if (!item) throw verr("marketItemNotFound");
-  if (!item.active) throw verr("marketItemDisabled");
-  if (item.approvalStatus !== MarketItemApproval.APPROVED) throw verr("marketItemNotApproved");
-  if (item.targetStudentId != null && item.targetStudentId !== studentId) throw verr("marketItemNotInStudentBaydar");
-  if (item.stock != null && item.stock <= 0) throw verr("marketStockOut");
+  const item = await pickable(marketItemId, studentId, db);
 
   // هل هناك طلبٌ مفتوح لنفس البند؟ (حارس من التكرار)
   const existing = await db.purchaseRequest.findFirst({
@@ -1226,7 +1240,7 @@ export async function approvePurchaseRequest(
     if (req.guardianUserId !== guardianUserId) throw aerr("marketNoCodeRequestForStudent");
 
     const item = await tx.marketItem.findUnique({ where: { id: req.marketItemId } });
-    if (!item) throw verr("marketItemNotFound");
+    if (!item || item.deletedAt) throw verr("marketItemNotFound");
     if (!item.active) throw verr("marketItemDisabled");
 
     if (item.stock != null) {

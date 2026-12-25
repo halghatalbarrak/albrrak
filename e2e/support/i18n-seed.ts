@@ -105,6 +105,12 @@ export async function seedI18n(db: PrismaClient): Promise<Record<string, string>
   const cat = await db.marketItemCategory.create({ data: { nameAr: "Demo category" } });
   const fruit = await db.marketItem.create({ data: { nameAr: "Demo fruit", pricePoints: 10, stock: 3, categoryId: cat.id } });
   await db.marketItem.create({ data: { nameAr: "Demo proposed fruit", pricePoints: 20, approvalStatus: "PENDING", addedByUserId: id("guardian"), donorGuardianId: id("guardian"), proposedPricePoints: 20, targetStudentId: id("s-student") } });
+  await db.marketItem.create({ data: { nameAr: "Demo ball", pricePoints: 0, stock: 2 } });
+  await db.marketItem.create({ data: { nameAr: "Demo watch", priceRiyal: 90, pricePoints: 250, stock: 2, scope: "MUDDAKIR" } });
+  await db.marketItem.create({ data: { nameAr: "Demo refused gift", pricePoints: 0, approvalStatus: "REJECTED", rejectReason: "Demo reason", addedByUserId: id("guardian"), donorGuardianId: id("guardian") } });
+  for (const [n, status] of (["PENDING", "APPROVED", "REJECTED"] as const).entries())
+    for (const who of ["s-student", "s-hafiz"])
+      await db.giftSuggestion.create({ data: { studentId: id(who), nameAr: `Demo wish ${n}`, reason: "Demo why", status, ...(n ? { decisionReason: "Demo answer", decidedAt: ago(1), decidedById: id("super") } : {}) } });
   await db.purchaseRequest.create({ data: { studentId: id("s-student"), marketItemId: fruit.id, pricePaid: 10 } });
   await db.purchase.create({ data: { studentId: id("s-student"), marketItemId: fruit.id, pricePaid: 10, sellerUserId: id("seller") } });
   const event = await db.marketItem.create({ data: { nameAr: "Demo trip", pricePoints: 0, itemType: "EVENT" } });

@@ -6,6 +6,7 @@ import { useRouter, useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useT } from "@/i18n/useT";
 import { AppShell, Button, ui } from "@/components/ui";
+import { FruitPicture } from "@/components/baydar/Fruit";
 import { arNum } from "@/lib/format";
 
 interface ItemDetail {
@@ -17,6 +18,7 @@ interface ItemDetail {
   pricePoints: number;
   stock: number | null;
   active: boolean;
+  category?: string | null;
 }
 
 export default function MarketItemPage() {
@@ -71,8 +73,8 @@ export default function MarketItemPage() {
         body: JSON.stringify({ marketItemId: item.id }),
       });
       if (!res.ok) {
-        const e = (await res.json()) as { message?: string };
-        setErr(e.message ?? tMarket("storeBuyError"));
+        const e = (await res.json()) as { error?: string };
+        setErr(e.error ?? tMarket("storeBuyError"));
         return;
       }
       const result = (await res.json()) as { type?: string; balanceAfter?: number };
@@ -92,9 +94,9 @@ export default function MarketItemPage() {
   const canAfford = balance !== null && item !== null && balance >= item.pricePoints;
 
   return (
-    <AppShell roles={roles} title={item?.nameAr ?? tMarket("storeTitle")} activeHref="/market">
+    <AppShell roles={roles} title={item?.nameAr ?? tMarket("storeTitle")} activeHref="/bidder">
       <div style={{ maxWidth: 600, margin: "0 auto", padding: "1rem", fontFamily: ui.font }}>
-        <Button variant="ghost" onClick={() => router.push("/market")} style={{ marginBottom: "1rem" }}>
+        <Button variant="ghost" onClick={() => router.push("/bidder")} style={{ marginBottom: "1rem" }}>
           <Arrow back /> {tMarket("storeBack")}
         </Button>
         {err && <p style={{ color: ui.color.danger, marginBottom: "0.75rem" }}>{err}</p>}
@@ -102,13 +104,7 @@ export default function MarketItemPage() {
           <div style={{ background: ui.color.surface, borderRadius: ui.radius.lg, height: 300 }} />
         ) : (
           <div style={{ background: ui.color.surface, borderRadius: ui.radius.lg, padding: "1.5rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
-            {(item.imageUrls?.length > 0 || item.imageUrl) && (
-              <img
-                src={item.imageUrls?.[0] ?? item.imageUrl ?? ""}
-                alt={item.nameAr}
-                style={{ width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: ui.radius.md }}
-              />
-            )}
+            <FruitPicture item={item} />
             <h2 style={{ margin: 0, color: ui.color.text }}>{item.nameAr}</h2>
             {item.descriptionAr && (
               <p style={{ color: ui.color.muted, margin: 0 }}>{item.descriptionAr}</p>
@@ -134,7 +130,7 @@ export default function MarketItemPage() {
               <p style={{ color: ui.color.primary, fontWeight: 700 }} data-testid="pending-guardian-msg">
                 {tMarket("storeRequestSent")}
               </p>
-            ) : (
+            ) : balance === null ? null : (
               <Button
                 onClick={handleBuy}
                 disabled={buying || !canAfford}

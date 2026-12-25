@@ -79,7 +79,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     const circles = await counts("/admin/circles", "circles");
     expect(circles["/admin/circles"]).toEqual({ n: (await call<{ circles: unknown[] }>(circlesGET)).circles.length });
     expect(circles["/admin/attendance-lock"]).toEqual({ pending: 1 });
-    expect((await counts("/admin/market", "circles"))["/admin/market"]).toEqual({ n: 2, pending: 1 });
+    expect((await counts("/admin/market", "circles"))["/admin/market"]).toEqual({ n: 1, pending: 1 });
   });
 
   it("الوضع يغيّر العدد: سجلّات المدّكر حفّاظُه وحدهم", async () => {

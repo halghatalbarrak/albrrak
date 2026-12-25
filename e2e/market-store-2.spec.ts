@@ -31,7 +31,7 @@ test.describe("ج2: متجر البيدر — الطالب المباشر", () =
 
   test("1) صفحة المتجر تعرض الثمار والرصيد", async ({ page }) => {
     await page.route("**/api/market/bidder**", (r) =>
-      r.fulfill({ json: { items: MOCK_ITEMS } })
+      r.fulfill({ json: { items: MOCK_ITEMS, balance: 30 } })
     );
     await page.route("**/api/me/balance**", (r) =>
       r.fulfill({ json: { balance: 30 } })

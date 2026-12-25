@@ -22,7 +22,7 @@ export const navAr = {
   hasad: "الحصاد",
   curricula: "المناهج",
   pointsBadges: "النقاط والأوسمة",
-  marketBidder: "السوق والبيدر",
+  marketBidder: "البيدر",
   eventsTrips: "الفعاليات والرحلات",
   mosqueScreen: "شاشة المسجد",
   muddakirAdmin: "إدارة المُدَّكِر",
@@ -60,9 +60,9 @@ export const navAr = {
   // ── تبويبات التحفيز ──
   tabEconomy: "الاقتصاد",
   tabGamification: "التلعيب",
-  tabMarketAdmin: "إدارة السوق",
+  tabMarketAdmin: "إدارة البيدر",
   tabBidder: "البيدر",
-  tabSell: "السلة",
+  tabSell: "الجني",
 
   // ── تبويبات شاشة المسجد ──
   tabDisplaySettings: "الإعدادات",
@@ -108,7 +108,6 @@ export const navAr = {
   grpMuddakirExam: "سرد مُدَّكِر",
   grpSettings: "الإعدادات",
   grpTrash: "الأرشيف",
-  grpMarket: "البيدر",
   grpLearn: "التعلّم",
   grpMessages: "الرسائل",
   grpDonor: "المانح",

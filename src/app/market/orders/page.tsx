@@ -50,10 +50,10 @@ export default function OrdersPage() {
   }, [router, tMarket]);
 
   return (
-    <AppShell roles={roles} title={tMarket("ordersTitle")} activeHref="/market">
+    <AppShell roles={roles} title={tMarket("ordersTitle")} activeHref="/bidder">
       <div style={{ maxWidth: 700, margin: "0 auto", padding: "1rem", fontFamily: ui.font }}>
-        <Button variant="ghost" onClick={() => router.push("/market")} style={{ marginBottom: "1rem" }}>
-          <Arrow back /> {tMarket("storeTitle")}
+        <Button variant="ghost" onClick={() => router.push("/bidder")} style={{ marginBottom: "1rem" }}>
+          <Arrow back /> {tMarket("crumbBaydar")}
         </Button>
         {err && <p style={{ color: ui.color.danger }}>{err}</p>}
         {orders === null ? (

@@ -10,4 +10,6 @@ export const sellRu: Record<keyof typeof sellAr, string> = {
   chooseFruit: "Выберите плод",
   insufficientBalance: "Баллов не хватает",
   noFruitsNow: "Сейчас доступных плодов нет.",
+  deliver: "Выдать и списать {n} баллов",
+  after: "Баланс после: {n} баллов",
 };

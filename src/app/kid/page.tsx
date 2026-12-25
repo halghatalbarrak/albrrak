@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { StudentBaydar } from "@/components/baydar/StudentBaydar";
 import { KhatmCard } from "@/components/Khatm";
 import { CodeInput } from "@/components/kid/CodeInput";
 import s from "@/components/kid/kid.module.css";
@@ -130,6 +131,9 @@ export default function KidPage() {
         );
       })}
       <MistakeSpots key={child.studentId} studentId={child.studentId} mine />
+
+      <h2>{t("baydar")}</h2>
+      <StudentBaydar key={`b-${child.studentId}`} kid />
 
       <Modal open={leaving} onClose={() => setLeaving(false)} title={t("exitTitle")} footer={<button type="button" className={`${m.btnPrimary} ${s.tap}`} disabled={busy || code.length !== 4} onClick={() => void exit()}>{t("exit")}</button>}>
         <CodeInput label={t("exitCode")} value={code} onChange={setCode} autoFocus />
