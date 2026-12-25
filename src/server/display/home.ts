@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { DisplayScreenKind, type PrismaClient } from "@prisma/client";
+import { type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { splitDisplayName } from "@/lib/display-name";
@@ -44,7 +44,7 @@ async function sonPrograms(studentId: string, db: PrismaClient): Promise<SonProg
 export async function homeData(studentId: string, db: PrismaClient = prisma, now: Date = new Date()) {
   const [student, balance, badges, marks, programs, bg] = await Promise.all([
     db.student.findUnique({ where: { id: studentId }, select: { user: { select: { nameAsInId: true } } } }),
-    getBalance(studentId, db), listStudentBadges(studentId, db), studentDayMarks(studentId, db, now), sonPrograms(studentId, db), background(DisplayScreenKind.HOME, db),
+    getBalance(studentId, db), listStudentBadges(studentId, db), studentDayMarks(studentId, db, now), sonPrograms(studentId, db), background(db),
   ]);
   const name = splitDisplayName(student?.user.nameAsInId ?? "").display;
   const streak = computeStreak(marks).current;

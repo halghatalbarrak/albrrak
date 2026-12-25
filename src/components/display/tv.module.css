@@ -1,5 +1,6 @@
 /* شاشة العرض. الأبعاد نسبةٌ من المسرح: ‎--u‎ واحدٌ من مئة من ارتفاعه و‎--w‎ من عرضه، فتظهر في الاستعراض كما في التلفاز. */
-.stage{--u:1vh;--w:1vw;position:fixed;inset:0;overflow:hidden;background:var(--display-bg-gradient) center/cover no-repeat}
+.stage{--u:1vh;--w:1vw;position:fixed;inset:0;overflow:hidden}
+.home{background:var(--display-bg-gradient) center/cover no-repeat}
 .framed{position:relative;inset:auto}
 .fill{position:absolute;inset:0;width:100%;height:100%}
 .cover{object-fit:cover}
@@ -7,13 +8,3 @@
 .body{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--u)*4) calc(var(--w)*3) calc(var(--u)*3)}
 .fade{animation:tvFade .8s ease both}
 @keyframes tvFade{from{opacity:0}to{opacity:1}}
-.photos{position:absolute;inset:0;display:flex}
-.photo{position:relative;flex:1;min-width:0;overflow:hidden}
-.photo+.photo{border-inline-start:calc(var(--w)*.25) solid rgba(0,0,0,.55)}
-.blur{filter:blur(calc(var(--u)*3)) brightness(.55);transform:scale(1.15);object-fit:cover}
-.contain{object-fit:contain}
-.adText{max-width:calc(var(--w)*74);padding:calc(var(--u)*7) calc(var(--w)*5);border-radius:calc(var(--u)*3);background:var(--display-glass);border:1px solid var(--display-gold-alpha);text-align:center;font-weight:700;line-height:1.7;white-space:pre-line;overflow-wrap:anywhere}
-/* بعيداً عن زخرفة أركان الخلفيّة وفانوسها. */
-.top{position:absolute;top:calc(var(--u)*6);left:calc(var(--w)*8);text-align:left;font-size:calc(var(--u)*2.4);font-weight:600}
-.name{position:absolute;top:0;left:calc(var(--w)*-8);width:calc(var(--w)*100);text-align:center;font-size:calc(var(--u)*2.8)}
-.clock{font-size:calc(var(--u)*4.4);font-weight:700;line-height:1.1}
