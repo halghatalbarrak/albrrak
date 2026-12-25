@@ -3,6 +3,7 @@ import type { AppshellKey } from "@/i18n/ar/appshell";
 export const appshellRu: Record<AppshellKey, string> = {
   brandLine1: "Кружки шейха",
   brandLine2: "Мухаммада аль-Баррака",
+  tabPending: "ожидают решения",
   search: "Поиск",
   noResults: "Ничего не найдено.",
   searchHint: "Введите два символа или больше: имя ученика, «хизб 60» или «114:1».",

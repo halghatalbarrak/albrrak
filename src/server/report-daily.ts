@@ -1,4 +1,4 @@
-import { type PrismaClient, AttendanceStatus, MuddakirDayStatus, QaidahEvalResult } from "@prisma/client";
+import { type Prisma, type PrismaClient, AttendanceStatus, MuddakirDayStatus, QaidahEvalResult } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 import { CIRCLES_MODE } from "./admin-modes";
@@ -37,11 +37,18 @@ export interface CirclesDayReport { kind: "circles"; date: string; circles: Circ
 
 const ATTENDED: AttendanceStatus[] = [AttendanceStatus.PRESENT, AttendanceStatus.LATE, AttendanceStatus.LEFT_EARLY];
 
+const circlesOf = (teacherId: string | null) =>
+  (teacherId ? { deletedAt: null, teachers: { some: { teacherId, endedAt: null } } } : CIRCLES_MODE) satisfies Prisma.CircleWhereInput;
+
+/** عدد ما يعرضه التقرير: حلقاتٌ فيها طلاب. */
+export const countCirclesDay = (teacherId: string | null, db: PrismaClient = prisma): Promise<number> =>
+  db.circle.count({ where: { ...circlesOf(teacherId), enrollments: { some: { endedAt: null, student: { deletedAt: null } } } } });
+
 /** حلقات المعلّم وحده، أو كلّ الحلقات للإدارة (teacherId = null). */
 export async function getCirclesDay(teacherId: string | null, date: string, db: PrismaClient = prisma): Promise<CirclesDayReport> {
   const day = makkahDayStart(new Date(`${date}T12:00:00+03:00`));
   const circles = await db.circle.findMany({
-    where: teacherId ? { deletedAt: null, teachers: { some: { teacherId, endedAt: null } } } : CIRCLES_MODE,
+    where: circlesOf(teacherId),
     orderBy: { nameAr: "asc" },
     select: {
       id: true, nameAr: true,

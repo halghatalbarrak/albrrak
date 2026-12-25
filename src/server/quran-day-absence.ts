@@ -213,6 +213,18 @@ export async function absenceView(roles: readonly Role[], db: PrismaClient = pri
   };
 }
 
+/** ما ينتظر قراراً في صفحة الغياب: اعتذاراتٌ وموقوفون (بتّها لإدارة المنصّة وحدها)، ومن لم يُحدَّد يومه التعويضيّ. */
+export async function absencePending(roles: readonly Role[], db: PrismaClient = prisma): Promise<number> {
+  const studentId = { in: [...(await enrolledHafizIds(db))] };
+  const decides = isPlatformAdmin(roles);
+  const [apologies, suspended, owed] = await Promise.all([
+    decides ? db.quranDayApology.count({ where: { studentId, dayId: null, status: "PENDING" } }) : 0,
+    decides ? db.quranDaySuspension.count({ where: { studentId, decision: null } }) : 0,
+    db.quranDaySuspension.count({ where: { studentId, decision: "RESTORED", makeupDayId: null, makeupDate: null } }),
+  ]);
+  return apologies + suspended + owed;
+}
+
 export async function decideApology(actor: { id: string; roles: Role[] }, id: string, accept: boolean, db: PrismaClient = prisma): Promise<void> {
   assertPlatform(actor.roles);
   const status = accept ? "ACCEPTED" : "REJECTED";
