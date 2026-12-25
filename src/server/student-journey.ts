@@ -4,6 +4,7 @@
  * ما لا يوجد في القاعدة يُرجَع null، والواجهة تكتبه «غير مسجّل»، ولا يُستنتج من غيره.
  * رقم الهويّة لا يخرج من هنا أبداً؛ كشفه من /reveal-id وحده، بسطرٍ في سجلّ الاطّلاع.
  */
+import { studentFollowUps, type FollowUpEntry } from "./follow-ups";
 import { AttendanceStatus, ProgramKey, QaidahEvalResult, Role, type HasadResult, type NoteCategory, type RecitationGrade, type PrismaClient } from "@prisma/client";
 
 import { addDays, hijriMonthDays } from "@/lib/hijri-month";
@@ -62,6 +63,7 @@ export interface JourneyProfile {
   badges: { id: string; nameAr: string; emoji: string | null; on: string }[];
   hasad: { id: string; on: string; label: string; result: HasadResult | null; decision: string | null; errors: number | null }[];
   khatm: KhatmResult;
+  followUps: FollowUpEntry[];
 }
 
 const LATEST = 30;
@@ -83,7 +85,7 @@ async function inCircleSince(studentId: string, db: PrismaClient): Promise<strin
 
 export async function getJourneyProfile(actor: JourneyActor, studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyProfile> {
   await assertCanView(actor, studentId, db);
-  const [firstEnrollment, enrollment, track, points, notes, badges, hasads, exams, khatm] = await Promise.all([
+  const [firstEnrollment, enrollment, track, points, notes, badges, hasads, exams, khatm, followUps] = await Promise.all([
     db.enrollment.findFirst({ where: { studentId }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }),
     db.enrollment.findFirst({
       where: { studentId, endedAt: null },
@@ -102,6 +104,7 @@ export async function getJourneyProfile(actor: JourneyActor, studentId: string, 
     db.hasad.findMany({ where: { studentId, conductedAt: { not: null } }, orderBy: { conductedAt: "desc" }, take: LATEST, include: { _count: { select: { pageErrors: true } } } }),
     db.stageExam.findMany({ where: { studentId }, orderBy: { startedOn: "desc" }, take: LATEST }),
     estimateKhatmDate(studentId, now, db),
+    studentFollowUps(studentId, LATEST, db),
   ]);
   const program = enrollment?.program?.key ?? null;
   const [stages, frontier, qaidah] = await Promise.all([
@@ -126,6 +129,7 @@ export async function getJourneyProfile(actor: JourneyActor, studentId: string, 
       ...exams.map((e) => ({ id: e.id, on: iso(e.startedOn), label: label.get(e.mainStageId) ?? "—", result: e.finalRank, decision: null, errors: null })),
     ].sort((a, b) => b.on.localeCompare(a.on)),
     khatm,
+    followUps,
   };
 }
 

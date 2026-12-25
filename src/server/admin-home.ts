@@ -31,6 +31,7 @@ import { listPendingFor, type PendingViewer } from "./pending";
 import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings, type UploadRow } from "./upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
 import { classCalendar } from "./class-days";
+import { openFollowUps, type FollowReason, type LastFollowUp } from "./follow-ups";
 import { CIRCLES_MODE, notMuddakirOnly, withoutMuddakirPoints } from "./admin-modes";
 import { getCirclesComparison, type CirclesComparison } from "./circles-comparison";
 
@@ -51,13 +52,15 @@ export interface HomeCircle {
   upload: UploadStatus; uploadedAt: string | null; overdue: boolean;
 }
 
-export type HomeFollowCode = FollowUpCode | "AWAITING_READING" | "AWAITING_ACCEPTANCE";
+export type HomeFollowCode = FollowReason;
 export interface HomeFollowUp {
   studentId: string; name: string; circleName: string | null; code: HomeFollowCode;
   /** لا وليّ مرتبطاً، أو لا رقم صالحاً لأيّ وليّ ⟵ null. */
   guardianPhone: string | null; hasGuardian: boolean; gender: Gender;
   /** أيّام الحلقات للسبب: غيابه المتتالي، أو أيّامه بلا حفظٍ جديد. */
   days: number | null;
+  /** توبع قبل هذا ثمّ عاد. */
+  followed: LastFollowUp | null;
 }
 
 export interface AdminHomeData {
@@ -224,8 +227,15 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
   // ── يحتاجون متابعة: الأشدّ أوّلاً، وسببٌ واحد لكلّ طالب ──
   const personOf = new Map(people.map((p) => [p.id, p]));
   const order: HomeFollowCode[] = ["ABSENT_CONSECUTIVE", "REPEATED_SECTION", "AWAITING_READING", "AWAITING_ACCEPTANCE", "AWAITING_PACE", "NO_TRACK", "NO_GUARDIAN", "NO_HIFZ_PROGRESS"];
+  const [open, openAwaiting] = await Promise.all([
+    openFollowUps(follow, today, calendar, db),
+    // من ذُكر أعلاه لا يُكرَّر.
+    openFollowUps(awaiting.filter((s) => !byId.has(s.id)).map((s) => ({
+      studentId: s.id, user: s.user, reasons: [s.state === StudentState.AWAITING_READING_TEST ? "AWAITING_READING" as const : "AWAITING_ACCEPTANCE" as const],
+    })), today, calendar, db),
+  ]);
   const followUp: HomeFollowUp[] = [
-    ...follow.map((f) => {
+    ...open.map((f) => {
       const code = order.find((o) => f.reasons.includes(o as FollowUpCode)) ?? f.reasons[0];
       const person = personOf.get(f.studentId);
       const guardians = person?.guardians ?? [];
@@ -234,12 +244,12 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
         hasGuardian: guardians.length > 0,
         guardianPhone: guardians.map((g) => g.guardian.phone && phoneForWhatsapp(g.guardian.phone)).find(Boolean) || null,
         days: code === "ABSENT_CONSECUTIVE" ? f.absentDays : code === "NO_HIFZ_PROGRESS" ? f.daysWithoutHifz : null,
+        followed: f.followed,
       };
     }),
-    // من ذُكر أعلاه لا يُكرَّر.
-    ...awaiting.filter((s) => !follow.some((f) => f.studentId === s.id)).map((s) => ({
-      studentId: s.id, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, gender: s.user.gender, days: null,
-      code: s.state === StudentState.AWAITING_READING_TEST ? ("AWAITING_READING" as const) : ("AWAITING_ACCEPTANCE" as const),
+    ...openAwaiting.map((s) => ({
+      studentId: s.studentId, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, gender: s.user.gender, days: null,
+      code: s.reasons[0]!, followed: s.followed,
     })),
   ].sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code));
 

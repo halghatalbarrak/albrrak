@@ -15,6 +15,7 @@ import { surahName } from "@/lib/surah-names";
 import { prisma as defaultPrisma } from "@/lib/prisma";
 import { CIRCLES_MODE } from "./admin-modes";
 import { classCalendar, type ClassCalendar } from "./class-days";
+import { openFollowUps, type LastFollowUp } from "./follow-ups";
 
 // ─── الثوابت ─────────────────────────────────────────────────────────────────
 
@@ -66,6 +67,8 @@ export interface FollowUpStudent {
   absentDays: number;
   /** أيّام الحلقات منذ آخر حفظٍ جديد، أو منذ التحاقه إن لم يحفظ. */
   daysWithoutHifz: number;
+  /** بداية السبب الحاليّ متى عُرفت. */
+  startedOn: Partial<Record<FollowUpCode, string>>;
   circleId: string;
   circleName: string;
   teacherName: string;
@@ -125,7 +128,7 @@ export interface ChartPoint {
 }
 
 export interface DashboardData {
-  followUp: FollowUpStudent[];
+  followUp: (FollowUpStudent & { followed: LastFollowUp | null })[];
   todayCircles: TodayCircleCard[];
   students: StudentRow[];
   circleComparison: CircleCompRow[];
@@ -142,6 +145,12 @@ function roleFlags(roles: Role[]) {
   const isTeacher = has(Role.TEACHER) && !isAdmin;
   const isDonor = has(Role.DONOR) && !isAdmin && !isTeacher;
   return { isAdmin, isTeacher, isDonor };
+}
+
+/** حلقات من تظهر له قائمة المتابعة: null للإدارة (كلّها)، وللمعلّم حلقاته، ولغيرهما لا شيء. */
+export async function followUpScope(roles: Role[], actorId: string, db: PrismaClient): Promise<string[] | null> {
+  const { isAdmin, isTeacher } = roleFlags(roles);
+  return isAdmin ? null : isTeacher ? getTeacherCircleIds(actorId, db) : [];
 }
 
 async function getTeacherCircleIds(actorId: string, db: PrismaClient): Promise<string[]> {
@@ -330,6 +339,7 @@ export async function buildFollowUp(
 
   for (const s of students) {
     const reasons: FollowUpCode[] = [];
+    const startedOn: FollowUpStudent["startedOn"] = {};
 
     // ١. غياب متتالٍ ≥ ٢ أيّام دراسيّة
     const window = new Set(last7Days.map((d) => d.getTime()));
@@ -348,7 +358,14 @@ export async function buildFollowUp(
         bySurah.get(f.hifzFromSurah)!.add(makkahDayDate(f.date));
       }
       for (const days of bySurah.values()) {
-        if (days.size >= 2) { reasons.push("REPEATED_SECTION"); break; }
+        if (days.size >= 2) {
+          reasons.push("REPEATED_SECTION");
+          // أوّل تعثّرٍ بعد آخر إتقان.
+          const mastered = sess.find((x) => x.hifzMastered)?.date ?? null;
+          const first = failedSess.filter((x) => !mastered || x.date > mastered).at(-1);
+          if (first) startedOn.REPEATED_SECTION = makkahDayDate(first.date);
+          break;
+        }
       }
     }
 
@@ -373,6 +390,7 @@ export async function buildFollowUp(
         reasons,
         absentDays: 0,
         daysWithoutHifz: 0,
+        startedOn,
         circleId: s.circleId,
         circleName: s.circleName,
         teacherName: s.teacherName,
@@ -383,16 +401,21 @@ export async function buildFollowUp(
   // العدد الحقيقيّ قد يجاوز الأيّام السبعة: يُحسب من السجلّ كلّه لمن ظهر في القائمة وحده.
   const flagged = (code: FollowUpCode) => result.filter((f) => f.reasons.includes(code)).map((f) => f.studentId);
   const stalled = flagged("NO_HIFZ_PROGRESS");
-  const [absences, lastHifz, joined] = await Promise.all([
+  const [absences, lastHifz, joined, tracks] = await Promise.all([
     db.attendance.findMany({ where: { studentId: { in: flagged("ABSENT_CONSECUTIVE") }, date: calendar.dates({ lte: makkahDayStart(today) }) }, select: { studentId: true, date: true, status: true }, orderBy: { date: "desc" } }),
     db.dailySession.groupBy({ by: ["studentId"], where: { studentId: { in: stalled }, hifzFromSurah: { not: null }, date: calendar.dates({ lte: makkahDayStart(today) }) }, _max: { date: true } }),
     db.enrollment.groupBy({ by: ["studentId"], where: { studentId: { in: stalled }, endedAt: null }, _min: { startedAt: true } }),
+    db.trackAssignment.groupBy({ by: ["studentId"], where: { studentId: { in: flagged("NO_TRACK") } }, _max: { endedAt: true } }),
   ]);
   const todayIso = makkahDayDate(today);
   const lastOf = new Map(lastHifz.map((x) => [x.studentId, x._max.date]));
   const joinedOf = new Map(joined.map((x) => [x.studentId, x._min.startedAt]));
   for (const f of result) {
-    f.absentDays = absentStreak(absences.filter((a) => a.studentId === f.studentId));
+    const mine = absences.filter((a) => a.studentId === f.studentId);
+    f.absentDays = absentStreak(mine);
+    if (f.absentDays) f.startedOn.ABSENT_CONSECUTIVE = makkahDayDate(mine.filter((a) => a.status === AttendanceStatus.ABSENT_UNEXCUSED)[f.absentDays - 1]!.date);
+    const untracked = tracks.find((x) => x.studentId === f.studentId)?._max.endedAt;
+    if (untracked) f.startedOn.NO_TRACK = makkahDayDate(untracked);
     const last = lastOf.get(f.studentId), start = joinedOf.get(f.studentId);
     if (!last && !start) continue;
     // ما بين آخر حفظٍ واليوم؛ واليوم نفسه لم ينته فلا يُعدّ.
@@ -799,7 +822,7 @@ export async function getDashboardData(
   ]);
 
   const [followUp, todayCircles, studentRows, charts] = await Promise.all([
-    buildFollowUp(students, today, db),
+    Promise.all([buildFollowUp(students, today, db), classCalendar(db, now)]).then(([rows, calendar]) => openFollowUps(rows, todayIso, calendar, db)),
     buildTodayCircles(circles, today, db),
     buildStudentsTable(students, today, db),
     buildCharts(circleIds, today, db),

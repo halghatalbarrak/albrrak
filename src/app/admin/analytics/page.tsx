@@ -8,6 +8,7 @@ import { arNum } from "@/lib/format";
 import { KhatmDate } from "@/components/KhatmDate";
 import { AppShell, Card, Skeleton, ui, sp } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
+import { FollowedBefore, useFollowDone } from "@/components/FollowDone";
 import { tD } from "@/i18n/ar/dashboard";
 import { useT } from "@/i18n/useT";
 import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
@@ -17,7 +18,6 @@ import j from "../report/journey.module.css";
 import f from "./follow-up.module.css";
 import type {
   DashboardData,
-  FollowUpStudent,
   TodayCircleCard,
   StudentRow,
   CircleCompRow,
@@ -29,6 +29,8 @@ const AnalyticsBar = dynamic(
   () => import("@/components/analytics/AnalyticsBar").then((m) => ({ default: m.AnalyticsBar })),
   { ssr: false },
 );
+
+type FollowUpStudent = DashboardData["followUp"][number];
 
 // ─── مساعدات ──────────────────────────────────────────────────────────────────
 
@@ -66,10 +68,14 @@ function ReasonBadge({ code }: { code: FollowUpCode }) {
   );
 }
 
-function FollowUpSection({ rows, onOpen }: { rows: FollowUpStudent[]; onOpen: (studentId: string) => void }) {
+function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[]; onOpen: (studentId: string) => void; onChanged: () => void }) {
+  const { button, undo } = useFollowDone(onChanged);
   const narrow = useNarrow();
   const openButton = (r: FollowUpStudent) => (
-    <button type="button" className={`${m.btn} ${f.open}`} aria-label={`${tD("btnOpen")} — ${r.name}`} onClick={() => onOpen(r.studentId)}>{tD("btnOpen")}</button>
+    <div className={f.acts}>
+      <button type="button" className={`${m.btn} ${f.open}`} aria-label={`${tD("btnOpen")} — ${r.name}`} onClick={() => onOpen(r.studentId)}>{tD("btnOpen")}</button>
+      {button(r)}
+    </div>
   );
   // تجميع الطلاب حسب السبب الأوّل (الأعلى أولويّةً)
   const groups = useMemo(() => {
@@ -98,6 +104,7 @@ function FollowUpSection({ rows, onOpen }: { rows: FollowUpStudent[]; onOpen: (s
   return (
     <section data-testid="followup-section" style={{ marginBottom: sp(8) }}>
       <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, marginBottom: sp(4) }}>{tD("s1Title")}</h2>
+      {undo}
       {rows.length === 0
         ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tD("s1Empty")}</p>
         : (
@@ -135,6 +142,7 @@ function FollowUpSection({ rows, onOpen }: { rows: FollowUpStudent[]; onOpen: (s
                               <b data-testid="followup-name">{r.name}</b>
                               <span className={j.muted}>{r.circleName} · {r.teacherName}</span>
                               <div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div>
+                              <FollowedBefore last={r.followed} />
                               {openButton(r)}
                             </article>
                           ))}
@@ -151,7 +159,7 @@ function FollowUpSection({ rows, onOpen }: { rows: FollowUpStudent[]; onOpen: (s
                                 <td data-testid="followup-name"><b>{r.name}</b></td>
                                 <td>{r.circleName}</td>
                                 <td>{r.teacherName}</td>
-                                <td><div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div></td>
+                                <td><div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div><FollowedBefore last={r.followed} /></td>
                                 <td>{openButton(r)}</td>
                               </tr>
                             ))}
@@ -439,8 +447,8 @@ export default function AnalyticsPage() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     setErr(null);
     try {
       const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -521,7 +529,7 @@ export default function AnalyticsPage() {
               )
               : (
                 <>
-                  <FollowUpSection rows={data.followUp} onOpen={open} />
+                  <FollowUpSection rows={data.followUp} onOpen={open} onChanged={() => void load(true)} />
                   <TodayCirclesSection cards={data.todayCircles} />
                   <StudentsSection rows={data.students} />
                   <CircleCompSection rows={data.circleComparison} />

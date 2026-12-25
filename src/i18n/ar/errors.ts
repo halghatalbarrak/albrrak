@@ -350,6 +350,8 @@ export const errorsAr = {
   sessionStudentNotEnrolledActive: "الطالب غير منتسبٍ لحلقة نشطة.",
   sessionStudentHasNoCircle: "طالب المدّكر بلا حلقة — سجّل جلسته من تطبيق المدّكر.",
   sessionStudentNotEnrolled: "الطالب غير منتسبٍ لحلقة.",
+  followUpGone: "تغيّرت القائمة. حدّث الصفحة.",
+  invalidInput: "البيانات المرسلة غير صالحة.",
   studentOutOfScope: "لا تَرى إلا بيانات طلابك.",
   sessionOwnStudentsOnly: "لا تَرصد إلا جلسات طلابك (§8.3).",
   sessionDailyForMaraqi: "الجلسة اليومية لطلاب مراقي.",
