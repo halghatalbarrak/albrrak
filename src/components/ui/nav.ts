@@ -84,6 +84,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ...group(supervises ? "circles" : "circlesMine", [
         tab("tabCircles", "/admin/circles"),
         tab("tabAttendance", "/admin/attendance"),
+        tab("tabCirclePeriod", "/admin/attendance/period"),
         ...(supervises ? [tab("tabAttendanceLock", "/admin/attendance-lock")] : []),
         tab("tabArifs", "/admin/arifs"),
         tab("tabSubstitutes", "/admin/substitutes"),

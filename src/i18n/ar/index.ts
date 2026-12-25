@@ -60,3 +60,4 @@ export { placementAr as placement } from "./placement";
 export { kidAr as kid } from "./kid";
 export { followUpAr as followUp } from "./follow-up";
 export { guardianMessageAr as guardianMessage } from "./guardian-message";
+export { circlePeriodAr as circlePeriod } from "./circle-period";

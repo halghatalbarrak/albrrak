@@ -32,6 +32,7 @@ export const navEn: Record<NavKey, string> = {
   adminSettings: "Settings",
   tabCircles: "Circles",
   tabAttendance: "Attendance",
+  tabCirclePeriod: "Circle review",
   tabArifs: "Arifs",
   tabSubstitutes: "Substitutes",
   tabStudentsList: "List",

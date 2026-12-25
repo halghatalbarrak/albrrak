@@ -38,6 +38,7 @@ export const navAr = {
   // ── تبويبات الحلقات ──
   tabCircles: "الحلقات",
   tabAttendance: "الحضور والغياب",
+  tabCirclePeriod: "استعراض الحلقة",
   tabArifs: "العرفاء",
   tabSubstitutes: "المعلّم البديل",
 
