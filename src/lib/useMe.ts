@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
-export interface MeInfo { name: string; roles: string[]; userId?: string; phone?: string | null; muddakirStaff?: string[]; isMuddakirHafiz?: boolean; isListener?: boolean; impersonating?: boolean; student?: { id: string; state: string } | null }
+export interface MeInfo { name: string; roles: string[]; userId?: string; phone?: string | null; muddakirStaff?: string[]; isMuddakirHafiz?: boolean; isListener?: boolean; impersonating?: boolean; previewMode?: boolean; student?: { id: string; state: string } | null }
 
 // طلبٌ واحد في العمر — مشاركٌ بين كل مكوّناتٍ تستدعي useMe() في نفس التحميل.
-let _cache: { data: MeInfo | null; ts: number } | null = null;
+let _cache: { data: MeInfo; ts: number } | null = null;
 let _inflight: Promise<MeInfo | null> | null = null;
 const TTL = 60_000;
 
@@ -22,7 +22,7 @@ function getOrFetch(): Promise<MeInfo | null> {
       const res = await fetch("/api/me", { headers: { authorization: `Bearer ${session.access_token}` } });
       return res.ok ? (res.json() as Promise<MeInfo>) : null;
     })
-    .then((data) => { _cache = { data, ts: Date.now() }; return data; })
+    .then((data) => { _cache = data && { data, ts: Date.now() }; return data; })
     .catch(() => null)
     .finally(() => { _inflight = null; });
   return _inflight;

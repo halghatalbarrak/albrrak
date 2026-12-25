@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { useRouter } from "next/navigation";
+import { KhatmCard } from "@/components/Khatm";
 import { AppShell, Card, Button, Input, Select, Field, Badge, Table, ui, sp, type Column } from "@/components/ui";
 import { hijri, arNum, formatAyah } from "@/lib/format";
 import { SURAH_NAMES, surahName } from "@/lib/surah-names";
@@ -92,6 +93,7 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
     <Shell>
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
+      <KhatmCard studentId={id} />
       {/* البرنامج الحاليّ + المعلّق + تغييره */}
       {v.full !== false && <ChangeProgram v={v} saving={saving} fieldErr={fieldErr} onSave={(programId) => post({ action: "change-program", programId }, () => { setMsg(t("programChanged")); void load(); })} />}
 

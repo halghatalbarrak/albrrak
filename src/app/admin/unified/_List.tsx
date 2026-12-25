@@ -5,7 +5,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { fill, num } from "@/lib/ui-format";
 import { rowState, signed, tasksOf, type RowState } from "./_lib";
 import type { PanelDetail, Student } from "./_types";
-import { KhatmDate } from "@/components/KhatmDate";
+import { KhatmLine } from "@/components/Khatm";
 import type { KhatmResult } from "@/server/estimate-khatm";
 import c from "./unified.module.css";
 
@@ -23,7 +23,7 @@ const inFilter = (s: Student, state: RowState, f: Filter): boolean =>
 
 /**
  * قائمة الطلاب: التقدّم، والبحث، والشرائح، وثلاث شَرطات للمهامّ عند كلّ طالب.
- * checked: المحدَّدون في التحديد المتعدّد، أو null خارجه. khatm: تقدير الختمة، أو null إن لم يُطلب ترتيبه.
+ * checked: المحدَّدون في التحديد المتعدّد، أو null خارجه. khatm: بطاقات الختمة، وما لم يصل منها يظهر «…».
  */
 export function StudentList({ students, details, date, selected, checked, pending, khatm, onPick }: {
   students: Student[];
@@ -32,7 +32,7 @@ export function StudentList({ students, details, date, selected, checked, pendin
   selected: string | null;
   checked: ReadonlySet<string> | null;
   pending: ReadonlySet<string>;
-  khatm: ReadonlyMap<string, KhatmResult> | null;
+  khatm: ReadonlyMap<string, KhatmResult | "failed">;
   onPick: (s: Student) => void;
 }) {
   const t = useT("unified");
@@ -83,7 +83,7 @@ export function StudentList({ students, details, date, selected, checked, pendin
                     ))}
                     {s.setupStatus && !s.setupStatus.isComplete && <span className={`${c.pill} ${c.pBad}`}>{t("badgeSetup")}</span>}
                   </span>
-                  {khatm && <span className={c.meta} data-testid="khatm-badge">{khatm.has(s.studentId) ? <KhatmDate khatm={khatm.get(s.studentId)!} /> : "…"}</span>}
+                  <KhatmLine khatm={khatm.get(s.studentId)} />
                 </span>
                 {pending.has(s.studentId)
                   ? <span className={c.pts} aria-label={t("saving")}>…</span>

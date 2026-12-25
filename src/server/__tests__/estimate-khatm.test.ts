@@ -1,8 +1,9 @@
 import { AttendanceStatus, Role, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
-import { isClassDay } from "@/lib/circle-days";
-import { hijriParts } from "@/lib/hijri-month";
+import { addDays, hijriParts } from "@/lib/hijri-month";
+import { isLateKhatm, khatmTrend } from "@/lib/hijri-span";
+import { buildFollowUp, getActiveStudentsInCircles } from "../dashboard";
 import { estimateKhatmDate, estimateKhatmDates } from "../estimate-khatm";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
@@ -11,7 +12,6 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 const NOW = new Date("2026-06-01T12:00:00Z");
-const BASE_DATE = new Date("2026-04-10T00:00:00Z"); // داخل نافذة آخر ٨ أسابيع (تبدأ ٠٤-٠٦)
 
 /** ينشئ ٥ مسارات في برنامج مراقي بوحداتٍ تعطي نهايات السلّم. */
 async function scaffoldTracks(programId: string) {
@@ -53,180 +53,138 @@ async function scaffoldStudent(programId: string) {
   return { student, circle, teacher };
 }
 
-/** يُضيف سجلّات حضورٍ في أيّام حلقةٍ متتالية. */
-async function addAttendance(
-  studentId: string,
-  circleId: string,
-  teacherId: string,
-  count: number,
-  presentCount: number,
-  startDate: Date,
-) {
-  const d = new Date(startDate);
-  for (let i = 0; i < count; i++, d.setUTCDate(d.getUTCDate() + 1)) {
-    while (!isClassDay(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() + 1);
-    const status =
-      i < presentCount ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT_UNEXCUSED;
-    await prisma.attendance.create({
-      data: { studentId, circleId, date: new Date(d), status, recordedBy: teacherId },
-    });
-  }
+type Scaffold = Awaited<ReturnType<typeof scaffoldStudent>>;
+/** أيّام حلقةٍ متتالية من يوم. */
+function classDays(from: string, count: number): string[] {
+  const out: string[] = [];
+  for (let d = from; out.length < count; d = addDays(d, 1)) if (new Date(d).getUTCDay() <= 4) out.push(d);
+  return out;
+}
+/** يومٌ حضر فيه وحفظ من موضعٍ إلى موضع، أو غاب (null). */
+async function record(s: Scaffold, day: string, hifz: [number, number, number, number] | null, mastered: boolean | null = true) {
+  const at = { studentId: s.student.id, circleId: s.circle.id, date: new Date(`${day}T00:00:00Z`) };
+  await prisma.attendance.create({ data: { ...at, status: hifz ? AttendanceStatus.PRESENT : AttendanceStatus.ABSENT_UNEXCUSED, recordedBy: s.teacher.id } });
+  if (hifz) await prisma.dailySession.create({ data: { ...at, hifzFromSurah: hifz[0], hifzFromAyah: hifz[1], hifzToSurah: hifz[2], hifzToAyah: hifz[3], hifzMastered: mastered } });
 }
 
-/** يُضيف جلسة حفظ للطالب (تُحرّك الجبهة). */
-async function addHifzSession(
-  studentId: string,
-  circleId: string,
-  surah: number,
-  ayah: number,
-  date: Date,
-) {
-  await prisma.dailySession.create({
-    data: { studentId, circleId, date, hifzToSurah: surah, hifzToAyah: ayah },
-  });
+/** طالبٌ على مسارٍ واحدٍ، كلّ وحدةٍ منه آيةٌ من البقرة. */
+async function onAyahTrack(units: number) {
+  const program = await createProgram(prisma);
+  const track = await prisma.track.create({ data: { programId: program.id, nameAr: "م", linesPerDay: 15, ordinal: 1 } });
+  await prisma.trackUnit.createMany({ data: Array.from({ length: units }, (_, i) => ({ trackId: track.id, unitNo: i + 1, startSurah: 2, startAyah: i + 1, endSurah: 2, endAyah: i + 1 })) });
+  const s = await scaffoldStudent(program.id);
+  await prisma.trackAssignment.create({ data: { studentId: s.student.id, trackId: track.id, reason: "PACE_TEST" } });
+  let next = 1;
+  /** `perDay`: كم وحدةً أتمّ في كلّ يوم، و٠ غياب. */
+  const work = async (from: string, perDay: number[]) => {
+    for (const [i, day] of classDays(from, perDay.length).entries()) {
+      const n = perDay[i]!;
+      await record(s, day, n ? [2, next, 2, next + n - 1] : null);
+      next += n;
+    }
+  };
+  return { ...s, id: s.student.id, program, work };
 }
+const every = (n: number, days: number) => Array<number>(days).fill(n);
 
-describe("estimateKhatmDate", () => {
-  it("يرجع NO_TRACK إن لم يُسنَد مسار للطالب", async () => {
+describe("الموعد من الحفظ الفعليّ", () => {
+  it("بلا مسار: السبب بلا تخمين", async () => {
     const program = await createProgram(prisma);
     await scaffoldTracks(program.id);
     const { student } = await scaffoldStudent(program.id);
-
-    const result = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result.kind).toBe("NO_TRACK");
+    expect(await estimateKhatmDate(student.id, NOW, prisma)).toEqual({ kind: "NO_TRACK", donePct: 0 });
+  });
+  it("سجلٌّ دون عشرة أيّام لا يكفي", async () => {
+    const s = await onAyahTrack(50);
+    await s.work("2026-05-10", every(1, 5));
+    expect((await estimateKhatmDate(s.id, NOW, prisma)).kind).toBe("INSUFFICIENT_DATA");
   });
 
-  it("يرجع INSUFFICIENT_DATA إن كانت البيانات أقل من أسبوعين (بيانات جديدة)", async () => {
+  it.each([
+    ["وحدةٌ في اليوم", 32, every(1, 12), 20, 20],
+    ["نصف وحدةٍ في اليوم ⟵ ضعف الأيّام", 22, [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0], 16, 32],
+  ])("الوتيرة ما أتمّه ÷ أيّامه المرصودة: %s", async (_name, units, work, remainingUnits, days) => {
+    const s = await onAyahTrack(units);
+    await s.work("2026-05-10", work);
+    expect(await estimateKhatmDate(s.id, NOW, prisma)).toMatchObject({ kind: "DATE", remainingUnits, date: classDays("2026-06-02", days).at(-1) });
+  });
+
+  it("من حضر ولم يحفظ جديداً لا موعد له، وما لم يُتقن لا يُعدّ إنجازاً", async () => {
+    const s = await onAyahTrack(50);
+    for (const day of classDays("2026-05-10", 12)) await record(s, day, [2, 1, 2, 1], false);
+    expect((await estimateKhatmDate(s.id, NOW, prisma)).kind).toBe("NO_PROGRESS");
+  });
+
+  it("ما قفزه التسكين موضعٌ لا إنجاز", async () => {
+    const s = await onAyahTrack(100);
+    await s.work("2026-05-10", every(1, 12));
+    await prisma.maraqiPlacement.create({ data: { studentId: s.id, reachedSurah: 2, reachedAyah: 80, outOfOrder: [] } });
+    expect((await estimateKhatmDate(s.id, NOW, prisma)).kind).toBe("NO_PROGRESS");
+    await record(s, "2026-05-31", [2, 81, 2, 81]);
+    expect(await estimateKhatmDate(s.id, NOW, prisma)).toMatchObject({ kind: "DATE", remainingUnits: 19 });
+  });
+
+  it("المسار المرفوع: ما بقي من مساره + المسارات الأعلى كاملة", async () => {
     const program = await createProgram(prisma);
-    const { t1 } = await scaffoldTracks(program.id);
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t1.id, reason: "PACE_TEST" } });
-    // ٥ جلسات فقط (أقل من ١٠)
-    await addAttendance(student.id, circle.id, teacher.id, 5, 5, BASE_DATE);
-
-    const result = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result.kind).toBe("INSUFFICIENT_DATA");
+    const { t2 } = await scaffoldTracks(program.id);
+    const s = await scaffoldStudent(program.id);
+    await prisma.trackAssignment.create({ data: { studentId: s.student.id, trackId: t2.id, reason: "PACE_TEST" } });
+    for (const day of classDays("2026-05-10", 12)) await record(s, day, [77, 1, 77, 50]);
+    expect(await estimateKhatmDate(s.student.id, NOW, prisma)).toMatchObject({ kind: "DATE", remainingUnits: 7 }); // المجادلة + ٣ مساراتٍ × ٢
   });
 
-  it("يحسب التقدير بحضور 100% في المسار الأوّل", async () => {
-    const program = await createProgram(prisma);
-    const { t1 } = await scaffoldTracks(program.id);
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t1.id, reason: "PACE_TEST" } });
-    // ٢٠ جلسة حضور ١٠٠٪ خلال ٨ أسابيع
-    await addAttendance(student.id, circle.id, teacher.id, 20, 20, BASE_DATE);
-
-    const result = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result.kind).toBe("DATE");
-    if (result.kind !== "DATE") return;
-    expect(result.regularityPct).toBe(100);
-    expect(result.remainingUnits).toBeGreaterThan(0);
-    expect(result.date > "2026-06-01").toBe(true);
-  });
-
-  it("يحسب التقدير بحضور 50% — التاريخ المقدَّر أبعد", async () => {
-    const program = await createProgram(prisma);
-    const { t1 } = await scaffoldTracks(program.id);
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t1.id, reason: "PACE_TEST" } });
-    // ٢٠ جلسة، ١٠ حضور (٥٠٪)
-    await addAttendance(student.id, circle.id, teacher.id, 20, 10, BASE_DATE);
-
-    const result50 = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result50.kind).toBe("DATE");
-    if (result50.kind !== "DATE") return;
-    expect(result50.regularityPct).toBe(50);
-
-    // طالب آخر بحضور ١٠٠٪ لمقارنة التواريخ
-    const { student: s2, circle: c2, teacher: t2 } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: s2.id, trackId: t1.id, reason: "PACE_TEST" } });
-    await addAttendance(s2.id, c2.id, t2.id, 20, 20, BASE_DATE);
-
-    const result100 = await estimateKhatmDate(s2.id, NOW, prisma);
-    expect(result100.kind).toBe("DATE");
-    if (result100.kind !== "DATE") return;
-
-    // ٥٠٪ حضور → تاريخ أبعد
-    expect(result50.date > result100.date).toBe(true);
-  });
-
-  it("يرجع INSUFFICIENT_DATA إن كان الحضور صفرًا", async () => {
-    const program = await createProgram(prisma);
-    const { t1 } = await scaffoldTracks(program.id);
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t1.id, reason: "PACE_TEST" } });
-    // ٢٠ جلسة، لا حضور
-    await addAttendance(student.id, circle.id, teacher.id, 20, 0, BASE_DATE);
-
-    const result = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result.kind).toBe("INSUFFICIENT_DATA");
-  });
-
-  it("يحترم المسار المرفوع: وحدات المسار الحالي فقط بعد الجبهة + المسارات الأعلى كاملة", async () => {
-    const program = await createProgram(prisma);
-    const { t2, t3, t4, t5 } = await scaffoldTracks(program.id);
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    // الطالب في المسار الثاني (مرفوع)
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t2.id, reason: "PACE_TEST" } });
-    // جبهته: أتمّ الوحدة الأولى من المسار ٢ (٧٧:١–٧٧:٥٠)
-    await addHifzSession(student.id, circle.id, 77, 50, BASE_DATE);
-    await addAttendance(student.id, circle.id, teacher.id, 20, 20, BASE_DATE);
-
-    const result = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result.kind).toBe("DATE");
-    if (result.kind !== "DATE") return;
-    // يجب أن تُحسب وحدة المجادلة من المسار ٢ + كل وحدات المسارات ٣/٤/٥
-    const unitsT3 = await prisma.trackUnit.count({ where: { trackId: t3.id } });
-    const unitsT4 = await prisma.trackUnit.count({ where: { trackId: t4.id } });
-    const unitsT5 = await prisma.trackUnit.count({ where: { trackId: t5.id } });
-    // من المسار ٢: وحدة واحدة متبقّية (المجادلة)
-    expect(result.remainingUnits).toBe(1 + unitsT3 + unitsT4 + unitsT5);
-  });
-
-  it("يرجع COMPLETE إن كانت الجبهة تبلغ نهاية آخر مسار", async () => {
+  it("بلغ نهاية آخر مسارٍ ⟵ أتمّ، والمنجز 100%", async () => {
     const program = await createProgram(prisma);
     const { t5 } = await scaffoldTracks(program.id);
-    const { student, circle } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t5.id, reason: "PACE_TEST" } });
-    // بلغ البقرة:٢٨٦ (نهاية المسار الأخير)
-    await addHifzSession(student.id, circle.id, 2, 286, BASE_DATE);
-
-    const result = await estimateKhatmDate(student.id, NOW, prisma);
-    expect(result.kind).toBe("COMPLETE");
+    const s = await scaffoldStudent(program.id);
+    await prisma.trackAssignment.create({ data: { studentId: s.student.id, trackId: t5.id, reason: "PACE_TEST" } });
+    await record(s, "2026-05-10", [2, 280, 2, 286]);
+    expect(await estimateKhatmDate(s.student.id, NOW, prisma)).toEqual({ kind: "COMPLETE", donePct: 100 });
   });
+});
 
-  it("كلّ مرحلة من السلّم تعطي تاريخ ختمةٍ أقرب من المرحلة الأدنى (بحضورٍ متساوٍ)", async () => {
-    const program = await createProgram(prisma);
-    const { t1, t2, t3, t4, t5 } = await scaffoldTracks(program.id);
-    const tracks = [t1, t2, t3, t4, t5];
-    const dates: number[] = [];
-
-    for (const track of tracks) {
-      const { student, circle, teacher } = await scaffoldStudent(program.id);
-      await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: track.id, reason: "PACE_TEST" } });
-      await addAttendance(student.id, circle.id, teacher.id, 20, 20, BASE_DATE);
-      const result = await estimateKhatmDate(student.id, NOW, prisma);
-      if (result.kind !== "DATE") throw new Error(`المسار ${track.ordinal} لم يُعطِ تاريخاً`);
-      dates.push(Date.parse(result.date));
-    }
-
-    // كل مسار أعلى يمتلك وحدات بمعدّل أسرع → تاريخ أقرب (أقل أو مساوٍ)
-    for (let i = 1; i < dates.length; i++) {
-      expect(dates[i]).toBeLessThanOrEqual(dates[i - 1]);
-    }
+describe("التقدّم والتأخّر: آخر 30 يوماً أمام ما قبلها", () => {
+  // قبل ٣٠ يوماً من ٠٦-٠١ هو ٠٥-٠٢: عشرون يوم حلقةٍ قبله وعشرون بعده.
+  const trendOf = async (recent: number[]) => {
+    const s = await onAyahTrack(200);
+    await s.work("2026-04-05", every(1, 20));
+    await s.work("2026-05-03", recent);
+    const k = await estimateKhatmDate(s.id, NOW, prisma);
+    if (k.kind !== "DATE") throw new Error(k.kind);
+    return { k, trend: khatmTrend(k.date, k.previousDate) };
+  };
+  it("الموعد السابق من أدائه قبلها، ومن موضعه يومها", async () => {
+    const { k, trend } = await trendOf(every(1, 20));
+    expect(k.previousDate).toBe(classDays("2026-05-03", 180).at(-1));
+    expect(trend.kind).toBe("SAME");
+    expect(isLateKhatm(k)).toBe(false);
+  });
+  it("ضاعف وتيرته ⟵ تحسّن", async () => {
+    expect((await trendOf(every(2, 20))).trend.kind).toBe("AHEAD");
+  });
+  it("نصف وتيرته ⟵ تأخّر أكثر من شهر، فهو في قائمة المتابعة", async () => {
+    const { k, trend } = await trendOf([...every(1, 10), ...every(0, 10)]);
+    expect(trend.kind).toBe("BEHIND");
+    expect(isLateKhatm(k)).toBe(true);
+    const [late] = await buildFollowUp(await getActiveStudentsInCircles(null, prisma), NOW, prisma);
+    expect(late).toMatchObject({ khatm: k });
+    expect(late!.reasons).toContain("KHATM_DELAYED");
+  });
+  it("سجلّه أقلّ من 30 يوماً ⟵ موعدٌ بلا مقارنة", async () => {
+    const s = await onAyahTrack(200);
+    await s.work("2026-05-10", every(1, 12));
+    const k = await estimateKhatmDate(s.id, NOW, prisma);
+    expect(k).toMatchObject({ kind: "DATE", previousDate: null });
+    expect(isLateKhatm(k)).toBe(false);
   });
 });
 
 describe("تاريخ الختمة بأيّام الحلقة الفعليّة", () => {
-  /** طالبٌ منتظمٌ ١٠٠٪ بقيت له `left` وحداتٍ، كلٌّ منها يوم حلقة. */
+  /** طالبٌ يحفظ وحدةً كلّ يوم حلقةٍ بقيت له `left` وحدات، كلٌّ منها يوم حلقة. */
   async function withUnitsLeft(left: number, now: Date) {
-    const program = await createProgram(prisma);
-    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "م", linesPerDay: 15, ordinal: 1 } });
-    await prisma.trackUnit.createMany({ data: Array.from({ length: left }, (_, i) => ({ trackId: track.id, unitNo: i + 1, startSurah: 2, startAyah: i + 1, endSurah: 2, endAyah: i + 1 })) });
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: track.id, reason: "PACE_TEST" } });
-    await addAttendance(student.id, circle.id, teacher.id, 12, 12, new Date(now.getTime() - 20 * 86_400_000));
-    return student.id;
+    const s = await onAyahTrack(left + 12);
+    await s.work(new Date(now.getTime() - 20 * 86_400_000).toISOString().slice(0, 10), every(1, 12));
+    return s.id;
   }
   const holiday = (nameAr: string, startsOn: string, endsOn: string) =>
     prisma.annualHoliday.create({ data: { nameAr, startsOn: new Date(startsOn), endsOn: new Date(endsOn), createdBy: "x" } });
@@ -270,12 +228,14 @@ describe("تاريخ الختمة بأيّام الحلقة الفعليّة", (
     };
     const t1 = await mk(1, [[114, 1, 100, 11], [99, 1, 78, 40]]);
     await mk(2, [[114, 1, 78, 40], [77, 1, 58, 22]]); // يبدأ من أوّل الحفظ كمسارات المنصّة
-    const { student, circle, teacher } = await scaffoldStudent(program.id);
-    await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: t1.id, reason: "PACE_TEST" } });
-    await addAttendance(student.id, circle.id, teacher.id, 12, 12, new Date(NOW.getTime() - 20 * 86_400_000));
-    expect(await estimateKhatmDate(student.id, NOW, prisma)).toMatchObject({ remainingUnits: 3 });
-    await prisma.maraqiPlacement.create({ data: { studentId: student.id, reachedSurah: 100, reachedAyah: 11, outOfOrder: [] } });
-    expect(await estimateKhatmDate(student.id, NOW, prisma)).toMatchObject({ remainingUnits: 2 });
+    const s = await scaffoldStudent(program.id);
+    await prisma.trackAssignment.create({ data: { studentId: s.student.id, trackId: t1.id, reason: "PACE_TEST" } });
+    const days = classDays("2026-05-10", 13);
+    for (const day of days.slice(0, 12)) await record(s, day, [114, 1, 114, 6]);
+    expect(await estimateKhatmDate(s.student.id, NOW, prisma)).toMatchObject({ remainingUnits: 2 });
+    await prisma.maraqiPlacement.create({ data: { studentId: s.student.id, reachedSurah: 100, reachedAyah: 11, outOfOrder: [] } });
+    await record(s, days[12]!, [99, 1, 99, 8]);
+    expect(await estimateKhatmDate(s.student.id, NOW, prisma)).toMatchObject({ remainingUnits: 1 });
   });
 
   it("الحساب نفسه في الإحصاءات والرئيسيّة", async () => {

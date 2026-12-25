@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { useMe } from "@/lib/useMe";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { ui } from "@/components/ui";
 
@@ -17,25 +18,10 @@ async function token(): Promise<string | null> {
 }
 
 export function ImpersonationBar() {
-  const [name, setName] = useState<string | null>(null);
-  const [preview, setPreview] = useState(false);
+  const { me } = useMe(); // الطلب نفسه الذي تقرؤه الصفحة، فلا يتكرّر
+  const name = me?.impersonating ? me.name : null;
+  const preview = !!me?.previewMode;
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        const t = await token();
-        if (!t) return;
-        const res = await fetch("/api/me", { headers: { authorization: `Bearer ${t}` } });
-        if (!res.ok) return;
-        const me = (await res.json()) as { name: string; impersonating?: boolean; previewMode?: boolean };
-        if (me.impersonating) {
-          setName(me.name);
-          setPreview(!!me.previewMode);
-        }
-      } catch { /* الشريط لا يُعطّل الصفحة */ }
-    })();
-  }, []);
 
   async function stop() {
     setBusy(true);

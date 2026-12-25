@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { JourneyProfile } from "@/server/student-journey";
-import { KhatmDate } from "@/components/KhatmDate";
+import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import { useLoad } from "@/lib/useLoad";
 import { Skeleton } from "@/components/ui";
@@ -41,6 +41,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
 
   return (
     <div className={s.file} data-testid="student-file">
+      <div style={{ marginTop: 12 }}><KhatmCard khatm={p.khatm} /></div>
       <dl className={s.facts}>
         {fact(t("joinedOn"), p.joinedOn && day(p.joinedOn))}
         {fact(t("circle"), p.circleName)}
@@ -48,7 +49,6 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         {fact(t("program"), p.program && (tn(PROGRAM[p.program] as never) || p.program))}
         {p.program === "MARAQI" && fact(t("track"), p.trackName)}
         {fact(t("position"), p.position ? fill(t("at"), { surah: surahName(p.position.surah), ayah: n(p.position.ayah) }) : p.lesson)}
-        {fact(t("khatm"), <KhatmDate khatm={p.khatm} />)}
         {canReveal && fact(t("nationalId"), nationalId ? <bdi>{nationalId}</bdi> : (
           <><span className={s.missing}>{idError ?? t("hidden")}</span> {!idError && <button type="button" className={m.btn} onClick={() => void reveal()}>{t("reveal")}</button>}</>
         ))}

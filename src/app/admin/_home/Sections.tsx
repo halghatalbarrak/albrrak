@@ -11,7 +11,7 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { apiFetch } from "@/lib/api-fetch";
 import { useT, useLocale } from "@/i18n/useT";
 import { GuardianMessage } from "@/components/GuardianMessage";
-import { KhatmDate } from "@/components/KhatmDate";
+import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import s from "./home.module.css";
 
 type P = { data: AdminHomeData };
@@ -218,7 +218,7 @@ function FollowAction({ row }: { row: HomeFollowUp }) {
   const weakness = <Link className={cls} href={`/admin/students/${row.studentId}/weakness`}>{t("aWeakness")}</Link>;
   const message = row.days ? (
     <GuardianMessage reason={row.code === "ABSENT_CONSECUTIVE" ? "ABSENT" : "NO_HIFZ"} studentId={row.studentId} name={row.name} circleName={row.circleName ?? ""}
-      days={row.days} female={row.gender === "FEMALE"} phone={row.guardianPhone} hasGuardian={row.hasGuardian} />
+      days={row.days} female={row.gender === "FEMALE"} phone={row.guardianPhone} khatm={row.khatm} hasGuardian={row.hasGuardian} />
   ) : null;
   switch (row.code) {
     case "ABSENT_CONSECUTIVE":
@@ -231,6 +231,8 @@ function FollowAction({ row }: { row: HomeFollowUp }) {
       return <Link className={cls} href={`/admin/students?student=${row.studentId}`}>{t("aLink")}</Link>;
     case "AWAITING_ACCEPTANCE":
       return <Link className={cls} href="/admin/enrollment">{t("aAdmit")}</Link>;
+    case "KHATM_DELAYED":
+      return <Link className={cls} href={`/admin/report?student=${row.studentId}`}>{t("aReport")}</Link>;
     default:
       return <Link className={cls} href={`/admin/students/${row.studentId}/placement`}>{t("aPlace")}</Link>;
   }
@@ -247,7 +249,7 @@ export function FollowUp({ data, onChanged }: P & { onChanged: () => void }) {
           {data.followUp.map((r) => (
             <div className={s.item} key={r.studentId}>
               <span className={s.avatar} aria-hidden="true">{r.name.charAt(0)}</span>
-              <div><b>{r.name}</b><span className={s.muted}>{[r.days && r.days > 2 && r.code !== "REPEATED_SECTION" ? f(`d${r.code}`, { n: n(r.days) }) : t(`f${r.code}`), r.circleName].filter(Boolean).join(" · ")}</span><FollowedBefore last={r.followed} /></div>
+              <div><b>{r.name}</b><span className={s.muted}>{[r.days && r.days > 2 && r.code !== "REPEATED_SECTION" ? f(`d${r.code}`, { n: n(r.days) }) : t(`f${r.code}`), r.circleName].filter(Boolean).join(" · ")}</span>{r.khatm && <KhatmLine khatm={r.khatm} />}<FollowedBefore last={r.followed} /></div>
               <span className={s.acts}><FollowAction row={r} />{button(r)}</span>
             </div>
           ))}
@@ -269,7 +271,7 @@ export function NearestKhatmah({ data }: P) {
           <b style={{ display: "block", marginTop: 8 }}>{first.name}</b>
           <div className={s.muted}>{first.circleName}</div>
           <div className={s.muted}>{f("hRemaining", { n: n(first.remainingFaces) })}</div>
-          {first.khatm && <div style={{ marginTop: 8 }}><span className={s.muted}>{t("hExpected")}</span><br /><KhatmDate khatm={first.khatm} /></div>}
+          <div style={{ marginTop: 8 }}><KhatmCard khatm={first.khatm} /></div>
           {rest.length > 0 && (
             <div className={s.hbars} style={{ marginTop: 12 }}>
               {rest.map((r) => [<span key={`${r.studentId}n`}>{r.name}</span>, <Bar key={`${r.studentId}b`} pct={r.memorizedPct} gold />, <span key={`${r.studentId}p`}>{pc(r.memorizedPct)}</span>])}

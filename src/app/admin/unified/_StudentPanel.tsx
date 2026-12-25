@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Skeleton } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 import { fill, num, percent } from "@/lib/ui-format";
+import { KhatmCard } from "@/components/Khatm";
+import type { KhatmResult } from "@/server/estimate-khatm";
 import { isHere, signed, type Result } from "./_lib";
 import type { Grade, GrantItem, MarkAttFn, PanelDetail, PointValues, PostFn, Student } from "./_types";
 import { ConsolidationRow } from "./_ConsolidationRow";
@@ -29,8 +31,8 @@ const EXCUSED = ["PRE_EXCUSED", "ABSENT_EXCUSED"];
 const BLOCKED = ["hifzStudentStateBlocked", "hifzForMaraqiStudent"];
 
 /** لوحة الطالب: ١ الحضور · ٢ وجهة اليوم · ٣ التقدير · السابق والتالي. تُركَّب من جديد لكلّ طالب (key). */
-export function StudentPanel({ s, circleId, circleName, date, items, values, absentDefault, behalf, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
-  s: Student; circleId: string; circleName: string; date: string; items: GrantItem[]; values: PointValues; absentDefault: boolean;
+export function StudentPanel({ s, khatm, circleId, circleName, date, items, values, absentDefault, behalf, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
+  s: Student; khatm: KhatmResult | "failed" | undefined; circleId: string; circleName: string; date: string; items: GrantItem[]; values: PointValues; absentDefault: boolean;
   /** يرصد بالإنابة: بلا تحفيزٍ ولا ملاحظاتٍ ولا تعيين مسار. */
   behalf?: boolean;
   post: PostFn;
@@ -190,6 +192,7 @@ export function StudentPanel({ s, circleId, circleName, date, items, values, abs
     <div className={`${c.card} ${c.panel}`} data-testid="student-inline-card">
       <button type="button" className={`${c.btn} ${c.back}`} data-testid="panel-back" onClick={onBack}>{t("backToList")}</button>
 
+      <KhatmCard khatm={khatm} />
       <div className={c.ph}>
         <span className={c.av} aria-hidden>{s.name.trim().charAt(0)}</span>
         <div style={{ minWidth: 0 }}>

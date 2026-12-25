@@ -26,7 +26,7 @@ import { phoneForWhatsapp } from "./login-links";
 import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
-import { estimateKhatmDate, type KhatmResult } from "./estimate-khatm";
+import { estimateKhatmDates, facesMemorized, type KhatmResult } from "./estimate-khatm";
 import { listPendingFor, type PendingViewer } from "./pending";
 import { getUploadDeadlineSettings, getUploadTable, type UploadDeadlineSettings, type UploadRow } from "./upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
@@ -60,6 +60,7 @@ export interface HomeFollowUp {
   guardianPhone: string | null; hasGuardian: boolean; gender: Gender;
   /** أيّام الحلقات للسبب: غيابه المتتالي، أو أيّامه بلا حفظٍ جديد. */
   days: number | null;
+  khatm: KhatmResult | null;
   /** توبع قبل هذا ثمّ عاد. */
   followed: LastFollowUp | null;
 }
@@ -83,7 +84,7 @@ export interface AdminHomeData {
   comparison: CirclesComparison;
   followUp: HomeFollowUp[];
   followUpTotal: number;
-  khatmah: { studentId: string; name: string; circleName: string; memorizedPct: number; remainingFaces: number; khatm: KhatmResult | null }[];
+  khatmah: { studentId: string; name: string; circleName: string; memorizedPct: number; remainingFaces: number; khatm: KhatmResult }[];
   programs: { maraqi: number; qaidah: number; awaitingTest: number; completed: number; avgAge: number | null; withGuardian: number; juz: number };
   stars: { studentId: string; name: string; circleName: string; mastered: number; sessions: number; points: number }[];
   event: null | {
@@ -227,7 +228,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
 
   // ── يحتاجون متابعة: الأشدّ أوّلاً، وسببٌ واحد لكلّ طالب ──
   const personOf = new Map(people.map((p) => [p.id, p]));
-  const order: HomeFollowCode[] = ["ABSENT_CONSECUTIVE", "REPEATED_SECTION", "AWAITING_READING", "AWAITING_ACCEPTANCE", "AWAITING_PACE", "NO_TRACK", "NO_GUARDIAN", "NO_HIFZ_PROGRESS"];
+  const order: HomeFollowCode[] = ["ABSENT_CONSECUTIVE", "REPEATED_SECTION", "AWAITING_READING", "AWAITING_ACCEPTANCE", "AWAITING_PACE", "NO_TRACK", "NO_GUARDIAN", "NO_HIFZ_PROGRESS", "KHATM_DELAYED"];
   const [open, openAwaiting] = await Promise.all([
     openFollowUps(follow, today, calendar, db),
     // من ذُكر أعلاه لا يُكرَّر.
@@ -245,11 +246,11 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
         hasGuardian: guardians.length > 0,
         guardianPhone: guardians.map((g) => g.guardian.phone && phoneForWhatsapp(g.guardian.phone)).find(Boolean) || null,
         days: code === "ABSENT_CONSECUTIVE" ? f.absentDays : code === "NO_HIFZ_PROGRESS" ? f.daysWithoutHifz : null,
-        followed: f.followed,
+        khatm: f.khatm, followed: f.followed,
       };
     }),
     ...openAwaiting.map((s) => ({
-      studentId: s.studentId, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, gender: s.user.gender, days: null,
+      studentId: s.studentId, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, gender: s.user.gender, days: null, khatm: null,
       code: s.reasons[0]!, followed: s.followed,
     })),
   ].sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code));
@@ -262,20 +263,11 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
   };
   for (const s of frontierSessions) reach(s.studentId, s.hifzToSurah!, s.hifzToAyah ?? 1);
   for (const p of placements) if (p.reachedSurah) reach(p.studentId, p.reachedSurah, p.reachedAyah ?? 1);
-  const pageOf = (surah: number, ayah: number): number =>
-    faces.find((f) => surah < f.toSurah || (surah === f.toSurah && ayah <= f.toAyah))?.page ?? FACES_TOTAL;
-  const memorized = new Map<string, number>();
-  if (faces.length) {
-    for (const [id, at] of frontier) {
-      const before = at.surah === 1 ? FACES_TOTAL - 1 : pageOf(at.surah, 1) - 2; // ما قبل السورة، بلا الفاتحة
-      const restOfSurah = (at.surah === 114 ? FACES_TOTAL : pageOf(at.surah + 1, 1)) - pageOf(at.surah, at.ayah);
-      memorized.set(id, Math.min(FACES_TOTAL, Math.max(0, FACES_TOTAL - before - restOfSurah)));
-    }
-  }
+  const memorized = new Map(faces.length ? [...frontier].map(([id, at]) => [id, facesMemorized(at, faces)]) : []);
   const nearest = [...memorized]
     .filter(([id, n]) => n < FACES_TOTAL && byId.get(id)?.state === StudentState.IN_MARAQI)
     .sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const estimate = nearest[0] ? await estimateKhatmDate(nearest[0][0], now, db) : null;
+  const estimates = await estimateKhatmDates(nearest.map(([id]) => id), now, db);
 
   // ── أسماءٌ تلزم الأقسام الباقية ──
   const starIds = [...pointsWeek].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([id]) => id);
@@ -333,10 +325,10 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       pointsSpent: sum(spent.filter((p) => p.createdAt >= dayStart).map((p) => p.pricePaid)),
     },
     followUp: followUp.slice(0, LIST_MAX), followUpTotal: followUp.length,
-    khatmah: nearest.map(([id, n], i) => ({
+    khatmah: nearest.map(([id, n]) => ({
       studentId: id, name: byId.get(id)!.name, circleName: byId.get(id)!.circleName,
       memorizedPct: Math.floor((n / FACES_TOTAL) * 100), remainingFaces: FACES_TOTAL - n,
-      khatm: i === 0 ? estimate : null,
+      khatm: estimates.get(id)!,
     })),
     programs: {
       maraqi: states(StudentState.IN_MARAQI), qaidah: states(StudentState.IN_QAIDAH),

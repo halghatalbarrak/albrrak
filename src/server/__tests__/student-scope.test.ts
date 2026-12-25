@@ -2,7 +2,7 @@ import { ProgramKey, Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { GET as missingTracks, POST as assignMissing } from "@/app/api/circles/[id]/auto-assign-missing-tracks/route";
-import { GET as khatmEstimate } from "@/app/api/students/[id]/khatm-estimate/route";
+import { GET as khatm } from "@/app/api/khatm/route";
 import { GET as qaidahPosition } from "@/app/api/students/[id]/qaidah-session/route";
 import { GET as trackSuggestion } from "@/app/api/students/[id]/track-suggestion/route";
 import { GET as unifiedPanel } from "@/app/api/students/[id]/unified-panel/route";
@@ -19,6 +19,7 @@ beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
 type Route = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>;
+const khatmEstimate: Route = async (req, ctx) => khatm(new Request(`http://x/api/khatm?ids=${(await ctx.params).id}`, { headers: req.headers }));
 let seq = 0;
 async function actor(roles: Role[]) {
   const authId = `authsub-scope-${++seq}`;

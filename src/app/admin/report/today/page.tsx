@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useRecordMarks } from "@/components/RecordMarks";
+import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import { NoClassNotice } from "@/components/NoClassNotice";
 import rec from "@/components/student-record.module.css";
@@ -23,11 +24,16 @@ import s from "./today.module.css";
 type DailyReport = CirclesDayReport | StudentDailyReport | MuddakirDailyReport | { kind: "none"; date: string; noClass?: NoClass };
 
 /** جدول يومٍ واحدٍ بهيئة السجلّ اليوميّ: سطرٌ لكلّ اسم، بلا تمريرٍ أفقيّ. */
-function DayTable({ head, rows }: { head: string[]; rows: { key: string; name: string; cells: ReactNode[] }[] }) {
+function DayTable({ head, rows }: { head: string[]; rows: { key: string; name: string; cells: ReactNode[]; khatmOf?: string }[] }) {
   return (
     <table className={`${rec.days} ${s.table}`}>
       <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.key}><th scope="row" className={rec.wrapName}>{r.name}</th>{r.cells.map((x, i) => <td key={i}>{x}</td>)}</tr>)}</tbody>
+      <tbody>{rows.map((r) => (
+        <Fragment key={r.key}>
+          <tr><th scope="row" className={rec.wrapName}>{r.name}</th>{r.cells.map((x, i) => <td key={i}>{x}</td>)}</tr>
+          {r.khatmOf && <tr className={s.khatm}><td colSpan={head.length}><KhatmLine studentId={r.khatmOf} /></td></tr>}
+        </Fragment>
+      ))}</tbody>
     </table>
   );
 }
@@ -58,7 +64,7 @@ function CircleStudents({ circle }: { circle: CircleDay }) {
   return (
     <DayTable head={[t("student"), t("attendance"), t("hifz"), t("tarseekh"), t("murajaah")]}
       rows={circle.students.map((x) => ({
-        key: x.studentId, name: x.name,
+        key: x.studentId, name: x.name, khatmOf: x.studentId,
         cells: [attendance(x.attendanceStatus), markOrNone(x.hifzMastered), markOrNone(x.tarseekhDone), murajaah(x.murajaahDone, x.murajaahCount)],
       }))} />
   );
@@ -68,7 +74,7 @@ function CircleStudents({ circle }: { circle: CircleDay }) {
 function StudentReportView({ report }: { report: StudentDailyReport }) {
   const t = useT("todayCircles");
   const locale = useLocale();
-  return <Card><p style={{ margin: "0 0 12px" }}><b>{fill(t("myPoints"), { n: num(report.pointsToday, locale) })}</b></p><StudentRecord src="/api/me/record" /></Card>;
+  return <Card><KhatmCard studentId="me" /><p style={{ margin: "0 0 12px" }}><b>{fill(t("myPoints"), { n: num(report.pointsToday, locale) })}</b></p><StudentRecord src="/api/me/record" /></Card>;
 }
 
 function MuddakirReportView({ report }: { report: MuddakirDailyReport }) {
@@ -79,7 +85,7 @@ function MuddakirReportView({ report }: { report: MuddakirDailyReport }) {
     <Card>
       <div className={s.top}><b>{t("muddakirTitle")}</b><span className={c.sub}>{fill(t("muddakirCompleted"), { n: num(report.completed, locale), total: num(report.total, locale) })}</span></div>
       <DayTable head={[t("student"), t("newPages"), t("ribat"), t("review")]}
-        rows={report.rows.map((r) => ({ key: r.studentId, name: r.name, cells: [r.newPages ? <bdi key="p">{r.newPages.replace(/\d+/g, (x) => num(Number(x), locale))}</bdi> : none, markOrNone(r.ribatDone), markOrNone(r.reviewDone)] }))} />
+        rows={report.rows.map((r) => ({ key: r.studentId, name: r.name, khatmOf: r.studentId, cells: [r.newPages ? <bdi key="p">{r.newPages.replace(/\d+/g, (x) => num(Number(x), locale))}</bdi> : none, markOrNone(r.ribatDone), markOrNone(r.reviewDone)] }))} />
     </Card>
   );
 }

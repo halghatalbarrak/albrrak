@@ -24,6 +24,7 @@ import { CountScreen } from "./CountScreen";
 import { Hero, LinkingAyah, OnlineState, Steps, type StepItem } from "./parts";
 import { WardHome, type WardView } from "./WardHome";
 import { SimpleScreenLink } from "@/components/kid/SimpleScreenLink";
+import { KhatmCard } from "@/components/Khatm";
 import { MushafButton } from "@/components/mushaf/MushafButton";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { QuranDayMine } from "@/components/QuranDayMine";
@@ -193,7 +194,7 @@ export default function MuddakirHafizPage() {
   // طور التثبيت/الدائم (§١٢): شاشة الورد بدل خطّة الحفظ.
   if (view.phase && view.phase !== "MEMORIZE" && view.ward) {
     const wardDoneToday = events.filter((e) => e.type === "WARD_COMPLETE" && makkahDayDate(new Date(e.occurredAt)) === view.ward!.dayDate).length;
-    return shell(<WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} />, <><MistakeSpots studentId="me" fold /><QuranDayMine /></>);
+    return shell(<><KhatmCard studentId="me" /><WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} /></>, <><MistakeSpots studentId="me" fold /><QuranDayMine /></>);
   }
 
   const { stage, plan, settings, trackChange } = view;
@@ -308,6 +309,7 @@ export default function MuddakirHafizPage() {
 
   return shell(
     <div className={css.page}>
+      <KhatmCard studentId="me" />
       <Hero title={t("wardTitle")} done={doneSteps} total={steps.length} note={stageNote} gami={view.gami}
         lines={stage ? [
           `${stageLabel(stage.number)} · ${t("juzRange")} ${arNum(stage.startJuz)}–${arNum(stage.endJuz)}`,

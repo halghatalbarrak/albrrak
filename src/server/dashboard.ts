@@ -11,6 +11,7 @@ import {
 } from "@prisma/client";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { addDays } from "@/lib/hijri-month";
+import { isLateKhatm } from "@/lib/hijri-span";
 import { surahName } from "@/lib/surah-names";
 import { prisma as defaultPrisma } from "@/lib/prisma";
 import { CIRCLES_MODE } from "./admin-modes";
@@ -56,7 +57,8 @@ export type FollowUpCode =
   | "NO_HIFZ_PROGRESS"
   | "NO_GUARDIAN"
   | "NO_TRACK"
-  | "AWAITING_PACE";
+  | "AWAITING_PACE"
+  | "KHATM_DELAYED";
 
 export interface FollowUpStudent {
   studentId: string;
@@ -67,6 +69,8 @@ export interface FollowUpStudent {
   absentDays: number;
   /** أيّام الحلقات منذ آخر حفظٍ جديد، أو منذ التحاقه إن لم يحفظ. */
   daysWithoutHifz: number;
+  /** بطاقة ختمته، لمن في مراقي. */
+  khatm: KhatmResult | null;
   /** بداية السبب الحاليّ متى عُرفت. */
   startedOn: Partial<Record<FollowUpCode, string>>;
   circleId: string;
@@ -331,6 +335,7 @@ export async function buildFollowUp(
   const adults = new Set((await db.student.findMany({ where: { id: { in: studentIds }, user: { birthDate: { lte: new Date(Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate())) } } }, select: { id: true } })).map((s) => s.id));
   const hasGuardian = new Set(guardianCounts.filter((g) => g._count.guardianId > 0).map((g) => g.studentId));
   const paceWaitSet = new Set(paceWaitIds);
+  const khatms = await estimateKhatmDates(students.filter((s) => IN_MARAQI_STATES.includes(s.state)).map((s) => s.studentId), today, db);
 
   // آخر ٧ أيّام دراسيّة
   const last7Days = lastNClassDays(makkahDayStart(today), 7, calendar);
@@ -381,6 +386,9 @@ export async function buildFollowUp(
     if (!hasGuardian.has(s.studentId) && !adults.has(s.studentId)) reasons.push("NO_GUARDIAN");
     if (!hasTrack.has(s.studentId) && IN_MARAQI_STATES.includes(s.state)) reasons.push("NO_TRACK");
     if (paceWaitSet.has(s.studentId)) reasons.push("AWAITING_PACE");
+    // ٥. تأخّر موعد ختمته أكثر من شهرٍ عمّا كان قبل ٣٠ يوماً
+    const khatm = khatms.get(s.studentId) ?? null;
+    if (khatm && isLateKhatm(khatm)) reasons.push("KHATM_DELAYED");
 
     if (reasons.length > 0) {
       result.push({
@@ -390,6 +398,7 @@ export async function buildFollowUp(
         reasons,
         absentDays: 0,
         daysWithoutHifz: 0,
+        khatm,
         startedOn,
         circleId: s.circleId,
         circleName: s.circleName,

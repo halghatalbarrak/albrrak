@@ -23,6 +23,7 @@ export const dashboardAr = {
   reasonNoGuardian: "بلا وليّ أمر",
   reasonNoTrack: "بلا مسار",
   reasonPaceTest: "ينتظر اختبار الوتيرة",
+  reasonKhatmDelayed: "تأخر موعد ختمته أكثر من شهر",
 
   // ── القسم ٢: اليوم في الحلقات ───────────────────────────────────────────
   s2Title: "اليوم في الحلقات",

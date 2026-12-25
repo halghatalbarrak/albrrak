@@ -1,5 +1,6 @@
 "use client";
 
+import { SponsoredKhatm } from "./_Sponsored";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
@@ -100,6 +101,7 @@ export default function DonorPage() {
       <div style={{ padding: sp(6), maxWidth: 960, margin: "0 auto" }}>
         <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginBottom: sp(6) }}>{t("pageSubtitle")}</p>
 
+        {me?.roles.includes("DONOR") && <SponsoredKhatm />}
         {loading && <p style={{ color: ui.color.muted }}>{t("loading")}</p>}
         {err && <p style={{ color: ui.color.danger }}>{err}</p>}
 

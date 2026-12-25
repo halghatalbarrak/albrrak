@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KhatmDate } from "@/components/KhatmDate";
+import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import type { KhatmResult } from "@/server/estimate-khatm";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -97,6 +97,8 @@ export default function MePage() {
   return (
     <AppShell roles={me.roles} isHafiz={me.isMuddakirHafiz} userName={me.name} activeHref="/me"
       title={`مرحبًا، ${me.name}`} crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التعلّم" }, { label: "صفحتي" }]}>
+
+      {me.student && <KhatmCard studentId="me" />}
 
       <CodeSection hasOwnStudent={me.student != null} />
 
@@ -284,13 +286,6 @@ export default function MePage() {
                 على وتيرتك الحاليّة (~{arNum(forecast.pacePerDay ?? 0)} آية في يوم الحلقة):
                 {forecast.hizbDoneDate && <>{tm("finishBetween")}<strong>{hijri(forecast.hizbDoneDate)}</strong>{tm("semicolon")}</>}
               </div>
-            </Card>
-          )}
-
-          {forecast && forecast.khatm.kind !== "NO_TRACK" && (
-            <Card style={{ marginBottom: sp(6), borderInlineStart: `4px solid ${ui.color.bronze}` }}>
-              <div style={{ fontSize: ui.text.xs, fontWeight: 600, color: ui.color.muted, marginBottom: sp(2) }}>{tm("khatmTitle")}</div>
-              <KhatmDate khatm={forecast.khatm} />
             </Card>
           )}
 

@@ -14,7 +14,7 @@ const PROFILE = {
   joinedOn: "2026-02-01", circleName: "حلقة تجريبية 1", teachers: ["معلّم تجريبي"], program: "MARAQI", trackName: null, position: { surah: 2, ayah: 141 }, lesson: null, points: 120,
   notes: [{ id: "n1", on: "2026-05-11", category: "BEHAVIOR", body: "ملاحظة تجريبية", author: "معلّم تجريبي" }],
   badges: [], followUps: [{ id: "f1", on: "2026-05-03", by: "مشرف تجريبي", note: "اتّصلنا بوليّه", reasons: ["ABSENT_CONSECUTIVE"] }], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب 1", result: "PASS", decision: null, errors: 2 }],
-  khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
+  khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, previousDate: null, donePct: 40, holidaysThrough: null },
 };
 const empty = { attendance: null, lateMinutes: null as number | null, note: null, deferred: false, lesson: null, tarseekh: null, tarseekhGrade: null as string | null, murajaah: null, murajaahGrade: null as string | null, errors: 0 };
 const MONTH = {

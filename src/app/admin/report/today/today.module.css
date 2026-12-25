@@ -11,3 +11,4 @@
 .four b { font-size:17px; }
 .table { margin-top:12px; }
 .nav:not(:first-child) { margin-top:12px; }
+.table .khatm { border-top:0 !important; } .table .khatm td { padding-top:0; text-align:start; }

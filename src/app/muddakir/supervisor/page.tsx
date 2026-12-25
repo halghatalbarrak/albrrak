@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah } from "@/lib/format";
 import { ui, sp, Button, Card, Modal, Input, Badge, AppShell } from "@/components/ui";
 import { tMuddakir as t, faceSpan, stageLabel } from "@/i18n/ar/muddakir";
+import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { MeetingMushaf } from "./MeetingMushaf";
 import { useMe } from "@/lib/useMe";
@@ -113,6 +114,7 @@ export default function MuddakirSupervisorPage() {
                 </div>
                 <Button size="sm" onClick={() => void loadDetail(h.studentId)}>{t("openHafiz")}</Button>
               </div>
+              <KhatmLine studentId={h.studentId} />
               <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap", marginTop: sp(2), fontSize: ui.text.xs }}>
                 <Chip label={t("indShortfall")} value={h.shortfallDays} danger={h.shortfallDays > 0} />
                 <Chip label={t("indMakeup")} value={h.makeupPending} />
@@ -128,6 +130,7 @@ export default function MuddakirSupervisorPage() {
         // hafiz detail + weekly session
         <>
           <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => void loadList()}>← {t("backToList")}</Button>
+          <KhatmCard key={`khatm-${detail.studentId}`} studentId={detail.studentId} />
           <Card style={{ padding: sp(3) }}>
             <strong style={{ fontSize: ui.text.base }}>{detail.name}</strong>
             <div style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(1) }}>

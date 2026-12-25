@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { KhatmCard } from "@/components/Khatm";
 import { CodeInput } from "@/components/kid/CodeInput";
 import s from "@/components/kid/kid.module.css";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
@@ -108,6 +109,7 @@ export default function KidPage() {
         {mode === "SELF" && <Link className={`${m.btn} ${s.tap}`} href="/me">{t("back")}</Link>}
         {data.children.length > 1 && <button type="button" className={`${m.btn} ${s.tap}`} disabled={busy} onClick={() => void swap()}>{t("swap")}</button>}
       </header>
+      {data.khatm && <KhatmCard khatm={data.khatm} />}
       <MushafButton label={t("myMushaf")} className={s.open} studentId={child.studentId} ranges={data.wards[0]?.ranges} />
 
       <h2>{t("ward")}</h2>

@@ -1,3 +1,4 @@
+import { estimateKhatmDate, type KhatmResult } from "@/server/estimate-khatm";
 import { errorResponse } from "@/server/http";
 import { AuthenticationError, verr } from "@/server/errors";
 import { clearKidCookie, closeKid, deviceLabel, exitKidMode, joinKid, kidCookie, kidSession, kidToken, openKid, requireKidOrAuth, touchKid, type KidKind } from "@/server/kid-mode";
@@ -14,6 +15,7 @@ export interface KidScreenData {
   children: { studentId: string; name: string }[];
   wards: KidWard[];
   qaidah: boolean;
+  khatm: KhatmResult | null;
 }
 const NO_STORE = { "Cache-Control": "private, no-store" };
 /** ما انتهى تُمسح كوكيه، فلا يبقى المتصفّح محبوساً في جهازٍ مفصول. */
@@ -31,7 +33,7 @@ export async function GET(req: Request) {
       const actor = await requireKidOrAuth(req);
       const me = await getMyPage(actor.id);
       if (!me.student) throw verr("noStudentRecordLinked");
-      return Response.json({ mode: "SELF", child: { studentId: me.student.id, name: me.name }, children: [], ...(await kidWard(actor.id)) } satisfies KidScreenData, { headers: NO_STORE });
+      return Response.json({ mode: "SELF", child: { studentId: me.student.id, name: me.name }, children: [], khatm: await estimateKhatmDate(me.student.id), ...(await kidWard(actor.id)) } satisfies KidScreenData, { headers: NO_STORE });
     }
     const s = await kidSession(token);
     await touchKid(s);
@@ -39,6 +41,7 @@ export async function GET(req: Request) {
       mode: s.device.kind as KidKind,
       child: s.active && { studentId: s.active.studentId, name: s.active.name },
       children: s.children.length > 1 ? s.children.map(({ studentId, name }) => ({ studentId, name })) : [],
+      khatm: s.active && (await estimateKhatmDate(s.active.studentId)),
       ...(s.active ? await kidWard(s.active.userId) : { wards: [], qaidah: false }),
     };
     return Response.json(data, { headers: { ...NO_STORE, "Set-Cookie": kidCookie(token) } });

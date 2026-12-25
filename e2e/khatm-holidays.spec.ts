@@ -17,15 +17,16 @@ async function open(page: Page, url: string, roles: string[], locale = "ar") {
     };
   }, SESSION);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
-  await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مستخدم تجريبي", roles, muddakirStaff: [] } }));
+  await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مستخدم تجريبي", roles, muddakirStaff: [], student: roles.includes("STUDENT") ? { id: "s1", state: "IN_MARAQI" } : null } }));
   await page.goto(url);
 }
-const khatm = (holidaysThrough: string | null) => ({ kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough });
+const khatm = (holidaysThrough: string | null) => ({ kind: "DATE", date: "2028-05-24", remainingUnits: 300, previousDate: null, donePct: 40, holidaysThrough });
 const student = async (page: Page, k: object, locale = "ar") => {
   await page.route("**/api/me/session", (r) => r.fulfill({ json: { hasStudent: true, program: "MARAQI", state: "IN_MARAQI", started: true, positionLabel: null, raasikhCount: null, today: null, weekly: null, suggestions: null, target: null } }));
   await page.route("**/api/me/forecast", (r) => r.fulfill({ json: { hasPace: false, pacePerDay: null, hizbDoneDate: null, note: "", khatm: k } }));
+  await page.route("**/api/khatm?ids=me", (r) => r.fulfill({ json: { me: k } }));
   await open(page, "/me", ["STUDENT"], locale);
-  return page.getByTestId("khatm-date").first();
+  return page.getByTestId("khatm-card");
 };
 
 test("التاريخ كامل بالهجريّ والميلاديّ، وبلا إجازات يُكتب أنّها لم تُحسب", async ({ page }) => {
@@ -40,7 +41,7 @@ test("ختمةٌ بعد آخر إجازةٍ مُدخلة: يُذكر إلى مت
   await expect(date).not.toContainText("لم تُحسب");
 });
 test("لا تكفي البيانات: يُكتب ذلك بلا تاريخ", async ({ page }) => {
-  await expect(await student(page, { kind: "INSUFFICIENT_DATA" })).toHaveText("لا تكفي البيانات لتقدير التاريخ", { timeout: 10_000 });
+  await expect(await student(page, { kind: "INSUFFICIENT_DATA", donePct: 5 })).toContainText("لم يُحدَّد بعد: سجله أقل من 10 أيام", { timeout: 10_000 });
 });
 
 for (const [locale, title, noDates] of [["ar", "الإجازات السنوية", "لم تُدخل إجازات بعد."], ["en", "Annual holidays", "No holidays entered yet."], ["ru", "Ежегодные каникулы", "Каникулы ещё не внесены."]]) {
