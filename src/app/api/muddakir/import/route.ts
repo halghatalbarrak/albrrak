@@ -1,3 +1,4 @@
+import { serverText } from "@/i18n/server";
 import { toLatinDigits } from "@/lib/digits";
 import { read as xlsxRead, utils as xlsxUtils } from "xlsx";
 
@@ -5,7 +6,7 @@ import { requireMuddakir } from "@/server/muddakir-staff";
 import { enrollInMuddakir } from "@/server/muddakir-enrollment";
 import { setStartPosition } from "@/server/muddakir-position";
 import { assertMinAge13, findStudentIdByPhone, checkSupervisorCapacity } from "@/server/muddakir-legacy";
-import { errorResponse } from "@/server/http";
+import { errorResponse, errorText } from "@/server/http";
 import { verr } from "@/server/errors";
 
 interface RawRow { [k: string]: unknown }
@@ -18,8 +19,8 @@ interface ImportResult {
 }
 
 // فارغٌ = «من البقرة».
-const FROM_NAS = "من الناس";
-const DIRECTIONS = ["من البقرة", FROM_NAS];
+const FROM_NAS = ["من الناس", "from An-Nas", "от Ан-Нас"];
+const DIRECTIONS = ["من البقرة", "from Al-Baqarah", "от Аль-Бакара", ...FROM_NAS];
 
 // يقبل العناوين العربية (القالب الرسميّ) أو الإنجليزية (للتوافق)
 function col(raw: RawRow, ar: string, en: string): unknown {
@@ -50,12 +51,12 @@ function parseRow(raw: RawRow) {
 }
 
 async function validateRow(row: ReturnType<typeof parseRow>): Promise<string | null> {
-  if (!row.name) return "الاسم مطلوب";
+  if (!row.name) return "importNameRequired";
   if (row.birthDate) {
-    try { assertMinAge13(row.birthDate); } catch { return "العمر أقل من 13 سنة"; }
+    try { assertMinAge13(row.birthDate); } catch { return "importUnder13"; }
   }
-  if (row.direction && !DIRECTIONS.includes(row.direction)) return "الاتجاه: «من البقرة» أو «من الناس»";
-  if (row.phone && !/^966\d{9}$/.test(row.phone)) return "الجوال غير صالح (يبدأ بـ966 + 9 أرقام)";
+  if (row.direction && !DIRECTIONS.includes(row.direction)) return "importDirection";
+  if (row.phone && !/^966\d{9}$/.test(row.phone)) return "importPhone";
   if (row.supervisorId) {
     const capErr = await checkSupervisorCapacity(row.supervisorId);
     if (capErr) return capErr;
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
     const rows = xlsxUtils.sheet_to_json<RawRow>(ws, { defval: "" });
     if (!rows.length) throw verr("importNoValidRows");
 
+    const t = await serverText();
     const results: ImportResult[] = [];
     let saved = 0;
 
@@ -90,21 +92,21 @@ export async function POST(req: Request) {
       const parsed = parseRow(raw);
       const err = await validateRow(parsed);
       if (err) {
-        results.push({ row: i + 2, name: "−", status: "skipped", reason: err });
+        results.push({ row: i + 2, name: "−", status: "skipped", reason: t(err) });
         continue;
       }
       try {
         const studentId = parsed.phone ? await findStudentIdByPhone(parsed.phone) : null;
         if (!studentId) {
-          results.push({ row: i + 2, name: "−", status: "skipped", reason: "المستخدم غير موجود — أنشئه أوّلاً" });
+          results.push({ row: i + 2, name: "−", status: "skipped", reason: t("importNoUser") });
           continue;
         }
         await enrollInMuddakir({ studentId, actorId: actor.id, track: parsed.track, supervisorId: parsed.supervisorId });
-        await setStartPosition({ studentId, actorId: actor.id, fromNas: parsed.direction === FROM_NAS, stage: parsed.stage, page: parsed.startPage });
+        await setStartPosition({ studentId, actorId: actor.id, fromNas: FROM_NAS.includes(parsed.direction), stage: parsed.stage, page: parsed.startPage });
         saved++;
         results.push({ row: i + 2, name: "✓", status: "ok" });
       } catch (e) {
-        results.push({ row: i + 2, name: "−", status: "skipped", reason: e instanceof Error ? e.message : String(e) });
+        results.push({ row: i + 2, name: "−", status: "skipped", reason: await errorText(e) });
       }
     }
 

@@ -1,3 +1,4 @@
+import { verr } from "@/server/errors";
 import { Role } from "@prisma/client";
 import { type TrashKind, restoreItem, hardDeleteItem } from "@/server/trash";
 import { requireRoles } from "@/server/auth";
@@ -20,7 +21,7 @@ export async function POST(
     const actor = await requireRoles(req, MANAGERS);
     const { kind: kindRaw, id } = await ctx.params;
     const kind = parseKind(kindRaw);
-    if (!kind) return Response.json({ error: "نوع غير صالح" }, { status: 400 });
+    if (!kind) throw verr("invalidInput");
     await restoreItem(actor.id, kind, id);
     return new Response(null, { status: 204 });
   } catch (e) {
@@ -37,7 +38,7 @@ export async function DELETE(
     const actor = await requireRoles(req, SUPER_ONLY);
     const { kind: kindRaw, id } = await ctx.params;
     const kind = parseKind(kindRaw);
-    if (!kind) return Response.json({ error: "نوع غير صالح" }, { status: 400 });
+    if (!kind) throw verr("invalidInput");
     await hardDeleteItem(actor.id, kind, id);
     return new Response(null, { status: 204 });
   } catch (e) {

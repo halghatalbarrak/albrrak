@@ -1,3 +1,4 @@
+import { serverLocale, serverText, type ServerText } from "@/i18n/server";
 import { DisplayScheduleContent, DisplayScheduleStart, type DisplaySchedule, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -20,7 +21,6 @@ import { assertDisplayAdmin } from "./guard";
 // لكل شاشة «مواعيد». داخل الموعد: محتواه وحده بالدوران المعتاد. خارجها: الدورة الافتراضيّة.
 // الأعلى ترتيباً (ordinal أصغر) يغلب عند التداخل (تحذيرٌ عند الحفظ). append-only: التعطيل لا الحذف.
 
-const PRAYER_AR: Record<Prayer, string> = { FAJR: "الفجر", DHUHR: "الظهر", ASR: "العصر", MAGHRIB: "المغرب", ISHA: "العشاء" };
 const PRAYER_VALUES: readonly Prayer[] = ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"];
 
 /** صفّ Prisma ⟵ تعريف الموعد النقيّ (لـ resolveWindow). */
@@ -175,10 +175,10 @@ async function programKeys(rows: { programId: string | null }[], db: PrismaClien
   return new Map(progs.map((p) => [p.id, p.key]));
 }
 
-function contentLabel(r: DisplaySchedule, keyById: Map<string, string>): string {
+function contentLabel(r: DisplaySchedule, keyById: Map<string, string>, t: ServerText): string {
   if (r.contentMode === DisplayScheduleContent.PROGRAM && r.programId) return programName(keyById.get(r.programId) ?? "");
   const n = r.slideIds ? r.slideIds.split(",").filter(Boolean).length : 0;
-  return `شرائح مختارة (${n})`;
+  return t("slidesChosen", { n });
 }
 
 /** معاينة نصّيّة لمواعيد اليوم (§١٠): «العصر 15:24 ← 15:34–16:04: مراقي». الأرقام تُشرَّق في العرض. */
@@ -190,16 +190,18 @@ export async function todayPreview(screenId: string, db: PrismaClient = prisma, 
   const mid = makkahDayBounds(dateISO).start.getTime();
   const rows = await db.displaySchedule.findMany({ where: { screenId, active: true, deletedAt: null }, orderBy: { ordinal: "asc" } });
   const keyById = await programKeys(rows, db);
+  const t = await serverText();
+  const arrow = (await serverLocale()) === "ar" ? "←" : "→";
   const lines: { at: number; text: string }[] = [];
   for (const r of rows) {
     const w = resolveWindow(toScheduleDef(r), dateISO, prayerMs, mid);
     if (!w) continue;
     const sHH = hhmmMakkah(new Date(w.startMs));
     const eHH = hhmmMakkah(new Date(w.endMs));
-    const content = contentLabel(r, keyById);
+    const content = contentLabel(r, keyById, t);
     if (r.startMode === DisplayScheduleStart.PRAYER && r.prayer) {
       const pHH = hhmmMakkah(prayers[r.prayer as Prayer]);
-      lines.push({ at: w.startMs, text: `${PRAYER_AR[r.prayer as Prayer]} ${pHH} ← ${sHH}–${eHH}: ${content}` });
+      lines.push({ at: w.startMs, text: `${t(`prayer${r.prayer}`)} ${pHH} ${arrow} ${sHH}–${eHH}: ${content}` });
     } else {
       lines.push({ at: w.startMs, text: `${sHH}–${eHH}: ${content}` });
     }
@@ -218,7 +220,8 @@ export async function scheduleWarnings(screenId: string, db: PrismaClient = pris
   const rows = await db.displaySchedule.findMany({ where: { screenId, active: true, deletedAt: null }, orderBy: { ordinal: "asc" } });
   if (rows.length < 2) return [];
   const keyById = await programKeys(rows, db);
-  const labelOf = (r: DisplaySchedule) => contentLabel(r, keyById);
+  const t = await serverText();
+  const labelOf = (r: DisplaySchedule) => contentLabel(r, keyById, t);
   const seen = new Set<string>();
   const warnings: string[] = [];
   const base = makkahDayDate(now);
@@ -239,7 +242,7 @@ export async function scheduleWarnings(screenId: string, db: PrismaClient = pris
         const key = `${hi.id}:${lo.id}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        warnings.push(`تداخلٌ: «${labelOf(lo)}» يغلبه «${labelOf(hi)}» (الأعلى ترتيباً).`);
+        warnings.push(t("overlap", { low: labelOf(lo), high: labelOf(hi) }));
       }
     }
   }

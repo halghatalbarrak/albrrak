@@ -9,7 +9,7 @@ import {
 } from "@/server/user-management";
 import { setMuddakirStaffRoles } from "@/server/muddakir-requests";
 import { requireRoles } from "@/server/auth";
-import { errorResponse } from "@/server/http";
+import { errorResponse, errorText } from "@/server/http";
 import { verr } from "@/server/errors";
 
 // إدارة المستخدمين (المرحلة أ) — للمشرف العام والمدير التقنيّ فقط (ROLES.md).
@@ -73,7 +73,7 @@ export async function PATCH(req: Request) {
       out.roles = (await setRoles(actor.id, b.userId, b.roles as Role[])).roles;
     } else {
       try { out.muddakir = await setMuddakirStaffRoles({ actorUserId: actor.id, targetUserId: b.userId, desired: b.muddakirRoles as MuddakirStaffRole[] }); }
-      catch (e) { out.muddakirError = e instanceof Error ? e.message : "تعذّر حفظ أدوار المدّكر."; }
+      catch (e) { out.muddakirError = await errorText(e); }
     }
     return Response.json(out);
   } catch (e) {

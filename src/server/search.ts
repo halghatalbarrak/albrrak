@@ -1,3 +1,4 @@
+import { serverText } from "@/i18n/server";
 import { digitVariants, toLatinDigits } from "@/lib/digits";
 import { Role, ProgramKey, StageKind, type PrismaClient } from "@prisma/client";
 
@@ -59,6 +60,7 @@ export async function searchAll(
   const query = toLatinDigits(q.trim());
   const empty: SearchResults = { students: [], circles: [], mushaf: [] };
   if (query.length < 2) return empty;
+  const t = await serverText();
 
   // المعلّم يرى طلابه فقط (حلقاته النشطة).
   const managerRoles: Role[] = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER, Role.REGISTRAR];
@@ -94,7 +96,7 @@ export async function searchAll(
       if (!s.user.nationalId) continue;
       try {
         if (decryptNationalId(s.user.nationalId) === query) {
-          nidHits.push({ label: s.user.nameAsInId, sub: "نتيجة هوية", href: `/admin/students/${s.id}` });
+          nidHits.push({ label: s.user.nameAsInId, sub: t("searchId"), href: `/admin/students/${s.id}` });
         }
       } catch { /* هوية تالفة — نتجاوزها */ }
     }
@@ -114,16 +116,16 @@ export async function searchAll(
   if (ayahMatch) {
     const s = Number(ayahMatch[1]), a = Number(ayahMatch[2]);
     const page = s >= 1 && s <= 114 ? await faceOfAyah(s, a, db) : null;
-    if (page) mushaf.push({ label: `سورة ${s} · آية ${a}`, sub: `وجه ص${page}`, href: `/mushaf/${page}` });
+    if (page) mushaf.push({ label: t("searchAyah", { surah: s, ayah: a }), sub: t("searchFace", { page }), href: `/mushaf/${page}` });
   } else if (hizbMatch) {
     const h = Number(hizbMatch[1]);
     const page = h >= 1 && h <= 60 ? await faceOfHizb(h, db) : null;
-    if (page) mushaf.push({ label: `الحزب ${h}`, sub: `وجه ص${page}`, href: `/mushaf/${page}` });
+    if (page) mushaf.push({ label: t("searchHizb", { n: h }), sub: t("searchFace", { page }), href: `/mushaf/${page}` });
   } else if (/^\d{1,3}$/.test(query)) {
     const s = Number(query);
     if (s >= 1 && s <= 114) {
       const page = await faceOfSurah(s, db);
-      if (page) mushaf.push({ label: `سورة ${s}`, sub: `وجه ص${page}`, href: `/mushaf/${page}` });
+      if (page) mushaf.push({ label: t("searchSurah", { surah: s }), sub: t("searchFace", { page }), href: `/mushaf/${page}` });
     }
   }
 
@@ -132,11 +134,11 @@ export async function searchAll(
       ...nidHits,
       ...students.map((s) => ({
         label: s.user.nameAsInId,
-        sub: s.enrollments[0]?.circle?.nameAr ?? "طالب",
+        sub: s.enrollments[0]?.circle?.nameAr ?? t("searchStudent"),
         href: `/admin/students/${s.id}`,
       })),
     ],
-    circles: circles.map((c) => ({ label: c.nameAr, sub: "حلقة", href: `/admin/circles/${c.id}` })),
+    circles: circles.map((c) => ({ label: c.nameAr, sub: t("searchCircle"), href: `/admin/circles/${c.id}` })),
     mushaf,
   };
 }

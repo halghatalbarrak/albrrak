@@ -3,7 +3,7 @@ import { MuddakirFaceState, MuddakirStaffRole, Role, type Prisma, type PrismaCli
 import { prisma } from "@/lib/prisma";
 import { requireAuth, type Actor } from "./auth";
 import { emitEvent } from "./events";
-import { ValidationError, verr, aerr } from "./errors";
+import { verr, aerr } from "./errors";
 import { enrolledHafizIds } from "./muddakir-profile";
 
 // ═══════════════ أدوار المدّكر المُحصَّرة وصلاحيّاتها (§٢، و١) ═══════════════
@@ -20,7 +20,6 @@ const isPlatformManager = (roles: readonly Role[]): boolean => roles.some((r) =>
 
 // ── حصر وظائف المدّكر (قرار مدير المنصّة): من يحمل وظيفةً في المدّكر لا يحمل غيرها ──
 // لا دورَ عامّاً في المنصّة، ولا وظيفة مدّكرٍ ثانية. وظيفةٌ واحدةٌ فقط. (الحافظ ليس طاقماً فلا تمسّه.)
-export const SINGLE_FUNCTION_MSG = "موظّف المدّكر لا يحمل أدواراً أخرى: لا دورَ عامّاً في المنصّة ولا وظيفة مدّكرٍ ثانية (وظيفةٌ واحدةٌ فقط).";
 
 /** الأدوار التي هي وظائف. وليّ الأمر والطالب صفتا مستفيدٍ لا وظيفة، فلا يمسّهما الحصر. */
 export const jobRoles = <R extends string>(roles: readonly R[]): R[] => roles.filter((r) => r !== "GUARDIAN" && r !== "STUDENT");
@@ -33,11 +32,11 @@ export const jobRoles = <R extends string>(roles: readonly R[]): R[] => roles.fi
 export function assertMuddakirExclusivity(allRoles: readonly string[], staff: readonly string[]): void {
   const roles = jobRoles(allRoles);
   if (staff.length === 0) return;
-  if (staff.length > 1) throw new ValidationError(SINGLE_FUNCTION_MSG, "muddakirSingleFunction");
+  if (staff.length > 1) throw verr("muddakirSingleFunction");
   if (roles.length === 0) return;
   // الاستثناء المُصرَّح به: معلّم فقط + مدير المدّكر فقط
   if (roles.length === 1 && roles[0] === "TEACHER" && staff.length === 1 && staff[0] === "MANAGER") return;
-  throw new ValidationError(SINGLE_FUNCTION_MSG, "muddakirSingleFunction");
+  throw verr("muddakirSingleFunction");
 }
 
 /** أدوار المدّكر النشطة لمستخدم (endedAt = null). */

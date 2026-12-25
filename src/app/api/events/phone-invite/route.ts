@@ -1,3 +1,4 @@
+import { verr } from "@/server/errors";
 import { Role } from "@prisma/client";
 
 import { getOrCreatePhoneInvite, markPhoneInviteSent } from "@/server/event-consent";
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
     const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER]);
     const { phone, eventMetaId } = (await req.json()) as { phone: string; eventMetaId: string };
     if (!phone?.trim() || !eventMetaId?.trim()) {
-      return Response.json({ error: "phone و eventMetaId مطلوبان" }, { status: 400 });
+      throw verr("invalidInput");
     }
     const result = await getOrCreatePhoneInvite(actor.id, phone, eventMetaId);
     return Response.json(result, { status: 201 });
@@ -25,7 +26,7 @@ export async function PATCH(req: Request) {
   try {
     const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER]);
     const { token } = (await req.json()) as { token: string };
-    if (!token?.trim()) return Response.json({ error: "token مطلوب" }, { status: 400 });
+    if (!token?.trim()) throw verr("invalidInput");
     await markPhoneInviteSent(actor.id, token);
     return Response.json({ ok: true });
   } catch (e) {

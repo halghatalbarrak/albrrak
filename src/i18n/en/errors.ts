@@ -1,6 +1,10 @@
 import type { errorsAr } from "@/i18n/ar/errors";
 
 export const errorsEn: Record<keyof typeof errorsAr, string> = {
+  imageRequired: "Choose an image.",
+  imageTypeUnsupported: "This file type is not supported (jpeg/png/webp only).",
+  imageTooBig: "The image is larger than 2 MB.",
+  tooManyRequests: "Too many requests. Wait a minute, then try again.",
   internal: "Something went wrong on our side",
   noSupabaseJwks: "The Supabase address for key verification (JWKS) is missing.",
   hs256NeedsSecret: "HS256 needs SUPABASE_JWT_SECRET.",

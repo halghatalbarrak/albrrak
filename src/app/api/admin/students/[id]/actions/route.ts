@@ -41,7 +41,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         return new Response(null, { status: 204 });
       }
       default:
-        return Response.json({ error: "action غير معروف" }, { status: 400 });
+        throw verr("invalidInput");
     }
   } catch (e) {
     return errorResponse(e);

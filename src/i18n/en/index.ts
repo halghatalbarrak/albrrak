@@ -70,3 +70,4 @@ export { dailyRecorderEn as dailyRecorder } from "./daily-recorder";
 export { homeEn as home } from "./home";
 export { pagesEn as pages } from "./pages";
 export { analyticsEn as analytics } from "./analytics";
+export { serverEn as server } from "./server";
