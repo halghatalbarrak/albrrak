@@ -140,7 +140,7 @@ export async function seedI18n(db: PrismaClient): Promise<Record<string, string>
 
   await db.homeTv.create({ data: { tokenHash: "demo", pairHash: "demo", pairUntil: ago(1), label: "LG TV", guardianId: id("guardian"), studentId: id("s-student"), linkedAt: ago(2), lastSeenAt: ago(1) } });
   await db.displayImage.createMany({ data: [
-    { slot: "DEFAULT", imageUrl: "/brand/display-mosque-bg.webp", createdBy: id("super"), prayers: ["ASR"] },
+    { slot: "DEFAULT", imageUrl: "/brand/hero-rehal.webp", createdBy: id("super"), prayers: ["ASR"] },
     { slot: "AD", year: 1448, textAr: "Demo notice", everyN: 3, startsOn: ago(3), endsOn: ago(0), createdBy: id("super") },
   ] });
   return { ...params, ...(await found(db)) };
