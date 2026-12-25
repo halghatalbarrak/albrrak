@@ -31,7 +31,7 @@ export const kidEn = {
   hello: "Hello, {name}",
   ward: "Today's portion",
   noWard: "No portion today. Open your mushaf and read what you like.",
-  qaidah: "You are on the Madani Qaidah. Continue your lesson with your teacher.",
+  qaidah: "You are on the Madinah Reading Primer. Continue your lesson with your teacher.",
   kNEW: "New memorization",
   kREPEAT: "Repeat yesterday's passage",
   kYESTERDAY: "Yesterday's repetition",
