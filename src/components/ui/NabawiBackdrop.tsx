@@ -23,7 +23,7 @@ export function NabawiBackdrop() {
         <rect width="100%" height="100%" fill="url(#nabawiStar)" />
       </svg>
 
-      {/* ميداليةٌ مركزيّة: نجمةٌ ثمانيّةٌ أكبر (توسيعٌ لفكرة icon.svg) بقلبٍ فيروزيّ خفيف. */}
+      {/* ميداليةٌ مركزيّة: نجمةٌ ثمانيّةٌ أكبر بقلبٍ فيروزيّ خفيف. */}
       <svg viewBox="0 0 240 240" width="min(80vw, 520px)" height="min(80vw, 520px)"
         style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", opacity: 0.12 }}>
         <g fill="none" stroke="var(--gold-line)" strokeWidth="1.4">

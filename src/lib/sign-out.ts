@@ -1,9 +1,12 @@
+import { forgetSession } from "@/lib/browser-session";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
-/** تسجيل الخروج من هذا الجهاز ثمّ صفحة الدخول. */
+/**
+ * تسجيل الخروج من هذا الجهاز وحده ثمّ صفحة الدخول. (كان يُنهي جلسات الحساب في كلّ أجهزته.)
+ * وتُرفع الجلسة من المتصفّح ولو تعذّر الخادم، فلا يعود إليها من يفتح الجهاز بعده.
+ */
 export async function signOut(): Promise<void> {
-  // يُمسح كاش الـAPI في الـService Worker (خطّة المُدَّكِر المخزَّنة) حتى لا يراها الداخل بعده.
-  try { navigator.serviceWorker?.controller?.postMessage({ type: "clearApi" }); } catch { /* لا بأس */ }
-  await supabaseBrowser().auth.signOut();
+  await supabaseBrowser().auth.signOut({ scope: "local" }).catch(() => null);
+  await forgetSession();
   window.location.href = "/login";
 }

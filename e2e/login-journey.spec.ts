@@ -193,9 +193,61 @@ for (const [i, r] of ROLE_PAGES.entries()) {
   });
 }
 
+// ── الدخول مرّةً واحدة: يُغلَق التطبيق ويُفتح فيصل إلى صفحته، ولا ينتهي إلّا بزرّ «الخروج» ──
+test("يدخل، ثمّ يغلق ويفتح: يصل إلى صفحته بلا طلب دخول، حتّى تنتهي مهلة الرمز أو تنقطع الشبكة", async ({ browser, baseURL }) => {
+  const phone = `57${run}`, email = `u966${phone}@albrrak.app`;
+  const api = new URL("/auth/v1/", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://localhost:54321");
+  const { id: authId } = (await (await fetch(new URL("admin/users", api), { method: "POST", body: JSON.stringify({ email }) })).json()) as { id: string };
+  await fetch(new URL(`admin/users/${authId}`, api), { method: "PUT", body: JSON.stringify({ password: "Test-pass-1" }) });
+  await db.user.create({ data: { authId, email, nameAsInId: "وليّ تجريبي", gender: "MALE", roles: ["GUARDIAN"], phone: `+966${phone}` } });
+  const open = async (state?: Awaited<ReturnType<typeof saved>>) => (await browser.newContext({ baseURL, storageState: state, serviceWorkers: "block" })).newPage();
+  const saved = (p: Page) => p.context().storageState();
+
+  let page = await open();
+  await page.goto("/login");
+  await page.locator("input").nth(0).fill(`0${phone}`);
+  await page.locator("input").nth(1).fill("Test-pass-1");
+  await page.getByRole("button", { name: "دخول", exact: true }).click();
+  await expect(page).toHaveURL(/\/guardian$/, { timeout: 15_000 });
+  const state = await saved(page);
+  expect(JSON.stringify(state)).not.toContain("Test-pass-1"); // كلمة السرّ لا تُحفظ
+  await page.context().close();
+
+  for (const path of ["/", "/login"]) {
+    page = await open(state);
+    let form = false;
+    page.on("framenavigated", () => { void page.locator("form").count().then((n) => { form ||= n > 0; }, () => null); });
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/guardian$/, { timeout: 15_000 });
+    expect(form).toBe(false);
+    await page.context().close();
+  }
+
+  // بعد أيّام: انتهى الرمز القصير، والشبكة لم تصل حين فُتح التطبيق.
+  const item = state.origins[0]!.localStorage.find((x) => x.name.endsWith("-auth-token"))!;
+  item.value = JSON.stringify({ ...(JSON.parse(item.value) as object), expires_at: 1, expires_in: 0 });
+  page = await open(state);
+  await page.route("**/auth/v1/token**", (r) => r.fulfill({ status: 503, json: {} }));
+  await page.goto("/login");
+  await expect(page.getByRole("status")).toContainText("جارٍ فتح صفحتك");
+  await expect(page.locator("form")).toHaveCount(0);
+  await page.unroute("**/auth/v1/token**");
+  await expect(page).toHaveURL(/\/guardian$/, { timeout: 20_000 });
+
+  await page.getByRole("button", { name: "الخروج" }).click();
+  await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+  await expect(page.locator("form")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "الدخول" }).or(page.locator('a[href="/login"]')).first()).toBeVisible();
+});
+
 test("الخروج من القائمة في أيّ صفحة", async ({ browser, baseURL }) => {
-  const page = await pageAs(browser, baseURL, "journey-admin-auth");
+  const page = await (await browser.newContext({ baseURL })).newPage();
+  const key = `sb-${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://localhost:54321").hostname.split(".")[0]}-auth-token`;
+  await page.goto("/offline.html");
+  await page.evaluate(([k, v]) => localStorage.setItem(k!, v!), [key, JSON.stringify({ access_token: await mint("journey-admin-auth"), refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: "journey-admin-auth" } })]);
   await page.goto("/admin");
   await page.getByRole("button", { name: "الخروج" }).click();
   await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+  await expect(page.locator("form")).toBeVisible();
 });

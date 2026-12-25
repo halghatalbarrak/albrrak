@@ -1,12 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- شعارٌ من public/ بأبعادٍ ثابتة؛ لا يحتاج next/image. */
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { savedModeHome } from "@/lib/admin-mode";
-import { landingAfterLogin } from "@/lib/home-for";
+import { resumeSession } from "@/lib/resume-session";
 import { emailVariants } from "@/lib/phone";
 import { Button, Card, Field, inputStyle, NabawiBackdrop, PasswordInput, ui, sp } from "@/components/ui";
 import { tLogin as t } from "@/i18n/ar/login";
@@ -18,6 +17,23 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<"resuming" | "offline" | "form">("resuming");
+
+  // من له جلسةٌ صالحة يدخل صفحته، ولا يظهر له النموذج.
+  const resume = useCallback(async () => {
+    const r = await resumeSession();
+    if (r.kind === "home") window.location.replace(r.href);
+    else setState(r.kind === "offline" ? "offline" : "form");
+  }, []);
+  useEffect(() => { void resume(); }, [resume]);
+  useEffect(() => {
+    if (state !== "offline") return;
+    const again = () => { if (!document.hidden) void resume(); };
+    const id = setInterval(again, 4000);
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
+    return () => { clearInterval(id); window.removeEventListener("online", again); document.removeEventListener("visibilitychange", again); };
+  }, [state, resume]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,15 +42,14 @@ export default function LoginPage() {
     try {
       // الصيغة الموحّدة أوّلاً (الحسابات الجديدة)، ثمّ القديمة — فيُقبل الرقم كيفما كُتب.
       const sb = supabaseBrowser();
-      let token: string | null = null;
+      let signedIn = false;
       for (const email of emailVariants(phone)) {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
-        if (!error && data.session) { token = data.session.access_token; break; }
+        if (!error && data.session) { signedIn = true; break; }
       }
-      if (token) {
-        const res = await fetch("/api/me", { headers: { authorization: `Bearer ${token}` } }).catch(() => null);
-        const me = res?.ok ? await res.json() : null;
-        window.location.href = me ? savedModeHome(me) ?? landingAfterLogin(me) : "/";
+      if (signedIn) {
+        const r = await resumeSession();
+        window.location.replace(r.kind === "home" ? r.href : "/");
       } else {
         setErr(t("errSignIn"));
       }
@@ -51,7 +66,13 @@ export default function LoginPage() {
       <NabawiBackdrop />
       {/* المحتوى فوق الطبقة الزخرفيّة */}
       <Link href="/" aria-label={BRAND} style={{ position: "relative", zIndex: 1 }}><img src="/png/logo.png" alt={BRAND} style={{ height: 140, width: "auto" }} /></Link>
-      <Card style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 400,
+      {state !== "form" && (
+        <div role="status" style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
+          <p>{t(state)}</p>
+          {state === "offline" && <Button onClick={() => void resume()}>{t("retry")}</Button>}
+        </div>
+      )}
+      {state === "form" && <Card style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 400,
         border: `1px solid ${ui.color.goldLine}`, boxShadow: `${ui.shadowGold}` }}>
         <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, marginTop: 0, marginBottom: sp(4) }}>{t("title")}</h1>
         <form onSubmit={onSubmit}>
@@ -67,8 +88,8 @@ export default function LoginPage() {
             {busy ? t("submitting") : t("submit")}
           </Button>
         </form>
-      </Card>
-      <Link href="/apply" style={{ position: "relative", zIndex: 1, fontSize: ui.text.xs, color: ui.color.muted }}>{t("applyLink")}</Link>
+      </Card>}
+      <Link hidden={state !== "form"} href="/apply" style={{ position: "relative", zIndex: 1, fontSize: ui.text.xs, color: ui.color.muted }}>{t("applyLink")}</Link>
     </main>
   );
 }

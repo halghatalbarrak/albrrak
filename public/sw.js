@@ -49,10 +49,10 @@ function isStatic(p) {
     p.startsWith("/_next/static/") ||
     p.startsWith("/fonts/") ||
     p.startsWith("/png/") ||
+    p.startsWith("/icons/") ||
     p.startsWith("/brand/") ||
     p === "/app.webmanifest" ||
     p === "/offline.html" ||
-    p === "/icon.svg" ||
     p === "/favicon.ico"
   );
 }
