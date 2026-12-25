@@ -47,7 +47,7 @@ export default function AdminMarketPage() {
     // ثمرات الوليّ المعلّقة (م٦ب-٢).
     const gres = await fetch("/api/admin/market/gifts", { headers: { authorization: `Bearer ${tok}` } });
     if (gres.ok) setGifts(((await gres.json()) as { gifts: PendingGift[] }).gifts);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 

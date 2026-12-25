@@ -44,7 +44,7 @@ export default function BidderPage() {
         if (list.length > 0) setActive(list[0].studentId);
       } else setGuarded([]);
     })();
-  }, []);
+  }, [tp]);
 
   const loadBidder = useCallback(async (studentId: string) => {
     if (!studentId) return;

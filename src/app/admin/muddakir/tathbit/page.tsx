@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -123,7 +124,7 @@ export default function MuddakirTathbitAdminPage() {
 
   const raiseColumns: Column<RaiseRow>[] = [
     { key: "studentName", header: tMuddakir("raiseStudent"), cell: (r) => r.studentName },
-    { key: "fromTo", header: tMuddakir("raiseFromTo"), cell: (r) => `${arNum(r.fromDegree)} ← ${arNum(r.toDegree)}` },
+    { key: "fromTo", header: tMuddakir("raiseFromTo"), cell: (r) => <>{arNum(r.fromDegree)} <Arrow /> {arNum(r.toDegree)}</> },
     { key: "atKhatma", header: tMuddakir("raiseAtKhatma"), cell: (r) => arNum(r.atKhatma) },
     { key: "by", header: tMuddakir("raiseBy"), cell: (r) => r.by },
   ];

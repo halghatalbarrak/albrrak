@@ -63,7 +63,7 @@ export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Prop
       setErrMsg(t("tilawaStartError"));
       setWidgetState("idle");
     }
-  }, [passage, modelSize]);
+  }, [passage.fromSurah, passage.toSurah, passage.fromAyah, passage.toAyah, modelSize, t]);
 
   const stop = useCallback(async () => {
     if (!micRef.current || !sessionRef.current) return;

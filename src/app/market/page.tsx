@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -61,7 +62,7 @@ export default function MarketPage() {
         setErr(tMarket("storeLoadError"));
       }
     })();
-  }, [router]);
+  }, [router, tMarket]);
 
   if (err) return (
     <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: ui.font, color: ui.color.danger }}>
@@ -139,7 +140,7 @@ export default function MarketPage() {
         )}
         <div style={{ marginTop: "1.5rem" }}>
           <Button variant="ghost" onClick={() => router.push("/market/orders")}>
-            {tMarket("ordersTitle")} ←
+            {tMarket("ordersTitle")} <Arrow />
           </Button>
         </div>
       </div>

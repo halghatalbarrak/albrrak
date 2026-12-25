@@ -37,7 +37,7 @@ export default function CircleWeaknessPage() {
     if (res.status === 403) { setErr(t("errForbiddenMap")); return; }
     if (!res.ok) { setErr(t("errLoadMap")); return; }
     setMap((await res.json()) as CMap);
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => { void load(); }, [load]);
 

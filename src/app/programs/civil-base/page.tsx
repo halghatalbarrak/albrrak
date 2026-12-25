@@ -5,7 +5,7 @@ import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import { useMe } from "@/lib/useMe";
 import { AppShell, EmptyState, ui, sp } from "@/components/ui";
 
@@ -57,6 +57,7 @@ const CRUMB_KEYS = [{ label: "home", href: "/" }, { label: "programs" }, { label
 
 export default function CivilBaseLadderPage() {
   const td = useDataText();
+  const locale = useLocale();
   const tp = useT("pages");
   const tpr = useT("programsPage");
   const { me } = useMe();
@@ -162,6 +163,8 @@ export default function CivilBaseLadderPage() {
       <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {[...steps].reverse().map((s) => {
           const isOpen = open[s.stageId];
+          // نصّ الكتاب عربيٌّ كما ورد، بلا ترجمةٍ معتمدة: يظهر للقارئ بالعربية وحدها.
+          const notes = locale === "ar" ? s.teacherNotes : null;
           const height = 44 + s.cumulativeWeight * 3; // ارتفاع الدرجة يتبع الوزن التراكمي
           return (
             <li key={s.stageId} style={{ marginBottom: 6 }}>
@@ -194,20 +197,20 @@ export default function CivilBaseLadderPage() {
                 <div style={{ padding: `${sp(2)} ${sp(3)}`, fontSize: ui.text.xs }}>
                   {s.objective && (
                     <p style={{ margin: "0 0 6px" }}>
-                      <strong>{tpr("goal")}</strong> {s.objective}
+                      <strong>{tpr("goal")}</strong> {td(s.objective)}
                     </p>
                   )}
-                  {s.teacherNotes && (
+                  {notes && (
                     <details>
                       <summary style={{ cursor: "pointer", color: ui.color.primary }}>
                         {tpr("teacherMethod")}
                       </summary>
                       <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", color: ui.color.muted }}>
-                        {s.teacherNotes}
+                        {notes}
                       </pre>
                     </details>
                   )}
-                  {!s.objective && !s.teacherNotes && (
+                  {!s.objective && !notes && (
                     <p style={{ color: ui.color.muted, margin: 0 }}>{tpr("noChapterDetails")}</p>
                   )}
                 </div>

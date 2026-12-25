@@ -69,7 +69,7 @@ export const circlesRu: Record<keyof typeof circlesAr, string> = {
   cancelBtn: "Отмена",
   mapTitle: "Карта слабых мест кружка",
   studentSingular: "ученик",
-  studentDual: "2 ученика",
+  studentDual: "ученика",
   studentPlural: "уч.",
   mapEmptyTitle: "Общих трудностей пока нет",
   mapEmptyDescription: "Карта появится, когда ученики споткнутся на одних и тех же аятах во время «жатвы».",

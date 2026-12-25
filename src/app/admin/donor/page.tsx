@@ -90,7 +90,7 @@ export default function DonorPage() {
     const data = (await res.json().catch(() => null)) as DonorStats | null;
     setStats(data);
     setLoading(false);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 

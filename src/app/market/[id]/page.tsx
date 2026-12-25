@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -57,7 +58,7 @@ export default function MarketItemPage() {
         setErr(tMarket("storeLoadError"));
       }
     })();
-  }, [id, router]);
+  }, [id, router, tMarket]);
 
   async function handleBuy() {
     if (!token || !item) return;
@@ -94,7 +95,7 @@ export default function MarketItemPage() {
     <AppShell roles={roles} title={item?.nameAr ?? tMarket("storeTitle")} activeHref="/market">
       <div style={{ maxWidth: 600, margin: "0 auto", padding: "1rem", fontFamily: ui.font }}>
         <Button variant="ghost" onClick={() => router.push("/market")} style={{ marginBottom: "1rem" }}>
-          ← {tMarket("storeBack")}
+          <Arrow back /> {tMarket("storeBack")}
         </Button>
         {err && <p style={{ color: ui.color.danger, marginBottom: "0.75rem" }}>{err}</p>}
         {item === null ? (

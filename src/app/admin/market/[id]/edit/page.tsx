@@ -32,7 +32,7 @@ export default function EditMarketItemPage({ params }: { params: Promise<{ id: s
       if (!found) { setErr(t("errItemNotFound")); return; }
       setItem(found);
     })();
-  }, [id]);
+  }, [id, t]);
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/market"

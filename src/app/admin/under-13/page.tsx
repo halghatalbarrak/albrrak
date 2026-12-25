@@ -71,7 +71,7 @@ export default function Under13Page() {
       if (!res.ok) { setErr(tUsers("under13ErrLoad")); return; }
       setData(await res.json() as PageData);
     })();
-  }, []);
+  }, [tUsers]);
 
   if (!me) return null;
 

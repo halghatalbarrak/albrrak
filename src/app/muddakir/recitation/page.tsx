@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -70,7 +71,7 @@ export default function MuddakirRecitationPage() {
     });
     if (res.ok) { setMsg(t("resultRecorded")); await load(); }
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? t("genericError")); }
-  }, [sel, errs, marks, load]);
+  }, [sel, errs, marks, t, load]);
 
   if (status === "unauth")
     return <Center><p>{t("examinerTitle")} — {t("roleExaminer")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
@@ -97,7 +98,7 @@ export default function MuddakirRecitationPage() {
           ))
       ) : (
         <>
-          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => setSel(null)}>← {t("backToList")}</Button>
+          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => setSel(null)}><Arrow back /> {t("backToList")}</Button>
           <Card style={{ padding: sp(3) }}>
             <strong style={{ fontSize: ui.text.base }}>{sel.name}</strong>
             <div style={{ marginTop: sp(1) }}>

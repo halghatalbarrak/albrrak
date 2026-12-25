@@ -50,7 +50,7 @@ export default function EnrollmentPage() {
       setCircles(cd.circles ?? []);
       setPrograms(cd.programs ?? []);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => { void load(); }, [load]);
 

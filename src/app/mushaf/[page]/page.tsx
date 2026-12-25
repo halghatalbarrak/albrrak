@@ -31,7 +31,7 @@ export default function MushafPage() {
     const res = await fetch(`/api/mushaf/faces/${page}`, { headers: { authorization: `Bearer ${session.access_token}` } });
     if (!res.ok) { setErr(tp("pageLoadFailed")); return; }
     setFace((await res.json()) as FaceView);
-  }, [page]);
+  }, [page, tp]);
 
   useEffect(() => { void load(); }, [load]);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 import { useListPlace } from "@/lib/useListPlace";
 
@@ -81,7 +82,7 @@ export default function MuddakirSupervisorPage() {
       const d = (await res.json()) as Detail;
       setDetail(d); setCycle(String(d.reviewCycleDays));
     } catch { setMsg(t("loadFailed")); }
-  }, []);
+  }, [t]);
 
   useEffect(() => { void loadList(); }, [loadList]);
 
@@ -95,7 +96,7 @@ export default function MuddakirSupervisorPage() {
     });
     if (res.ok) { setMsg(okMsg); if (detail) await loadDetail(detail.studentId); else await loadList(); }
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? t("genericError")); }
-  }, [detail, loadDetail, loadList]);
+  }, [detail, loadDetail, loadList, t]);
 
   if (status === "unauth")
     return <Center><p>{t("supervisorTitle")} — {t("roleSupervisor")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
@@ -135,7 +136,7 @@ export default function MuddakirSupervisorPage() {
       ) : (
         // hafiz detail + weekly session
         <>
-          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => void loadList()}>← {t("backToList")}</Button>
+          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => void loadList()}><Arrow back /> {t("backToList")}</Button>
           <KhatmCard key={`khatm-${detail.studentId}`} studentId={detail.studentId} />
           <Card style={{ padding: sp(3) }}>
             <strong style={{ fontSize: ui.text.base }}>{detail.name}</strong>

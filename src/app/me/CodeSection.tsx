@@ -56,7 +56,7 @@ export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
     if (res.ok) setIssued((await res.json()) as Issued);
     else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? tp("codeFailed")); }
     setBusy(false);
-  }, []);
+  }, [tp]);
 
   if (!hasOwnStudent && guarded.length === 0) return null;
 

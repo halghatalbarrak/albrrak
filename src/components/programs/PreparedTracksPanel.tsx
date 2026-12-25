@@ -41,7 +41,7 @@ export function PreparedTracksPanel() {
     if (res.status === 403) { setErr(tp("tracksNoAccess")); return; }
     if (!res.ok) { setErr(tp("tracksFailed")); return; }
     setTracks(((await res.json()) as { tracks: Track[] }).tracks);
-  }, []);
+  }, [tp]);
   useEffect(() => { void load(); }, [load]);
 
   async function showUnits(tr: Track) {

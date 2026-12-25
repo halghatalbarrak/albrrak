@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useDataText } from "@/i18n/useDataText";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState, useReducer } from "react";
@@ -209,7 +210,7 @@ function TodayCirclesSection({ cards }: { cards: TodayCircleCard[] }) {
                     </div>
                   )}
                 <a href={`/circles/${c.circleId}`} style={{ marginTop: sp(3), display: "inline-block", color: ui.color.primary, fontSize: ui.text.xs }}>
-                  {tD("btnCircle")} ←
+                  {tD("btnCircle")} <Arrow />
                 </a>
               </Card>
             ))}
@@ -474,7 +475,7 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tD]);
 
   useEffect(() => { void load(); }, [load]);
 

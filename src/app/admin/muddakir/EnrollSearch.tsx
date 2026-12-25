@@ -36,7 +36,7 @@ export function EnrollSearch({ studentId, onSelect }: { studentId: string; onSel
     let live = true;
     void ask({ studentId }).then((r) => { if (live) setSelected(r?.results[0] ?? { studentId, name: tMuddakir("enrollNameUnknown"), circleName: null }); });
     return () => { live = false; };
-  }, [studentId, selected]);
+  }, [studentId, selected, tMuddakir]);
 
   // يُلغى جواب ما كُتب قبلُ، فلا تحلّ نتيجةٌ قديمةٌ محلّ الأحدث.
   useEffect(() => {

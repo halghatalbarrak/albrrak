@@ -40,7 +40,7 @@ export default function ActivatePage() {
         setPhase("invalid"); setMsg(j.error ?? t("invalidLink"));
       }
     })();
-  }, []);
+  }, [t]);
 
   async function submit() {
     setErr(null);

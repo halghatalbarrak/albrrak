@@ -108,7 +108,7 @@ export default function AdminEventsPage() {
     if (!res.ok) { setErr(tp("eventsLoadFailed")); return; }
     const data = (await res.json()) as { events: EventSummary[] };
     setEvents(data.events);
-  }, []);
+  }, [tp]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -427,7 +427,7 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
       const data = (await res.json()) as { consents: typeof rows };
       setRows(data.consents);
     })();
-  }, [eventMetaId]);
+  }, [eventMetaId, tp]);
 
   if (err) return <p style={{ color: ui.color.danger, fontSize: ui.text.xs }}>{err}</p>;
   if (!rows) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t("consentLoading")}</p>;

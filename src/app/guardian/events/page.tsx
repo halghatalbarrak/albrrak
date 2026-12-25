@@ -54,7 +54,7 @@ export default function GuardianEventsPage() {
     if (!res.ok) { setErr(tp("eventsLoadFailed")); return; }
     const data = (await res.json()) as { events: EventSummary[] };
     setEvents(data.events.filter((e) => e.publishedAt));
-  }, []);
+  }, [tp]);
 
   useEffect(() => { void load(); }, [load]);
 

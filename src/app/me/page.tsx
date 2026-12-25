@@ -96,7 +96,7 @@ export default function MePage() {
         setErr(tp("serverUnreachable"));
       }
     })();
-  }, []);
+  }, [tp]);
 
   if (err) return <main style={centered}>{err}</main>;
   if (!me) return <main style={centered}>{tm("loading")}</main>;

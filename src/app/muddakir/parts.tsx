@@ -62,7 +62,7 @@ export function Hero({ title, lines, done, total, note, gami }: { title: string;
             {t("streakDays")}: <b>{arNum(gami.streakCurrent)}</b> · {t("badgesWord")}: <b>{arNum(gami.badgeCount)}</b>
             {gami.latestBadge && <> · {td(gami.latestBadge.nameAr)}</>}
           </span>
-          <span className={css.journeyGo}>{t("journeyGo")} ‹</span>
+          <span className={css.journeyGo}>{t("journeyGo")} ›</span>
         </a>
       )}
     </section>

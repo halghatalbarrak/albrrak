@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useFormat } from "@/i18n/useFormat";
 import { useEffect, useState } from "react";
 
@@ -37,7 +38,7 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
       setDraft(newDraft(j.memorized, j.fromNas, j.page > 604 ? null : j.page, j));
     })();
     return () => { live = false; };
-  }, [hafiz.studentId]);
+  }, [hafiz.studentId, t]);
 
   const describe = (p: number) => (p > 604 || !pos ? t("positionAllDone") : `${describeSpan(pos, p, p)} · ${stageLabel(stageOf(pos, p))}`);
   const choice = pos && draft ? resolveDraft(pos, draft) : null;
@@ -75,7 +76,7 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
         {pos && draft && !confirming && (
           <>
             {box(t("positionNow"), `${describe(pos.page)} · ${t(directionKey(pos.fromNas))}`)}
-            {pos.last && <p style={muted}>{t("positionLast")}: {arNum(pos.last.from)} ← {arNum(pos.last.to)} · {pos.last.by} · {fullDate(makkahDayDate(new Date(pos.last.at)), "ar").hijri}</p>}
+            {pos.last && <p style={muted}>{t("positionLast")}: {arNum(pos.last.from)} <Arrow /> {arNum(pos.last.to)} · {pos.last.by} · {fullDate(makkahDayDate(new Date(pos.last.at)), "ar").hijri}</p>}
             <PositionEditor map={pos} draft={draft} onChange={setDraft} />
             {toCertify.length > 0 && (
               <label style={{ display: "flex", gap: sp(2), alignItems: "center", minHeight: 44, cursor: "pointer" }}>

@@ -1,12 +1,10 @@
-// Русские словари интерфейса — заглушка, реэкспортирующая арабские словари до PR-3
-// (реальные переводы). Справочник: docs/I18N_GLOSSARY.md.
-// Стражи CI (glossary-guards.test.ts): без транслитерации названия азбуки и без торговых терминов в экономике.
+// Russian dictionaries: every key of ../ar (translated.test.ts). Reference: docs/I18N_GLOSSARY.md.
+// CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirRu as muddakir } from "./muddakir";
 export { gamificationRu as gamification } from "./gamification";
 export { attendanceLockRu as attendanceLock } from "./attendance-lock";
 export { displayRu as display } from "./display";
 export { maraqiRu as maraqi } from "./maraqi";
-// домены admin (PR-1b) — откат к арабскому до перевода.
 export { applicationsRu as applications } from "./applications";
 export { approvalsRu as approvals } from "./approvals";
 export { arifsRu as arifs } from "./arifs";
@@ -29,11 +27,9 @@ export { programsPageRu as programsPage } from "./programs-page";
 export { sellRu as sell } from "./sell";
 export { verifyRu as verify } from "./verify";
 export { usersRu as users } from "./users";
-// публичные страницы (PR-1d) — откат к арабскому до перевода.
 export { loginRu as login } from "./login";
 export { applyRu as apply } from "./apply";
 export { activateRu as activate } from "./activate";
-// сообщения об ошибках сервера (PR-1e) — откат к арабскому до перевода.
 export { errorsRu as errors } from "./errors";
 export { appshellRu as appshell } from "./appshell";
 export { messagesRu as messages } from "./messages";

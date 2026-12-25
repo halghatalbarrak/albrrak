@@ -69,7 +69,7 @@ export const circlesEn: Record<keyof typeof circlesAr, string> = {
   cancelBtn: "Cancel",
   mapTitle: "Circle weakness map",
   studentSingular: "student",
-  studentDual: "2 students",
+  studentDual: "students",
   studentPlural: "students",
   mapEmptyTitle: "No shared difficulties yet",
   mapEmptyDescription: "The map appears when students stumble on the same ayahs during the harvest.",

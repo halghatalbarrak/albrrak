@@ -31,7 +31,7 @@ export default function AdminMarketCategoriesPage() {
     if (!res.ok) { setErr(t("catErrFetch")); return; }
     const data = (await res.json()) as { categories: Cat[] };
     setCats(data.categories);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 

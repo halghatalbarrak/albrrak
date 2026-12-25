@@ -43,7 +43,7 @@ export default function SellPage() {
     const res = await fetch(url, { headers: { authorization: `Bearer ${t}` } });
     if (res.status === 403) { setErr(tp("pickingOnly")); return; }
     if (res.ok) { const d = (await res.json()) as { items: Sellable[] }; setItems(d.items); }
-  }, []);
+  }, [tp]);
 
   useEffect(() => { void loadItems(); }, [loadItems]);
 
@@ -72,7 +72,7 @@ export default function SellPage() {
       void loadItems(st.studentId); // بيدر هذا الطالب (عامّة + موجَّهة إليه)
     }
     else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? tp("codeInvalid")); }
-  }, [loadItems]);
+  }, [loadItems, tp]);
 
   // بدء المسح بضغطة (لا نطلب إذن الكاميرا تلقائيًّا) — لطفًا بالمستخدم.
   async function startScan() {

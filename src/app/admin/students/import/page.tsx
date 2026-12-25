@@ -86,7 +86,7 @@ export default function StudentImportPage() {
     const data = (await res.json().catch(() => null)) as { circles?: Circle[]; programs?: Ref[] } | null;
     setCircles(data?.circles ?? []); // كلّ الحلقات (الحلقة لا تتبع برنامجاً)
     setPrograms(data?.programs ?? []);
-  }, []);
+  }, [t]);
 
   useEffect(() => { if (isSuper) void loadCircles(); }, [isSuper, loadCircles]);
 
@@ -116,7 +116,7 @@ export default function StudentImportPage() {
       if (!data.ok) { setErr(`${t("errMissingColumns")} ${data.missingColumns.join(comma)}`); setRows(null); return; }
       setRows(data.results); setRefs(data.references);
     } finally { setBusy(""); }
-  }, [csv, defaultProgramId]);
+  }, [comma, csv, defaultProgramId, t]);
 
   function setOverride(index: number, patch: Override) {
     const next = { ...overrides, [index]: { ...overrides[index], ...patch } };

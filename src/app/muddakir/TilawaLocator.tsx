@@ -66,7 +66,7 @@ export function TilawaLocator({ lineMap, modelSize, onLocatedError }: Props) {
       setErrMsg(t("tilawaStartError"));
       setState("idle");
     }
-  }, [modelSize, handleEvent]);
+  }, [modelSize, handleEvent, t]);
 
   const stop = useCallback(async () => {
     if (unsubRef.current) { unsubRef.current(); unsubRef.current = null; }

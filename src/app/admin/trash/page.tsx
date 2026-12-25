@@ -56,7 +56,7 @@ export default function TrashPage() {
     if (!res.ok) { setErr(t("fetchFailed")); return; }
     const data = (await res.json()) as { items?: TrashItem[] };
     setItems(Array.isArray(data.items) ? data.items : []);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 

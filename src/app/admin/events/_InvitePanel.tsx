@@ -84,7 +84,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
     if (!res.ok) { setErr(t("invitesLoading")); return; }
     const d = (await res.json()) as { rows: InviteRowV2[] };
     setRows(d.rows);
-  }, [eventMetaId]);
+  }, [eventMetaId, t]);
 
   useEffect(() => { void fetchRows(); }, [fetchRows]);
 

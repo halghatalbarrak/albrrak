@@ -48,7 +48,7 @@ export default function AdminMarketOrdersPage() {
     if (!res.ok) { setErr(t("adminOrdersLoadError")); return; }
     const data = (await res.json()) as { orders: Order[] };
     setOrders(data.orders);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 

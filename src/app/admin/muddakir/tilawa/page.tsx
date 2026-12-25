@@ -66,7 +66,7 @@ export default function TilawaPage() {
       void load();
       setTimeout(() => setMsg(null), 2500);
     }
-  }, [data, load]);
+  }, [data?.canManage, load, tp]);
 
   const downloadModel = useCallback(async () => {
     if (downloading) return;
@@ -90,7 +90,7 @@ export default function TilawaPage() {
     } finally {
       setDownloading(false);
     }
-  }, [downloading, data]);
+  }, [downloading, data?.settings.tilawaModelSize, tp]);
 
   if (!me || status === "loading") {
     return (

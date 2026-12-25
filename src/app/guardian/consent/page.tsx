@@ -132,7 +132,7 @@ function ConsentPageInner() {
     const { children: kids } = (await cRes.json()) as GuardianChildrenResponse;
     setChildren(kids);
     if (kids.length === 1) setSelectedStudent(kids[0].studentId);
-  }, [eventMetaId, inviteToken]);
+  }, [eventMetaId, inviteToken, tEv, tG]);
 
   useEffect(() => { void load(); }, [load]);
 

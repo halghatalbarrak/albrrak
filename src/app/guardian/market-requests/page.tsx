@@ -45,7 +45,7 @@ export default function GuardianMarketRequestsPage() {
         }
       } catch { setErr(tMarket("guardianRequestsLoadError")); }
     })();
-  }, [router]);
+  }, [router, tMarket]);
 
   async function handleAction(id: string, action: "approve" | "reject") {
     if (!token) return;

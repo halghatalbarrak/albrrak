@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -173,7 +174,7 @@ export default function MuddakirAdminPage() {
       {canManage && (
         <div style={{ display: "flex", justifyContent: "flex-end", margin: `${sp(1)} 0` }}>
           <a href="/admin/muddakir/import" style={{ color: ui.color.primary, fontSize: ui.text.xs, fontWeight: 600 }}>
-            ← {tMuddakir("importLink")}
+            {tMuddakir("importLink")} <Arrow />
           </a>
         </div>
       )}

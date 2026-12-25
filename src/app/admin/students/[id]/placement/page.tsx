@@ -61,7 +61,7 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
     if (res.status === 403) { setLoadErr(t("placementNoPermission")); return; }
     if (!res.ok) { setLoadErr(t("fetchPlacementFailed")); return; }
     setV((await res.json()) as View); setLoadErr(null);
-  }, [id]);
+  }, [id, t]);
 
   const loadTarget = useCallback(async () => {
     const tok = await token(); if (!tok) return;

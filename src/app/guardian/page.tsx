@@ -286,7 +286,7 @@ export default function GuardianPage() {
         setSummaryLoading(false);
       }
     },
-    [summaries, getAuth],
+    [summaries, getAuth, tG],
   );
 
   useEffect(() => { void load(date); }, [date, load]);
@@ -318,7 +318,7 @@ export default function GuardianPage() {
       userName={me.name ?? ""}
       activeHref="/guardian"
       title={tG("title")}
-      crumbs={[{ label: tp("home"), href: "/" }, { label: "title" }]}
+      crumbs={[{ label: tp("home"), href: "/" }, { label: tG("title") }]}
     >
       {/* رموز الأبناء لأمين البيدر: من دون ١٣ لا حساب له، فيُظهرها وليّه */}
       <CodeSection hasOwnStudent={false} />

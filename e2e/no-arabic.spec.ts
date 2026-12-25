@@ -56,9 +56,17 @@ async function as(browser: Browser, baseURL: string | undefined, locale: string,
   return context;
 }
 
+/** آخر يوم حلقةٍ مضى: فتظهر شاشات التسميع والحضور ممتلئةً ولو شُغِّل الفحص يوم الجمعة. */
+const CLASS_DAY = (() => {
+  const d = new Date(Date.now() - 86_400_000);
+  while (d.getUTCDay() > 4) d.setUTCDate(d.getUTCDate() - 1);
+  d.setUTCHours(13, 0, 0, 0);
+  return d;
+})();
+
 /** النصوص العربيّة في الصفحة: الظاهر والتلميحات والأوصاف وعنوانها، خارج `lang="ar"`. */
 const arabic = (page: Page) => page.evaluate((names) => {
-  const AR = /[\u0621-\u064A\u0660-\u0669]/;
+  const AR = /[\u0621-\u064A\u0660-\u0669\uFB50-\uFDF9\uFE70-\uFEFC]/;
   const out = new Set<string>();
   const add = (raw: string | null | undefined, where: string) => {
     let s = raw ?? "";
@@ -102,6 +110,7 @@ async function sweep(browser: Browser, baseURL: string | undefined, locale: stri
   const queue = [...urls], bad: string[] = [];
   await Promise.all(Array.from({ length: TABS }, async () => {
     const page = await context.newPage();
+    await page.clock.setFixedTime(CLASS_DAY);
     for (let url = queue.shift(); url; url = queue.shift()) bad.push(...(await visit(page, url)));
   }));
   await context.close();

@@ -82,7 +82,7 @@ export default function AdminApplicationsPage() {
       return a.createdAt.localeCompare(b.createdAt);
     });
     setRows(sorted);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();

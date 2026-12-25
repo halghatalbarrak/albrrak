@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { hafizLinkMessage } from "@/i18n/ar/outgoing";
 import { useEffect, useState } from "react";
 
@@ -212,7 +213,7 @@ export default function AddHafizPage() {
           {error && <p style={{ color: ui.color.danger, margin: 0, fontSize: ui.text.xs }}>{error}</p>}
 
           <Button type="button" size="sm" onClick={goPreview}>
-            {tMuddakir("addHafizPreviewTitle")} ←
+            {tMuddakir("addHafizPreviewTitle")} <Arrow />
           </Button>
         </Card>
       )}
@@ -277,7 +278,7 @@ export default function AddHafizPage() {
               {tMuddakir("addHafizTitle")}{" "}{tp("other")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => window.location.assign("/admin/muddakir")}>
-              {tMuddakir("colHafiz")} ←
+              {tMuddakir("colHafiz")} <Arrow />
             </Button>
           </div>
         </Card>

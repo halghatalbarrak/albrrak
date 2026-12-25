@@ -1,12 +1,10 @@
-// English UI dictionaries — placeholder that re-exports the Arabic dictionaries until PR-2
-// populates real translations. Reference: docs/I18N_GLOSSARY.md.
+// English dictionaries: every key of ../ar (translated.test.ts). Reference: docs/I18N_GLOSSARY.md.
 // CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirEn as muddakir } from "./muddakir";
 export { gamificationEn as gamification } from "./gamification";
 export { attendanceLockEn as attendanceLock } from "./attendance-lock";
 export { displayEn as display } from "./display";
 export { maraqiEn as maraqi } from "./maraqi";
-// admin domains (PR-1b) — fall back to Arabic until translated.
 export { applicationsEn as applications } from "./applications";
 export { approvalsEn as approvals } from "./approvals";
 export { arifsEn as arifs } from "./arifs";
@@ -29,11 +27,9 @@ export { programsPageEn as programsPage } from "./programs-page";
 export { sellEn as sell } from "./sell";
 export { verifyEn as verify } from "./verify";
 export { usersEn as users } from "./users";
-// public pages (PR-1d) — fall back to Arabic until translated.
 export { loginEn as login } from "./login";
 export { applyEn as apply } from "./apply";
 export { activateEn as activate } from "./activate";
-// server error messages (PR-1e) — fall back to Arabic until translated.
 export { errorsEn as errors } from "./errors";
 export { appshellEn as appshell } from "./appshell";
 export { messagesEn as messages } from "./messages";

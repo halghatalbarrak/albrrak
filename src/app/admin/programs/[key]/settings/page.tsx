@@ -37,7 +37,7 @@ export default function ProgramSettingsPage({ params }: { params: Promise<{ key:
     if (!res.ok) { setErr(tPrograms("errLoadSettings")); return; }
     const data = (await res.json()) as Data;
     setD(data); setNextId(data.program.nextProgramId ?? ""); setTrackId(data.program.defaultTrackForIncomingId ?? ""); setErr(null);
-  }, [key]);
+  }, [key, tPrograms]);
   useEffect(() => { void load(); }, [load]);
 
   async function save() {

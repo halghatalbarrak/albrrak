@@ -61,7 +61,7 @@ export default function BusListPage() {
     if (!res.ok) { setErr(t("busListErrFetch")); return; }
     const json = (await res.json()) as { list: BusData };
     setData(json.list);
-  }, [eventMetaId]);
+  }, [eventMetaId, t]);
 
   useEffect(() => { void load(); }, [load]);
 

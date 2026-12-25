@@ -27,7 +27,7 @@ export default function MyWeaknessPage() {
       if (!res.ok) { setErr(tp("myPageFailed")); return; }
       setMap((await res.json()) as WMap);
     })();
-  }, []);
+  }, [tp]);
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/me"
