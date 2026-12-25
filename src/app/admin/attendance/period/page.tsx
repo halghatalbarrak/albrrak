@@ -112,7 +112,7 @@ function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
 
   return (
     <>
-      <div className={s.legend} aria-hidden="true">{MARKS.map((k) => <span key={k}><i className={`${s.mark} ${s[k]}`}>{t(`m${k}`)}</i>{t(`s${k}`)}</span>)}</div>
+      <div className={s.legend} aria-hidden="true">{MARKS.map((k) => <span key={k}><i className={`${s.mark} ${s[k]}`}>{k === "PRESENT" ? "" : t(`m${k}`)}</i>{t(`s${k}`)}</span>)}</div>
       <div className={`${s.box} ${wide ? s.wide : ""}`}>
         <table className={s.grid} data-testid="period-grid">
           <thead>
