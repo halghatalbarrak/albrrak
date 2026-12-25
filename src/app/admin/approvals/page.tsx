@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { useLocale, useT } from "@/i18n/useT";
 import type { OtherApproval } from "@/server/pending";
+import { LockDays } from "./_LockDays";
 import { LeaveText } from "@/components/LeaveText";
 import { fill, num } from "@/lib/ui-format";
 import { AppShell, Button, Input, Badge, EmptyState, Table, ui, sp, type Column } from "@/components/ui";
@@ -157,6 +158,7 @@ export default function ApprovalsPage() {
               {graduations.length === 0 && <p style={{ color: ui.color.muted }}>{tr("noPendingGraduations")}</p>}
             </>
           )}
+          <LockDays />
         </>
       )}
     </AppShell>

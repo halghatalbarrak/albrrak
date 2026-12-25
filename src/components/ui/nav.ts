@@ -83,9 +83,6 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       { label: L("unified"), href: "/admin/unified" },
       ...group(supervises ? "circles" : "circlesMine", [
         tab("tabCircles", "/admin/circles"),
-        tab("tabAttendance", "/admin/attendance"),
-        ...(supervises ? [tab("tabAttendanceLock", "/admin/attendance-lock")] : []),
-        tab("tabArifs", "/admin/arifs"),
         tab("tabSubstitutes", "/admin/substitutes"),
       ]),
       ...(supervises ? group("students", [

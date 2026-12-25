@@ -78,7 +78,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
 
     const circles = await counts("/admin/circles", "circles");
     expect(circles["/admin/circles"]).toEqual({ n: (await call<{ circles: unknown[] }>(circlesGET)).circles.length });
-    expect(circles["/admin/attendance-lock"]).toEqual({ pending: 1 });
+    expect(Object.keys(circles).sort()).toEqual(["/admin/circles", "/admin/substitutes"]);
     expect((await counts("/admin/market", "circles"))["/admin/market"]).toEqual({ n: 2, pending: 1 });
   });
 
@@ -98,9 +98,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     const { circle } = await seed();
     const { user, counts } = await login([Role.TEACHER]);
     await prisma.circleTeacher.create({ data: { circleId: circle.id, teacherId: user.id } });
-    const c = await counts("/admin/attendance");
-    expect(c["/admin/attendance"]).toEqual({ n: 1 });
-    expect(c).not.toHaveProperty("/admin/attendance-lock");
+    expect(Object.keys(await counts("/admin/circles")).sort()).toEqual(["/admin/circles", "/admin/substitutes"]);
     expect((await counts("/admin/report"))["/admin/report"]).toEqual({ n: 2 });
     expect(await counts("/admin/students")).toEqual({}); // صفحةٌ ليست له
     expect(await counts("/admin/users")).toEqual({});

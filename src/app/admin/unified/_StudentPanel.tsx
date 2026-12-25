@@ -29,10 +29,12 @@ const EXCUSED = ["PRE_EXCUSED", "ABSENT_EXCUSED"];
 const BLOCKED = ["hifzStudentStateBlocked", "hifzForMaraqiStudent"];
 
 /** لوحة الطالب: ١ الحضور · ٢ وجهة اليوم · ٣ التقدير · السابق والتالي. تُركَّب من جديد لكلّ طالب (key). */
-export function StudentPanel({ s, circleId, circleName, date, items, values, absentDefault, behalf, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
+export function StudentPanel({ s, circleId, circleName, date, items, values, absentDefault, behalf, past, post, detail, detailLoading, markAtt, isPending, grantManual, canCorrectPosition, currentUserId, onBack, onPrev, onNext }: {
   s: Student; circleId: string; circleName: string; date: string; items: GrantItem[]; values: PointValues; absentDefault: boolean;
   /** يرصد بالإنابة: بلا تحفيزٍ ولا ملاحظاتٍ ولا تعيين مسار. */
   behalf?: boolean;
+  /** يومٌ مضى: الحضور وحده. */
+  past?: boolean;
   post: PostFn;
   detail: PanelDetail | null;
   detailLoading: boolean;
@@ -233,12 +235,12 @@ export function StudentPanel({ s, circleId, circleName, date, items, values, abs
         )}
       </section>
 
-      <section className={c.sec}>
+      {!past && <section className={c.sec}>
         <h3><span>{t("secTarget")}</span>{hasTasks && <span>{t(here ? "targetHint" : "targetLocked")}</span>}</h3>
         {tasks}
-      </section>
+      </section>}
 
-      {!behalf && <section className={c.sec}>
+      {!behalf && !past && <section className={c.sec}>
         <h3><span>{t("secPraise")}</span><span>{t("optional")}</span></h3>
         {rewards.length > 0 && <div className={c.praise}>{rewards.map(grantButton)}</div>}
         {earned.length > 0 && (
@@ -249,7 +251,7 @@ export function StudentPanel({ s, circleId, circleName, date, items, values, abs
         <div style={{ marginTop: 8 }}><NotesSection studentId={sid} currentUserId={currentUserId} /></div>
       </section>}
 
-      {(deductions.length > 0 || canCorrectPosition || s.program === "MARAQI") && (
+      {!past && (deductions.length > 0 || canCorrectPosition || s.program === "MARAQI") && (
         <details className={c.fold} data-testid="student-more">
           <summary>{t("otherActions")}</summary>
           <div>

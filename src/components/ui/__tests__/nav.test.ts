@@ -43,9 +43,9 @@ describe("navSections — الأقسام بحسب الدور", () => {
     expect(tabsOf(L.students, ["CIRCLE_MANAGER"])).toEqual(base);
   });
 
-  it("الحلقات: الحضور والعرفاء، وقفل الحضور للمشرف وحده", () => {
-    expect(tabsOf(L.circles, ["SUPER_ADMIN"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/attendance-lock", "/admin/arifs", "/admin/substitutes"]);
-    expect(tabsOf(L.circlesMine, ["TEACHER"])).toEqual(["/admin/circles", "/admin/attendance", "/admin/arifs", "/admin/substitutes"]);
+  it("الحلقات والمعلّم البديل وحدهما: الحضور في الشاشة الموحّدة، والقفل في الاعتمادات، والعرفاء من الحلقة", () => {
+    expect(tabsOf(L.circles, ["SUPER_ADMIN"])).toEqual(["/admin/circles", "/admin/substitutes"]);
+    expect(tabsOf(L.circlesMine, ["TEACHER"])).toEqual(["/admin/circles", "/admin/substitutes"]);
   });
 
   it("المعلّم ⟵ بلا طلاب ولا تحفيز ولا مُدَّكِر ولا إعدادات", () => {

@@ -61,8 +61,8 @@ export default function AbsenceReviewPage() {
   );
 
   return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/attendance" title={t("reviewTitle")}
-      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbSelf"), href: "/admin/attendance" }, { label: t("reviewTitle") }]}>
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/unified" title={t("reviewTitle")}
+      crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbSelf"), href: "/admin/unified" }, { label: t("reviewTitle") }]}>
       <p className={m.note} style={{ marginBottom: 12 }}>{t("reviewWhy")}</p>
       {err && <p className={m.error} role="alert">{err}</p>}
       {state === "failed" && <p className={m.error}>{t("listFailed")} <button type="button" className={m.btn} onClick={retry}>{t("reviewRetry")}</button></p>}

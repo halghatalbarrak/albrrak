@@ -8,7 +8,6 @@ export const adminHomeAr = {
   loadFailed: "لم تُحمَّل البيانات.",
   retry: "أعد المحاولة",
   qaUnified: "الشاشة الموحّدة",
-  qaAttendance: "الحضور",
   qaReport: "مسيرة الطالب",
   qaAddStudent: "+ إضافة طالب",
   kStudents: "الطلاب المقبولون",

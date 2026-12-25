@@ -63,6 +63,7 @@ export const unifiedAr = {
   excuseSent: "أُرسل طلب العذر، وهو بانتظار الاعتماد.",
   backToList: "→ قائمة الطلاب",
   pickStudent: "اختر طالباً من القائمة",
+  pastDay: "رصد يوم سابق: {date}. يُعدَّل فيه الحضور وحده.",
   trackPill: "مسار {name}",
   stagePill: "المرحلة: {name}",
   weekPill: "مراجعة الأسبوع: {pct}",

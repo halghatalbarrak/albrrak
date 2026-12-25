@@ -64,6 +64,7 @@ export const unifiedRu: Record<UnifiedKey, string> = {
   excuseSent: "Запрос отправлен, ожидает одобрения.",
   backToList: "← Список учеников",
   pickStudent: "Выберите ученика из списка",
+  pastDay: "Прошедший день: {date}. Можно изменить только посещаемость.",
   trackPill: "Маршрут: {name}",
   stagePill: "Этап: {name}",
   weekPill: "Повторение за неделю: {pct}",

@@ -66,7 +66,7 @@ export function Today({ data }: P) {
   );
   return (
     <div className={s.today} data-testid="home-today">
-      {card("kAttendance", "/admin/attendance", pc(k.attendancePct), (
+      {card("kAttendance", "/admin/report/today", pc(k.attendancePct), (
         <>
           {k.attendancePct !== null && <Bar pct={k.attendancePct} />}
           <span className={s.muted}>{k.recorded ? f("kAttendanceSub", { present: n(k.present), total: n(k.students), avg: pc(k.avgAttendancePct) }) : f("kNoAttendance", { avg: pc(k.avgAttendancePct) })}</span>
