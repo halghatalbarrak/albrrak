@@ -26,3 +26,9 @@
 .note { display:flex; flex-direction:column; gap:8px; }
 .save { font-size:14px; color:var(--color-muted); }
 .pick { width:100%; text-align:start; font:inherit; color:inherit; cursor:pointer; min-height:64px; }
+/* اللوحة في التوزيع الحيّ: رقمها يُقرأ من بعيد. */
+.board { flex-direction:row; align-items:center; justify-content:space-between; max-width:640px; }
+.board > div { display:flex; align-items:center; gap:12px; font-size:17px; font-weight:600; }
+.board b { min-width:64px; padding:0 14px; box-sizing:border-box; border-radius:16px; text-align:center; font-size:40px; line-height:64px; background:var(--color-primary); color:var(--color-on-primary); }
+.board button { min-height:44px; white-space:normal; }
+.page .next { min-height:60px; font-size:18px; }

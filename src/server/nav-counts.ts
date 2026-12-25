@@ -104,6 +104,7 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/muddakir/requests": waiting(async ({ id, caps, db }) => (await listPendingRequests(db)).filter((r) => caps.manage || r.requestedBy === id).length),
 
   "/guardian": children,
+  "/guardian/journey": children,
   "/guardian/screen": children, // شاشةٌ لكلّ ابن
   "/guardian/events": list(({ db }) => db.eventMeta.count({ where: { publishedAt: { not: null } } })),
 

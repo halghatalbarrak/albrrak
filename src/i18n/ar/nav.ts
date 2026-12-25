@@ -72,6 +72,8 @@ export const navAr = {
   tabGuardianChildren: "متابعة الأبناء",
   tabExcuse: "الاستئذان",
   tabHomeScreen: "شاشة المنزل",
+  tabGuardianJourney: "رحلة الأبناء",
+  tabStudentsJourney: "رحلة الطلاب",
   tabGuardianEvents: "الأحداث والرحلات",
   tabGuardianScreen: "شاشة البيت",
 

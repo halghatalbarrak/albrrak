@@ -34,10 +34,14 @@ const assertPlatform = (roles: readonly Role[]) => { if (!isPlatformAdmin(roles)
 
 export interface ClosingRow { studentId: string; name: string; listener: string; /** له اعتذارٌ لم يُبتّ فيه. */ apologyPending: boolean }
 
-/** من سُجّل له تسميعٌ في اليوم (علامةٌ لم يُتراجع عنها). */
+/** من حُضِّر في اليوم الحيّ فقد حضر، ولو أُغلق اليوم قبل دوره. */
+export const ATTENDED = ["PRESENT", "LEFT"] as const;
+
+/** من حضر اليوم: سُجّل له تسميعٌ (علامةٌ لم يُتراجع عنها)، أو حُضِّر. */
 async function heardIn(db: Db, dayId: string, studentIds?: string[]): Promise<Set<string>> {
-  const rows = await db.quranDayEvent.findMany({ where: { dayId, ...(studentIds ? { studentId: { in: studentIds } } : {}) } });
-  return new Set(liveMarks(rows.map((e) => ({ ...e, type: e.type as QuranDayType }))).map((e) => e.studentId));
+  const where = { dayId, ...(studentIds ? { studentId: { in: studentIds } } : {}) };
+  const [rows, came] = await Promise.all([db.quranDayEvent.findMany({ where }), db.quranDayAttendance.findMany({ where: { ...where, status: { in: [...ATTENDED] } } })]);
+  return new Set([...liveMarks(rows.map((e) => ({ ...e, type: e.type as QuranDayType }))), ...came].map((e) => e.studentId));
 }
 
 /** من أُعيد وعليه يومٌ تعويضيّ لم يوفِّه ولم يغب عنه. `makeupDate` فارغ: بانتظار أن يحدّد المدير موعده. */
@@ -47,12 +51,14 @@ export const isDue = (o: { makeupDate: Date | null }, date: string): boolean => 
 
 /**
  * المسندون إلى مسمّعٍ عامل ولم يُسمَّع لهم وليس لهم اعتذارٌ مقبول. في اليوم التعويضيّ يُسأل أصحاب الموعد
- * وحدهم، وفي غيره يُستثنى من موعده بعده أو لم يُحدَّد. ولا يُسأل من لا محفوظ له: لا شيء يسمّعه.
+ * وحدهم، وفي غيره يُستثنى من موعده بعده أو لم يُحدَّد. وفي اليوم الحيّ: من حضّره المشرف «غائباً» وحده. ولا يُسأل من لا محفوظ له: لا شيء يسمّعه.
  */
 export async function closingList(db: Db, day: QuranDay): Promise<ClosingRow[]> {
   const date = makkahDayDate(day.openedAt);
   const [assigned, enrolled, heard, owed, stopped, suspensions] = await Promise.all([
-    db.muddakirListening.findMany({ where: { endedAt: null } }), enrolledHafizIds(db), heardIn(db, day.id), owedRows(db),
+    day.live ? db.quranDayAttendance.findMany({ where: { dayId: day.id, status: "ABSENT" } }).then((r) => r.map((a) => ({ studentId: a.studentId, listenerUserId: "" })))
+      : db.muddakirListening.findMany({ where: { endedAt: null } }),
+    enrolledHafizIds(db), heardIn(db, day.id), owedRows(db),
     db.muddakirListener.findMany({ where: { stoppedAt: { not: null } }, select: { userId: true } }),
     db.quranDaySuspension.findMany({ where: { OR: [{ decision: null }, { dayId: day.id }] }, select: { studentId: true } }),
   ]);
