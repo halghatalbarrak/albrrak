@@ -5,11 +5,14 @@ import { createPortal } from "react-dom";
 import { Modal } from "@/components/ui/Modal";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
+import { ayahBefore } from "@/lib/mushaf/audio";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { PAGE_COUNT, pageOf, pageStart, type AyahRef } from "@/lib/mushaf/pages";
-import { MARK_KINDS, posKey, toggleMark, type AyahRange, type MarkKind, type MushafMarkAt, type MushafPos, type PastSpot, type TodayMark } from "@/lib/mushaf/marks";
+import { inRange, MARK_KINDS, posKey, toggleMark, type AyahRange, type MarkKind, type MushafMarkAt, type MushafPos, type PastSpot, type TodayMark } from "@/lib/mushaf/marks";
+import { player } from "@/lib/mushaf/player";
 import { surahName } from "@/lib/surah-names";
 import { fill, num } from "@/lib/ui-format";
+import { Listen, usePlayer } from "./Listen";
 import { MushafPage, type PageMarks } from "./MushafPage";
 import c from "./mushaf.module.css";
 
@@ -22,6 +25,8 @@ export interface MushafProps {
   ranges?: AyahRange[];
   focus?: MushafPos & { kind?: MarkKind };
   title?: string;
+  /** يُفتح وشريط الاستماع ظاهر. */
+  listen?: boolean;
   /** لإظهار أخطائه السابقة باهتةً. «me» لصاحب الحساب. */
   studentId?: string;
   /** يوم التسميع: السابق ما قبله، وعلاماته نفسها تصل onToday. */
@@ -37,7 +42,7 @@ const juzOf = (page: number) => { let juz = 1; for (const j of JUZ_BOUNDS) if (p
 const clamp = (p: number) => Math.min(PAGE_COUNT, Math.max(1, p));
 
 /** المصحف بملء الشاشة: تقليبٌ بالسحب، واختيار السورة والجزء، وتظليل موضع الخطأ والتردّد. */
-export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, onToday, onPage, marking, onClose }: MushafProps) {
+export function Mushaf({ page: startPage, ranges, focus, title, listen = false, studentId, day, onToday, onPage, marking, onClose }: MushafProps) {
   const t = useT("mushaf");
   const tc = useT("appshell");
   const locale = useLocale();
@@ -48,6 +53,11 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
   const [page, setPage] = useState(start);
   const [kind, setKind] = useState<MarkKind>("ERROR");
   const [picking, setPicking] = useState(false);
+  const [listening, setListening] = useState(listen);
+  const [options, setOptions] = useState(false);
+  const [chosen, setChosen] = useState<AyahRange | null>(() => (focus ? { fromSurah: focus.surah, fromAyah: focus.ayah, toSurah: focus.surah, toAyah: focus.ayah }
+    : ranges?.length ? { fromSurah: ranges[0]!.fromSurah, fromAyah: ranges[0]!.fromAyah, toSurah: ranges.at(-1)!.toSurah, toAyah: ranges.at(-1)!.toAyah } : null));
+  const { at: read, status } = usePlayer();
   const [past, setPast] = useState<PastSpot[]>([]);
   const strip = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -69,6 +79,10 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
     seen.observe(el);
     return () => seen.disconnect();
   }, [go, start]);
+
+  // الآية المقروءة تجلب صفحتها، ولا يُعاد من قلّب بنفسه إلّا مع الآية التالية.
+  useEffect(() => { if (read && pageOf(read.surah, read.ayah) !== current.current) go(pageOf(read.surah, read.ayah)); }, [read, go]);
+  useEffect(() => () => player.stop(), []);
 
   // زرّ الرجوع في الجوّال يغلق المصحف وحده، فلا يضيع ما أُدخل تحته.
   const close = useRef(onClose);
@@ -109,10 +123,17 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
     past: new Map(past.map((m) => [posKey(m), m.kind])),
   }), [marking?.marks, focus, past]);
 
+  const heardRange = chosen ?? pageRange(page);
   const tap = (e: MouseEvent) => {
-    if (!marking || marking.closed) return;
     const d = (e.target as HTMLElement).closest<HTMLElement>("[data-s]")?.dataset;
     if (!d) return;
+    if (!marking && listening) { // القراءة من الآية المضغوطة
+      const from = { surah: Number(d.s), ayah: Number(d.a) };
+      const range = inRange(from, heardRange) ? heardRange : { ...pageRange(page), fromSurah: from.surah, fromAyah: from.ayah };
+      setChosen(range);
+      player.start(range, from);
+    }
+    if (!marking || marking.closed) return;
     const pos = { surah: Number(d.s), ayah: Number(d.a), word: Math.max(0, Number(d.w)) };
     marking.onTap({ pos, page, line: Number(d.line), kind, now: toggleMark(marking.marks, pos, kind).now });
   };
@@ -142,18 +163,20 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
         </div>
       </div>
 
-      <div ref={strip} className={`${c.pages} ${marking && !marking.closed ? c.pick : ""}`} data-keep-digits onClick={tap}
+      <div ref={strip} className={`${c.pages} ${(marking && !marking.closed) || (!marking && listening) ? c.pick : ""}`} data-keep-digits onClick={tap}
         onScroll={(e) => { const el = e.currentTarget; const p = clamp(Math.round(Math.abs(el.scrollLeft) / el.clientWidth) + 1); if (p !== page) setPage(p); }}>
         {SLOTS.map((p) => (
           <section key={p} className={c.slot} aria-hidden={p !== page} aria-label={fill(t("faceNo"), { n: n(p) })}>
-            <MushafPage page={p} near={Math.abs(p - page) <= 1} marks={shades} ranges={ranges} ayah={null} failed={t("loadFailed")} retry={t("retry")} />
+            <MushafPage page={p} near={Math.abs(p - page) <= 1} marks={shades} ranges={ranges} ayah={read && status !== "idle" ? `${read.surah}:${read.ayah}` : null} failed={t("loadFailed")} retry={t("retry")} />
           </section>
         ))}
       </div>
 
-      {marking && (
-        <div className={c.foot}>
-          {marking.closed ? <p role="status">{marking.closed}</p> : (
+      {listening && <Listen studentId={studentId ?? "me"} range={heardRange} onRange={(r) => { setChosen(r); go(pageOf(r.fromSurah, r.fromAyah)); }} open={options} onOpen={setOptions} />}
+      <div className={c.foot}>
+        <button type="button" className={c.btn} aria-pressed={listening} data-testid="listen-toggle" onClick={() => { if (listening) player.stop(); setListening(!listening); }}>{t("listen")}</button>
+        {marking && (
+          marking.closed ? <p role="status">{marking.closed}</p> : (
             <>
               {MARK_KINDS.map((k) => (
                 <button key={k} type="button" className={`${c.kind} ${k === "ERROR" ? c.kindError : c.kindHesitation}`} aria-pressed={kind === k} data-testid={`mark-${k}`} onClick={() => setKind(k)}>
@@ -162,9 +185,9 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
               ))}
               <p role="status">{marking.note ?? t("howToMark")}</p>
             </>
-          )}
-        </div>
-      )}
+          )
+        )}
+      </div>
 
       <Modal open={picking} onClose={() => setPicking(false)} title={t("goTo")}>
         <div className={c.picker}>
@@ -185,5 +208,10 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
   );
 }
 
+/** من أوّل آيةٍ في الصفحة إلى آخرها. */
+const pageRange = (page: number): AyahRange => {
+  const from = pageStart(page), to = page < PAGE_COUNT ? ayahBefore(pageStart(page + 1))! : { surah: 114, ayah: 6 };
+  return { fromSurah: from.surah, fromAyah: from.ayah, toSurah: to.surah, toAyah: to.ayah };
+};
 const SLOTS = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1);
 const SURAHS = Array.from({ length: 114 }, (_, i) => i + 1);

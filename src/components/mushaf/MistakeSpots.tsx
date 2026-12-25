@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
+import { player } from "@/lib/mushaf/player";
 import { posKey, type PastSpot } from "@/lib/mushaf/marks";
 import { surahName } from "@/lib/surah-names";
 import { bothCalendars, fill, num } from "@/lib/ui-format";
@@ -47,6 +48,9 @@ export function MistakeSpots({ studentId, fold = false }: { studentId: string; f
       </div>
       <div className={s.acts}>
         <MushafButton label={t("spotOpen")} className={c.btn} focus={p} />
+        {/* يبدأ الصوت من الضغطة نفسها: الجوّال يمنعه بعدها */}
+        <MushafButton label={t("listen")} className={c.btn} focus={p} studentId={studentId} listen
+          onOpen={() => { player.use(studentId); player.start({ fromSurah: p.surah, fromAyah: p.ayah, toSurah: p.surah, toAyah: p.ayah }); }} />
         {!p.reviewed && <button type="button" className={c.btn} disabled={busy === posKey(p)} onClick={() => void review(p)}>{t("reviewIt")}</button>}
       </div>
     </li>
