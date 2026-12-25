@@ -529,3 +529,4 @@
 - مدموج ✅ PR #382: الأرقام إنجليزيّة (0-9) في الموقع كلّه وبكلّ اللغات: `src/lib/digits.ts` للتحويل، و`src/components/LatinDigits.tsx` لما حُفظ أو يُكتب بالأرقام العربيّة، وحارسٌ في `src/lib/__tests__/latin-digits-source.test.ts`. بلا ترحيل ولا تغييرٍ في البيانات.
 - مدموج ✅ PR #383: عددٌ بجانب كلّ تبويب (`src/server/nav-counts.ts`، تُضاف له كلّ تبويبةٍ جديدة ويحرسه اختبارها)، والقائمة الجانبيّة على الجوّال تتحرّك كلّها والحساب تحت الشعار. بلا ترحيل.
 - مدموج ✅ PR #384: أداة بناء صفحات المصحف بخطوط المجمع والتحقّق من الصفحات 604 (`scripts/mushaf/build_pages.py`، `.github/workflows/mushaf-fonts.yml`). بلا ترحيل.
+- مدموج ✅ PR #385: المصحف في التسميع: التظليل على الكلمة، و«مواضع أخطائي»، وزرّ «المصحف» في كلّ شاشة تسميعٍ وورد (`src/components/mushaf/`، `src/server/mushaf-marks.ts`، `mushaf-fonts.ts`). ترحيل إضافةٍ طُبّق: `MushafMark` و`MushafReview`.
