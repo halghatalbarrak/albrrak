@@ -5,9 +5,10 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { liveMarks, type QuranDayType } from "@/lib/muddakir";
 import { expelIn } from "./enrollment";
 import { aerr, verr } from "./errors";
-import { assertStudentOrGuardian } from "./leave";
+import { moveToListener } from "./muddakir-listeners";
 import { enrolledHafizIds } from "./muddakir-profile";
 import { PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
+import { quranDayRecords, type RecordSummary } from "./quran-day-record";
 import { activeSuspension } from "./quran-day-suspension";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ٣): الاعتذار والإيقاف ═══════════════
@@ -39,12 +40,14 @@ async function heardIn(db: Db, dayId: string, studentIds?: string[]): Promise<Se
   return new Set(liveMarks(rows.map((e) => ({ ...e, type: e.type as QuranDayType }))).map((e) => e.studentId));
 }
 
-/** من عليه موعدٌ تعويضيّ لم يوفِّه ولم يفته بعد. */
-export const owedRows = (db: Db) => db.quranDaySuspension.findMany({ where: { decision: "RESTORED", makeupDate: { not: null }, makeupDayId: null } });
+/** من أُعيد وعليه يومٌ تعويضيّ لم يوفِّه ولم يغب عنه. `makeupDate` فارغ: بانتظار أن يحدّد المدير موعده. */
+export const owedRows = (db: Db) => db.quranDaySuspension.findMany({ where: { decision: "RESTORED", makeupDayId: null } });
+/** هل حان موعده في هذا اليوم أو قبله؟ */
+export const isDue = (o: { makeupDate: Date | null }, date: string): boolean => !!o.makeupDate && isoOf(o.makeupDate) <= date;
 
 /**
  * المسندون إلى مسمّعٍ عامل ولم يُسمَّع لهم وليس لهم اعتذارٌ مقبول. في اليوم التعويضيّ يُسأل أصحاب الموعد
- * وحدهم، وفي غيره يُستثنى من موعده بعده. ولا يُسأل من لا محفوظ له: لا شيء يسمّعه.
+ * وحدهم، وفي غيره يُستثنى من موعده بعده أو لم يُحدَّد. ولا يُسأل من لا محفوظ له: لا شيء يسمّعه.
  */
 export async function closingList(db: Db, day: QuranDay): Promise<ClosingRow[]> {
   const date = makkahDayDate(day.openedAt);
@@ -54,8 +57,8 @@ export async function closingList(db: Db, day: QuranDay): Promise<ClosingRow[]> 
     db.quranDaySuspension.findMany({ where: { OR: [{ decision: null }, { dayId: day.id }] }, select: { studentId: true } }),
   ]);
   const off = new Set(stopped.map((l) => l.userId)), done = new Set(suspensions.map((x) => x.studentId));
-  const dueBy = (id: string) => owed.some((o) => o.studentId === id && isoOf(o.makeupDate!) <= date);
-  const dueLater = (id: string) => owed.some((o) => o.studentId === id && isoOf(o.makeupDate!) > date);
+  const dueBy = (id: string) => owed.some((o) => o.studentId === id && isDue(o, date));
+  const dueLater = (id: string) => owed.some((o) => o.studentId === id && !isDue(o, date));
   const asked = assigned.filter(({ studentId: id, listenerUserId }) =>
     enrolled.has(id) && !heard.has(id) && !done.has(id) && !off.has(listenerUserId) && (day.makeup ? dueBy(id) : !dueLater(id)));
   const ids = asked.map((a) => a.studentId);
@@ -83,12 +86,13 @@ export async function suspendAbsent(tx: Prisma.TransactionClient, day: QuranDay,
   const date = makkahDayDate(day.openedAt);
   const heard = await heardIn(tx, day.id);
   const owed = await owedRows(tx);
-  const due = owed.filter((o) => isoOf(o.makeupDate!) <= date).map((o) => o.studentId);
+  const due = owed.filter((o) => isDue(o, date)).map((o) => o.studentId);
+  const waiting = owed.filter((o) => !isDue(o, date) && !heard.has(o.studentId)).map((o) => o.studentId); // اعتذارهم لموعدهم، لا لهذا اليوم
   const absent = list.map((r) => r.studentId);
   await tx.quranDaySuspension.updateMany({
     where: { id: { in: owed.filter((o) => heard.has(o.studentId) || absent.includes(o.studentId)).map((o) => o.id) } }, data: { makeupDayId: day.id },
   });
-  await tx.quranDayApology.updateMany({ where: { dayId: null, ...(day.makeup ? { studentId: { in: due } } : {}) }, data: { dayId: day.id } });
+  await tx.quranDayApology.updateMany({ where: { dayId: null, studentId: day.makeup ? { in: due } : { notIn: waiting } }, data: { dayId: day.id } });
   await tx.quranDaySuspension.createMany({ data: absent.map((studentId) => ({ studentId, dayId: day.id, suspendedBy: actorId, suspendedAt: now })) });
   await tx.auditLog.createMany({ data: absent.map((id) => ({ action: "SUSPEND" as const, entity: "MuddakirProfile", entityId: id, actorId, label: "QURAN DAY ABSENT" })) });
   return absent.length;
@@ -104,47 +108,43 @@ export async function liftIfHeard(tx: Prisma.TransactionClient, dayIds: string[]
   }
 }
 
-// ── الحافظ ووليّه ──
+// ── الحافظ ──
 
 export interface MyQuranDay {
-  studentId: string; name: string; self: boolean;
-  suspension: { excuseSent: boolean; canWrite: boolean } | null;
+  suspension: { excuseSent: boolean } | null;
   apology: { status: string } | null;
   canApologise: boolean;
-  makeupDate: string | null;
+  /** عليه يومٌ تعويضيّ، و`date` فارغٌ حتّى يحدّده المدير. */
+  makeup: { date: string | null } | null;
 }
 
-/** ما يخصّ الحافظ نفسه، أو أبناء وليّ الأمر الملحقين بالمُدَّكِر. */
-export async function myQuranDay(userId: string, db: PrismaClient = prisma): Promise<MyQuranDay[]> {
-  const links = await db.guardianLink.findMany({ where: { guardianId: userId, status: "ACTIVE" }, select: { studentId: true } });
-  const enrolled = await enrolledHafizIds(db);
-  const students = (await db.student.findMany({
-    where: { deletedAt: null, OR: [{ userId }, { id: { in: links.map((l) => l.studentId) } }] }, select: { id: true, userId: true, user: { select: { nameAsInId: true, authId: true } } },
-  })).filter((s) => enrolled.has(s.id));
-  if (!students.length) return [];
-  const mine = { studentId: { in: students.map((s) => s.id) } };
-  const [suspensions, apologies, owed, open] = await Promise.all([
-    db.quranDaySuspension.findMany({ where: { ...mine, decision: null } }),
-    db.quranDayApology.findMany({ where: { ...mine, dayId: null }, orderBy: { submittedAt: "desc" } }),
+/** ملفّ الحافظ صاحب الحساب نفسه؛ لا يكتب عنه غيره. */
+async function ownStudent(userId: string, db: PrismaClient): Promise<string> {
+  const s = await db.student.findUnique({ where: { userId }, select: { id: true, deletedAt: true } });
+  if (!s || s.deletedAt || !(await enrolledHafizIds(db)).has(s.id)) throw aerr("notEnrolledInMuddakir");
+  return s.id;
+}
+
+export async function myQuranDay(userId: string, db: PrismaClient = prisma): Promise<MyQuranDay> {
+  const studentId = await ownStudent(userId, db);
+  const [x, a, owed, open] = await Promise.all([
+    activeSuspension(db, studentId),
+    db.quranDayApology.findFirst({ where: { studentId, dayId: null }, orderBy: { submittedAt: "desc" } }),
     owedRows(db), db.quranDay.findFirst({ where: { closedAt: null }, select: { id: true } }),
   ]);
-  return students.map((s) => {
-    const x = suspensions.find((r) => r.studentId === s.id), a = apologies.find((r) => r.studentId === s.id), self = s.userId === userId;
-    return {
-      studentId: s.id, name: s.user.nameAsInId, self,
-      suspension: x ? { excuseSent: !!x.excuseAt, canWrite: !x.excuseAt && (self || !s.user.authId) } : null,
-      apology: a ? { status: a.status } : null,
-      canApologise: !x && !open && (!a || a.status === "REJECTED"),
-      makeupDate: owed.find((o) => o.studentId === s.id)?.makeupDate?.toISOString().slice(0, 10) ?? null,
-    };
-  });
+  const mine = owed.find((o) => o.studentId === studentId);
+  return {
+    suspension: x && { excuseSent: !!x.excuseAt },
+    apology: a && { status: a.status },
+    canApologise: !x && !open && (!a || a.status === "REJECTED"),
+    makeup: mine ? { date: mine.makeupDate && isoOf(mine.makeupDate) } : null,
+  };
 }
 
-/** اعتذارٌ يسبق اليوم: من الحافظ أو وليّه. */
-export async function apologise(userId: string, studentId: string, reason: unknown, db: PrismaClient = prisma): Promise<void> {
-  await assertStudentOrGuardian(userId, studentId, db);
+/** اعتذار الحافظ قبل اليوم. */
+export async function apologise(userId: string, reason: unknown, db: PrismaClient = prisma): Promise<void> {
+  const studentId = await ownStudent(userId, db);
   const text = textOf(reason);
-  if (!(await enrolledHafizIds(db)).has(studentId)) throw verr("hafizNotEnrolledInMuddakir");
   if (await activeSuspension(db, studentId)) throw verr("hafizSuspended");
   if (await db.quranDay.findFirst({ where: { closedAt: null }, select: { id: true } })) throw verr("quranDayOpenNow");
   await db.$transaction(async (tx) => {
@@ -154,45 +154,62 @@ export async function apologise(userId: string, studentId: string, reason: unkno
   });
 }
 
-/** عذر الموقوف: يكتبه بنفسه، ومن لا حساب له يكتبه وليّه. */
-export async function sendExcuse(userId: string, studentId: string, excuse: unknown, db: PrismaClient = prisma): Promise<void> {
-  await assertStudentOrGuardian(userId, studentId, db);
+/** عذر الموقوف، يكتبه بنفسه مرّة. */
+export async function sendExcuse(userId: string, excuse: unknown, db: PrismaClient = prisma): Promise<void> {
+  const studentId = await ownStudent(userId, db);
   const text = textOf(excuse);
-  const s = await db.student.findUniqueOrThrow({ where: { id: studentId }, select: { userId: true, user: { select: { authId: true } } } });
-  if (s.userId !== userId && s.user.authId) throw aerr("quranDayExcuseByGuardian");
   const r = await db.quranDaySuspension.updateMany({ where: { studentId, decision: null, excuseAt: null }, data: { excuse: text, excuseBy: userId, excuseAt: new Date() } });
   if (!r.count) throw verr((await activeSuspension(db, studentId)) ? "quranDayDecided" : "quranDayNotSuspended");
 }
 
 // ── الإدارة ──
 
+interface Row { id: string; studentId: string; name: string }
 export interface AbsenceView {
   /** إدارة المنصّة: تقرأ الأعذار وتبتّ. وإلّا فالنصوص null. */
   admin: boolean;
-  apologies: { id: string; name: string; status: string; byGuardian: boolean; at: string; reason: string | null }[];
-  suspended: { id: string; name: string; at: string; hasExcuse: boolean; byGuardian: boolean; excuse: string | null; /** اعتذاره قبل اليوم ولم يُقبل. */ apology: string | null }[];
-  owed: { id: string; name: string; makeupDate: string }[];
-  decided: { id: string; name: string; decision: string; at: string; makeupDate: string | null; reason: string | null }[];
+  apologies: (Row & { status: string; at: string; reason: string | null; summary: RecordSummary })[];
+  suspended: (Row & { at: string; hasExcuse: boolean; excuse: string | null; /** اعتذاره قبل اليوم ولم يُقبل. */ apology: string | null; summary: RecordSummary })[];
+  /** بانتظار يومٍ تعويضيّ: `makeupDate` فارغٌ حتّى يحدّده المدير. */
+  owed: (Row & { makeupDate: string | null; listenerId: string | null; listener: string | null })[];
+  decided: (Row & { decision: string; at: string; by: string | null; reason: string | null })[];
+  /** المسمّعون العاملون، لاختيار مسمّع اليوم التعويضيّ. */
+  listeners: { id: string; name: string }[];
 }
 
 export async function absenceView(roles: readonly Role[], db: PrismaClient = prisma): Promise<AbsenceView> {
   const admin = isPlatformAdmin(roles);
-  const [all, suspensions, enrolled] = await Promise.all([
+  const [all, suspensions, enrolled, active, assigned] = await Promise.all([
     db.quranDayApology.findMany({ orderBy: { submittedAt: "desc" } }),
     db.quranDaySuspension.findMany({ orderBy: { suspendedAt: "desc" } }), enrolledHafizIds(db),
+    db.muddakirListener.findMany({ where: { stoppedAt: null }, select: { userId: true } }),
+    db.muddakirListening.findMany({ where: { endedAt: null } }),
   ]);
-  const apologies = all.filter((a) => !a.dayId);
-  const students = await db.student.findMany({ where: { id: { in: [...apologies, ...suspensions].map((x) => x.studentId) } }, select: { id: true, userId: true, user: { select: { nameAsInId: true } } } });
-  const of = new Map(students.map((s) => [s.id, s]));
-  const name = (id: string) => of.get(id)?.user.nameAsInId ?? "";
-  const byGuardian = (id: string, by: string | null) => !!by && by !== of.get(id)?.userId;
-  const active = suspensions.filter((x) => !x.decision && enrolled.has(x.studentId));
+  const apologies = all.filter((a) => !a.dayId && enrolled.has(a.studentId));
+  const stopped = suspensions.filter((x) => !x.decision && enrolled.has(x.studentId));
+  const decided = suspensions.filter((x) => x.decision).sort((a, b) => b.decidedAt!.getTime() - a.decidedAt!.getTime()).slice(0, 50);
+  const [students, users, records] = await Promise.all([
+    db.student.findMany({ where: { id: { in: [...apologies, ...suspensions].map((x) => x.studentId) } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
+    db.user.findMany({ where: { id: { in: [...active.map((l) => l.userId), ...decided.map((x) => x.decidedBy!)] } }, select: { id: true, nameAsInId: true } }),
+    quranDayRecords([...new Set([...apologies, ...stopped].map((x) => x.studentId))], admin, db),
+  ]);
+  const nameOf = new Map(students.map((s) => [s.id, s.user.nameAsInId])), userName = new Map(users.map((u) => [u.id, u.nameAsInId]));
+  const working = new Set(active.map((l) => l.userId));
+  const row = (x: { id: string; studentId: string }): Row => ({ id: x.id, studentId: x.studentId, name: nameOf.get(x.studentId) ?? "" });
   return {
     admin,
-    apologies: apologies.filter((a) => enrolled.has(a.studentId)).map((a) => ({ id: a.id, name: name(a.studentId), status: a.status, byGuardian: byGuardian(a.studentId, a.submittedBy), at: a.submittedAt.toISOString(), reason: admin ? a.reason : null })),
-    suspended: active.map((x) => ({ id: x.id, name: name(x.studentId), at: x.suspendedAt.toISOString(), hasExcuse: !!x.excuseAt, byGuardian: byGuardian(x.studentId, x.excuseBy), excuse: admin ? x.excuse : null, apology: admin ? all.find((a) => a.studentId === x.studentId && a.dayId === x.dayId)?.reason ?? null : null })),
-    owed: suspensions.filter((x) => x.decision === "RESTORED" && x.makeupDate && !x.makeupDayId && enrolled.has(x.studentId)).map((x) => ({ id: x.id, name: name(x.studentId), makeupDate: isoOf(x.makeupDate!) })),
-    decided: suspensions.filter((x) => x.decision).slice(0, 50).map((x) => ({ id: x.id, name: name(x.studentId), decision: x.decision!, at: x.decidedAt!.toISOString(), makeupDate: x.makeupDate && isoOf(x.makeupDate), reason: x.reason })),
+    apologies: apologies.map((a) => ({ ...row(a), status: a.status, at: a.submittedAt.toISOString(), reason: admin ? a.reason : null, summary: records.get(a.studentId)!.summary })),
+    suspended: stopped.map((x) => ({
+      ...row(x), at: x.suspendedAt.toISOString(), hasExcuse: !!x.excuseAt, excuse: admin ? x.excuse : null,
+      apology: admin ? all.find((a) => a.studentId === x.studentId && a.dayId === x.dayId)?.reason ?? null : null, summary: records.get(x.studentId)!.summary,
+    })),
+    owed: suspensions.filter((x) => x.decision === "RESTORED" && !x.makeupDayId && enrolled.has(x.studentId)).map((x) => {
+      const by = assigned.find((a) => a.studentId === x.studentId)?.listenerUserId;
+      const listenerId = by && working.has(by) ? by : null;
+      return { ...row(x), makeupDate: x.makeupDate && isoOf(x.makeupDate), listenerId, listener: listenerId && (userName.get(listenerId) ?? null) };
+    }),
+    decided: decided.map((x) => ({ ...row(x), decision: x.decision!, at: x.decidedAt!.toISOString(), by: x.decision === "ATTENDED" ? null : userName.get(x.decidedBy!) ?? null, reason: x.reason })),
+    listeners: active.map((l) => ({ id: l.userId, name: userName.get(l.userId) ?? "" })).sort((a, b) => a.name.localeCompare(b.name, "ar")),
   };
 }
 
@@ -206,16 +223,30 @@ export async function decideApology(actor: { id: string; roles: Role[] }, id: st
   });
 }
 
-/** «إعادته» بموعدٍ تعويضيّ. */
-export async function restoreHafiz(actor: { id: string; roles: Role[] }, id: string, makeupDate: unknown, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
+/** «إعادته»، والسبب اختياريّ: يُرفع إيقافه، ويبقى بانتظار أن يحدّد المدير يومه التعويضيّ. */
+export async function restoreHafiz(actor: { id: string; roles: Role[] }, id: string, reason: unknown, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
   assertPlatform(actor.roles);
-  if (!isDay(makeupDate) || makeupDate < makkahDayDate(now)) throw verr("quranDayMakeupDate");
+  const text = typeof reason === "string" && reason.trim() ? textOf(reason) : null;
   await db.$transaction(async (tx) => {
-    const r = await tx.quranDaySuspension.updateMany({ where: { id, decision: null }, data: { decision: "RESTORED", decidedBy: actor.id, decidedAt: now, makeupDate: dateVal(makeupDate) } });
+    const r = await tx.quranDaySuspension.updateMany({ where: { id, decision: null }, data: { decision: "RESTORED", decidedBy: actor.id, decidedAt: now, reason: text } });
     if (!r.count) throw verr("quranDayDecided");
     const { studentId } = await tx.quranDaySuspension.findUniqueOrThrow({ where: { id } });
-    await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: studentId, actorId: actor.id, label: `QURAN DAY MAKEUP ${makeupDate}` } });
+    await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: studentId, actorId: actor.id, label: "QURAN DAY RESTORED" } });
   });
+}
+
+/** موعد اليوم التعويضيّ ومسمّعه، لمدير البرنامج وإدارة المنصّة. يُغيَّر ما لم يُوفَّ. */
+export async function scheduleMakeup(actorId: string, id: string, date: unknown, listenerId: unknown, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
+  if (!isDay(date) || date < makkahDayDate(now)) throw verr("quranDayMakeupDate");
+  if (typeof listenerId !== "string" || !listenerId) throw verr("listenerNotFound");
+  const x = (await owedRows(db)).find((o) => o.id === id);
+  if (!x) throw verr("quranDayDecided");
+  const his = await db.muddakirListening.findMany({ where: { listenerUserId: listenerId, endedAt: null }, select: { studentId: true } });
+  if (his.every((a) => a.studentId !== x.studentId)) await moveToListener(actorId, listenerId, x.studentId, db);
+  else if (await db.muddakirListener.findFirst({ where: { userId: listenerId, stoppedAt: { not: null } }, select: { id: true } })) throw verr("listenerIsStopped");
+  const r = await db.quranDaySuspension.updateMany({ where: { id, makeupDayId: null }, data: { makeupDate: dateVal(date) } });
+  if (!r.count) throw verr("quranDayDecided");
+  await db.auditLog.create({ data: { action: "UPDATE", entity: "QuranDaySuspension", entityId: id, actorId, label: `QURAN DAY MAKEUP ${date}` } });
 }
 
 /** «فصله» من البرنامج مع السبب. سجلّه باقٍ. */

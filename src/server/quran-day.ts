@@ -7,7 +7,7 @@ import { aerr } from "./errors";
 import { enrolledHafizIds } from "./muddakir-profile";
 import { isListener } from "./muddakir-listeners";
 import { type HizbPages, loadHizb } from "./muddakir-order";
-import { closingList, type ClosingRow, liftIfHeard, owedRows, suspendAbsent } from "./quran-day-absence";
+import { closingList, type ClosingRow, isDue, liftIfHeard, owedRows, suspendAbsent } from "./quran-day-absence";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ٢): التسميع ═══════════════
 //
@@ -192,7 +192,7 @@ export async function quranDayReport(dayId: string | null, db: PrismaClient = pr
   const day = days.find((d) => d.id === dayId) ?? days[0];
   const list = days.map((d) => ({ id: d.id, openedAt: d.openedAt.toISOString(), closedAt: d.closedAt?.toISOString() ?? null, makeup: d.makeup }));
   const today = makkahDayDate(new Date());
-  const makeupDue = (await owedRows(db)).filter((o) => o.makeupDate!.toISOString().slice(0, 10) <= today).length;
+  const makeupDue = (await owedRows(db)).filter((o) => isDue(o, today)).length;
   if (!day) return { days: list, dayId: null, makeupDue, hafiz: [] };
   const [events, assigned, enrolled] = await Promise.all([
     db.quranDayEvent.findMany({ where: { dayId: day.id }, orderBy: { seq: "asc" } }),

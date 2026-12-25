@@ -16,7 +16,6 @@ import { KhatmDate } from "@/components/KhatmDate";
 import { StudentRecord } from "@/components/StudentRecord";
 import { isClassDay } from "@/lib/circle-days";
 import { LeaveSection } from "@/components/LeaveSection";
-import { QuranDayMine } from "@/components/QuranDayMine";
 
 // ── أنواع داخليّة ───────────────────────────────────────────────
 
@@ -405,7 +404,6 @@ export default function GuardianPage() {
           )}
 
           {activeChildId && <LeaveSection key={activeChildId} studentId={activeChildId} />}
-          {activeChildId && <QuranDayMine key={`q-${activeChildId}`} studentId={activeChildId} />}
 
           {/* شريط التنقل بين الأيام */}
           <div

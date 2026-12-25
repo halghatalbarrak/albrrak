@@ -438,7 +438,6 @@ export const errorsAr = {
   quranDayDecided: "سبق البتّ في هذا الطلب.",
   quranDayMakeupDate: "اختر موعداً من اليوم فما بعده.",
   quranDayNotSuspended: "لا إيقاف قائماً.",
-  quranDayExcuseByGuardian: "للحافظ حساب، فيكتب عذره بنفسه.",
   hafizSuspended: "تم إيقافك لأنك لم تحضر اليوم القرآني.",
   dateRequired: "التاريخ مطلوب.",
   studentsRequired: "قائمة الطلاب مطلوبة.",

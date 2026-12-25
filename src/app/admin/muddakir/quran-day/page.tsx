@@ -6,6 +6,7 @@ import type { QuranDayReport } from "@/server/quran-day";
 import type { ClosingRow } from "@/server/quran-day-absence";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
+import { QuranDayRecord } from "@/components/QuranDayRecord";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -30,6 +31,7 @@ export default function QuranDayPage() {
   const [failed, setFailed] = useState(false);
   const [closing, setClosing] = useState<ClosingRow[] | null>(null);
   const [changed, setChanged] = useState(false);
+  const [record, setRecord] = useState<{ studentId: string; name: string } | null>(null);
   const current = data?.days.find((d) => !d.closedAt);
   const opened = !!current;
   const shown = data?.days.find((d) => d.id === data.dayId);
@@ -85,6 +87,7 @@ export default function QuranDayPage() {
                   <section key={h.studentId} className={`${c.card} ${s.hafiz}`} data-testid="report-hafiz">
                     <h3>{h.name}</h3>
                     <p className={c.sub}>{h.listener && <>{fill(t("withListener"), { name: h.listener })}<br /></>}{h.hizbs.length ? fill(t("totals"), { done: count("done"), stopped: count("stopped"), active: count("active"), fresh: count("new") }) : t("noPages")}</p>
+                    <div className="no-print"><button type="button" className={c.btn} onClick={() => setRecord(h)}>{t("record")}</button></div>
                     {h.hizbs.length > 0 && (
                       <table className={s.table}>
                         <thead><tr><th>{t("colHizb")}</th><th>{t("colErrors")}</th><th>{t("colDoubts")}</th><th>{t("colStatus")}</th><th>{t("colListener")}</th></tr></thead>
@@ -111,6 +114,7 @@ export default function QuranDayPage() {
           )}
         </div>
       )}
+      {record && <Modal open onClose={() => setRecord(null)} title={fill(t("recordTitle"), { name: record.name })}><QuranDayRecord studentId={record.studentId} /></Modal>}
       {closing && (
         <Modal open onClose={() => setClosing(null)} title={t("closeDay")}>
           <div className={`${c.form} ${s.page}`} data-testid="closing">
