@@ -77,8 +77,12 @@ describe("المنع من الخادم في كلّ مسار", () => {
     await no(correctStudentPosition({ studentId: s.student, actorId: s.manager.id, ...fix } as Parameters<typeof correctStudentPosition>[0], prisma));
     const bulk = await bulkCorrectCirclePositions({ circleId: s.circle.id, actorId: s.manager.id, corrections: [{ studentId: s.student, ...fix }], ...fix } as unknown as Parameters<typeof bulkCorrectCirclePositions>[0], prisma);
     expect(bulk).toMatchObject({ corrected: 0, errors: [{ studentId: s.student }] });
-    await no(placeMaraqi({ actorId: s.teacher.id, studentId: s.student, reachedSurah: 80, reachedAyah: 42 }, prisma));
+    // المعلّم يحدّد الموضع مرّةً قبل أيّ جلسة، فمن بدأ يُرفض تسكينه قبل النظر في إيقافه؛ ومن لم يبدأ بعدُ يمنعه الإيقاف.
+    const place = () => placeMaraqi({ actorId: s.teacher.id, studentId: s.student, reachedSurah: 80, reachedAyah: 42 }, prisma);
+    await expect(place()).rejects.toMatchObject({ key: "placeChangeProgramAuthorized" });
     expect(await prisma.dailySession.count()).toBe(1);
+    await prisma.dailySession.deleteMany(); // كمن لم يبدأ في المنصّة
+    await no(place());
   });
 
   it("المراجعة والترسيخ يستمرّان، ووجهة اليوم تقول إنّه موقوف", async () => {
