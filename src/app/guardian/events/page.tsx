@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Badge, Button, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
 import { eventsAr as t } from "@/i18n/ar/events";
+import { upcomingFirst } from "@/lib/date-order";
 
 interface EventSummary {
   eventMetaId: string;
@@ -68,7 +69,7 @@ export default function GuardianEventsPage() {
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
-        {events?.map((ev) => {
+        {events && upcomingFirst(events, (e) => e.departureAt, new Date()).map((ev) => {
           const passed = isDeadlinePassed(ev.consentDeadline);
           return (
             <Card key={ev.eventMetaId} style={{ borderRight: `4px solid ${passed ? ui.color.muted : ui.color.primary}` }}>

@@ -11,6 +11,7 @@ import { useLoad } from "@/lib/useLoad";
 import j from "../../report/journey.module.css";
 import h from "../../_home/home.module.css";
 import s from "./hafiz.module.css";
+import { newestFirst } from "@/lib/date-order";
 
 const TONE: Record<HafizDayStatus, string> = {
   COMPLETE: h.cDone, MADE_UP: h.cMade, SHORTFALL: h.cShort, UNRECORDED: s.blank, PENDING_MAKEUP: s.wait, EXCUSED: h.cExcused, OPEN: h.cOpen,
@@ -48,7 +49,7 @@ export function HafizReportView({ id }: { id: string }) {
 
   const count = (st: HafizDayStatus) => r.days.filter((d) => d.status === st).length;
   const months = new Map<string, HafizReport["days"]>();
-  for (const d of r.days) { const k = hijriMonthYear(d.date, locale); months.set(k, [...(months.get(k) ?? []), d]); }
+  for (const d of newestFirst(r.days, (x) => x.date)) { const k = hijriMonthYear(d.date, locale); months.set(k, [...(months.get(k) ?? []), d]); }
   const { pages, regularity } = r;
   const total = pages.prior.count + pages.learned.count;
   const fact = (label: string, value: string | null) => <div key={label}><dt>{label}</dt><dd>{value ?? <span className={j.missing}>{t("missing")}</span>}</dd></div>;
@@ -73,7 +74,7 @@ export function HafizReportView({ id }: { id: string }) {
         {regularity.total > 0 && <p className={s.lead}>{f("regularity", { pct: percent(Math.round((regularity.done / regularity.total) * 100), locale), n: n(regularity.done), total: n(regularity.total) })}</p>}
         <p className={j.muted}>{t("howRegularity")}</p>
         <div className={h.legend}>{STATUSES.filter((x) => count(x) > 0).map((x) => <span key={x}><i className={`${h.dot} ${TONE[x]}`} />{t(`d${x}`)} {n(count(x))}</span>)}</div>
-        {[...months].reverse().map(([month, days]) => (
+        {[...months].map(([month, days]) => (
           <div key={month} className={s.month}>
             <h3>{month}</h3>
             <div className={s.days}>{days.map((d) => <i key={d.date} role="img" className={TONE[d.status]} title={`${day(d.date)}: ${t(`d${d.status}`)}`} aria-label={`${day(d.date)}: ${t(`d${d.status}`)}`} />)}</div>

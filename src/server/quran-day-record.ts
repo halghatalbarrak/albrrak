@@ -22,7 +22,7 @@ export async function quranDayRecords(studentIds: string[], admin: boolean, db: 
   const [days, events, apologies, suspensions] = await Promise.all([
     db.quranDay.findMany({ orderBy: { openedAt: "desc" } }),
     db.quranDayEvent.findMany({ where: mine, orderBy: { seq: "asc" } }),
-    db.quranDayApology.findMany({ where: { ...mine, dayId: { not: null } }, orderBy: { submittedAt: "asc" } }),
+    db.quranDayApology.findMany({ where: { ...mine, dayId: { not: null } }, orderBy: { submittedAt: "desc" } }),
     db.quranDaySuspension.findMany({ where: mine }),
   ]);
   const people = [...events.map((e) => e.listenerUserId), ...[...apologies, ...suspensions].flatMap((x) => (x.decidedBy ? [x.decidedBy] : []))];

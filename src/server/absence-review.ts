@@ -120,7 +120,7 @@ export async function getAbsenceReview(actorId: string, db: PrismaClient = prism
     if (own.length === 0) continue;
     out.push({
       circleId: c.id, name: c.nameAr, teacherName: c.teachers[0]?.teacher.nameAsInId ?? null,
-      days: await Promise.all([...new Set(own.map((r) => r.day))].sort().map(async (date) => ({
+      days: await Promise.all([...new Set(own.map((r) => r.day))].sort().reverse().map(async (date) => ({
         date,
         locked: (await getAttendanceDayLock(c.id, date, db, now)).locked,
         requested: requested.has(`${c.id}:${date}`),

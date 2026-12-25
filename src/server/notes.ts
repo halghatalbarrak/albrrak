@@ -173,7 +173,7 @@ export async function getCircleDayNotes(
       circleId,
       createdAt: { gte: dayStart, lt: dayEnd },
     },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
     select: {
       id: true,
       category: true,

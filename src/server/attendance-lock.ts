@@ -235,7 +235,7 @@ export async function listUnlockRequests(actorId: string, db: PrismaClient = pri
   await assertManager(actorId, db);
   const rows = await db.approval.findMany({
     where: { kind: ApprovalKind.ATTENDANCE_UNLOCK, status: ApprovalStatus.PENDING },
-    orderBy: { proposedAt: "asc" },
+    orderBy: { proposedAt: "desc" },
     select: { id: true, proposedBy: true, proposedAt: true, payload: true },
   });
   const circleIds = [...new Set(rows.map((r) => (r.payload as { circleId?: string } | null)?.circleId).filter(Boolean) as string[])];

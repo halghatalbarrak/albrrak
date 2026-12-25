@@ -284,7 +284,7 @@ export async function listApplicationsForReview(
       status: { in: AWAITING_REVIEW },
       deletedAt: null,
     },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
     select: {
       id: true,
       nameAsInId: true,

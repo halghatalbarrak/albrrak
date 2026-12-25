@@ -197,7 +197,7 @@ export async function listPendingStageTransitions(
   const rows = await db.approval.findMany({
     where: { kind: ApprovalKind.STAGE_TRANSITION, status: ApprovalStatus.PENDING },
     select: { id: true, payload: true, proposedAt: true },
-    orderBy: { proposedAt: "asc" },
+    orderBy: { proposedAt: "desc" },
   });
   const out: PendingStageTransition[] = [];
   for (const r of rows) {

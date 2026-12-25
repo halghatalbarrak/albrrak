@@ -8,6 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Button, Card, Badge, Field, Input, ui, sp } from "@/components/ui";
 import { eventsAr as t } from "@/i18n/ar/events";
 import { InvitePanel } from "./_InvitePanel";
+import { upcomingFirst } from "@/lib/date-order";
 
 interface ProgramItem {
   time: string;
@@ -340,7 +341,7 @@ export default function AdminEventsPage() {
       {events?.length === 0 && <p style={{ color: ui.color.muted }}>{t.empty}</p>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
-        {events?.map((ev) => (
+        {events && upcomingFirst(events, (e) => e.departureAt, new Date()).map((ev) => (
           <Card key={ev.eventMetaId} ref={selected === ev.eventMetaId ? opened : selectedInvites === ev.eventMetaId ? openedInvites : undefined} style={{ borderRight: `4px solid ${ev.publishedAt ? ui.color.success : ui.color.muted}` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: sp(2) }}>
               <div>

@@ -144,7 +144,7 @@ const toRow = (r: { id: string; type: MuddakirRequestType; payload: Prisma.JsonV
 
 /** الطلبات المعلّقة (صندوق المدير). */
 export async function listPendingRequests(db: PrismaClient = prisma): Promise<RequestRow[]> {
-  const rows = await db.muddakirAdminRequest.findMany({ where: { status: MuddakirRequestStatus.PENDING }, orderBy: { requestedAt: "asc" } });
+  const rows = await db.muddakirAdminRequest.findMany({ where: { status: MuddakirRequestStatus.PENDING }, orderBy: { requestedAt: "desc" } });
   return rows.map(toRow);
 }
 

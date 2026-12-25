@@ -22,6 +22,7 @@ interface AnalyticsBarProps {
 export function AnalyticsBar({ data, bars, height = 180 }: AnalyticsBarProps) {
   if (data.length === 0) return null;
   return (
+    <div dir="ltr">{/* البيانات من الأقدم إلى الأحدث (chartOrder): فالأحدث يميناً بكلّ لغة */}
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={ui.color.border} />
@@ -37,5 +38,6 @@ export function AnalyticsBar({ data, bars, height = 180 }: AnalyticsBarProps) {
         ))}
       </BarChart>
     </ResponsiveContainer>
+    </div>
   );
 }

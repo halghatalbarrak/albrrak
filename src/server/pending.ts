@@ -43,7 +43,7 @@ export async function listPendingApprovals(db: PrismaClient = prisma): Promise<P
     listPendingGraduations(db),
     db.approval.findMany({
       where: { status: ApprovalStatus.PENDING },
-      orderBy: { proposedAt: "asc" },
+      orderBy: { proposedAt: "desc" },
       select: { id: true, kind: true, subjectId: true, payload: true, proposedAt: true },
     }),
   ]);

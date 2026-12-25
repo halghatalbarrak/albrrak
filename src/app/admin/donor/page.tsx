@@ -7,6 +7,7 @@ import { arNum } from "@/lib/format";
 import { AppShell, ui, sp } from "@/components/ui";
 import { tDonor as t } from "@/i18n/ar/donor";
 import type { DonorStats, MonthlyPoint } from "@/server/donor-stats";
+import { newestFirst } from "@/lib/date-order";
 
 async function getToken(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -50,7 +51,7 @@ function TrendTable({ rows }: { rows: MonthlyPoint[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {newestFirst(rows, (r) => `${r.month}-01`).map((r) => {
             const rate = r.attendanceCount > 0
               ? Math.round((r.presentCount / r.attendanceCount) * 100)
               : null;

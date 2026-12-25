@@ -572,7 +572,7 @@ export async function listConsentsForEvent(
   await assertAdmin(actorId, db);
   const rows = await db.eventConsent.findMany({
     where: { eventMetaId },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
     select: {
       id: true, studentId: true, guardianUserId: true, decision: true,
       emergencyPhone: true, notes: true, createdAt: true,
