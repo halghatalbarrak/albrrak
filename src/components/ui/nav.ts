@@ -126,7 +126,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ...group("muddakirAdmin", [
         tab("tabMuddakirOverview", MUDDAKIR_HOME),
         tab("tabMuddakirHafiz", "/admin/muddakir"),
-        ...(full ? [tab("tabMuddakirListeners", "/admin/muddakir/listeners")] : []),
+        ...(full ? [tab("tabQuranDay", "/admin/muddakir/quran-day"), tab("tabMuddakirListeners", "/admin/muddakir/listeners")] : []),
         ...(mode === "muddakir" && supervises ? [tab("tabMuddakirRecords", "/admin/students")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
         ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/placement")] : []),

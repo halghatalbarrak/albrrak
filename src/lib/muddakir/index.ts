@@ -33,3 +33,4 @@ export {
 } from "./ward";
 export { foldWardDays, type WardDayEntry, type WardDayResult, type WardFold, type WardDayStatus } from "./ward-fold";
 export { dayPortion, isWhole, pagesOf, pathFrom, remainingFaces, sharedFaces, stagesFrom, toRanges, type FaceRange } from "./path";
+export * from "./quran-day";

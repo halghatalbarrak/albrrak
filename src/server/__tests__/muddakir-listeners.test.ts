@@ -122,8 +122,8 @@ describe("الصلاحيّات", () => {
     await assignToListener(m.id, l.id, [mine.id]);
     await assignToListener(m.id, other.id, [his.id]);
     const { hafiz: rows } = (await (await myScreen(get(l.headers))).json()) as { hafiz: object[] };
-    expect(rows).toEqual([{ name: mine.name, pages: 4, memorized: [expect.objectContaining({ from: 1, to: 3, fromSurah: 1 }), expect.objectContaining({ from: 10, to: 10 })] }]);
-    expect(Object.keys(rows[0]!).sort()).toEqual(["memorized", "name", "pages"]);
+    expect(rows).toEqual([{ id: mine.id, name: mine.name, pages: 4, memorized: [expect.objectContaining({ from: 1, to: 3, fromSurah: 1 }), expect.objectContaining({ from: 10, to: 10 })] }]);
+    expect(Object.keys(rows[0]!).sort()).toEqual(["id", "memorized", "name", "pages"]);
     expect((await overview(get(l.headers))).status).toBe(403);
     expect((await studentJourney(get(l.headers), { params: Promise.resolve({ id: mine.id }) })).status).toBe(403);
   });

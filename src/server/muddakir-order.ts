@@ -25,6 +25,16 @@ export async function loadJuz(db: Db): Promise<{ juz: number; startPage: number;
   return (await deriveBounds(db, 1)).map(({ stage, startPage, endPage }) => ({ juz: stage, startPage, endPage }));
 }
 
+export interface HizbPages { hizb: number; juz: number; surah: number; ayah: number; startPage: number; endPage: number }
+
+/** الأحزاب الستّون بصفحاتها، من HizbBoundary. الوجه المقسوم بين حزبين يتبع السابق، كالمراحل والأجزاء. */
+export async function loadHizb(db: Db): Promise<HizbPages[]> {
+  const [rows, mushaf] = await Promise.all([db.hizbBoundary.findMany({ orderBy: { hizb: "asc" } }), db.mushafFace.findMany()]);
+  if (!rows.length || !mushaf.length) throw verr("mushafHizbNotSeeded");
+  const bounds = rows.map((h) => ({ juz: h.hizb, startSurah: h.startSurahNum, startAyah: h.startAyah, endSurah: h.endSurahNum, endAyah: h.endAyah }));
+  return deriveStages(mushaf, 1, bounds).map(({ startPage, endPage }, i) => ({ hizb: rows[i]!.hizb, juz: rows[i]!.juz, surah: rows[i]!.startSurahNum, ayah: rows[i]!.startAyah, startPage, endPage }));
+}
+
 /** المراحل للخطّة اليوميّة. بلا حدود الأحزاب يُعدّ المصحف مرحلةً واحدة، فيبقى اليوم عاملاً. */
 export async function loadPathStages(db: Db): Promise<StageBound[]> {
   if (await db.hizbBoundary.count()) return loadStages(db, await muddakirProgramId(db));

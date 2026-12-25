@@ -86,6 +86,7 @@ export const navAr = {
   tabMuddakirRecords: "بيانات الحفّاظ",
   tabMuddakirHafiz: "الحفّاظ",
   tabMuddakirStaff: "الطاقم",
+  tabQuranDay: "اليوم القرآنيّ",
   tabMuddakirListeners: "المسمّعون",
   grpQuranDay: "اليوم القرآنيّ",
   listenerMine: "من أسمّع لهم",

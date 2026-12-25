@@ -2118,3 +2118,32 @@ model MuddakirListening {
 
   @@index([listenerUserId, endedAt])
 }
+
+// «اليوم القرآنيّ» (المرحلة ٢): يومٌ يفتحه المدير ويغلقه. مفتوحٌ واحدٌ في الوقت نفسه (فهرسٌ جزئيّ في الترحيل).
+model QuranDay {
+  id       String    @id @default(cuid())
+  openedBy String
+  openedAt DateTime  @default(now())
+  closedBy String?
+  closedAt DateTime?
+
+  @@index([openedAt])
+}
+
+// كلّ ضغطةٍ للمسمّع صفٌّ يُضاف ولا يُعدَّل ولا يُحذف؛ والتراجع صفٌّ يشير إلى ما يُلغيه. المعرّف من الجهاز
+// فلا تتكرّر الضغطة إن أُعيد إرسالها. لا أثر له على ورد الحافظ ولا على MuddakirFace.
+model QuranDayEvent {
+  id             String   @id
+  seq            Int      @unique @default(autoincrement())
+  dayId          String
+  studentId      String
+  listenerUserId String
+  hizb           Int
+  type           String // ERROR | DOUBT | RECOVERED | MISSED | DONE | UNDO | NOTE
+  targetId       String?
+  text           String?
+  occurredAt     DateTime // وقت الجهاز
+  receivedAt     DateTime @default(now())
+
+  @@index([dayId, studentId])
+}

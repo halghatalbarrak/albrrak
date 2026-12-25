@@ -1,0 +1,206 @@
+import { MuddakirFaceState, type PrismaClient } from "@prisma/client";
+
+import { prisma } from "@/lib/prisma";
+import { foldHizb, type HizbState, liveMarks, MARKS, QURAN_DAY_TYPES, type QuranDayType, toRanges } from "@/lib/muddakir";
+import { makkahDayDate } from "@/lib/makkah-day";
+import { aerr } from "./errors";
+import { enrolledHafizIds } from "./muddakir-profile";
+import { isListener } from "./muddakir-listeners";
+import { type HizbPages, loadHizb } from "./muddakir-order";
+
+// ═══════════════ «اليوم القرآنيّ» (المرحلة ٢): التسميع ═══════════════
+//
+// اليوم يفتحه المدير ويغلقه، وضغطات المسمّع أحداثٌ تُضاف ولا تُعدَّل (QuranDayEvent). لا يكتب هذا الملفّ
+// في غير جدوليه وسجلّ التدقيق، فلا يتغيّر ورد الحافظ ولا محفوظه. صلاحيّة المدير على المسار.
+
+/** فرق ساعة الجوال عن الخادم المقبول عند الإغلاق أو نقل الحافظ. */
+const CLOCK_GRACE_MS = 120_000;
+const NOTE_MAX = 500;
+const BATCH_MAX = 500;
+
+const openDayOf = (db: PrismaClient) => db.quranDay.findFirst({ where: { closedAt: null } });
+
+/** يفتح اليوم. إن أُغلق يوم اليوم نفسه بتوقيت مكّة أُعيد فتحه بما سُجّل فيه، وإلّا فيومٌ جديد. */
+export async function openQuranDay(actorId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<string> {
+  return db.$transaction(async (tx) => {
+    const last = await tx.quranDay.findFirst({ orderBy: { openedAt: "desc" } });
+    if (last && !last.closedAt) return last.id;
+    const same = last && makkahDayDate(last.openedAt) === makkahDayDate(now);
+    const { id } = same
+      ? await tx.quranDay.update({ where: { id: last.id }, data: { closedAt: null, closedBy: null } })
+      : await tx.quranDay.create({ data: { openedBy: actorId, openedAt: now } });
+    await tx.auditLog.create({ data: { action: same ? "UPDATE" : "CREATE", entity: "QuranDay", entityId: id, actorId, label: "QURAN DAY OPEN" } });
+    return id;
+  });
+}
+
+export async function closeQuranDay(actorId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
+  const day = await openDayOf(db);
+  if (!day) return;
+  await db.$transaction([
+    db.quranDay.update({ where: { id: day.id }, data: { closedAt: now, closedBy: actorId } }),
+    db.auditLog.create({ data: { action: "UPDATE", entity: "QuranDay", entityId: day.id, actorId, label: "QURAN DAY CLOSE" } }),
+  ]);
+}
+
+// ── محفوظ الحفّاظ أحزاباً ──
+
+export interface HafizHizb {
+  hizb: number; juz: number;
+  /** أوّل الحزب. */
+  surah: number; ayah: number;
+  /** المحفوظ منه بالصفحات. */
+  ranges: [number, number][];
+}
+
+async function memorizedHizb(db: PrismaClient, ids: string[]): Promise<{ all: HizbPages[]; of: (id: string) => HafizHizb[] }> {
+  const [all, faces] = await Promise.all([
+    loadHizb(db),
+    db.muddakirFace.findMany({ where: { studentId: { in: ids }, state: { not: MuddakirFaceState.NEW } }, orderBy: { page: "asc" }, select: { studentId: true, page: true } }),
+  ]);
+  return {
+    all,
+    of: (id) => {
+      const pages = faces.filter((f) => f.studentId === id).map((f) => f.page);
+      return all.flatMap(({ hizb, juz, surah, ayah, startPage, endPage }) => {
+        const mine = pages.filter((p) => p >= startPage && p <= endPage);
+        return mine.length ? [{ hizb, juz, surah, ayah, ranges: toRanges(mine) as [number, number][] }] : [];
+      });
+    },
+  };
+}
+
+// ── المسمّع ──
+
+export interface SessionEvent { id: string; hizb: number; type: QuranDayType; targetId: string | null; text: string | null; mine: boolean }
+export interface HafizSession { hizbs: HafizHizb[]; events: SessionEvent[] }
+
+/** اليوم المفتوح وجلسات حفّاظٍ بعينهم. الحصر في المسندين على من يستدعيه (listenerView). null: اليوم مغلق. */
+export async function openSessions(userId: string, ids: string[], db: PrismaClient = prisma): Promise<{ dayId: string; of: Map<string, HafizSession> } | null> {
+  const day = await openDayOf(db);
+  if (!day) return null;
+  if (!ids.length) return { dayId: day.id, of: new Map() };
+  const [hizb, events] = await Promise.all([
+    memorizedHizb(db, ids),
+    db.quranDayEvent.findMany({ where: { dayId: day.id, studentId: { in: ids } }, orderBy: { seq: "asc" } }),
+  ]);
+  return {
+    dayId: day.id,
+    of: new Map(ids.map((id) => [id, {
+      hizbs: hizb.of(id),
+      events: events.filter((e) => e.studentId === id).map((e) => ({ id: e.id, hizb: e.hizb, type: e.type as QuranDayType, targetId: e.targetId, text: e.text, mine: e.listenerUserId === userId })),
+    }])),
+  };
+}
+
+interface Incoming { id: string; dayId: string; studentId: string; hizb: number; type: QuranDayType; targetId: string | null; text: string | null; occurredAt: Date }
+
+function parse(raw: unknown): Incoming | null {
+  const e = (raw ?? {}) as { clientEventId?: unknown; type?: unknown; occurredAt?: unknown; payload?: Record<string, unknown> | null };
+  const p = e.payload ?? {};
+  const str = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 64;
+  const occurredAt = new Date(typeof e.occurredAt === "string" ? e.occurredAt : NaN);
+  if (!str(e.clientEventId) || !str(p.dayId) || !str(p.studentId) || !Number.isInteger(p.hizb) || Number.isNaN(occurredAt.getTime())) return null;
+  if (!(QURAN_DAY_TYPES as readonly unknown[]).includes(e.type)) return null;
+  const type = e.type as QuranDayType;
+  const needsTarget = type === "UNDO" || type === "RECOVERED" || type === "MISSED";
+  if (needsTarget && !str(p.targetId)) return null;
+  return {
+    id: e.clientEventId as string, dayId: p.dayId as string, studentId: p.studentId as string, hizb: p.hizb as number, type, occurredAt,
+    targetId: needsTarget ? (p.targetId as string) : null,
+    text: type === "NOTE" ? (typeof p.text === "string" ? p.text.trim().slice(0, NOTE_MAX) : "") : null,
+  };
+}
+
+/**
+ * يستقبل ضغطات المسمّع. إعادة الإرسال لا تكرّر. تُقبل الضغطة المتأخّرة إن وقعت واليوم مفتوحٌ والحافظ مسندٌ
+ * إليه، ولو أُغلق اليوم أو نُقل الحافظ بعدها. وما لا يُقبل يُعاد معرّفه، فلا يعلق طابور الجهاز بسببه.
+ */
+export async function recordQuranDay(userId: string, raw: unknown[], db: PrismaClient = prisma): Promise<{ rejected: string[] }> {
+  if (!(await isListener(userId, db))) throw aerr("listenerOnly");
+  const rejected: string[] = [];
+  const events: Incoming[] = [];
+  for (const [i, r] of raw.entries()) {
+    const e = i < BATCH_MAX ? parse(r) : null;
+    if (e) events.push(e);
+    else rejected.push(String((r as { clientEventId?: unknown } | null)?.clientEventId ?? ""));
+  }
+  if (!events.length) return { rejected };
+  // العلامات قبل ما يشير إليها، ولو اختلط ترتيب الدفعة.
+  events.sort((a, b) => Number(!!a.targetId) - Number(!!b.targetId));
+  const ids = [...new Set(events.map((e) => e.studentId))];
+  const [days, assigned, hizb, stored] = await Promise.all([
+    db.quranDay.findMany({ where: { id: { in: events.map((e) => e.dayId) } } }),
+    db.muddakirListening.findMany({ where: { listenerUserId: userId, studentId: { in: ids } } }),
+    memorizedHizb(db, ids),
+    db.quranDayEvent.findMany({ where: { id: { in: events.flatMap((e) => (e.targetId ? [e.targetId] : [])) } } }),
+  ]);
+  const hizbOf = new Map(ids.map((id) => [id, new Set(hizb.of(id).map((h) => h.hizb))]));
+  const targets = new Map<string, Incoming & { by: string }>(stored.map((t) => [t.id, { ...t, type: t.type as QuranDayType, by: t.listenerUserId }]));
+  const before = (e: Incoming, end: Date | null) => !end || e.occurredAt.getTime() <= end.getTime() + CLOCK_GRACE_MS;
+
+  const accepted = events.filter((e) => {
+    const day = days.find((d) => d.id === e.dayId);
+    const target = e.targetId ? targets.get(e.targetId) : null;
+    const sameHizb = target && target.dayId === e.dayId && target.studentId === e.studentId && target.hizb === e.hizb;
+    const ok = !!day && before(e, day.closedAt)
+      && assigned.some((a) => a.studentId === e.studentId && before(e, a.endedAt))
+      && hizbOf.get(e.studentId)!.has(e.hizb)
+      // التراجع عن ضغطات المسمّع نفسه وحدها؛ وحسم الشكّ لمن أُسند إليه الحافظ ولو بدأه غيره.
+      && (e.type !== "UNDO" || (!!sameHizb && target.by === userId && (MARKS as readonly string[]).includes(target.type)))
+      && ((e.type !== "RECOVERED" && e.type !== "MISSED") || (!!sameHizb && target.type === "DOUBT"));
+    if (ok) targets.set(e.id, { ...e, by: userId }); else rejected.push(e.id);
+    return ok;
+  });
+  await db.quranDayEvent.createMany({ data: accepted.map((e) => ({ ...e, listenerUserId: userId })), skipDuplicates: true });
+  return { rejected };
+}
+
+// ── تقرير المدير ──
+
+export interface ReportHizb extends Omit<HizbState, "pending"> { hizb: number; juz: number; surah: number; ayah: number; pending: boolean; listeners: string[] }
+export interface QuranDayReport {
+  days: { id: string; openedAt: string; closedAt: string | null }[];
+  dayId: string | null;
+  hafiz: { studentId: string; name: string; listener: string | null; hizbs: ReportHizb[] }[];
+}
+
+/** لكلّ حافظٍ أُسند أو سُمّع له في اليوم: كلّ أحزاب محفوظه. بلا `dayId` ⟵ آخر يوم. */
+export async function quranDayReport(dayId: string | null, db: PrismaClient = prisma): Promise<QuranDayReport> {
+  const days = await db.quranDay.findMany({ orderBy: { openedAt: "desc" } });
+  const day = days.find((d) => d.id === dayId) ?? days[0];
+  const list = days.map((d) => ({ id: d.id, openedAt: d.openedAt.toISOString(), closedAt: d.closedAt?.toISOString() ?? null }));
+  if (!day) return { days: list, dayId: null, hafiz: [] };
+  const [events, assigned, enrolled] = await Promise.all([
+    db.quranDayEvent.findMany({ where: { dayId: day.id }, orderBy: { seq: "asc" } }),
+    db.muddakirListening.findMany({
+      where: { ...(day.closedAt ? { startedAt: { lte: day.closedAt } } : {}), OR: [{ endedAt: null }, ...(day.closedAt ? [{ endedAt: { gt: day.closedAt } }] : [])] },
+      orderBy: { startedAt: "asc" },
+    }),
+    enrolledHafizIds(db),
+  ]);
+  const heard = new Set(events.map((e) => e.studentId));
+  const ids = [...new Set([...heard, ...assigned.map((a) => a.studentId).filter((id) => enrolled.has(id))])];
+  const [students, users, hizb] = await Promise.all([
+    db.student.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } }),
+    db.user.findMany({ where: { id: { in: [...events, ...assigned].map((x) => x.listenerUserId) } }, select: { id: true, nameAsInId: true } }),
+    memorizedHizb(db, ids),
+  ]);
+  const nameOf = new Map(users.map((u) => [u.id, u.nameAsInId]));
+  return {
+    days: list, dayId: day.id,
+    hafiz: students.map((s) => {
+      const mine = events.filter((e) => e.studentId === s.id).map((e) => ({ ...e, type: e.type as QuranDayType }));
+      const shown = new Set([...hizb.of(s.id), ...mine].map((h) => h.hizb));
+      const holder = assigned.filter((a) => a.studentId === s.id).at(-1);
+      return {
+        studentId: s.id, name: s.user.nameAsInId, listener: holder ? nameOf.get(holder.listenerUserId) ?? null : null,
+        hizbs: hizb.all.filter((h) => shown.has(h.hizb)).map(({ hizb: no, juz, surah, ayah }) => {
+          const of = mine.filter((e) => e.hizb === no);
+          const state = foldHizb(of);
+          return { hizb: no, juz, surah, ayah, ...state, pending: !!state.pending, listeners: [...new Set(liveMarks(of).map((e) => nameOf.get(e.listenerUserId) ?? ""))].filter(Boolean) };
+        }),
+      };
+    }).sort((a, b) => a.name.localeCompare(b.name, "ar")),
+  };
+}
