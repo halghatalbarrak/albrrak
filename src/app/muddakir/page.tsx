@@ -23,6 +23,8 @@ import { TilawaLocator } from "./TilawaLocator";
 import { CountScreen } from "./CountScreen";
 import { Hero, LinkingAyah, OnlineState, Steps, type StepItem } from "./parts";
 import { WardHome, type WardView } from "./WardHome";
+import { MushafButton } from "@/components/mushaf/MushafButton";
+import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { QuranDayMine } from "@/components/QuranDayMine";
 import css from "./hafiz.module.css";
 import type { TilawaLineMap } from "@/lib/muddakir/tilawa-line-lookup";
@@ -190,7 +192,7 @@ export default function MuddakirHafizPage() {
   // طور التثبيت/الدائم (§١٢): شاشة الورد بدل خطّة الحفظ.
   if (view.phase && view.phase !== "MEMORIZE" && view.ward) {
     const wardDoneToday = events.filter((e) => e.type === "WARD_COMPLETE" && makkahDayDate(new Date(e.occurredAt)) === view.ward!.dayDate).length;
-    return shell(<WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} />, <QuranDayMine />);
+    return shell(<WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} />, <><MistakeSpots studentId="me" fold /><QuranDayMine /></>);
   }
 
   const { stage, plan, settings, trackChange } = view;
@@ -208,6 +210,7 @@ export default function MuddakirHafizPage() {
       {fill(t(value >= total ? "repsDone" : value > 0 ? "continueReps" : "startReps"), { value, total, times: timesCount(total) })}
     </button>
   );
+  const mushaf = (page: number, range?: Plan["newRange"]) => <MushafButton page={page} ranges={range ? [range] : undefined} studentId="me" className={css.btn} />;
   const locator = (pages: number[], source: "RIBAT" | "REVIEW") => view.tilawaEnabled && view.lineMapForTilawa && pages.length > 0 && (
     <TilawaLocator
       lineMap={Object.fromEntries(pages.filter((p) => view.lineMapForTilawa![p]).map((p) => [p, view.lineMapForTilawa![p]]))}
@@ -230,6 +233,7 @@ export default function MuddakirHafizPage() {
             <div key={page} className={css.face}>
               <p className={css.title}>{t("face")} {arNum(page)}</p>
               {repsButton({ kind: "YESTERDAY", page }, face(page).yesterdayReps, settings.yesterdayReps)}
+              {mushaf(page, view.faceRanges?.[page])}
             </div>
           ))}
           {plan.yesterdayLinkingAyah && <LinkingAyah text={ayah(plan.yesterdayLinkingAyah)!} />}
@@ -247,6 +251,7 @@ export default function MuddakirHafizPage() {
             <div key={page} className={css.face}>
               <p className={css.title}>{t("face")} {arNum(page)}</p>
               {repsButton({ kind: "NEW", page }, face(page).reps, settings.newReps)}
+              {mushaf(page, view.faceRanges?.[page])}
             </div>
           ))}
           {plan.linkingAyah && <LinkingAyah text={ayah(plan.linkingAyah)!} />}
@@ -258,6 +263,7 @@ export default function MuddakirHafizPage() {
       body: (
         <>
           <p className={css.title}>{plan.ribat.length ? facesLabel(plan.ribat) : t("noRibatToday")}</p>
+          {plan.ribat.length > 0 && mushaf(plan.ribat[0]!)}
           {doneButton(counters.ribatDone, t("finishRibat"), "RIBAT_DONE")}
           <button type="button" className={css.btn} onClick={() => setErrModal("RIBAT")}>{t("recordErrorPos")}</button>
           {locator(plan.ribat, "RIBAT")}
@@ -269,6 +275,7 @@ export default function MuddakirHafizPage() {
       body: (
         <>
           <p className={css.title}>{plan.reviewSlice.length ? facesLabel(plan.reviewSlice) : t("noReviewToday")}</p>
+          {plan.reviewSlice.length > 0 && mushaf(plan.reviewSlice[0]!)}
           {doneButton(counters.reviewDone, t("finishReview"), "REVIEW_DONE")}
           {locator(plan.reviewSlice, "REVIEW")}
         </>
@@ -282,6 +289,7 @@ export default function MuddakirHafizPage() {
         <div key={`${o.page}-${o.lineNo}`} className={css.face}>
           <p className={css.title}>{t("pageWord")} {arNum(o.page)} · {t("lineWord")} {arNum(o.lineNo)}</p>
           {repsButton({ kind: "TREATMENT", page: o.page, lineNo: o.lineNo }, treatCount(o.page, o.lineNo), settings.treatmentLineReps)}
+          {mushaf(o.page)}
         </div>
       )),
     },
@@ -336,6 +344,7 @@ export default function MuddakirHafizPage() {
         </button>
       </div>
       <button type="button" className={css.link} onClick={() => setTrackOpen(true)}>{t("trackChangeTitle")}</button>
+      <MistakeSpots studentId="me" fold />
       <QuranDayMine />
 
       {counting && (() => {

@@ -15,7 +15,7 @@ const SEG = [s.seg0, s.seg1, s.seg2, s.seg3, s.seg4, s.seg5];
 
 /** القرعة: الخادم يختار، والعجلة تدور لتقف على من اختاره. */
 export function Draw({ circles, isManager, busy, onStart }: {
-  circles: { id: string; name: string }[]; isManager: boolean; busy: boolean; onStart: (lotId: string, name: string, circle: string) => void;
+  circles: { id: string; name: string }[]; isManager: boolean; busy: boolean; onStart: (lotId: string, studentId: string, name: string, circle: string) => void;
 }) {
   const t = useT("hasad");
   const locale = useLocale();
@@ -101,7 +101,7 @@ export function Draw({ circles, isManager, busy, onStart }: {
                   {cur.result ? <span className={`${s.pill} ${cur.result.rank === "FAIL" ? s.bad : s.good}`}>{t(`g${cur.result.rank}`)} · {t(`d${cur.result.decision}`)}</span> : (
                     <>
                       {cur.canStart
-                        ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => onStart(cur.lotId, cur.name, circles.find((x) => x.id === circleId)?.name ?? "")}>{t("startDraw")}</button>
+                        ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => onStart(cur.lotId, cur.studentId, cur.name, circles.find((x) => x.id === circleId)?.name ?? "")}>{t("startDraw")}</button>
                         : <span className={s.pill}>{t("neutralOnly")}</span>}
                       <button type="button" className={c.btn} disabled={busy} onClick={() => void again(`/api/hasad/draw/${cur.lotId}`, "DELETE")}>{t("absent")}</button>
                     </>

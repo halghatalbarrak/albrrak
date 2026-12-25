@@ -2184,3 +2184,38 @@ model QuranDayEvent {
 
   @@index([dayId, studentId])
 }
+
+// ═══════════════ المصحف: مواضع الأخطاء (بند ١٢) ═══════════════
+// موضع خطأٍ أو تردّدٍ على كلمةٍ أو آية. لا أثر له على الحساب: عدّ التسميع والحصاد في جداوله كما هو.
+// بلا FK (نمط الجداول المتأخّرة الآمن). إزالة العلامة بتاريخٍ لا بحذف.
+model MushafMark {
+  id         String    @id @default(cuid())
+  studentId  String
+  kind       String // ERROR | HESITATION
+  source     String // HIFZ | TARSEEKH | MURAJAAH | HASAD | MUDDAKIR | EXAMINER | QURAN_DAY
+  refId      String? // جلسة المقطع، أو الحصاد، أو ضغطة المسمّع
+  surah      Int
+  ayah       Int
+  word       Int       @default(0) // 0 = الآية كلّها
+  page       Int
+  date       DateTime  @db.Date
+  recordedBy String
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  @@index([studentId, removedAt])
+  @@index([refId])
+}
+
+// «راجعت هذا الموضع»: صفٌّ لكلّ مراجعة، لا يُعدَّل ولا يُحذف.
+model MushafReview {
+  id         String   @id @default(cuid())
+  studentId  String
+  surah      Int
+  ayah       Int
+  word       Int      @default(0)
+  reviewedBy String
+  reviewedAt DateTime @default(now())
+
+  @@index([studentId, reviewedAt])
+}

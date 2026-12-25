@@ -218,6 +218,7 @@ export const muddakirAr = {
   resultPassed: "اجتاز",
   resultFailed: "لم يجتز",
   errorsTitle: "مواضع الأخطاء",
+  markedOnMushaf: "أخطاء ظُلّلت على المصحف",
   addErrorPos: "إضافة موضع",
   resultRecorded: "سُجّلت النتيجة",
   openExaminer: "سرد",

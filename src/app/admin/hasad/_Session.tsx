@@ -6,9 +6,13 @@ import { HASAD_COUNTERS, rateFace, worstRating, type FaceCounts, type HasadCount
 import { aggregateExamRanks, gradeHizbHarvest } from "@/server/hasad-grading";
 import type { FaceView } from "@/server/mushaf";
 import { Modal } from "@/components/ui";
+import type { MarkTap } from "@/components/mushaf/Mushaf";
+import { MushafButton } from "@/components/mushaf/MushafButton";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
+import { makkahDayDate } from "@/lib/makkah-day";
+import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
 import { surahName } from "@/lib/surah-names";
 import { fill, num } from "@/lib/ui-format";
 import s from "./hasad.module.css";
@@ -16,8 +20,8 @@ import s from "./hasad.module.css";
 /** وجهٌ في الجلسة. group: رقم حزبه في حصاد المرحلة، و٠ في غيره. */
 export interface SessionFace { page: number; group: number; label: string }
 type ErrorType = Exclude<HasadCounter, "HESITATION">;
-interface Err { face: number; group: number; pageNo: number; errorType: ErrorType; surah: number; ayah: number }
-interface Hes { face: number; group: number; faceNo: number }
+interface Err { face: number; group: number; pageNo: number; errorType: ErrorType; surah: number; ayah: number; word?: number }
+interface Hes { face: number; group: number; faceNo: number; surah?: number; ayah?: number; word?: number }
 export interface SessionResult { errors: Err[]; hesitations: Hes[]; decision: HasadDecisionKey; restartFrom?: RestartFrom }
 interface Polygon { surahNumber: number; ayahNumber: number; polygon: string }
 
@@ -26,8 +30,8 @@ const RATING_CLASS = [s.good, s.good, s.wait, s.bad];
 const dropLast = <T,>(list: T[], test: (x: T) => boolean): T[] => { const at = list.map(test).lastIndexOf(true); return list.filter((_, i) => i !== at); };
 
 /** جلسة الحصاد: شريط الأوجه، وأربعة عدّادات، وتقديرٌ لحظيّ، ثمّ النتيجة والقرار الإلزاميّ. */
-export function Session({ kind, name, scope, faces, settings, restartOptions, submit, onClose, onSaved }: {
-  kind: HasadKind; name: string; scope: string; faces: SessionFace[]; settings: HasadSettings; restartOptions: readonly RestartFrom[];
+export function Session({ kind, studentId, name, scope, faces, settings, restartOptions, submit, onClose, onSaved }: {
+  kind: HasadKind; studentId?: string; name: string; scope: string; faces: SessionFace[]; settings: HasadSettings; restartOptions: readonly RestartFrom[];
   submit: (r: SessionResult) => Promise<Response>; onClose: () => void; onSaved: () => void;
 }) {
   const t = useT("hasad");
@@ -75,6 +79,21 @@ export function Session({ kind, name, scope, faces, settings, restartOptions, su
   const pick = (a: { surah: number; ayah: number }) => {
     setErrors([...errors, { face: cur, group: face.group, pageNo: face.page, errorType: picking!, ...a }]);
     setPicking(null);
+  };
+  // المصحف: الكلمة «خطأ كلمة»، والآية «آية منسيّة»، والتردّد لوجهه. تُحسب في العدّادات نفسها.
+  const marks: MushafMarkAt[] = [
+    ...errors.flatMap((e) => (e.word === undefined ? [] : [{ surah: e.surah, ayah: e.ayah, word: e.word, kind: "ERROR" as const }])),
+    ...hes.flatMap((h) => (h.word === undefined ? [] : [{ surah: h.surah!, ayah: h.ayah!, word: h.word, kind: "HESITATION" as const }])),
+  ];
+  // صفحةٌ بين حزبين: المفتوح منهما أولى بها.
+  const faceAt = (page: number) => { const here = faces.findIndex((f) => f.page === page && f.group === face.group); return here >= 0 ? here : faces.findIndex((f) => f.page === page); };
+  const mark = ({ pos, page, now }: MarkTap) => {
+    const i = faceAt(page);
+    if (i < 0) return;
+    const at = (x: { surah?: number; ayah?: number; word?: number }) => x.word !== undefined && posKey(x as typeof pos) === posKey(pos);
+    const f = faces[i];
+    setErrors([...errors.filter((e) => !at(e)), ...(now === "ERROR" ? [{ face: i, group: f.group, pageNo: f.page, errorType: pos.word ? "WORD" as const : "FORGOTTEN_AYAH" as const, ...pos }] : [])]);
+    setHes([...hes.filter((h) => !at(h)), ...(now === "HESITATION" ? [{ face: i, group: f.group, faceNo: f.page, ...pos }] : [])]);
   };
   const finish = () => {
     setPicking(null); setDone(true);
@@ -175,6 +194,8 @@ export function Session({ kind, name, scope, faces, settings, restartOptions, su
             </div>
           ))}
         </div>
+        <MushafButton page={face.page} studentId={studentId} day={makkahDayDate(new Date())} marking={{ marks, onTap: mark }}
+          onPage={(p) => { const i = faceAt(p); if (i >= 0) go(i); }} />
         <Face key={face.page} page={face.page} picking={picking} onPick={pick} onCancel={() => setPicking(null)} marked={errors.filter((e) => e.pageNo === face.page)} />
         <div className={s.between}>
           <button type="button" className={c.btn} disabled={cur === 0} onClick={() => go(cur - 1)}>{t("prevFace")}</button>

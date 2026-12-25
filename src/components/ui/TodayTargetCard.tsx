@@ -1,6 +1,7 @@
 import { formatAyah, count } from "@/lib/format";
 import { tMaraqi } from "@/i18n/ar/maraqi";
 
+import { MushafButton } from "@/components/mushaf/MushafButton";
 import { ui, sp } from "./tokens";
 import { Badge } from "./Badge";
 
@@ -39,6 +40,7 @@ export function TodayTargetView({ t, forStudent = false }: { t: TTData; forStude
         {t.newHifz?.kind === "REPEAT" && t.newHifz.bound && <span style={{ color: ui.color.danger }}>{tMaraqi("repeatYesterdayPrefix")}<strong>{bound(t.newHifz.bound)}</strong></span>}
         {t.newHifz?.kind === "COMPLETED" && <span style={{ color: ui.color.success }}>{tMaraqi(forStudent ? "trackCompletedStudent" : "trackCompletedTeacher")}</span>}
         {t.newHifz?.kind === "NO_TRACK" && <span style={{ color: ui.color.muted }}>{tMaraqi("noTrackYet")}</span>}
+        {forStudent && t.newHifz?.bound && <MushafButton ranges={[t.newHifz.bound]} studentId="me" />}
       </div>
 
       {/* ٢) الترسيخ */}
@@ -46,6 +48,7 @@ export function TodayTargetView({ t, forStudent = false }: { t: TTData; forStude
         <Badge tone="bronze">{tMaraqi("consolidate")}</Badge>
         {t.tarseekh.length === 0 ? <span style={{ color: ui.color.muted }}>{tMaraqi("noConsolidationYet")}</span>
           : <span><span style={{ color: ui.color.muted }}>{tMaraqi("lastUnitsPrefix")}{count(t.tarseekh.length, "وحدة", "وحدتان", "وحدات", "وحدة")}{": "}</span><Chips items={t.tarseekh} /></span>}
+        {forStudent && t.tarseekh.length > 0 && <MushafButton ranges={t.tarseekh} studentId="me" />}
       </div>
 
       {/* ٣) المراجعة */}
@@ -54,6 +57,7 @@ export function TodayTargetView({ t, forStudent = false }: { t: TTData; forStude
         {!t.murajaah || t.murajaah.todaySlice.length === 0
           ? <span style={{ color: ui.color.muted }}>{t.murajaah?.dayNo == null ? tMaraqi("noReviewTodayHoliday") : tMaraqi("noConsolidatedForReview")}</span>
           : <span><span style={{ color: ui.color.muted }}>{tMaraqi("todaySharePrefix")}</span><Chips items={t.murajaah.todaySlice} /></span>}
+        {forStudent && !!t.murajaah?.todaySlice.length && <MushafButton ranges={t.murajaah.todaySlice} studentId="me" />}
       </div>
     </div>
   );

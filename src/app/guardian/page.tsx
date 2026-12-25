@@ -6,6 +6,7 @@ import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { percent } from "@/lib/ui-format";
 import { tG } from "@/i18n/ar/guardian";
+import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { useMe } from "@/lib/useMe";
 import { CodeSection } from "@/app/me/CodeSection";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -171,6 +172,7 @@ function ChildCard({ child }: { child: ChildData }) {
         )}
       </div>
       <GuardianNotesSection studentId={child.studentId} />
+      <MistakeSpots studentId={child.studentId} fold />
     </Card>
   );
 }

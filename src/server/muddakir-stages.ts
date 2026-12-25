@@ -19,6 +19,7 @@ import { emitEvent } from "./events";
 import { getWardView, recordTathbitFinal } from "./muddakir-ward";
 import { isExaminerCapable } from "./muddakir-staff";
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
+import { examinerErrors, type RecitationErrorInput } from "./mushaf-mark-store";
 import { verr, aerr } from "./errors";
 import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 import { dateVal } from "./muddakir-day";
@@ -104,7 +105,7 @@ export async function getStageProgress(studentId: string, db: PrismaClient = pri
 
 // ── تسجيل السرد (المختبِر) ──
 
-export interface RecitationErrorInput { page: number; lineNo: number }
+export type { RecitationErrorInput };
 export interface RecordRecitationArgs {
   examinerUserId: string;
   studentId: string;
@@ -130,7 +131,7 @@ async function assertExaminer(db: Db, examinerUserId: string, studentId: string)
 }
 
 async function recordExaminerErrors(db: Db, studentId: string, examinerUserId: string, errors: RecitationErrorInput[], today: string): Promise<void> {
-  for (const e of errors) {
+  for (const e of await examinerErrors(db, studentId, examinerUserId, errors, today)) {
     if (!Number.isInteger(e.page) || !Number.isInteger(e.lineNo)) throw verr("invalidPosition");
     const line = await db.mushafLine.findUnique({ where: { page_lineNo: { page: e.page, lineNo: e.lineNo } }, select: { page: true } });
     if (!line) throw verr("mushafPositionNotFound");
@@ -198,7 +199,7 @@ export async function recordStageRecitation(args: RecordRecitationArgs, db: Pris
       subjectType: "Student",
       subjectId: args.studentId,
       actorId: args.examinerUserId,
-      payload: { recitationId: rec.id, kind, stage: progress.stage, certificateId, errors: errors.length },
+      payload: { recitationId: rec.id, kind, stage: progress.stage, certificateId, errors: errors.filter((e) => e.kind !== "HESITATION").length },
     });
 
     return { recitationId: rec.id, kind, stage: progress.stage, passed: args.passed, certificateId, nextStage, graduated };

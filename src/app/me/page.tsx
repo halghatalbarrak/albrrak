@@ -9,6 +9,7 @@ import { tMe as tm } from "@/i18n/ar/me";
 import { tMarket } from "@/i18n/ar/market";
 import { hasStudentPage } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
+import { MushafButton } from "@/components/mushaf/MushafButton";
 import { AppShell, Button, Card, Stat, Badge, Skeleton, TodayTargetView, type TTData, ui, sp } from "@/components/ui";
 import { arNum, hijri } from "@/lib/format";
 import { CodeSection } from "./CodeSection";
@@ -254,6 +255,7 @@ export default function MePage() {
           {sess.program === "QAIDAH_MADANIYYAH" && (
             <a href="/programs/civil-base" style={{ textDecoration: "none" }}><Button variant="bronze">{tm("openCivilBaseLadder")}</Button></a>
           )}
+          {sess.program !== "QAIDAH_MADANIYYAH" && <MushafButton studentId="me" />}
         </>
       ) : (
         <>

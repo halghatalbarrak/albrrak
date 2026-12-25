@@ -186,6 +186,8 @@ export const errorsAr = {
   targetUserNotFound: "المستخدم الهدف غير موجود.",
   mushafHizbNotSeeded: "بيانات المصحف/الأحزاب غير مبذورة.",
   hafizNotEnrolledInMuddakir: "الحافظ غير ملتحقٍ بمُدَّكِر.",
+  marksNotYours: "لا تظهر لك مواضع أخطاء هذا الطالب.",
+  noStudentRecordLinked: "لا سجلّ طالبٍ مرتبطٌ بحسابك.",
   invalidPosition: "موضعٌ غير صالح.",
   positionNotInMushaf: "موضعٌ غير موجودٍ في المصحف.",
   invalidStartStage: "المرحلة الابتدائيّة يجب أن تكون بين 1 و6.",

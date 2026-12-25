@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Badge, EmptyState, Skeleton, FaceHeatmap, ui, sp } from "@/components/ui";
 import { tStudents as t } from "@/i18n/ar/students";
@@ -46,6 +47,7 @@ export default function StudentWeaknessPage() {
       title={`${t("weaknessMapTitlePrefix")}${map ? ` — ${map.studentName}` : ""}`}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("crumbStudents"), href: "/admin/students" }, { label: t("crumbWeaknessMap") }]}>
 
+      {!err && <MistakeSpots studentId={id} />}
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
       {!err && !map && <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}><Skeleton height={40} /><Skeleton height={200} /></div>}
 

@@ -62,7 +62,7 @@ export function canViewSupervisor(roles: readonly Role[]): boolean {
 }
 
 /** المدير يكتب للجميع؛ المشرف (ARIF أو مشرف المدّكر) لحفّاظه المُسندين فقط (قيد MuddakirSupervision النشط). */
-async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId: string): Promise<void> {
+export async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId: string): Promise<void> {
   const actor = await db.user.findUnique({ where: { id: actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });

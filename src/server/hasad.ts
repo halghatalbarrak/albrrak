@@ -8,6 +8,7 @@ import {
 } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { makkahDayDate } from "@/lib/muddakir";
 
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
 import { assertTeachesStudent } from "./daily-session";
@@ -15,6 +16,7 @@ import { grantAuto } from "./economy";
 import { autoTransitionSubStage } from "./promotion";
 import { gradeHizbHarvest } from "./hasad-grading";
 import { facePagesInRange } from "./mushaf";
+import { addMarks, readPos } from "./mushaf-mark-store";
 import { emitEvent } from "./events";
 import { verr } from "./errors";
 import { applyRestart, resolveRestartStart } from "./hasad-restart";
@@ -32,11 +34,15 @@ export interface HasadErrorInput {
   errorType: "WORD" | "LETTER" | "FORGOTTEN_AYAH";
   surah?: number;
   ayah?: number;
+  word?: number; // موضعه على المصحف إن ظُلِّل (0 = الآية كلّها)
 }
 
 /** تردّدٌ منسوبٌ لوجهٍ (صفحة). */
 export interface HasadHesitationInput {
   faceNo: number;
+  surah?: number; // موضعه على المصحف إن ظُلِّل
+  ayah?: number;
+  word?: number;
 }
 
 /** القرار الإلزاميّ بعد الحصاد (§١٤). */
@@ -60,11 +66,11 @@ export function parseFindings(b: { errors?: unknown; hesitations?: unknown }): {
   const errors = (b.errors as Partial<HasadErrorInput>[]).map((e) => {
     if (typeof e?.pageNo !== "number" || typeof e.errorType !== "string") throw verr("invalidErrorNeedsPageType");
     if (!Number.isInteger(e.surah) || !Number.isInteger(e.ayah)) throw verr("hasadErrorNeedsAyah");
-    return { pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah };
+    return { pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah, word: e.word };
   });
   const hesitations = (Array.isArray(b.hesitations) ? (b.hesitations as Partial<HasadHesitationInput>[]) : []).map((h) => {
     if (typeof h?.faceNo !== "number") throw verr("invalidHesitationNeedsFace");
-    return { faceNo: h.faceNo };
+    return h.surah === undefined ? { faceNo: h.faceNo } : { faceNo: h.faceNo, ...readPos(h) };
   });
   return { errors, hesitations };
 }
@@ -309,6 +315,13 @@ export async function saveHasad(tx: Prisma.TransactionClient, a: SaveHasadArgs):
   if (a.hesitations.length > 0) {
     await tx.hasadHesitation.createMany({ data: a.hesitations.map((h) => ({ hasadId: hasad.id, faceNo: h.faceNo })) });
   }
+  await addMarks(tx, {
+    studentId: a.studentId, source: "HASAD", refId: hasad.id, date: makkahDayDate(new Date()), recordedBy: a.reciterId,
+    marks: [
+      ...a.errors.filter((e) => e.surah && e.ayah).map((e) => ({ ...readPos(e), kind: "ERROR" as const })),
+      ...a.hesitations.filter((h) => h.surah).map((h) => ({ ...readPos(h), kind: "HESITATION" as const })),
+    ],
+  });
   await emitEvent(tx, {
     type: "HASAD_RECORDED",
     subjectType: "Student",

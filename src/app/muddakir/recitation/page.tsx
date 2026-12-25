@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { arNum } from "@/lib/format";
 import { ui, sp, Button, Card, Input, Badge } from "@/components/ui";
+import type { MarkTap } from "@/components/mushaf/Mushaf";
+import { MushafButton } from "@/components/mushaf/MushafButton";
+import { makkahDayDate } from "@/lib/makkah-day";
+import { JUZ_BOUNDS } from "@/lib/juz-bounds";
+import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
+import { pageOf } from "@/lib/mushaf/pages";
 import { tMuddakir as t, stageLabel } from "@/i18n/ar/muddakir";
 
 // شاشة المختبِر (المرحلة ٧، §٧) — للجوّال أوّلاً. المختبِر (RECITER) يرى الحفّاظ الجاهزين للسرد،
@@ -11,6 +18,11 @@ import { tMuddakir as t, stageLabel } from "@/i18n/ar/muddakir";
 
 interface Candidate { studentId: string; name: string; stage: number; kind: "STAGE" | "FINAL" | "TATHBIT_FINAL" }
 interface ErrPos { page: string; lineNo: string }
+/** موضعٌ ظُلِّل على المصحف، بصفحته وسطره. */
+interface Marked extends MushafMarkAt { page: number; lineNo: number }
+
+/** أوّل المرحلة (خمسة أجزاء)، ومن الفاتحة في الختاميّ. */
+const firstPage = (c: Candidate) => { const juz = c.kind === "STAGE" ? JUZ_BOUNDS[(c.stage - 1) * 5] : undefined; return juz ? pageOf(juz.startSurah, juz.startAyah) : 1; };
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -23,9 +35,11 @@ export default function MuddakirRecitationPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [sel, setSel] = useState<Candidate | null>(null);
   const [errs, setErrs] = useState<ErrPos[]>([]);
+  const [marks, setMarks] = useState<Marked[]>([]);
+  const tap = ({ pos, page, line, now }: MarkTap) => setMarks((p) => [...p.filter((m) => posKey(m) !== posKey(pos)), ...(now ? [{ ...pos, kind: now, page, lineNo: line }] : [])]);
 
   const load = useCallback(async () => {
-    setSel(null); setErrs([]); setMsg(null);
+    setSel(null); setErrs([]); setMarks([]); setMsg(null);
     try {
       const tok = await token();
       if (!tok) { setStatus("unauth"); return; }
@@ -49,11 +63,11 @@ export default function MuddakirRecitationPage() {
       .map((e) => ({ page: Number(e.page), lineNo: Number(e.lineNo) }));
     const res = await fetch("/api/muddakir/recitation", {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
-      body: JSON.stringify({ studentId: sel.studentId, passed, errors }),
+      body: JSON.stringify({ studentId: sel.studentId, passed, errors: [...errors, ...marks] }),
     });
     if (res.ok) { setMsg(t("resultRecorded")); await load(); }
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? t("genericError")); }
-  }, [sel, errs, load]);
+  }, [sel, errs, marks, load]);
 
   if (status === "unauth")
     return <Center><p>{t("examinerTitle")} — {t("roleExaminer")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
@@ -75,7 +89,7 @@ export default function MuddakirRecitationPage() {
                   {c.kind === "TATHBIT_FINAL" ? t("tathbitFinalRecitation") : c.kind === "FINAL" ? t("finalRecitation") : `${stageLabel(c.stage)} · ${t("stageRecitationWord")}`}
                 </span>
               </div>
-              <Button size="sm" onClick={() => { setSel(c); setErrs([]); }}>{t("openExaminer")}</Button>
+              <Button size="sm" onClick={() => { setSel(c); setErrs([]); setMarks([]); }}>{t("openExaminer")}</Button>
             </Card>
           ))
       ) : (
@@ -93,6 +107,8 @@ export default function MuddakirRecitationPage() {
               <strong style={{ fontSize: ui.text.xs }}>{t("errorsTitle")}</strong>
               <Button variant="ghost" size="sm" onClick={() => setErrs((p) => [...p, { page: "", lineNo: "" }])}>{t("addErrorPos")}</Button>
             </div>
+            <div style={{ marginBottom: sp(2) }}><MushafButton page={firstPage(sel)} studentId={sel.studentId} day={makkahDayDate(new Date())} marking={{ marks, onTap: tap }} /></div>
+            {marks.length > 0 && <p style={{ fontSize: ui.text.xs, margin: `0 0 ${sp(2)}` }}>{t("markedOnMushaf")}: {arNum(marks.filter((m) => m.kind === "ERROR").length)}</p>}
             {errs.length === 0 ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>—</p> : errs.map((e, i) => (
               <div key={i} style={{ display: "flex", gap: sp(2), alignItems: "center", marginBottom: sp(2) }}>
                 <Input inputMode="numeric" placeholder={t("pageWord")} value={e.page} onChange={(ev) => setErrs((p) => p.map((x, j) => j === i ? { ...x, page: ev.target.value } : x))} style={{ width: 90 }} />

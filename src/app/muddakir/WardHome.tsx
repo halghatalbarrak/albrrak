@@ -3,6 +3,7 @@
 import { arNum, formatAyah } from "@/lib/format";
 import { Badge } from "@/components/ui";
 import { tMuddakir as t } from "@/i18n/ar/muddakir";
+import { MushafButton } from "@/components/mushaf/MushafButton";
 import { Hero, Steps, type Gami } from "./parts";
 import css from "./hafiz.module.css";
 
@@ -37,6 +38,7 @@ export function WardHome({ ward, doneToday, gami, onComplete }: { ward: WardView
             <>
               {/* الفائت يُعرض أوّلاً ليُقضى */}
               {total > 1 && i === 0 && <div><Badge tone="danger">{t("wardMissed")}</Badge></div>}
+              <MushafButton ranges={[w]} studentId="me" className={css.btn} />
               <button type="button" className={`${css.btn} ${css.big} ${doneToday > i ? css.quiet : css.main}`} disabled={i !== doneToday} onClick={onComplete}>
                 {doneToday > i ? t("wardDone") : t("completeWard")}
               </button>
