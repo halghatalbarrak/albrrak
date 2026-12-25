@@ -144,7 +144,7 @@ describe("الحصاد", () => {
   });
 });
 
-describe("المُدَّكِر", () => {
+describe("مُدَّكِر", () => {
   async function hafiz() {
     await createProgram(prisma, ProgramKey.MUDDAKIR);
     const { student } = await createStudent(prisma);

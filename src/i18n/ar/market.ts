@@ -186,7 +186,7 @@ export const marketAr = {
   formScope: "النطاق",
   scopeAll: "الجميع",
   scopeCircles: "الحلقات",
-  scopeMuddakir: "المدّكر",
+  scopeMuddakir: "مُدَّكِر",
 
   // ج-١٢ج: موافقة وليّ الأمر
   storePendingGuardian: "أُرسل لوليّ أمرك للموافقة",

@@ -58,6 +58,7 @@ export function HafizReportView({ id }: { id: string }) {
 
   return (
     <div className={`${j.file} ${s.report}`} data-testid="hafiz-report">
+      <h2 style={{ margin: 0, fontSize: 20 }}>{r.name}</h2>
       <div style={{ marginTop: 12 }}><KhatmCard studentId={id} /></div>
       <section>
         <p className={s.period}>{r.enrolledOn ? f("period", { from: day(r.enrolledOn), to: day(r.today) }) : t("missing")}</p>

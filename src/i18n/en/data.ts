@@ -2,7 +2,7 @@
 export const dataEn: Record<string, string> = {
   "مراقي": "Maraqi",
   "القاعدة المدنية": "Madinah Reading Primer",
-  "المدكر": "Al-Muddakir",
+  "مدكر": "Muddakir",
   "المرحلة الأصلية الأولى": "Main stage 1",
   "المرحلة الأصلية الثانية": "Main stage 2",
   "المرحلة الأصلية الثالثة": "Main stage 3",

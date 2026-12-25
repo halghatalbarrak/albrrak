@@ -116,7 +116,7 @@ test("الإعدادات خلف زرّها: بلا رموزٍ إنجليزيّة
   await fits(page);
 });
 
-test("مشرف المُدَّكِر ومدير برنامجه يرون القائمة بلا زرّ الإعدادات", async ({ page }) => {
+test("مشرف مُدَّكِر ومدير برنامجه يرون القائمة بلا زرّ الإعدادات", async ({ page }) => {
   await open(page, ["ARIF"]);
   await expect(page.getByTestId("gami-student")).toHaveCount(3, { timeout: 10_000 });
   await expect(page.getByTestId("gami-settings")).toHaveCount(0);
@@ -140,7 +140,7 @@ test("الطالب ووليّ الأمر والمعلّم يرون الشاشة 
   await journeyScreen(page);
   // الحافظ: لا رحلة له هنا.
   await expect(page.getByRole("button", { name: "ابن حافظ تجريبي" })).toHaveCount(0);
-  await expect(page.getByText("رحلة الابن في برنامج المُدَّكِر تظهر له ولمشرفه.")).toBeVisible();
+  await expect(page.getByText("رحلة الابن في برنامج مُدَّكِر تظهر له ولمشرفه.")).toBeVisible();
   // من لم يبدأ: الخريطة وأوّل محطّةٍ مضيئة وترحيب، بلا أصفار.
   await page.getByRole("button", { name: "ابن تجريبي ثانٍ" }).click();
   await expect(page.getByTestId("journey-cheer")).toContainText("أهلاً بك يا سالم");

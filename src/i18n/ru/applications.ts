@@ -35,8 +35,8 @@ export const applicationsRu: Record<keyof typeof applicationsAr, string> = {
   pendingReviewSuffix: " на рассмотрении",
   searchPlaceholder: "Поиск по имени…",
   filterAllStatuses: "Все состояния",
-  btnEnrollMuddakir: "Зачислить в Аль-Муддакир",
-  enrollFormTitle: "Зачисление в Аль-Муддакир",
+  btnEnrollMuddakir: "Зачислить в Муддакир",
+  enrollFormTitle: "Зачисление в Муддакир",
   enrollFormStudent: "Ученик",
   enrollFormTrack: "Дорожка",
   enrollFormTrack1: "Одна страница",
@@ -51,6 +51,6 @@ export const applicationsRu: Record<keyof typeof applicationsAr, string> = {
   enrollFormSupervisorPlaceholder: "— Без куратора —",
   enrollFormCancel: "Отмена",
   enrollFormSubmit: "Зачислить и принять",
-  errEnroll: "Не удалось зачислить в Аль-Муддакир.",
+  errEnroll: "Не удалось зачислить в Муддакир.",
   errLoadForm: "Не удалось загрузить данные формы.",
 };

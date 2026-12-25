@@ -7,7 +7,7 @@ import { parsePos } from "@/lib/mushaf/marks";
 import { pageOf } from "@/lib/mushaf/pages";
 import { aerr } from "./errors";
 import { day, validPos } from "./mushaf-mark-store";
-import { enrolledHafizIds } from "./muddakir-profile";
+import { activeHafizIds } from "./muddakir-profile";
 import { isListener } from "./muddakir-listeners";
 import { type HizbPages, loadHizb } from "./muddakir-order";
 import { ATTENDED, closingList, type ClosingRow, isDue, liftIfHeard, owedRows, suspendAbsent } from "./quran-day-absence";
@@ -223,7 +223,7 @@ export async function quranDayReport(dayId: string | null, db: PrismaClient = pr
       where: { ...(day.closedAt ? { startedAt: { lte: day.closedAt } } : {}), OR: [{ endedAt: null }, ...(day.closedAt ? [{ endedAt: { gt: day.closedAt } }] : [])] },
       orderBy: { startedAt: "asc" },
     }),
-    enrolledHafizIds(db),
+    activeHafizIds(db),
     db.quranDayAttendance.findMany({ where: { dayId: day.id, status: { in: [...ATTENDED] } }, select: { studentId: true } }),
   ]);
   const heard = new Set([...events, ...came].map((e) => e.studentId));

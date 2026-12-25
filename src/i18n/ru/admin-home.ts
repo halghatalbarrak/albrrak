@@ -61,7 +61,7 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   progMARAQI: "Мараки",
   progQAIDAH_MADANIYYAH: "Мединская азбука",
   progWEEKLY: "Еженедельный кружок",
-  progMUDDAKIR: "Аль-Муддакир",
+  progMUDDAKIR: "Муддакир",
   cTitle: "Кружки сегодня",
   cAll: "Все кружки",
   cCircle: "Кружок",

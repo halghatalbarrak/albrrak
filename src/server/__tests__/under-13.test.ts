@@ -87,7 +87,7 @@ describe("م4 — enrollInMuddakir", () => {
     await prisma.program.upsert({
       where: { key: ProgramKey.MUDDAKIR },
       update: {},
-      create: { key: ProgramKey.MUDDAKIR, nameAr: "المُدَّكِر" },
+      create: { key: ProgramKey.MUDDAKIR, nameAr: "مُدَّكِر" },
     });
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const { user, student } = await createStudent(prisma);

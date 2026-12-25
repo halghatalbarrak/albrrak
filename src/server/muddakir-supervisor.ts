@@ -18,7 +18,7 @@ import { emitEvent } from "./events";
 import { grantAuto } from "./economy";
 import { verr, aerr } from "./errors";
 import { getProgramSetting } from "./settings";
-import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
+import { activeHafizIds, muddakirProgramId } from "./muddakir-profile";
 import {
   applyDueTrackChange,
   dateVal,
@@ -34,7 +34,7 @@ import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { getWardView, raiseDegree as wardRaiseDegree, type RaiseResult } from "./muddakir-ward";
 import { muddakirCaps } from "./muddakir-staff";
 
-// ═══════════════ المُدَّكِر — المشرف واللقاء الأسبوعيّ (المرحلة ٦) ═══════════════
+// ═══════════════ مُدَّكِر — المشرف واللقاء الأسبوعيّ (المرحلة ٦) ═══════════════
 //
 // §٦: يفتح المشرف حافظاً فيرى أوجه أسبوعه، يعلّمها «سُمِع» (HEARD ثمّ IN_REVIEW إن تجاوزت نافذة
 // الربط)، يسجّل مواضع الأخطاء بمصدر SUPERVISOR، ثمّ يؤكّد انتظام الأسبوع فتُصدَر النقاط المعلّقة
@@ -61,7 +61,7 @@ export function canViewSupervisor(roles: readonly Role[]): boolean {
   return isManager(roles) || roles.includes(Role.ARIF);
 }
 
-/** المدير يكتب للجميع؛ المشرف (ARIF أو مشرف المدّكر) لحفّاظه المُسندين فقط (قيد MuddakirSupervision النشط). */
+/** المدير يكتب للجميع؛ المشرف (ARIF أو مشرف مُدَّكِر) لحفّاظه المُسندين فقط (قيد MuddakirSupervision النشط). */
 export async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId: string): Promise<void> {
   const actor = await db.user.findUnique({ where: { id: actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
@@ -76,8 +76,8 @@ export async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId
 }
 
 /**
- * معرّفات حفّاظ الفاعل بصلاحيّات المدّكر (تشمل الأدوار المُحصَّرة لا الأدوار العامّة وحدها، و١):
- * المدير/الإداريّ (manage/admin) ⟵ كلّ ملفّات المُدَّكِر؛ المشرف (supervise) ⟵ إسناداته النشطة فقط.
+ * معرّفات حفّاظ الفاعل بصلاحيّات مُدَّكِر (تشمل الأدوار المُحصَّرة لا الأدوار العامّة وحدها، و١):
+ * المدير/الإداريّ (manage/admin) ⟵ كلّ ملفّات مُدَّكِر؛ المشرف (supervise) ⟵ إسناداته النشطة فقط.
  * `manager` = صلاحيّةُ إدارةٍ كاملة (الإداريّ يرى الكلّ لكنه ليس manager — إجراؤه بطلب).
  */
 async function hafizIdsFor(db: Db, actorUserId: string): Promise<{ ids: string[]; manager: boolean }> {
@@ -85,7 +85,7 @@ async function hafizIdsFor(db: Db, actorUserId: string): Promise<{ ids: string[]
   if (!actor) throw aerr("userNotFound");
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
   if (!caps.view) throw aerr("notAuthorizedViewMuddakir");
-  const enrolled = await enrolledHafizIds(db);
+  const enrolled = await activeHafizIds(db);
   if (caps.manage || caps.admin) {
     const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...enrolled] } }, select: { studentId: true } });
     return { ids: profiles.map((p) => p.studentId), manager: caps.manage };
@@ -465,7 +465,7 @@ export async function reverseWeekGrants(args: { actorUserId: string; studentId: 
       const orig = await tx.pointTransaction.findUnique({ where: { id: g.pointTransactionId }, select: { amount: true, pointItemId: true } });
       if (!orig || orig.amount === 0) continue;
       const comp = await tx.pointTransaction.create({
-        data: { studentId: args.studentId, pointItemId: orig.pointItemId, amount: -orig.amount, grantSource: PointGrantSource.AUTO, grantedByUserId: args.actorUserId, note: `عكس تأكيد أسبوع المُدَّكِر (${g.eventType})` },
+        data: { studentId: args.studentId, pointItemId: orig.pointItemId, amount: -orig.amount, grantSource: PointGrantSource.AUTO, grantedByUserId: args.actorUserId, note: `عكس تأكيد أسبوع مُدَّكِر (${g.eventType})` },
       });
       await emitEvent(tx, { type: "POINTS_REVERSED_AUTO", subjectType: "Student", subjectId: args.studentId, actorId: args.actorUserId, payload: { reversedGrantId: g.id, eventType: g.eventType, amount: -orig.amount, compensationTxnId: comp.id } });
     }

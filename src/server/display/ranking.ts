@@ -14,9 +14,12 @@ export const earners = (rows: RankRow[]): RankRow[] => rows.filter((r) => r.poin
 
 export interface RankRow { studentId: string; name: string; circle: string | null; points: number }
 
+/** المعلّق مؤقّتاً من مُدَّكِر خارج الترتيب إلى أن يعود. */
+const PAUSED_HAFIZ: Prisma.EnrollmentWhereInput = { suspendedAt: { not: null }, program: { key: "MUDDAKIR" } };
+
 async function rankBy(filter: Prisma.EnrollmentWhereInput, db: PrismaClient, limit?: number): Promise<RankRow[]> {
   const enrolls = await db.enrollment.findMany({
-    where: { endedAt: null, ...filter, student: { user: { isActive: true } } },
+    where: { endedAt: null, ...filter, NOT: PAUSED_HAFIZ, student: { user: { isActive: true } } },
     select: { studentId: true, circle: { select: { nameAr: true } }, student: { select: { user: { select: { nameAsInId: true } } } } },
   });
   const ids = enrolls.map((e) => e.studentId);

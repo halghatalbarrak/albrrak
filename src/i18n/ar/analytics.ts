@@ -15,7 +15,7 @@ export const analyticsAr = {
   kpiKhatm: "الخاتمون",
   kpiStruggling: "جلسات متعثّرة",
 
-  // مؤشّرات مُدّكِر
+  // مؤشّرات مُدَّكِر
   grpMuddakir: "مُدَّكِر",
   kpiActiveHuffaz: "الحفّاظ النشطون",
   kpiCompletedDays: "أيام مكتملة",
@@ -23,7 +23,7 @@ export const analyticsAr = {
   // الرسوم
   chartAttendanceTitle: "الحضور",
   chartSessionsTitle: "الجلسات المُتقَنة",
-  chartMuddakirTitle: "أيام المُدَّكِر",
+  chartMuddakirTitle: "أيام مُدَّكِر",
   chartPresent: "حاضر",
   chartTotal: "إجمالي",
   chartCompleted: "مكتمل",

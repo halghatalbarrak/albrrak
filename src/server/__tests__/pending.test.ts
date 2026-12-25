@@ -87,7 +87,7 @@ describe("«طلبات تنتظرك»: كلّ عددٍ يساوي ما تعرض�
 
     const { pending } = await call<{ pending: unknown[] }>(muddakirGET);
     if (!(await prisma.program.findUnique({ where: { key: ProgramKey.MUDDAKIR } }))) await createProgram(prisma, ProgramKey.MUDDAKIR);
-    expect((await getMuddakirOverview(prisma)).pendingRequests).toBe(pending.length); // في وضع المُدَّكِر وحده
+    expect((await getMuddakirOverview(prisma)).pendingRequests).toBe(pending.length); // في وضع مُدَّكِر وحده
     expect(kpis.requests).not.toHaveProperty("muddakir");
     expect(pending).toHaveLength(1);
 

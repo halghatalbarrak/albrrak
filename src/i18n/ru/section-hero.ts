@@ -20,7 +20,7 @@ export const sectionHeroRu: Record<SectionHeroKey, string> = {
   market_desc: "Здесь ученики за свои баллы получают награды от администрации и родителей.",
   events_title: "Мероприятия и поездки",
   events_desc: "Поездки и праздники, согласие родителей и списки для автобуса.",
-  muddakir_title: "Управление Аль-Муддакир",
+  muddakir_title: "Управление Муддакир",
   muddakir_desc: "Дистанционная программа: как идут дела у хафизов, кому нужно внимание, команда, заявки и настройки.",
   muddakirSupervisor_title: "Мои хафизы",
   muddakirSupervisor_desc: "Ваши хафизы: день каждого из них и встреча в среду.",

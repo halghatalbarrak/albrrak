@@ -1,7 +1,7 @@
 {
-  "name": "Al-Muddakir",
-  "short_name": "Al-Muddakir",
-  "description": "Al-Muddakir program — Sheikh Muhammad Al-Barrak Circles",
+  "name": "Muddakir",
+  "short_name": "Muddakir",
+  "description": "Muddakir program — Sheikh Muhammad Al-Barrak Circles",
   "start_url": "/muddakir",
   "scope": "/muddakir",
   "display": "standalone",

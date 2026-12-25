@@ -40,7 +40,7 @@ export const displayEn: Record<keyof typeof displayAr, string> = {
   previewNote: "Preview only. It does not change what the mosque sees.",
   showASR: "Asr circles",
   showMAGHRIB: "Maghrib circles",
-  showMUDDAKIR: "Al-Muddakir",
+  showMUDDAKIR: "Muddakir",
   showIMAGES: "Default",
   scheduleHint: "Madinah time. The TV moves between them by itself.",
   tvLinkHint: "One permanent link for all four screens. Open it on the TV once.",

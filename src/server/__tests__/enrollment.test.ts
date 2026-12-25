@@ -168,7 +168,7 @@ describe("transferStudent — النقل الصحيح", () => {
   });
 });
 
-describe("قاعدة: الحلقة مطلوبة لأيّ برنامجٍ غير المُدَّكِر", () => {
+describe("قاعدة: الحلقة مطلوبة لأيّ برنامجٍ غير مُدَّكِر", () => {
   it("enrollStudent بلا circleId ترفض (circleNotFound)", async () => {
     const program = await createProgram(prisma, ProgramKey.MARAQI);
     const { student } = await createStudent(prisma);

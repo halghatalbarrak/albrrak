@@ -25,7 +25,7 @@ export const navAr = {
   marketBidder: "البيدر",
   eventsTrips: "الفعاليات والرحلات",
   mosqueScreen: "شاشة المسجد",
-  muddakirAdmin: "إدارة المُدَّكِر",
+  muddakirAdmin: "إدارة مُدَّكِر",
   muddakirSupervisor: "حفّاظي",
   muddakirRecitation: "السرد",
   muddakirHafiz: "يومي",
@@ -86,7 +86,7 @@ export const navAr = {
   tabBrandImages: "صور المنصة",
   tabArchive: "الأرشيف",
 
-  // ── تبويبات المُدَّكِر (تُستخدم في PR8) ──
+  // ── تبويبات مُدَّكِر (تُستخدم في PR8) ──
   tabMuddakirOverview: "نظرة عامّة",
   tabMuddakirRecords: "بيانات الحفّاظ",
   tabMuddakirHafiz: "الحفّاظ",

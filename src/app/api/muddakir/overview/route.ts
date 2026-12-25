@@ -10,7 +10,7 @@ export async function GET(req: Request): Promise<Response> {
   try {
     const { caps } = await requireMuddakir(req, "view");
     if (!caps.manage && !caps.admin) throw aerr("actionManagerOrAdmin");
-    return Response.json(await getMuddakirOverview(), { headers: { "Cache-Control": "private, no-store" } });
+    return Response.json(await getMuddakirOverview(undefined, undefined, caps.manage), { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

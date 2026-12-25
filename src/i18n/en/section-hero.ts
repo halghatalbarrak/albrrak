@@ -20,7 +20,7 @@ export const sectionHeroEn: Record<SectionHeroKey, string> = {
   market_desc: "Students use their points to pick rewards provided by the administration and families.",
   events_title: "Events & trips",
   events_desc: "Trips and occasions, guardians' consent, and bus lists.",
-  muddakir_title: "Al-Muddakir management",
+  muddakir_title: "Muddakir management",
   muddakir_desc: "The remote mastery program: how the huffaz are doing, who needs your attention, and staff, requests and settings.",
   muddakirSupervisor_title: "My huffaz",
   muddakirSupervisor_desc: "Your huffaz: each one's day, and the Wednesday meeting.",

@@ -7,12 +7,12 @@ describe("من يرى مفتاح الوضعين", () => {
   it.each([
     ["المشرف العام", u(["SUPER_ADMIN"]), ["circles", "muddakir"]],
     ["مدير الحلقات", u(["CIRCLE_MANAGER"]), ["circles", "muddakir"]],
-    ["معلّمٌ يدير المُدَّكِر", u(["TEACHER"], ["MANAGER"]), ["circles", "muddakir"]],
+    ["معلّمٌ يدير مُدَّكِر", u(["TEACHER"], ["MANAGER"]), ["circles", "muddakir"]],
     ["معلّمٌ فقط", u(["TEACHER"]), ["circles"]],
     ["معلّمٌ في حلقته حفّاظ", { ...u(["TEACHER"]), teachesMuddakir: true }, ["circles", "muddakir"]],
-    ["مدير المُدَّكِر فقط", u([], ["MANAGER"]), ["muddakir"]],
-    ["إداريّ المُدَّكِر", u([], ["ADMIN"]), ["muddakir"]],
-    ["مشرف المُدَّكِر", u(["ARIF"]), ["muddakir"]],
+    ["مدير مُدَّكِر فقط", u([], ["MANAGER"]), ["muddakir"]],
+    ["إداريّ مُدَّكِر", u([], ["ADMIN"]), ["muddakir"]],
+    ["مشرف مُدَّكِر", u(["ARIF"]), ["muddakir"]],
     ["مختبِرٌ أو وليّ أمر", u(["GUARDIAN"], ["EXAMINER"]), []],
     ["مسجّل القيد", u(["REGISTRAR"]), []],
   ])("%s", (_, who, modes) => expect(modesFor(who)).toEqual(modes));

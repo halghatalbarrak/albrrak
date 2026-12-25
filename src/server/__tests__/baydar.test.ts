@@ -34,7 +34,7 @@ async function call<T = Record<string, unknown>>(h: Handler, who: Who, o: { meth
 const user = (roles: Role[]) => createUser(prisma, { roles, authId: `baydar-${seq++}` });
 const fund = (studentId: string, amount = 5000) => prisma.pointTransaction.create({ data: { studentId, pointItemId: "seed", amount, grantSource: PointGrantSource.ADMIN } });
 
-/** طالبا حلقتين، وحافظٌ في المُدَّكِر، ووليُّ أمر أوّلهم. */
+/** طالبا حلقتين، وحافظٌ في مُدَّكِر، ووليُّ أمر أوّلهم. */
 async function scene() {
   const maraqi = await createProgram(prisma, ProgramKey.MARAQI), muddakir = await createProgram(prisma, ProgramKey.MUDDAKIR);
   const circleA = await createCircle(prisma, maraqi.id), circleB = await createCircle(prisma, maraqi.id);
@@ -145,7 +145,7 @@ describe("من يرى البيدر، ومن يملك ماذا", () => {
     expect(await prisma.marketItem.count()).toBe(2);
   });
 
-  it("للجميع / للحلقات / للمُدَّكِر: كلٌّ يرى ما له، وأمين البيدر يسلّم الحافظ جائزته", async () => {
+  it("للجميع / للحلقات / لمُدَّكِر: كلٌّ يرى ما له، وأمين البيدر يسلّم الحافظ جائزته", async () => {
     const { admin, son, hafiz, seller } = await scene();
     for (const [nameAr, scope] of [["ا", MarketScope.ALL], ["ب", MarketScope.CIRCLES], ["ج", MarketScope.MUDDAKIR]] as const) expect((await add(admin, { nameAr, scope, pricePoints: 10 })).status).toBe(201);
     expect(await seen(son)).toEqual(["ا", "ب"]);

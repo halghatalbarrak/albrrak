@@ -82,7 +82,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     expect((await counts("/admin/market", "circles"))["/admin/market"]).toEqual({ n: 1, pending: 1 });
   });
 
-  it("الوضع يغيّر العدد: سجلّات المدّكر حفّاظُه وحدهم", async () => {
+  it("الوضع يغيّر العدد: سجلّات مُدَّكِر حفّاظُه وحدهم", async () => {
     await seed();
     const { call, counts } = await login([Role.SUPER_ADMIN]);
     const c = await counts("/admin/muddakir/students", "muddakir");
@@ -109,7 +109,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     expect(await counts("/admin/users")).toEqual({});
   });
 
-  it("المدّكر: المشرف حفّاظه وحدهم، والإداريّ طلباته وحدها، ومدير البرنامج الكلّ", async () => {
+  it("مُدَّكِر: المشرف حفّاظه وحدهم، والإداريّ طلباته وحدها، ومدير البرنامج الكلّ", async () => {
     const { students } = await seed();
     const supervisor = await login([], ["SUPERVISOR"]), admin = await login([], ["ADMIN"]), manager = await login([], ["MANAGER"]);
     await prisma.muddakirSupervision.create({ data: { studentId: students[1].id, supervisorId: supervisor.user.id } });

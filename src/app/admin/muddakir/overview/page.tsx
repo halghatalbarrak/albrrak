@@ -2,52 +2,151 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { MuddakirOverview, OverviewHafiz } from "@/server/muddakir-overview";
-import { AppShell, Skeleton } from "@/components/ui";
+import type { FollowRow, MuddakirOverview, OverviewHafiz } from "@/server/muddakir-overview";
+import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
-import { normalizeArabic } from "@/lib/normalize-arabic";
-import { bothCalendars, fill, num } from "@/lib/ui-format";
+import { apiFetch } from "@/lib/api-fetch";
+import { chartOrder } from "@/lib/date-order";
+import { bothCalendars, fill, num, weekday } from "@/lib/ui-format";
 import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
 import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
-import s from "../../_home/home.module.css";
+import h from "../../_home/home.module.css";
 import j from "../../report/journey.module.css";
 import { HafizReportView } from "./_HafizReport";
+import { MessageHafiz } from "./_MessageHafiz";
+import { SpreadSheet } from "./_SpreadSheet";
 import r from "./hafiz.module.css";
+import s from "./overview.module.css";
 
-const PILL: Record<OverviewHafiz["today"], string> = { done: s.pOk, open: s.pWarn, excused: "" };
+const GROUPS = [["done", "gDone", s.done, h.pOk], ["open", "gOpen", s.openDot, h.pWarn], ["excused", "gExcused", s.excused, ""]] as const;
+const FIRST = 5;
+const RING = 2 * Math.PI * 54;
 
-/** رئيسيّة وضع «المُدَّكِر»: ورد اليوم، والمتأخّرون، والحفّاظ، والمشرفون. */
+/** رئيسيّة وضع «مُدَّكِر»: ما يحتاج قراراً، فورد اليوم، فالأسبوع، فمن يحتاج متابعة، فاليوم القرآنيّ. */
 export default function MuddakirOverviewPage() {
   const { me } = useMe();
-  const t = useT("muddakirOverview");
+  const t = useT("muddakirOverview"), tr = useT("hafizReport");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
   const f = (key: Parameters<typeof t>[0], v: Record<string, string>) => fill(t(key), v);
   const { data, state, retry } = useLoad<MuddakirOverview>("/api/muddakir/overview");
-  const [search, setSearch] = useState("");
-
-  const tr = useT("hafizReport");
   const { id: openId, open, close } = useOpenInUrl("hafiz");
-  const opened = data?.hafiz.find((h) => h.studentId === openId) ?? null;
-  useListPlace(!!opened);
+  useListPlace(!!openId);
+  const [names, setNames] = useState(false);
+  const [everyone, setEveryone] = useState(false);
+  const [sheet, setSheet] = useState<"spread" | "date" | null>(null);
+  const [date, setDate] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
+
+  const saveDate = async () => {
+    setBusy(true);
+    const res = await apiFetch("/api/muddakir/admin", { method: "POST", body: { action: "setting", key: "nextQuranDay", value: date } }).catch(() => null);
+    const error = res?.ok ? null : ((await res?.json().catch(() => null)) as { error?: string } | null | undefined)?.error ?? t("loadFailed");
+    setBusy(false); setSheet(null);
+    setMsg({ text: error ?? t(res?.status === 202 ? "savedRequest" : "saved"), bad: !!error });
+    retry();
+  };
   /** الاسم أينما ظهر يفتح تقرير صاحبه. */
-  const name = (h: OverviewHafiz, className = r.name) => <button key={h.studentId} type="button" className={className} aria-label={fill(tr("open"), { name: h.name })} onClick={() => open(h.studentId)}>{h.name}</button>;
+  const name = (x: { studentId: string; name: string }, className = r.name) => <button key={x.studentId} type="button" className={className} aria-label={fill(tr("open"), { name: x.name })} onClick={() => open(x.studentId)}>{x.name}</button>;
+  const reasons = (x: FollowRow) => [
+    x.unrecorded === 7 ? t("silent") : x.missed > 0 && [f("missed", { n: n(x.missed) }), x.unrecorded > 0 && f("unrecorded", { n: n(x.unrecorded) })].filter(Boolean).join(locale === "ar" ? "، " : ", "),
+    x.excuses && f("excuses", { n: n(x.excuses.used), limit: n(x.excuses.limit) }),
+  ].filter(Boolean) as string[];
 
-  const stageOf = (h: OverviewHafiz) => (h.phase === "MEMORIZE" ? f("stage", { n: n(h.stage) }) : t(`ph${h.phase}`));
-  const inState = (st: OverviewHafiz["today"]) => (data?.hafiz ?? []).filter((h) => h.today === st);
-  const late = (data?.hafiz ?? []).filter((h) => h.missed > 0).sort((a, b) => b.missed - a.missed);
-  const q = normalizeArabic(search);
-  const shown = (data?.hafiz ?? []).filter((h) => !q || normalizeArabic(h.name).includes(q));
-
-  const group = (st: OverviewHafiz["today"], title: string) => {
-    const rows = inState(st);
-    if (st === "excused" && !rows.length) return null;
+  const body = (d: MuddakirOverview) => {
+    const of = (st: OverviewHafiz["today"]) => d.hafiz.filter((x) => x.today === st);
+    const done = of("done").length, total = d.hafiz.length;
+    const week = chartOrder(d.week, (x) => x.date), top = Math.max(1, ...week.map((x) => x.done ?? 0));
+    const diff = d.lastWeek === null ? null : week.reduce((a, x) => a + (x.done ?? 0), 0) - d.lastWeek;
+    const follow = everyone ? d.follow : d.follow.slice(0, FIRST);
     return (
-      <div data-testid={`ward-${st}`}>
-        <h3 style={{ fontSize: 15, margin: "12px 0 6px" }}>{title} <span className={`${s.pill} ${PILL[st]}`}>{n(rows.length)}</span></h3>
-        {rows.length ? <div className={c.badges}>{rows.map((h) => name(h, `${s.pill} ${PILL[st]} ${r.chip}`))}</div> : <p className={s.empty}>{t("nobody")}</p>}
+      <div className={s.page} hidden={!!openId}>
+        {(d.unassigned.length > 0 || d.pendingRequests > 0) && (
+          <section className={`${h.card} ${s.alert}`} data-testid="alerts">
+            <div className={h.head}><h2>{t("alertTitle")}</h2></div>
+            {d.unassigned.length > 0 && (
+              <div className={s.line}>
+                <span>{f("noSup", { n: n(d.unassigned.length) })}</span>
+                {d.supervisors.length === 0
+                  ? <Link className={`${c.btnPrimary} ${s.tap}`} href="/admin/muddakir/supervisors">{t("noSupAdd")}</Link>
+                  : <button type="button" className={`${c.btnPrimary} ${s.tap}`} onClick={() => setSheet("spread")}>{t("noSupSpread")}</button>}
+              </div>
+            )}
+            {d.pendingRequests > 0 && <div className={s.line}><span>{f("requests", { n: n(d.pendingRequests) })}</span><Link className={`${c.btn} ${s.tap}`} href="/admin/muddakir/requests">{t("open")}</Link></div>}
+          </section>
+        )}
+
+        <section className={h.card} data-testid="ward-today">
+          <div className={h.head}><h2>{t("todayTitle")}</h2><span className={h.muted}>{bothCalendars(d.today, locale)}</span></div>
+          {total === 0 ? <p className={h.empty}>{t("noHafiz")}</p> : (
+            <>
+              <div className={s.ward}>
+                <div className={s.ring} role="img" aria-label={f("ringLabel", { n: n(done), total: n(total) })}>
+                  <svg viewBox="0 0 124 124" aria-hidden><circle cx="62" cy="62" r="54" />{done > 0 && <circle className={s.fill} cx="62" cy="62" r="54" strokeDasharray={`${(done / total) * RING} ${RING}`} />}</svg>
+                  <span className={s.mid} aria-hidden><b>{n(done)}</b>{f("ofTotal", { total: n(total) })}</span>
+                </div>
+                <dl className={s.counts}>
+                  {GROUPS.map(([st, label, dot]) => <div key={st} data-testid={`count-${st}`}><i className={`${s.dot} ${dot}`} aria-hidden /><dt>{t(label)}</dt><dd>{n(of(st).length)}</dd></div>)}
+                </dl>
+              </div>
+              <button type="button" className={`${c.btn} ${s.tap} ${s.wide}`} aria-expanded={names} onClick={() => setNames(!names)}>{t(names ? "hideNames" : "showNames")}</button>
+              {names && (
+                <div className={s.names}>
+                  {GROUPS.map(([st, label, , pill]) => (
+                    <div key={st} data-testid={`ward-${st}`}>
+                      <h3>{t(label)}</h3>
+                      {of(st).length ? <div className={c.badges}>{of(st).map((x) => name(x, `${h.pill} ${pill} ${r.chip}`))}</div> : <p className={h.empty}>{t("nobody")}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {total > 0 && (
+          <section className={h.card} data-testid="week">
+            <div className={h.head}><h2>{t("weekTitle")}</h2></div>
+            {diff !== null && <p style={{ margin: 0, fontWeight: 600, fontSize: 15 }} data-testid="week-diff">{diff === 0 ? t("weekSame") : f(diff > 0 ? "weekMore" : "weekLess", { n: n(Math.abs(diff)) })} <span className={h.muted} style={{ fontWeight: 400 }}>{t("weekSpan")}</span></p>}
+            <ul className={s.bars}>
+              {week.map((x) => (
+                <li key={x.date} className={x.date === d.today ? s.today : x.done === null ? s.later : undefined} aria-label={x.done === null ? undefined : f("weekLabel", { day: weekday(x.date, locale), n: n(x.done) })}>
+                  {x.done !== null && <b aria-hidden>{n(x.done)}</b>}
+                  <i aria-hidden style={{ height: `${((x.done ?? 0) / top) * 96}px` }} />
+                  <span aria-hidden>{weekday(x.date, locale, locale === "ar" ? "long" : "short")}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className={h.card} data-testid="follow">
+          <div className={h.head}><h2>{t("followTitle")}{d.follow.length > 0 && <span className={`${h.pill} ${h.pWarn}`}>{n(d.follow.length)}</span>}</h2></div>
+          {d.follow.length === 0 ? <p className={h.empty}>{t("followNone")}</p> : follow.map((x) => (
+            <div key={x.studentId} className={h.item} data-testid="follow-row">
+              <div>
+                {name(x)}
+                {reasons(x).map((why) => <span key={why} className={s.why}>{why}</span>)}
+                <span className={h.muted}>{x.supervisorName ?? t("noSupervisor")}</span>
+              </div>
+              <MessageHafiz name={x.name} phone={x.phone} />
+            </div>
+          ))}
+          {d.follow.length > FIRST && <button type="button" className={`${c.btn} ${s.tap} ${s.wide}`} onClick={() => setEveryone(!everyone)}>{everyone ? t("showLess") : f("showAll", { n: n(d.follow.length) })}</button>}
+        </section>
+
+        <section className={h.card} data-testid="quran-day">
+          <div className={h.head}><h2>{t("qdTitle")}</h2></div>
+          <div className={s.line}>
+            <span>{d.quranDay.open ? t("qdOpen") : d.quranDay.next ? bothCalendars(d.quranDay.next, locale) : t("qdNone")}</span>
+            {d.quranDay.open
+              ? <Link className={`${c.btnPrimary} ${s.tap}`} href="/admin/muddakir/quran-day">{t("qdGo")}</Link>
+              : <button type="button" className={`${d.quranDay.next ? c.btn : c.btnPrimary} ${s.tap}`} onClick={() => { setDate(d.quranDay.next ?? ""); setSheet("date"); }}>{t(d.quranDay.next ? "qdChange" : "qdSet")}</button>}
+          </div>
+        </section>
       </div>
     );
   };
@@ -55,86 +154,23 @@ export default function MuddakirOverviewPage() {
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/overview" title={t("title")} crumbs={[{ label: t("crumb") }]}>
       {state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
-      {opened && (
+      {msg && !openId && <p role={msg.bad ? "alert" : "status"} className={msg.bad ? c.error : c.note} style={{ marginBottom: 12 }}>{msg.text}</p>}
+      {openId && (
         <article>
           <header className={`${j.bar} no-print`}>
             <button type="button" className={c.btn} onClick={close}>{tr("back")}</button>
             <button type="button" className={`${c.btn} ${r.actions}`} onClick={() => window.print()}>{tr("print")}</button>
           </header>
-          <h2 style={{ margin: "4px 0 8px", fontSize: 20, fontWeight: 700 }}>{opened.name}</h2>
-          <HafizReportView key={opened.studentId} id={opened.studentId} />
+          <HafizReportView key={openId} id={openId} />
         </article>
       )}
-      {!data ? state !== "failed" && <Skeleton height={320} /> : (
-        <div className={s.grid} hidden={!!opened}>
-          <section className={`${s.card} ${s.full}`} data-testid="ward-today">
-            <div className={s.head}><h2>{t("todayTitle")}</h2><span className={s.muted}>{bothCalendars(data.today, locale)}</span></div>
-            <b style={{ fontSize: 24 }}>{f("doneOf", { n: n(inState("done").length), total: n(data.hafiz.length) })}</b>
-            <div className={s.stack} aria-hidden="true">
-              {([["done", s.cDone], ["excused", s.cExcused], ["open", s.cOpen]] as const).map(([k, cls]) => inState(k).length > 0 && <i key={k} className={cls} style={{ flex: inState(k).length }} />)}
-            </div>
-            {group("done", t("gDone"))}
-            {group("open", t("gOpen"))}
-            {group("excused", t("gExcused"))}
-            <p className={s.muted} style={{ margin: "12px 0 0" }}>{t("dayEnds")}</p>
-            {data.pendingRequests > 0 && <Link className={c.btn} style={{ marginTop: 12, minHeight: 44 }} href="/admin/muddakir/requests">{f("requests", { n: n(data.pendingRequests) })}</Link>}
-          </section>
-
-          <section className={`${s.card} ${s.s6}`} data-testid="late">
-            <div className={s.head}><h2>{t("lateTitle")}</h2></div>
-            {late.length === 0 ? <p className={s.empty}>{t("lateNone")}</p> : (
-              <>
-                <p className={s.muted} style={{ margin: 0 }}>{t("lateNote")}</p>
-                <div className={s.list}>
-                  {late.map((h) => (
-                    <div key={h.studentId} className={s.item}>
-                      <div>
-                        {name(h)}
-                        <span className={s.muted}>{[h.supervisorName ?? t("noSupervisor"), h.unrecorded > 0 && f("lateUnrecorded", { n: n(h.unrecorded) })].filter(Boolean).join(" · ")}</span>
-                      </div>
-                      <span className={`${s.pill} ${h.missed > 1 ? s.pBad : s.pWarn}`}>{f("lateDays", { n: n(h.missed) })}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-
-          <section className={`${s.card} ${s.s6}`} data-testid="supervisors">
-            <div className={s.head}><h2>{f("supTitle", { n: n(data.supervisors.length) })}</h2></div>
-            {data.supervisors.length === 0 ? <p className={s.empty}>{t("supNone")}</p> : (
-              <div className={s.list}>
-                {data.supervisors.map((x) => (
-                  <div key={x.id} className={s.item}>
-                    <div><b>{x.name}</b></div>
-                    <span className={`${s.pill} ${x.full ? s.pWarn : s.pOk}`}>{f("supLoad", { n: n(x.load), max: n(x.max) })}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className={`${s.card} ${s.full}`} data-testid="all-hafiz">
-            <div className={s.head}><h2>{f("hafizTitle", { n: n(data.hafiz.length) })}</h2></div>
-            {data.hafiz.length === 0 ? <p className={s.empty}>{t("noHafiz")}</p> : (
-              <>
-                <div className={c.head}><input type="search" placeholder={t("search")} aria-label={t("search")} value={search} onChange={(e) => setSearch(e.target.value)} style={{ height: 44 }} /></div>
-                {shown.length === 0 && <p className={s.empty}>{t("noMatch")}</p>}
-                <div className={s.list}>
-                  {shown.map((h) => (
-                    <div key={h.studentId} className={s.item} data-testid="hafiz-row">
-                      <div>
-                        {name(h)}
-                        <span className={s.muted}>{stageOf(h)} · {h.supervisorName ?? <Link className={c.link} href="/admin/muddakir">{t("noSupervisor")} — {t("assign")}</Link>}</span>
-                      </div>
-                      <span className={`${s.pill} ${PILL[h.today]}`}>{t(`t_${h.today}`)}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-        </div>
+      {data ? body(data) : state !== "failed" && <Skeleton height={320} />}
+      {data && sheet === "spread" && <SpreadSheet data={data} onClose={() => setSheet(null)} onDone={(text, bad) => { setSheet(null); setMsg({ text, bad }); retry(); }} />}
+      {data && sheet === "date" && (
+        <Modal open sheet onClose={() => setSheet(null)} title={t("qdTitle")} footer={<button type="button" className={`${c.btnPrimary} ${s.tap}`} disabled={busy || !date || date < data.today} onClick={() => void saveDate()}>{t("save")}</button>}>
+          <label className={c.field}>{t("qdDate")}<input type="date" min={data.today} value={date} onChange={(e) => setDate(e.target.value)} style={{ minHeight: 44 }} /></label>
+          {date >= data.today && <p className={c.sub}>{bothCalendars(date, locale)}</p>}
+        </Modal>
       )}
     </AppShell>
   );

@@ -44,7 +44,7 @@ describe("نطاق قائمة التلعيب", () => {
     }
   });
 
-  it("مدير برنامج المُدَّكِر حفّاظه، ومشرفه من يشرف عليهم وحدهم، ولو طلب وضعاً آخر", async () => {
+  it("مدير برنامج مُدَّكِر حفّاظه، ومشرفه من يشرف عليهم وحدهم، ولو طلب وضعاً آخر", async () => {
     const s = await scaffold();
     const manager = await actor(Role.TEACHER);
     await prisma.muddakirStaff.create({ data: { userId: manager.id, role: "MANAGER", assignedBy: manager.id } });
@@ -74,7 +74,7 @@ describe("نطاق قائمة التلعيب", () => {
     expect(await prisma.badgeGrant.count()).toBe(0);
   });
 
-  it("الحافظ: رحلته لا يراها وليّه، ومن خرج من المُدَّكِر إلى حلقةٍ يرى رحلته في حلقته وحدها", async () => {
+  it("الحافظ: رحلته لا يراها وليّه، ومن خرج من مُدَّكِر إلى حلقةٍ يرى رحلته في حلقته وحدها", async () => {
     const s = await scaffold();
     const guardian = await actor(Role.GUARDIAN);
     for (const x of [s.hafiz, s.climber]) await prisma.guardianLink.create({ data: { guardianId: guardian.id, studentId: x.id, status: "ACTIVE" } });
@@ -98,7 +98,7 @@ describe("نطاق قائمة التلعيب", () => {
 });
 
 describe("المرحلة بجانب الاسم هي محطّة «الحاليّة» في رحلته", () => {
-  it("مراقي والقاعدة والمُدَّكِر", async () => {
+  it("مراقي والقاعدة ومُدَّكِر", async () => {
     const s = await scaffold();
     const phase = (ordinal: number, nameAr: string, fromSurah: number, toSurah: number, toAyah: number) =>
       prisma.stage.create({ data: { programId: s.maraqi.id, kind: StageKind.MAIN_STAGE, ordinal, nameAr, fromSurah, fromAyah: 1, toSurah, toAyah } });

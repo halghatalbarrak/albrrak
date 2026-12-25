@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { muddakirAr, stageLabel, tMuddakir } from "../ar/muddakir";
 
-describe("قاموس المُدَّكِر (العربيّة)", () => {
+describe("قاموس مُدَّكِر (العربيّة)", () => {
   it("يستدعى بمفتاح", () => {
     expect(tMuddakir("programName")).toBe("مُدَّكِر");
     expect(tMuddakir("roleHafiz")).toBe("الحافظ");

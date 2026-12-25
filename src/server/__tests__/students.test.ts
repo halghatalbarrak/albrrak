@@ -62,9 +62,9 @@ describe("بيانات القائمة والتعديل (§4)", () => {
     expect(await put(qaidah.id, "IN_QAIDAH")).toMatchObject({ program: "QAIDAH_MADANIYYAH", needsPlacement: false });
   });
 
-  it("البالغ: لا «بلا وليّ»، ولا «بانتظار التسكين» إن كان في المدّكر بلا حلقة؛ ومن دون 18 كما كان", async () => {
+  it("البالغ: لا «بلا وليّ»، ولا «بانتظار التسكين» إن كان في مُدَّكِر بلا حلقة؛ ومن دون 18 كما كان", async () => {
     const { student, user } = await acceptedStudent();
-    const muddakir = await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "المدّكر" } });
+    const muddakir = await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "مُدَّكِر" } });
     await prisma.guardianLink.updateMany({ where: { studentId: student.id }, data: { status: "UNLINKED" } });
     await prisma.enrollment.updateMany({ where: { studentId: student.id }, data: { programId: muddakir.id, circleId: null } });
     const born = async (birthDate: string) => {

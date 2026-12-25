@@ -1,8 +1,10 @@
 import {
   MuddakirDeliveryMode,
+  MuddakirFaceState,
   MuddakirMode,
   MuddakirStaffRole,
   ProgramHistoryReason,
+  ProgramKey,
   Role,
   Prisma,
   type PrismaClient,
@@ -11,6 +13,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
 
+import { resumeEnrollment, suspendEnrollment } from "./enrollment";
 import { emitEvent } from "./events";
 import { isSupervisorCapable } from "./muddakir-staff";
 import { verr, aerr } from "./errors";
@@ -231,6 +234,10 @@ export interface HafizRow {
   track: number; // ١ | ٢ | ٣ أوجه/يوم
   mode: MuddakirMode;
   tilawaEnabled: boolean;
+  /** أوجه محفوظه من ٦٠٤. */
+  memorized: number;
+  /** معلّقٌ مؤقّتاً: منذ متى ولماذا. */
+  paused: { since: string; reason: string | null } | null;
 }
 
 // جداول المُدَّكِر بلا FK (نصّيّة)، فتُجلب الأسماء باستعلاماتٍ منفصلة بالمعرّفات.
@@ -245,36 +252,60 @@ async function namesByUserId(db: PrismaClient, ids: string[]): Promise<Map<strin
   return new Map(rows.map((r) => [r.id, r.nameAsInId]));
 }
 
-/** قائمة حفّاظ المُدَّكِر: الاسم والمرحلة والمشرف النشط ونمط اللقاء والمسار والوضع ومُعين التسميع. */
-export async function listMuddakirHafiz(db: PrismaClient = prisma): Promise<HafizRow[]> {
-  const profiles = await db.muddakirProfile.findMany({
-    where: { studentId: { in: [...(await enrolledHafizIds(db))] } },
-    select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true },
-  });
-  const studentIds = profiles.map((p) => p.studentId);
-  const sups = await db.muddakirSupervision.findMany({
-    where: { studentId: { in: studentIds }, endedAt: null },
-    select: { studentId: true, supervisorId: true },
-  });
-  const byStudent = new Map(sups.map((s) => [s.studentId, s.supervisorId]));
-  const studentNames = await namesByStudentId(db, studentIds);
+async function hafizRows(db: PrismaClient, ids: string[]): Promise<HafizRow[]> {
+  if (!ids.length) return [];
+  const mine = { studentId: { in: ids } };
+  const [profiles, sups, names, faces, paused] = await Promise.all([
+    db.muddakirProfile.findMany({ where: mine, select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true } }),
+    db.muddakirSupervision.findMany({ where: { ...mine, endedAt: null }, select: { studentId: true, supervisorId: true } }),
+    namesByStudentId(db, ids),
+    db.muddakirFace.groupBy({ by: ["studentId"], where: { ...mine, state: { not: MuddakirFaceState.NEW } }, _count: { _all: true } }),
+    db.enrollment.findMany({ where: { ...mine, endedAt: null, suspendedAt: { not: null }, program: { key: ProgramKey.MUDDAKIR } }, select: { studentId: true, suspendedAt: true, suspendedReason: true } }),
+  ]);
+  const supervisorOf = new Map(sups.map((s) => [s.studentId, s.supervisorId]));
   const supNames = await namesByUserId(db, [...new Set(sups.map((s) => s.supervisorId))]);
+  const facesOf = new Map(faces.map((f) => [f.studentId, f._count._all]));
+  const pausedOf = new Map(paused.map((e) => [e.studentId, { since: e.suspendedAt!.toISOString(), reason: e.suspendedReason || null }]));
   return profiles
-    .map((p) => {
-      const supervisorId = byStudent.get(p.studentId) ?? null;
+    .map(({ currentStageId, ...p }) => {
+      const supervisorId = supervisorOf.get(p.studentId) ?? null;
       return {
-        studentId: p.studentId,
-        name: studentNames.get(p.studentId) ?? "—",
-        stage: Number(p.currentStageId ?? "1") || 1,
+        ...p,
+        name: names.get(p.studentId) ?? "—",
+        stage: Number(currentStageId ?? "1") || 1,
         supervisorId,
         supervisorName: supervisorId ? (supNames.get(supervisorId) ?? "—") : null,
-        deliveryMode: p.deliveryMode,
-        track: p.track,
-        mode: p.mode,
-        tilawaEnabled: p.tilawaEnabled,
+        memorized: facesOf.get(p.studentId) ?? 0,
+        paused: pausedOf.get(p.studentId) ?? null,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+}
+
+/** قائمة الحفّاظ كلّهم، ومنهم المعلّقون. */
+export const listMuddakirHafiz = async (db: PrismaClient = prisma): Promise<HafizRow[]> => hafizRows(db, [...(await enrolledHafizIds(db))]);
+
+/** المسارات المتاحة عند الإلحاق (أوجه/يوم) من إعداد البرنامج. */
+export async function enrollTracks(db: PrismaClient = prisma): Promise<number[]> {
+  const v = await getProgramSetting(await muddakirProgramId(db), "tracks", db);
+  const tracks = Array.isArray(v) ? v.filter((x): x is number => x === 1 || x === 2 || x === 3) : [];
+  return tracks.length ? [...new Set(tracks)].sort() : [1, 2, 3];
+}
+
+const PAUSE_REASON_MAX = 200;
+
+/** تعليقٌ مؤقّت: يخرج الحافظ من التوزيع والتحضير والترتيب وتُحسب أيّامه عذراً، وسجلّه ومشرفه باقيان. */
+export async function pauseHafiz(args: { actorId: string; studentId: string; reason: unknown }, db: PrismaClient = prisma): Promise<void> {
+  const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+  if (reason.length > PAUSE_REASON_MAX) throw verr("suspendReasonTooLong");
+  if (!(await enrolledHafizIds(db)).has(args.studentId)) throw verr("hafizNotEnrolledInMuddakir");
+  await suspendEnrollment(args.actorId, args.studentId, reason, null, db);
+}
+
+/** «إرجاع» المعلّق كما كان. */
+export async function returnHafiz(args: { actorId: string; studentId: string }, db: PrismaClient = prisma): Promise<void> {
+  if (!(await enrolledHafizIds(db)).has(args.studentId)) throw verr("hafizNotEnrolledInMuddakir");
+  await resumeEnrollment(args.actorId, args.studentId, db);
 }
 
 /** تبديل حالة مُعين التسميع لحافظٍ واحد. */
@@ -318,36 +349,9 @@ export async function listSupervisorsWithLoad(db: PrismaClient = prisma): Promis
 
 /** حفّاظ مشرفٍ معيّن (للقراءة فقط في عرض المشرف). */
 export async function listHafizForSupervisor(supervisorId: string, db: PrismaClient = prisma): Promise<HafizRow[]> {
-  const sups = await db.muddakirSupervision.findMany({
-    where: { supervisorId, endedAt: null },
-    select: { studentId: true },
-  });
+  const sups = await db.muddakirSupervision.findMany({ where: { supervisorId, endedAt: null }, select: { studentId: true } });
   const enrolled = await enrolledHafizIds(db);
-  const studentIds = sups.map((s) => s.studentId).filter((id) => enrolled.has(id));
-  if (!studentIds.length) return [];
-  const profiles = await db.muddakirProfile.findMany({
-    where: { studentId: { in: studentIds } },
-    select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true },
-  });
-  const profileBy = new Map(profiles.map((p) => [p.studentId, p]));
-  const studentNames = await namesByStudentId(db, studentIds);
-  const supName = (await namesByUserId(db, [supervisorId])).get(supervisorId) ?? "—";
-  return studentIds
-    .map((studentId) => {
-      const p = profileBy.get(studentId);
-      return {
-        studentId,
-        name: studentNames.get(studentId) ?? "—",
-        stage: Number(p?.currentStageId ?? "1") || 1,
-        supervisorId,
-        supervisorName: supName,
-        deliveryMode: p?.deliveryMode ?? MuddakirDeliveryMode.IN_PERSON,
-        track: p?.track ?? 1,
-        mode: p?.mode ?? MuddakirMode.ACTIVE,
-        tilawaEnabled: p?.tilawaEnabled ?? false,
-      };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  return hafizRows(db, [...new Set(sups.map((s) => s.studentId))].filter((id) => enrolled.has(id)));
 }
 
 /** يغيّر وضع الحافظ (ACTIVE ↔ REVIEW_ONLY) — صلاحيّة الإدارة. */

@@ -16,7 +16,7 @@ export const appshellEn: Record<AppshellKey, string> = {
   myRoles: "Your role pages",
   home_admin: "Administration",
   home_circle: "My circle",
-  home_muddakir: "Al-Muddakir",
+  home_muddakir: "Muddakir",
   home_reciter: "Harvest",
   home_exam: "Recitation (Sard)",
   home_donor: "Sponsor dashboard",
@@ -27,5 +27,5 @@ export const appshellEn: Record<AppshellKey, string> = {
   home_student: "My page",
   modes: "Admin mode",
   mode_circles: "Circles",
-  mode_muddakir: "Al-Muddakir",
+  mode_muddakir: "Muddakir",
 };

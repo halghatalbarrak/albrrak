@@ -24,7 +24,7 @@ async function seedDays(studentId: string, seq: [string, MuddakirDayStatus][]) {
   await prisma.muddakirDay.createMany({ data: seq.map(([date, status]) => ({ studentId, dayDate: new Date(`${date}T00:00:00.000Z`), status })) });
 }
 
-describe("studentStreak — من أيّام المدّكر (مملوءٌ تقويميّاً)", () => {
+describe("studentStreak — من أيّام مُدَّكِر (مملوءٌ تقويميّاً)", () => {
   it("سبعة أيّام متتالية إتمام ⟵ 7", async () => {
     const s = await muddakirStudent();
     await seedDays(s.id, Array.from({ length: 7 }, (_, i) => [addDays(TODAY, -6 + i), MuddakirDayStatus.COMPLETE] as [string, MuddakirDayStatus]));

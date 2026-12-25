@@ -22,7 +22,7 @@ export const eventsAr = {
   fieldCapacityPlaceholder: "بلا حدّ",
   fieldScope: "النطاق",
   scopeCircles: "الحلقات",
-  scopeMuddakir: "المدّكر",
+  scopeMuddakir: "مُدَّكِر",
   fieldTerms: "نصّ الشروط والأحكام (اختياريّ)",
   btnCreate: "إنشاء",
   btnCreating: "جارٍ…",

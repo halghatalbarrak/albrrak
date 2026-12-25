@@ -56,7 +56,7 @@ describe("GET /api/khatm", () => {
     expect(await ask(student.jwt, other.student.id)).toBe(403);
   });
 
-  it("مشرف المُدَّكِر حفّاظه وحدهم، وبعد انتهاء إشرافه 403", async () => {
+  it("مشرف مُدَّكِر حفّاظه وحدهم، وبعد انتهاء إشرافه 403", async () => {
     const { mine, other } = await scaffold();
     const sup = await actor([Role.ARIF]);
     const link = await prisma.muddakirSupervision.create({ data: { supervisorId: sup.user.id, studentId: mine.student.id } });

@@ -12,7 +12,7 @@ import { mintJwt } from "../testing/auth";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
-// غير الملحق بالمُدَّكِر لا يظهر في صفحاته إلا من بحث «إلحاق طالب من الحلقات». كلّ الأسماء وهميّة.
+// غير الملحق بمُدَّكِر لا يظهر في صفحاته إلا من بحث «إلحاق طالب من الحلقات». كلّ الأسماء وهميّة.
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
@@ -87,7 +87,7 @@ describe("بحث الإلحاق", () => {
     expect(body.more).toBe(true);
   });
 
-  it("لا يعرض الملحق بالمُدَّكِر ولا المحذوف", async () => {
+  it("لا يعرض الملحق بمُدَّكِر ولا المحذوف", async () => {
     const s = await scaffold();
     await s.add("سالم الملحق", null, s.mud.id);
     const gone = await s.add("سالم المحذوف");
@@ -111,7 +111,7 @@ describe("بحث الإلحاق", () => {
   });
 });
 
-describe("بقيّة صفحات المُدَّكِر", () => {
+describe("بقيّة صفحات مُدَّكِر", () => {
   it("لا اسم لطالبٍ غير ملحق، لا من الحلقات ولا ممّن خرج من البرنامج", async () => {
     const s = await scaffold();
     const sup = await actor([Role.ARIF]);

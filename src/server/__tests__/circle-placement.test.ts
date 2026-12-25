@@ -45,7 +45,7 @@ describe("معلّم الحلقة", () => {
     expect((await getPlacementBoard(s.teacher.id, "circles", prisma)).recent).toMatchObject([{ studentId: id, circleName: s.mine.nameAr, at: event.createdAt.toISOString() }]);
   });
 
-  it("لا ينقل من حلقةٍ أخرى، ولا يسكّن قبل القبول أو اعتماد اختبار القراءة، ولا المفصول، ولا طالب المدّكر", async () => {
+  it("لا ينقل من حلقةٍ أخرى، ولا يسكّن قبل القبول أو اعتماد اختبار القراءة، ولا المفصول، ولا طالب مُدَّكِر", async () => {
     const s = await scaffold();
     const enrolled = await s.student(StudentState.IN_MARAQI);
     await prisma.enrollment.create({ data: { studentId: enrolled, circleId: s.other.id, programId: s.maraqi.id } });
@@ -102,8 +102,8 @@ describe("معلّم الحلقة", () => {
   });
 });
 
-describe("مدير المدّكر", () => {
-  it("يسكّن طالب المدّكر في أيّ حلقة ويبقى في برنامجه، ولا ينقله بعدها، ولا يسكّن غير طلاب المدّكر", async () => {
+describe("مدير مُدَّكِر", () => {
+  it("يسكّن طالب مُدَّكِر في أيّ حلقة ويبقى في برنامجه، ولا ينقله بعدها، ولا يسكّن غير طلاب مُدَّكِر", async () => {
     const s = await scaffold();
     const [hafiz, maraqi] = [await s.hafiz(), await s.student(StudentState.IN_MARAQI)];
     expect((await getPlacementBoard(s.manager.id, "muddakir", prisma)).waiting.map((x) => x.studentId)).toEqual([hafiz]);
@@ -115,7 +115,7 @@ describe("مدير المدّكر", () => {
 });
 
 describe("غيرهم", () => {
-  it("معلّمٌ بلا حلقة، وموظّف المدّكر غير المدير، والوليّ: ممنوعون", async () => {
+  it("معلّمٌ بلا حلقة، وموظّف مُدَّكِر غير المدير، والوليّ: ممنوعون", async () => {
     const s = await scaffold();
     const id = await s.student(StudentState.IN_MARAQI);
     const people = [await createUser(prisma, { roles: [Role.TEACHER] }), await createUser(prisma, { roles: [Role.GUARDIAN] }), await createUser(prisma, { roles: [] })];

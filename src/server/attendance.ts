@@ -244,6 +244,9 @@ export interface RecordSessionResult {
 }
 
 /** ما يصير «مستأذن» في يوم استئذانٍ معتمَد. */
+/** من يُحضَّر في هذا الجانب: المعلّق مؤقّتاً من مُدَّكِر لا يُحضَّر. */
+const recordedIn = (mode: AdminMode) => ({ ...enrolledIn(mode), ...(mode === "muddakir" ? { suspendedAt: null } : {}) });
+
 const IS_AWAY: ReadonlySet<AttendanceStatus> = new Set([AttendanceStatus.ABSENT_UNEXCUSED, AttendanceStatus.PRE_EXCUSED]);
 
 /**
@@ -263,7 +266,7 @@ export async function recordSession(
 
   // قائمة الحلقة = المنتسبون نشطًا في هذا الجانب، ومن ذُكر من أهلها (رصدٌ محفوظٌ في الجهاز قبل الفصل).
   const enrollments = await db.enrollment.findMany({
-    where: { circleId: args.circleId, OR: [enrolledIn(args.mode ?? "circles"), { endedAt: null, studentId: { in: args.exceptions.map((m) => m.studentId) } }] },
+    where: { circleId: args.circleId, OR: [recordedIn(args.mode ?? "circles"), { endedAt: null, studentId: { in: args.exceptions.map((m) => m.studentId) } }] },
     select: { studentId: true },
   });
   const roster = new Set(enrollments.map((e) => e.studentId));
@@ -466,7 +469,7 @@ export async function getSessionRoster(
 ): Promise<RosterRow[]> {
   const d = toDateOnly(date);
   const enrollments = await db.enrollment.findMany({
-    where: { circleId, ...enrolledIn(mode) },
+    where: { circleId, ...recordedIn(mode) },
     select: {
       program: { select: { key: true } },
       student: { select: { id: true, user: { select: { nameAsInId: true } } } },

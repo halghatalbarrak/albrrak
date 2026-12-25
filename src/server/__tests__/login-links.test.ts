@@ -20,7 +20,7 @@ async function programManager() {
   return u.id;
 }
 async function hafiz(data: { phone?: string | null; birthDate?: Date | null; roles?: Role[] } = {}) {
-  const program = await prisma.program.upsert({ where: { key: ProgramKey.MUDDAKIR }, update: {}, create: { key: ProgramKey.MUDDAKIR, nameAr: "المُدَّكِر" } });
+  const program = await prisma.program.upsert({ where: { key: ProgramKey.MUDDAKIR }, update: {}, create: { key: ProgramKey.MUDDAKIR, nameAr: "مُدَّكِر" } });
   const { user, student } = await createStudent(prisma);
   await prisma.enrollment.create({ data: { studentId: student.id, programId: program.id } });
   return prisma.user.update({ where: { id: user.id }, data: { authId: null, email: null, phone: nextPhone(), birthDate: adult, ...data } });

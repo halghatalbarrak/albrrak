@@ -79,7 +79,7 @@ test("المعلّم: سطرٌ لكلّ طالبٍ بنداءٍ واحد، وا�
   await fits(page);
 });
 
-test("مشرف المُدَّكِر: سطرٌ لكلّ حافظ", async ({ page }) => {
+test("مشرف مُدَّكِر: سطرٌ لكلّ حافظ", async ({ page }) => {
   const h = { studentId: "s1", name: "حافظ تجريبي", stage: 1, track: 1, shortfallDays: 0, makeupPending: 0, excusesThisMonth: 0, excuseLimit: null, excuseLimitExceeded: false, repErrors: 0, weakFaces: 0, openTreatments: 0, trackRequestPending: false };
   await open(page, "/muddakir/supervisor", ["ARIF"], "ar", { "**/api/muddakir/supervisor": { hafiz: [h] } });
   await expect(page.getByTestId("khatm-line")).toContainText("المنجز 45%", { timeout: 10_000 });

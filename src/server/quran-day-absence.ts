@@ -1,4 +1,4 @@
-import { type Prisma, type PrismaClient, type QuranDay, type Role, MuddakirFaceState, ProgramKey } from "@prisma/client";
+import { type Prisma, type PrismaClient, type QuranDay, type Role, MuddakirFaceState } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -6,7 +6,7 @@ import { liveMarks, type QuranDayType } from "@/lib/muddakir";
 import { expelIn } from "./enrollment";
 import { aerr, verr } from "./errors";
 import { moveToListener } from "./muddakir-listeners";
-import { enrolledHafizIds } from "./muddakir-profile";
+import { activeHafizIds, enrolledHafizIds } from "./muddakir-profile";
 import { PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
 import { quranDayRecords, type RecordSummary } from "./quran-day-record";
 import { activeSuspension } from "./quran-day-suspension";
@@ -55,10 +55,10 @@ export const isDue = (o: { makeupDate: Date | null }, date: string): boolean => 
  */
 export async function closingList(db: Db, day: QuranDay): Promise<ClosingRow[]> {
   const date = makkahDayDate(day.openedAt);
-  const [assigned, enrolled, heard, owed, stopped, suspensions] = await Promise.all([
+  const [assigned, active, heard, owed, stopped, suspensions] = await Promise.all([
     day.live ? db.quranDayAttendance.findMany({ where: { dayId: day.id, status: "ABSENT" } }).then((r) => r.map((a) => ({ studentId: a.studentId, listenerUserId: "" })))
       : db.muddakirListening.findMany({ where: { endedAt: null } }),
-    enrolledHafizIds(db), heardIn(db, day.id), owedRows(db),
+    activeHafizIds(db), heardIn(db, day.id), owedRows(db),
     db.muddakirListener.findMany({ where: { stoppedAt: { not: null } }, select: { userId: true } }),
     db.quranDaySuspension.findMany({ where: { OR: [{ decision: null }, { dayId: day.id }] }, select: { studentId: true } }),
   ]);
@@ -66,18 +66,17 @@ export async function closingList(db: Db, day: QuranDay): Promise<ClosingRow[]> 
   const dueBy = (id: string) => owed.some((o) => o.studentId === id && isDue(o, date));
   const dueLater = (id: string) => owed.some((o) => o.studentId === id && !isDue(o, date));
   const asked = assigned.filter(({ studentId: id, listenerUserId }) =>
-    enrolled.has(id) && !heard.has(id) && !done.has(id) && !off.has(listenerUserId) && (day.makeup ? dueBy(id) : !dueLater(id)));
+    active.has(id) && !heard.has(id) && !done.has(id) && !off.has(listenerUserId) && (day.makeup ? dueBy(id) : !dueLater(id)));
   const ids = asked.map((a) => a.studentId);
-  const [students, listeners, memorized, apologies, frozen] = await Promise.all([
+  const [students, listeners, memorized, apologies] = await Promise.all([
     db.student.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } }),
     db.user.findMany({ where: { id: { in: asked.map((a) => a.listenerUserId) } }, select: { id: true, nameAsInId: true } }),
     db.muddakirFace.findMany({ where: { studentId: { in: ids }, state: { not: MuddakirFaceState.NEW } }, distinct: ["studentId"], select: { studentId: true } }),
     db.quranDayApology.findMany({ where: { studentId: { in: ids }, status: { not: "REJECTED" }, OR: [{ dayId: null }, { dayId: day.id }] }, select: { studentId: true, status: true } }),
-    db.enrollment.findMany({ where: { studentId: { in: ids }, endedAt: null, suspendedAt: { not: null }, program: { key: ProgramKey.MUDDAKIR } }, select: { studentId: true } }),
   ]);
   const has = (list: { studentId: string }[], id: string) => list.some((x) => x.studentId === id);
   return students
-    .filter((s) => has(memorized, s.id) && !has(frozen, s.id) && !has(apologies.filter((a) => a.status === "ACCEPTED"), s.id))
+    .filter((s) => has(memorized, s.id) && !has(apologies.filter((a) => a.status === "ACCEPTED"), s.id))
     .map((s) => {
       const by = asked.find((a) => a.studentId === s.id)!.listenerUserId;
       return { studentId: s.id, name: s.user.nameAsInId, listener: listeners.find((l) => l.id === by)?.nameAsInId ?? "", apologyPending: has(apologies, s.id) };

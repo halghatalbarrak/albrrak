@@ -13,7 +13,7 @@ import { fakeAuthProvider, mintJwt } from "../testing/auth";
 import { createStudent, createUser, seedMushafFaces } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
-const muddakir = () => prisma.program.upsert({ where: { key: ProgramKey.MUDDAKIR }, update: {}, create: { key: ProgramKey.MUDDAKIR, nameAr: "المُدَّكِر" } });
+const muddakir = () => prisma.program.upsert({ where: { key: ProgramKey.MUDDAKIR }, update: {}, create: { key: ProgramKey.MUDDAKIR, nameAr: "مُدَّكِر" } });
 beforeEach(async () => { await resetDb(); await muddakir(); });
 afterAll(() => prisma.$disconnect());
 

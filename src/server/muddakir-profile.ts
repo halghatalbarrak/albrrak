@@ -1,5 +1,6 @@
 import { ProgramKey, type Prisma, type PrismaClient } from "@prisma/client";
 
+import { pausedHafizIds } from "./quran-day-suspension";
 import { getProgramSetting } from "./settings";
 
 // إنشاء ملفّ الحافظ (MuddakirProfile) بقيمه الافتراضيّة — idempotent. مفصولٌ في وحدةٍ صغيرة لا
@@ -11,17 +12,23 @@ type Db = PrismaClient | Prisma.TransactionClient;
 // رقمها نصًّا في currentStageId. «1» = المرحلة الأولى (الفاتحة…).
 export const MUDDAKIR_FIRST_STAGE = "1";
 
-/** مُعرّف برنامج المُدَّكِر (من المفتاح، لا رقمٌ مكتوب). يرمي إن لم يُبذَر البرنامج. */
+/** مُعرّف برنامج مُدَّكِر (من المفتاح، لا رقمٌ مكتوب). يرمي إن لم يُبذَر البرنامج. */
 export async function muddakirProgramId(db: Db): Promise<string> {
   const p = await db.program.findUnique({ where: { key: ProgramKey.MUDDAKIR }, select: { id: true } });
-  if (!p) throw new Error("برنامج المُدَّكِر غير مبذور.");
+  if (!p) throw new Error("برنامج مُدَّكِر غير مبذور.");
   return p.id;
 }
 
-/** الملحقون الآن = من قيدُه النشط بالمُدَّكِر. ملفّ الحافظ يبقى بعد خروجه، فلا يكفي وجوده لعرض اسمه. */
+/** الملحقون الآن = من قيدُه النشط بمُدَّكِر. ملفّ الحافظ يبقى بعد خروجه، فلا يكفي وجوده لعرض اسمه. */
 export async function enrolledHafizIds(db: Db): Promise<Set<string>> {
   const rows = await db.enrollment.findMany({ where: { endedAt: null, programId: await muddakirProgramId(db) }, select: { studentId: true } });
   return new Set(rows.map((r) => r.studentId));
+}
+
+/** الملحقون غير المعلّقين: من يُوزَّع ويُحضَّر ويُتابَع. */
+export async function activeHafizIds(db: Db): Promise<Set<string>> {
+  const [enrolled, paused] = await Promise.all([enrolledHafizIds(db), pausedHafizIds(db)]);
+  return new Set([...enrolled].filter((id) => !paused.has(id)));
 }
 
 /** مسار البداية للحافظ الجديد = أدنى المسارات المتاحة من Setting (افتراضيّ ١) — لا قيمة مكتوبة. */

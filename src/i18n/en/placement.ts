@@ -17,7 +17,7 @@ export const placementEn: Record<PlacementKey, string> = {
   by: "Placed by {x} · {d}",
   MARAQI: "Maraqi",
   QAIDAH_MADANIYYAH: "Madinah Reading Primer",
-  MUDDAKIR: "Al-Muddakir",
+  MUDDAKIR: "Muddakir",
   failed: "Not done. Try again.",
   loadFailed: "Could not load, or you are not allowed to place students.",
   retry: "Try again",

@@ -5,6 +5,7 @@ import { GET as overviewGET } from "@/app/api/muddakir/overview/route";
 import { getAdminHome } from "../admin-home";
 import { ingestEvents, type DeviceEvent } from "../muddakir-events";
 import { hafizDays } from "../muddakir-history";
+import { setMuddakirSetting } from "../muddakir-config";
 import { getMuddakirOverview } from "../muddakir-overview";
 import { ensureMuddakirProfile } from "../muddakir-profile";
 import { getCirclesDay } from "../report-daily";
@@ -30,7 +31,7 @@ async function hafiz(startedAt: string, circleId: string | null = null) {
   return { user, student };
 }
 
-describe("رئيسيّة «المُدَّكِر»", () => {
+describe("رئيسيّة «مُدَّكِر»", () => {
   it("ورد اليوم والمتأخّرون من الأحداث، وسبعة أيّامٍ بلا إجازة", async () => {
     const done = await hafiz("2026-06-01"), late = await hafiz("2026-06-01"), fresh = await hafiz("2026-06-10");
     for (const d of ["03", "04", "05", "06", "07", "08", "09", "10"])
@@ -40,12 +41,36 @@ describe("رئيسيّة «المُدَّكِر»", () => {
     await prisma.muddakirEvent.create({ data: { studentId: late.student.id, clientEventId: "x", type: "EXCUSE", dayDate: new Date("2026-06-07"), occurredAt: new Date(at("2026-06-07")), payload: { reason: "ILLNESS" } } });
 
     const o = await getMuddakirOverview(prisma, NOW);
-    const row = (id: string) => o.hafiz.find((h) => h.studentId === id)!;
+    const today = (id: string) => o.hafiz.find((h) => h.studentId === id)!.today, follow = (id: string) => o.follow.find((h) => h.studentId === id);
     expect(o.hafiz).toHaveLength(3);
-    expect(row(done.student.id)).toMatchObject({ today: "done", missed: 0 });
+    expect(today(done.student.id)).toBe("done");
+    expect(follow(done.student.id)).toBeUndefined();
     // ٠٣ و٠٤ و٠٨ بلا تسجيل، و٠٥ و٠٦ لم تُتمّ، و٠٧ معذور، و٠٩ ما زال قضاؤها ممكناً اليوم.
-    expect(row(late.student.id)).toMatchObject({ today: "open", missed: 5, unrecorded: 3 });
-    expect(row(fresh.student.id)).toMatchObject({ today: "open", missed: 0 }); // لا يُحسب عليه ما قبل التحاقه
+    expect(today(late.student.id)).toBe("open");
+    expect(follow(late.student.id)).toMatchObject({ missed: 5, unrecorded: 3, excuses: null });
+    expect(follow(fresh.student.id)).toBeUndefined(); // لا يُحسب عليه ما قبل التحاقه
+    // الأسبوع من الأحد ٠٧ إلى السبت ١٣، وما لم يأتِ فارغ. والماضي إلى مثل اليوم: ٠٣ وحدها (الالتحاق ٠١، و٠٣ أوّل إتمام).
+    expect(o.week).toEqual([["07", 1], ["08", 1], ["09", 1], ["10", 1], ["11", null], ["12", null], ["13", null]].map(([d, n]) => ({ date: `2026-06-${d}`, done: n })));
+    expect(o.lastWeek).toBe(1);
+    expect(o.unassigned.map((h) => h.studentId).sort()).toEqual([done, late, fresh].map((x) => x.student.id).sort());
+  });
+
+  it("المعلّق خارج العدّ، والجوال لمدير البرنامج وحده، وموعد اليوم القرآنيّ لا يكون ماضياً ولا مُقاماً", async () => {
+    const h = await hafiz("2026-06-01"), paused = await hafiz("2026-06-01");
+    await prisma.user.update({ where: { id: h.user.id }, data: { phone: "0500000001" } });
+    await prisma.enrollment.updateMany({ where: { studentId: paused.student.id }, data: { suspendedAt: NOW } });
+    const o = await getMuddakirOverview(prisma, NOW);
+    expect(o.hafiz.map((x) => x.studentId)).toEqual([h.student.id]);
+    expect(o.unassigned).toHaveLength(1);
+    expect(o.follow[0]!.phone).toBe("966500000001");
+    expect((await getMuddakirOverview(prisma, NOW, false)).follow[0]!.phone).toBeNull();
+
+    await expect(setMuddakirSetting("nextQuranDay", "2020-01-01", "m", prisma)).rejects.toMatchObject({ key: "quranDayDateInvalid" });
+    await setMuddakirSetting("nextQuranDay", "2099-01-01", "m", prisma);
+    expect((await getMuddakirOverview(prisma, NOW)).quranDay).toEqual({ open: false, next: "2099-01-01" });
+    expect((await getMuddakirOverview(prisma, new Date("2099-01-02T09:00:00Z"))).quranDay.next).toBeNull();
+    await prisma.quranDay.create({ data: { openedBy: "m", openedAt: new Date("2099-01-01T07:00:00Z"), closedAt: new Date("2099-01-01T08:00:00Z") } });
+    expect((await getMuddakirOverview(prisma, new Date("2099-01-01T09:00:00Z"))).quranDay.next).toBeNull();
   });
 
   it("القضاء في اليوم التالي يُحتسب، وأيّام انقطاع القيد لا تُعدّ", async () => {
@@ -75,7 +100,7 @@ describe("رئيسيّة «المُدَّكِر»", () => {
 });
 
 describe("لا تختلط أرقام الوضعين", () => {
-  it("الحلقات: العصر والمغرب بلا حفّاظ المُدَّكِر ونقاط وردهم، ولو كانت لأحدهم حلقة", async () => {
+  it("الحلقات: العصر والمغرب بلا حفّاظ مُدَّكِر ونقاط وردهم، ولو كانت لأحدهم حلقة", async () => {
     const program = await createProgram(prisma, ProgramKey.MARAQI);
     const circle = (nameAr: string, timeSlot: "ASR" | "ISHA") => prisma.circle.create({ data: { nameAr, timeSlot, gender: "MALE", programId: program.id } });
     const asr = await circle("حلقة العصر", "ASR"), isha = await circle("حلقة العشاء", "ISHA");

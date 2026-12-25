@@ -2,6 +2,7 @@ import { AutoEventType, PointGrantSource, type Prisma, type PrismaClient } from 
 
 import { tMuddakir } from "@/i18n/ar/muddakir";
 import { prisma } from "@/lib/prisma";
+import { makkahDayDate } from "@/lib/makkah-day";
 import { emitEvent } from "./events";
 import { verr } from "./errors";
 import { getProgramSetting, setProgramSetting } from "./settings";
@@ -15,7 +16,11 @@ import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
 type Db = PrismaClient | Prisma.TransactionClient;
 
 /** مفاتيح إعدادات المدّكر المسموح ضبطها (§٩/§١٢) — لا مفتاحَ خارجها. */
+/** موعد اليوم القرآنيّ القادم (YYYY-MM-DD) كما يحدّده المدير. تذكيرٌ في «نظرة عامّة»، ولا يفتح اليوم. */
+export const NEXT_QURAN_DAY = "nextQuranDay";
+
 export const MUDDAKIR_SETTING_KEYS = [
+  NEXT_QURAN_DAY,
   "stageJuzCount", "tracks", "newReps", "firstCleanReps", "yesterdayReps", "ribatWindowDays",
   "reviewCycleDays", "treatmentLineReps", "treatmentCleanSessions", "weakFaceThreshold",
   "maxHafizPerSupervisor", "meetingDay", "monthlyExcuseLimit", "weeklySurpriseJuz", "permanentWardJuz",
@@ -65,6 +70,7 @@ export async function listMuddakirSettings(db: Db = prisma): Promise<Record<stri
 /** يضبط إعداد مدّكرٍ من القائمة المسموحة فقط، ويُسجَّل في AuditLog. */
 export async function setMuddakirSetting(key: string, value: Prisma.InputJsonValue, actorId: string, db: Db = prisma): Promise<void> {
   if (!(MUDDAKIR_SETTING_KEYS as readonly string[]).includes(key)) throw verr("settingKeyNotAllowed");
+  if (key === NEXT_QURAN_DAY && !(typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && value >= makkahDayDate(new Date()))) throw verr("quranDayDateInvalid");
   const pid = await muddakirProgramId(db);
   await setProgramSetting({ programId: pid, key, value, actorId }, db as PrismaClient);
   await db.auditLog.create({ data: { action: "UPDATE", entity: "MuddakirSetting", entityId: key, actorId, label: JSON.stringify(value) } });

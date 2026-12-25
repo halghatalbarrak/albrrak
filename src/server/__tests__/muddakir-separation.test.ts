@@ -23,7 +23,7 @@ import { mintJwt } from "../testing/auth";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
-// طلاب المُدَّكِر منفصلون عن الحلقات: كلّ قائمةٍ وعددٍ في جانبه (قرار المدير، ديسمبر ٢٠٢٦).
+// طلاب مُدَّكِر منفصلون عن الحلقات: كلّ قائمةٍ وعددٍ في جانبه (قرار المدير، ديسمبر ٢٠٢٦).
 
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
@@ -90,7 +90,7 @@ describe("كلّ قائمةٍ بطلاب جانبها وحدهم", () => {
     expect(has(await s.get(periodGET, `?circle=${s.circle.id}&period=week&mode=muddakir`), all)).toEqual([s.seated]);
   });
 
-  it("رصد الحلقة لا يكتب شيئاً لحافظٍ لم يظهر، ورصد المُدَّكِر لا يمسّ طلاب الحلقة", async () => {
+  it("رصد الحلقة لا يكتب شيئاً لحافظٍ لم يظهر، ورصد مُدَّكِر لا يمسّ طلاب الحلقة", async () => {
     const s = await seed();
     const at = async () => (await prisma.attendance.findMany({ select: { studentId: true, status: true } })).sort((a, b) => a.studentId.localeCompare(b.studentId));
     const today = new Date();
@@ -123,7 +123,7 @@ describe("كلّ قائمةٍ بطلاب جانبها وحدهم", () => {
 
 describe("الحارس: كلّ صفحةٍ مشتركة تطلب جانبها", () => {
   const read = (f: string) => fs.readFileSync(path.join(process.cwd(), "src", f), "utf8");
-  it("نظائر المُدَّكِر تعيد استعمال صفحة الحلقات بلا نسخة", () => {
+  it("نظائر مُدَّكِر تعيد استعمال صفحة الحلقات بلا نسخة", () => {
     for (const p of ["students", "placement", "approvals", "attendance", "attendance/period", "attendance/review", "journey"]) expect(read(`app/admin/muddakir/${p}/page.tsx`)).toMatch(/export \{ default \} from/);
   });
   it("كلّ مسارٍ يقرأ الجانب", () => {
