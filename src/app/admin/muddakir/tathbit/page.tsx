@@ -7,6 +7,7 @@ import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Input, Select, Table, Badge, EmptyState, ui, sp, type Column } from "@/components/ui";
 import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 
 // شاشة إعدادات التثبيت (و٤، §٩/§١٢): سلّم التثبيت والإعدادات المحصورة وبنود نقاط المدّكر وسجلّ
 // الرفع المبكّر. المدير يُعدّل مباشرةً؛ والإداريّ تُصبح إجراءاته طلباً (الخادم يتفرّع). قراءةٌ للجميع.
@@ -56,6 +57,7 @@ async function token(): Promise<string | null> {
 const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `${sp(5)} 0 ${sp(2)}` };
 
 export default function MuddakirTathbitAdminPage() {
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");

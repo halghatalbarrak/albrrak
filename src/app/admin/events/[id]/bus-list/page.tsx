@@ -1,10 +1,11 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { ui, sp } from "@/components/ui";
-import { eventsAr as t } from "@/i18n/ar/events";
+import { useT } from "@/i18n/useT";
 
 interface ProgramItem {
   time: string;
@@ -40,6 +41,7 @@ function fmt(iso: string) {
 }
 
 export default function BusListPage() {
+  const t = useT("events");
   const { id: eventMetaId } = useParams<{ id: string }>();
   const [data, setData] = useState<BusData | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export default function BusListPage() {
       `/api/events/admin?eventMetaId=${encodeURIComponent(eventMetaId)}&bus=1`,
       { headers: { authorization: `Bearer ${token}` } },
     );
-    if (!res.ok) { setErr(t.busListErrFetch); return; }
+    if (!res.ok) { setErr(t("busListErrFetch")); return; }
     const json = (await res.json()) as { list: BusData };
     setData(json.list);
   }, [eventMetaId]);
@@ -60,7 +62,7 @@ export default function BusListPage() {
   useEffect(() => { void load(); }, [load]);
 
   if (err) return <p style={{ padding: "2rem", fontFamily: ui.font, color: ui.color.danger }}>{err}</p>;
-  if (!data) return <p style={{ padding: "2rem", fontFamily: ui.font, color: ui.color.muted }}>{t.busListLoading}</p>;
+  if (!data) return <p style={{ padding: "2rem", fontFamily: ui.font, color: ui.color.muted }}>{t("busListLoading")}</p>;
 
   const { event, students } = data;
 
@@ -68,7 +70,7 @@ export default function BusListPage() {
     <div style={{ fontFamily: ui.font, direction: "rtl", padding: "2rem", maxWidth: 900, margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sp(5) }}>
         <h1 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700 }}>
-          {event.nameAr} — {t.busListPageTitle}
+          {event.nameAr} — {t("busListPageTitle")}
         </h1>
         <button
           onClick={() => window.print()}
@@ -78,19 +80,19 @@ export default function BusListPage() {
             background: ui.color.surface,
           }}
         >
-          {t.busListPrint}
+          {t("busListPrint")}
         </button>
       </div>
 
       <div style={{ marginBottom: sp(5), fontSize: ui.text.xs, color: ui.color.muted, lineHeight: 1.8 }}>
         <div>{event.place} · {fmt(event.departureAt)}</div>
-        {event.meetingPoint && <div>{t.busListMeetingPoint} {event.meetingPoint}</div>}
-        {event.supervisorNames.length > 0 && <div>{t.busListSupervisors} {event.supervisorNames.join("، ")}</div>}
+        {event.meetingPoint && <div>{t("busListMeetingPoint")} {event.meetingPoint}</div>}
+        {event.supervisorNames.length > 0 && <div>{t("busListSupervisors")} {event.supervisorNames.join("، ")}</div>}
       </div>
 
       {event.program.length > 0 && (
         <div style={{ marginBottom: sp(5) }}>
-          <h2 style={{ fontSize: ui.text.base, fontWeight: 700, marginBottom: sp(2) }}>{t.programHeading}</h2>
+          <h2 style={{ fontSize: ui.text.base, fontWeight: 700, marginBottom: sp(2) }}>{t("programHeading")}</h2>
           <table style={{ borderCollapse: "collapse", fontSize: ui.text.xs }}>
             <tbody>
               {event.program.map((p, i) => (
@@ -106,12 +108,12 @@ export default function BusListPage() {
       )}
 
       <h2 style={{ fontSize: ui.text.base, fontWeight: 700, marginBottom: sp(2) }}>
-        {t.busListCount(students.length)}
+        {fill(t("busListCount"), { n: students.length })}
       </h2>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ui.text.xs }}>
         <thead>
           <tr style={{ background: ui.color.surface }}>
-            {[t.busListColNum, t.busListColStudent, t.busListColPhone, t.busListColNotes].map((h) => (
+            {[t("busListColNum"), t("busListColStudent"), t("busListColPhone"), t("busListColNotes")].map((h) => (
               <th key={h} style={{ padding: `${sp(2)} ${sp(3)}`, textAlign: "right", fontWeight: 700, border: `1px solid ${ui.color.border}` }}>{h}</th>
             ))}
           </tr>

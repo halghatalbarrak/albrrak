@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Input, Select, Field, ui, sp } from "@/components/ui";
-import type { EconomyKey } from "@/i18n/ar/economy";
+import { EconomyKey } from "@/i18n/ar/economy";
 import { useT } from "@/i18n/useT";
 
 export type GrantSource = "AUTO" | "TEACHER" | "ADMIN";

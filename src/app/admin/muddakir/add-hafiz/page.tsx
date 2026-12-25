@@ -7,7 +7,7 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, ui, sp } from "@/components/ui";
 import type { HafizLogin } from "@/server/muddakir-add-hafiz";
 import { fill } from "@/lib/ui-format";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import { newDraft, PositionEditor, PositionSummary, resolveDraft, useMushafMap, type PositionDraft } from "../PositionEditor";
 
 // صفحة إضافة حافظ جديد مباشرةً (ج-١٧ب) — المدير فقط. ثلاث مراحل: نموذج → معاينة → نجاح.
@@ -32,6 +32,7 @@ const inputStyle: React.CSSProperties = {
 
 
 export default function AddHafizPage() {
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
 
@@ -69,7 +70,7 @@ export default function AddHafizPage() {
   function validate(): string | null {
     if (!name.trim()) return `${tMuddakir("addHafizName")} مطلوب`;
     if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return "صيغة الجوال غير صحيحة (966 + 9 أرقام)";
-    if (isLegacy) return choice ? choice.problem : tMuddakir(failed ? "loadFailed" : "loading");
+    if (isLegacy) return choice ? choice.problem && tMuddakir(choice.problem) : tMuddakir(failed ? "loadFailed" : "loading");
     return null;
   }
 

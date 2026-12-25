@@ -7,7 +7,8 @@ import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { IMPORT_COLUMNS } from "@/lib/student-import-columns";
 import { AppShell, Button, Select, Table, ui, sp, type Column } from "@/components/ui";
-import { tStudentImport as t, type StudentImportKey } from "@/i18n/ar/student-import";
+import type { StudentImportKey } from "@/i18n/ar/student-import";
+import { useT } from "@/i18n/useT";
 
 interface Ref { id: string; nameAr: string }
 interface Circle { id: string; nameAr: string; programKey: string }
@@ -52,10 +53,11 @@ const REASON_KEY: Record<string, StudentImportKey> = {
   studentAlreadyInThisCircle: "reasonStudentAlreadyInThisCircle",
   studentThirteenNeedsPhone: "reasonStudentThirteenNeedsPhone",
 };
-const issueText = (c: string): string => (ISSUE_KEY[c] ? t(ISSUE_KEY[c]) : c);
-const reasonText = (k?: string): string => (k && REASON_KEY[k] ? t(REASON_KEY[k]) : t("reasonImportRowFailed"));
+const issueKey = (c: string): string => ISSUE_KEY[c] ?? c;
+const reasonKeyOf = (k?: string): string => (k && REASON_KEY[k]) || "reasonImportRowFailed";
 
 export default function StudentImportPage() {
+  const t = useT("studentImport");
   const { me } = useMe();
   const isSuper = (me?.roles ?? []).includes("SUPER_ADMIN");
 
@@ -169,7 +171,7 @@ export default function StudentImportPage() {
         const needRel = r.issues.some((i) => i.code === "relationUnmatched" || i.code === "missingGuardianRelation");
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
-            {r.issues.map((i, k) => <span key={k} style={{ color: toneColor(i.level), fontSize: ui.text.xs }}>{issueText(i.code)}</span>)}
+            {r.issues.map((i, k) => <span key={k} style={{ color: toneColor(i.level), fontSize: ui.text.xs }}>{t(issueKey(i.code))}</span>)}
             {needNat && (
               <Select value={overrides[r.index]?.nationalityId ?? ""} onChange={(e) => setOverride(r.index, { nationalityId: e.target.value })} aria-label={t("fixNationality")}>
                 <option value="">{t("fixPick")}</option>
@@ -193,7 +195,7 @@ export default function StudentImportPage() {
     { key: "name", header: t("colName"), cell: (o) => o.name || "—" },
     { key: "id", header: t("colId"), cell: (o) => (o.maskedId ? arNum(o.maskedId) : "—") },
     { key: "res", header: t("colStatus"), cell: (o) => <span style={{ color: o.ok ? ui.color.success : ui.color.danger, fontWeight: 600 }}>{o.ok ? t("outcomeOk") : t("outcomeFail")}</span> },
-    { key: "reason", header: t("colReason"), cell: (o) => (o.ok ? "—" : reasonText(o.reasonKey)) },
+    { key: "reason", header: t("colReason"), cell: (o) => (o.ok ? "—" : t(reasonKeyOf(o.reasonKey))) },
   ];
 
   const committable = (rows ?? []).filter((r) => r.level === "valid" || r.level === "warning").length;

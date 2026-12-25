@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Badge, EmptyState, Skeleton, FaceHeatmap, ui, sp } from "@/components/ui";
-import { tCircles as t } from "@/i18n/ar/circles";
+import { useT } from "@/i18n/useT";
 
 interface WAyah { surah: number; ayah: number; count: number; level: number }
 interface WFace { pageNo: number; imageUrl: string; polygonsUrl: string; viewBox: { width: number; height: number }; ayahs: WAyah[] }
@@ -23,6 +23,7 @@ function Dot({ level }: { level: number }) {
 }
 
 export default function CircleWeaknessPage() {
+  const t = useT("circles");
   const { me } = useMe();
   const params = useParams<{ id: string }>();
   const id = params.id;

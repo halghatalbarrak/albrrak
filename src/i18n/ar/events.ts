@@ -137,7 +137,7 @@ export const eventsAr = {
   // ── قائمة الحافلة ──
   busListPageTitle: "قائمة الحافلة",
   busListPrint: "طباعة",
-  busListCount: (n: number) => `${n} طالب موافق`,
+  busListCount: "{n} طالب موافق",
   busListColNum: "#",
   busListColStudent: "الطالب",
   busListColPhone: "رقم الطوارئ",
@@ -152,7 +152,7 @@ export const eventsAr = {
   circlesModeAll: "كل الحلقات (افتراضي)",
   circlesModeSpecific: "حلقات محدّدة",
   targetCirclesAll: "لكل الحلقات",
-  targetCirclesSpecific: (names: string) => `لحلقات: ${names}`,
+  targetCirclesSpecific: "لحلقات: {names}",
   circlesLoading: "جارٍ جلب الحلقات…",
   circlesErrSave: "تعذّر حفظ التعديلات",
 

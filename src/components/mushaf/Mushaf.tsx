@@ -10,7 +10,7 @@ import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { PAGE_COUNT, pageOf, pageStart, type AyahRef } from "@/lib/mushaf/pages";
 import { inRange, MARK_KINDS, posKey, toggleMark, type AyahRange, type MarkKind, type MushafMarkAt, type MushafPos, type PastSpot, type TodayMark } from "@/lib/mushaf/marks";
 import { player } from "@/lib/mushaf/player";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import { Listen, usePlayer } from "./Listen";
 import { MushafPage, type PageMarks } from "./MushafPage";
@@ -43,6 +43,7 @@ const clamp = (p: number) => Math.min(PAGE_COUNT, Math.max(1, p));
 
 /** المصحف بملء الشاشة: تقليبٌ بالسحب، واختيار السورة والجزء، وتظليل موضع الخطأ والتردّد. */
 export function Mushaf({ page: startPage, ranges, focus, title, listen = false, studentId, day, onToday, onPage, marking, onClose }: MushafProps) {
+  const { surahName } = useFormat();
   const t = useT("mushaf");
   const tc = useT("appshell");
   const locale = useLocale();

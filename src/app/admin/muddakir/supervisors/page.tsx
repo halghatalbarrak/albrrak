@@ -6,7 +6,8 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Select, Badge, EmptyState, ui, sp } from "@/components/ui";
-import { tMuddakir, stageLabel, supervisorLoadLabel } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 
 interface Hafiz {
   studentId: string; name: string; stage: number;
@@ -23,6 +24,8 @@ async function token(): Promise<string | null> {
 }
 
 export default function MuddakirSupervisorsPage() {
+  const tMuddakir = useT("muddakir");
+  const { stageLabel, supervisorLoadLabel } = useMuddakirText();
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [staffData, setStaffData] = useState<StaffPayload | null>(null);

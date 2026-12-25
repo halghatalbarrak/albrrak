@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Input, Field, Select, ui, sp } from "@/components/ui";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 
 interface Guarded { studentId: string; name: string }
 
@@ -20,6 +20,7 @@ const EMPTY = { nameAr: "", proposedPricePoints: "", imageUrl: "", scope: "child
 // صفحة إضافة ثمرة (وليّ الأمر) — النموذج وحده بمساحته. نفس API/التحقّق (POST /api/market/gifts)؛
 // بعد الإرسال يعود لبيدره (برسالة نجاحٍ عبر sessionStorage). الثمرة تبدأ بانتظار اعتماد الإدارة.
 export default function NewGiftPage() {
+  const tMarket = useT("market");
   const { me } = useMe();
   const router = useRouter();
   const [guarded, setGuarded] = useState<Guarded[] | null>(null);

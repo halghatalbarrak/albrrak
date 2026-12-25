@@ -5,7 +5,7 @@ import { AppShell, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { foldHizb, isClosed } from "@/lib/muddakir";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
@@ -15,6 +15,7 @@ import { useQuranDay } from "./useQuranDay";
 
 /** شاشة المسمّع: المسندون إليه بالاسم والمحفوظ وحدهما، وتسميعهم حين يُفتح اليوم القرآنيّ. */
 export default function ListenerPage() {
+  const { surahName } = useFormat();
   const { me } = useMe();
   const t = useT("listeners");
   const locale = useLocale();

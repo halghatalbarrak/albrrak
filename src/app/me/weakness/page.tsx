@@ -6,13 +6,14 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, EmptyState, Skeleton, FaceHeatmap, ui, sp } from "@/components/ui";
-import { tMe } from "@/i18n/ar/me";
+import { useT } from "@/i18n/useT";
 
 interface WAyah { surah: number; ayah: number; count: number; level: number }
 interface WFace { pageNo: number; imageUrl: string; polygonsUrl: string; viewBox: { width: number; height: number }; ayahs: WAyah[] }
 interface WMap { studentName: string; faces: WFace[]; totalErrors: number; weakestAyahs: WAyah[] }
 
 export default function MyWeaknessPage() {
+  const tMe = useT("me");
   const { me } = useMe();
   const [map, setMap] = useState<WMap | null>(null);
   const [err, setErr] = useState<string | null>(null);

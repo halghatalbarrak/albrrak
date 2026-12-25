@@ -10,7 +10,7 @@ import { homeFor, landingAfterLogin } from "@/lib/home-for";
 import { savedModeHome } from "@/lib/admin-mode";
 import { hasSession } from "@/lib/browser-session";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
-import { tHome } from "@/i18n/ar/home";
+import { useT } from "@/i18n/useT";
 
 // الصفحة الرئيسة: للزائر واجهةٌ ترحيبيّة، وللداخل ملخّصٌ حسب دوره داخل اللوحة (الشريط الجانبيّ).
 // المنطق (جلب الجلسة و/api/me و/api/summary) بلا مساسٍ بأي قاعدة عمل — قراءةٌ فقط.
@@ -24,6 +24,7 @@ interface NextStep { title: string; cta: string; href: string; tone: "primary" |
 interface Summary { scope: string; greeting: string; nextStep: NextStep; cards: Card[]; meta?: { teacherCircleCount?: number } }
 
 export default function Home() {
+  const tHome = useT("home");
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -133,6 +134,7 @@ export default function Home() {
 
 // بطاقة الترحيب — hero «رحل» مع تحيّةٍ وخطوةٍ بصريّة بالهوية الجديدة. الصورة كسولةٌ وتتلاشى إن غابت.
 function WelcomeCard({ name, greeting }: { name: string; greeting: string }) {
+  const tHome = useT("home");
   return (
     <Card style={{ overflow: "hidden", padding: 0, display: "flex", alignItems: "stretch", border: `1px solid ${ui.color.goldLine}`, marginBottom: sp(4) }}>
       <div style={{ flex: 1, padding: sp(5), display: "flex", flexDirection: "column", justifyContent: "center", gap: sp(2), minWidth: 0 }}>
@@ -151,6 +153,7 @@ function WelcomeCard({ name, greeting }: { name: string; greeting: string }) {
 
 // شريط «الخطوة التالية» — دعوةٌ واحدةٌ للإجراء (لا قائمة اختياراتٍ يحتار فيها).
 function NextStepBanner({ step }: { step: NextStep }) {
+  const tHome = useT("home");
   const accent = { primary: ui.color.primary, bronze: ui.color.bronze, success: ui.color.success }[step.tone];
   return (
     <Card style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(4), flexWrap: "wrap", borderInlineStart: `4px solid ${accent}` }}>

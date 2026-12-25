@@ -4,9 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useListPlace } from "@/lib/useListPlace";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { arNum, formatAyah } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { ui, sp, Button, Card, Modal, Input, Badge, AppShell } from "@/components/ui";
-import { tMuddakir as t, faceSpan, stageLabel } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { MeetingMushaf } from "./MeetingMushaf";
@@ -39,9 +41,12 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const errSource = (s: string) => t(s === "SUPERVISOR" ? "errorSourceSupervisor" : s === "REVIEW" ? "errorSourceReview" : "errorSourceRibat");
+const errSourceKey = (s: string) => (s === "SUPERVISOR" ? "errorSourceSupervisor" : s === "REVIEW" ? "errorSourceReview" : "errorSourceRibat");
 
 export default function MuddakirSupervisorPage() {
+  const { formatAyah } = useFormat();
+  const t = useT("muddakir");
+  const { faceSpan, stageLabel } = useMuddakirText();
   const { me } = useMe();
   const [list, setList] = useState<Indicators[] | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -214,7 +219,7 @@ export default function MuddakirSupervisorPage() {
           <Section title={t("openTreatmentsTitle")}>
             {detail.openTreatments.length === 0 ? <Muted>—</Muted> : detail.openTreatments.map((o) => (
               <Row key={`${o.page}-${o.lineNo}`} label={<span>{t("pageWord")} {arNum(o.page)} · {t("lineWord")} {arNum(o.lineNo)}</span>}>
-                <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{errSource(o.source)}</span>
+                <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t(errSourceKey(o.source))}</span>
               </Row>
             ))}
           </Section>

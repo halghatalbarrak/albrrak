@@ -4,7 +4,7 @@ import { use, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, ui } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { MarketForm, LIST, type Item } from "../../shared";
 
 async function token(): Promise<string | null> {
@@ -14,6 +14,7 @@ async function token(): Promise<string | null> {
 
 // صفحة تعديل ثمرة — تجلب الثمرة بمعرّفها ثمّ تعرض النموذج نفسه (تعديل). نفس API/التحقّق.
 export default function EditMarketItemPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useT("market");
   const { id } = use(params);
   const { me } = useMe();
   const [item, setItem] = useState<Item | null>(null);

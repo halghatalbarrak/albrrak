@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Button, Input, Field, Badge, Stat, Card, ui, sp } from "@/components/ui";
-import { tSell as t } from "@/i18n/ar/sell";
+import { useT } from "@/i18n/useT";
 
 interface Sellable { id: string; nameAr: string; imageUrl: string | null; pricePoints: number; stock: number | null }
 interface Lookup { studentId: string; name: string; balance: number }
@@ -20,6 +20,7 @@ async function token(): Promise<string | null> {
 // رصيد فقط) ← شبكة السلع ← تأكيد الخصم. الكاميرا طبقةُ راحةٍ فوق منطق البيع؛ إن رُفض
 // إذنها أو تعذّرت سقطنا لخانة الرقم بلا تعطّل. القواعد المطلقة كلّها في الخادم.
 export default function SellPage() {
+  const t = useT("sell");
   const { me } = useMe();
   const [items, setItems] = useState<Sellable[]>([]);
   const [manual, setManual] = useState("");

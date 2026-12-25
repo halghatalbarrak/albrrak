@@ -5,13 +5,15 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 import { ui, sp } from "@/components/ui";
-import { hijri } from "@/lib/format";
-import { tVerify as t } from "@/i18n/ar/verify";
+import { useFormat } from "@/i18n/useFormat";
+import { useT } from "@/i18n/useT";
 
 interface Cert { valid: boolean; revoked: boolean; unknown?: boolean; recipientName?: string; type?: string; issuedAt?: string; excellent?: boolean; issuer?: string }
 
 // صفحةٌ عامّةٌ للتحقّق من الشهادة (الفكرة ١٠) — قائمةٌ بذاتها بهوية المنصّة، بلا شريطٍ جانبيّ.
 export default function VerifyPage() {
+  const { hijri } = useFormat();
+  const t = useT("verify");
   const { token } = useParams<{ token: string }>();
   const [cert, setCert] = useState<Cert | null>(null);
   const [loading, setLoading] = useState(true);

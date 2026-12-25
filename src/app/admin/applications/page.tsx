@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { formatPhoneForDisplay } from "@/lib/phone";
 import { useMe } from "@/lib/useMe";
-import { tApplications as t } from "@/i18n/ar/applications";
+import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, Badge, EmptyState, ListToolbar, Skeleton, Table, ui, sp, type Column } from "@/components/ui";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 
@@ -33,6 +33,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function AdminApplicationsPage() {
+  const t = useT("applications");
   const { me } = useMe();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [roles, setRoles] = useState<string[]>([]);

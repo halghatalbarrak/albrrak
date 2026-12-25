@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Badge, Card, Skeleton, sp, ui } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
-import { tUsers } from "@/i18n/ar/users";
+import { useT } from "@/i18n/useT";
 
 interface Under13Row {
   id: string;
@@ -52,6 +52,7 @@ function RowCard({ r }: { r: Under13Row }) {
 }
 
 export default function Under13Page() {
+  const tUsers = useT("users");
   const { me } = useMe();
   const [data, setData] = useState<PageData | null>(null);
   const [err, setErr] = useState<string | null>(null);

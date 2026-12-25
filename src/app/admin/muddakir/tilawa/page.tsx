@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, Badge, ui, sp } from "@/components/ui";
 
 type TierName = "full" | "lite";
@@ -29,6 +29,7 @@ async function getToken(): Promise<string | null> {
 }
 
 export default function TilawaPage() {
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [data, setData] = useState<AdminPayload | null>(null);
   const [status, setStatus] = useState<"loading" | "idle" | "error">("loading");

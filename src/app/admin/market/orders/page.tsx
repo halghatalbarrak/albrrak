@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Badge, Button, Table, ui, sp, type Column } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { arNum } from "@/lib/format";
 import { LIST } from "../shared";
 
@@ -31,6 +31,7 @@ function fmtDate(iso: string) {
 }
 
 export default function AdminMarketOrdersPage() {
+  const t = useT("market");
   const { me } = useMe();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [err, setErr] = useState<string | null>(null);

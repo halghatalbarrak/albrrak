@@ -5,7 +5,7 @@ import type { JourneyDay, JourneyMonth, JourneySummary } from "@/server/student-
 import { Skeleton } from "@/components/ui";
 import { RecordTiles, useRecordMarks } from "@/components/RecordMarks";
 import m from "@/components/ui/manage.module.css";
-import { formatAyah } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { useLoad } from "@/lib/useLoad";
 import { fill, fullDate, hijriDayMonth, hijriMonthYear, num, weekday } from "@/lib/ui-format";
 import { useLocale, useT } from "@/i18n/useT";
@@ -34,6 +34,7 @@ export function byWeek<T extends { date: string }>(days: T[]): T[][] {
  * سطرٌ لكلّ يوم، والتفاصيل تُفتح تحته. `staff`: مجاميع الشهر الكاملة للمعلّم والإدارة.
  */
 export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) {
+  const { formatAyah } = useFormat();
   const t = useT("journey"), tu = useT("unified");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);

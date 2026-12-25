@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { AppShell, Button, ui } from "@/components/ui";
 import { arNum } from "@/lib/format";
 
@@ -19,6 +19,7 @@ interface ItemDetail {
 }
 
 export default function MarketItemPage() {
+  const tMarket = useT("market");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<ItemDetail | null>(null);

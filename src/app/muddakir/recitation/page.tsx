@@ -11,7 +11,8 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
 import { pageOf } from "@/lib/mushaf/pages";
-import { tMuddakir as t, stageLabel } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 
 // شاشة المختبِر (المرحلة ٧، §٧) — للجوّال أوّلاً. المختبِر (RECITER) يرى الحفّاظ الجاهزين للسرد،
 // يسجّل النتيجة (اجتاز/لم يجتز) ومواضع الأخطاء (الصفحة+السطر) فتدخل علاج الأخطاء. محميٌّ في الخادم.
@@ -30,6 +31,8 @@ async function token(): Promise<string | null> {
 }
 
 export default function MuddakirRecitationPage() {
+  const t = useT("muddakir");
+  const { stageLabel } = useMuddakirText();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
   const [msg, setMsg] = useState<string | null>(null);

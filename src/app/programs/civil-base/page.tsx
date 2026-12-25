@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tPrograms as tpr } from "@/i18n/ar/programs-page";
+import { useT } from "@/i18n/useT";
 import { useMe } from "@/lib/useMe";
 import { AppShell, EmptyState, ui, sp } from "@/components/ui";
 
@@ -54,6 +54,7 @@ const centered: React.CSSProperties = {
 const CRUMBS = [{ label: "الرئيسة", href: "/" }, { label: "البرامج" }, { label: "القاعدة المدنية" }];
 
 export default function CivilBaseLadderPage() {
+  const tpr = useT("programsPage");
   const { me } = useMe();
   const [view, setView] = useState<View | null>(null);
   const [position, setPosition] = useState<QaidahPosition | null>(null);

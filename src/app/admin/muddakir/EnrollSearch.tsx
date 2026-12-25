@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Input, ui, sp } from "@/components/ui";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 
 export interface Enrollable { studentId: string; name: string; circleName: string | null }
 interface Found { results: Enrollable[]; more: boolean }
@@ -25,6 +25,7 @@ const note: React.CSSProperties = { margin: 0, color: ui.color.muted, fontSize: 
 
 /** بحثٌ عن طالبٍ من الحلقات لإلحاقه: الخادم وحده يعرف القائمة، ولا يُرسل منها إلا ما طابق. */
 export function EnrollSearch({ studentId, onSelect }: { studentId: string; onSelect: (id: string) => void }) {
+  const tMuddakir = useT("muddakir");
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found | "error" | null>(null);
   const [selected, setSelected] = useState<Enrollable | null>(null);

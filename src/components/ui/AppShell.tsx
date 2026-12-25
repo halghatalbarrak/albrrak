@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { shellText } from "@/i18n/shell";
-import type { AppshellKey } from "@/i18n/ar/appshell";
+import { AppshellKey } from "@/i18n/ar/appshell";
 import { hasStudentPage, roleHomes } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
 import { modeHome, saveMode } from "@/lib/admin-mode";

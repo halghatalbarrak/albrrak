@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, ui, sp } from "@/components/ui";
-import { tDonor as t } from "@/i18n/ar/donor";
+import { useT } from "@/i18n/useT";
 import type { DonorStats, MonthlyPoint } from "@/server/donor-stats";
 import { newestFirst } from "@/lib/date-order";
 
@@ -31,6 +31,7 @@ function KpiCard({ label, value, unit }: { label: string; value: string; unit?: 
 }
 
 function TrendTable({ rows }: { rows: MonthlyPoint[] }) {
+  const t = useT("donor");
   const thStyle: React.CSSProperties = {
     padding: `${sp(2)} ${sp(3)}`, textAlign: "right", borderBottom: `1px solid ${ui.color.border}`,
     color: ui.color.muted, fontSize: ui.text.xs, fontWeight: 600,
@@ -73,6 +74,7 @@ function TrendTable({ rows }: { rows: MonthlyPoint[] }) {
 }
 
 export default function DonorPage() {
+  const t = useT("donor");
   const { me } = useMe();
   const [stats, setStats] = useState<DonorStats | null>(null);
   const [err, setErr] = useState<string | null>(null);

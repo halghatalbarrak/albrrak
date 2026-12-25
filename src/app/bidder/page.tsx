@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Button, Badge, Card, ui, sp } from "@/components/ui";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 
 interface Guarded { studentId: string; name: string }
 interface BidderItem { id: string; nameAr: string; imageUrl: string | null; pricePoints: number; stock: number | null }
@@ -19,6 +19,7 @@ async function token(): Promise<string | null> {
 // صفحة وليّ الأمر — بيدر أبنائه (م٦ب-٢): تبويباتٌ لأبنائه · عرض بيدر كلّ ابن (نافذة) ·
 // زرّ «+ جديد» ينقل لصفحة إضافة الثمرة. مصطلحات الحصاد: بيدر · ثمرة · جَنْي.
 export default function BidderPage() {
+  const tMarket = useT("market");
   const { me } = useMe();
   const router = useRouter();
   const [guarded, setGuarded] = useState<Guarded[] | null>(null);

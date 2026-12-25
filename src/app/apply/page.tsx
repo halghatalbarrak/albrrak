@@ -6,19 +6,19 @@ import Link from "next/link";
 
 import { parseOptions, type Options } from "./options";
 import { Button, Card, Field, inputStyle, ui, sp } from "@/components/ui";
-import { tApply as t } from "@/i18n/ar/apply";
+import { useT } from "@/i18n/useT";
 
 type Status = { kind: "idle" | "sending" } | { kind: "ok" } | { kind: "error"; message: string };
 type Load = "loading" | "ready" | "error";
 
-const BRAND = t("brand");
 
 /** هيكل صفحة التقديم بهوية المنصّة — شعار + بطاقة. */
 function Page({ children }: { children: React.ReactNode }) {
+  const t = useT("apply");
   return (
-    <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, padding: sp(4) }}>
+    <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, padding: sp(4) }}>
       <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", alignItems: "center", gap: sp(3) }}>
-        <Link href="/" aria-label={BRAND}><img src="/png/logo.png" alt={BRAND} style={{ height: 64, width: "auto" }} /></Link>
+        <Link href="/" aria-label={t("brand")}><img src="/png/logo.png" alt={t("brand")} style={{ height: 64, width: "auto" }} /></Link>
         <Card style={{ width: "100%" }}>{children}</Card>
       </div>
     </main>
@@ -38,6 +38,7 @@ function ageFrom(birth: string): number | null {
 }
 
 export default function ApplyPage() {
+  const t = useT("apply");
   const [opts, setOpts] = useState<Options>({ nationalities: [], schoolStages: [], guardianRelations: [] });
   const [load, setLoad] = useState<Load>("loading");
   const [status, setStatus] = useState<Status>({ kind: "idle" });

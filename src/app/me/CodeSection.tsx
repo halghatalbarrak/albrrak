@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum } from "@/lib/format";
 import { Button, Card, ui, sp } from "@/components/ui";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 
 interface Guarded { studentId: string; name: string }
 interface Issued { code: string; qrDataUrl: string; expiresAt: string }
@@ -17,6 +17,7 @@ async function token(): Promise<string | null> {
 // كود الطالب في «صفحتي» (م٦ب): زرّ «أظهر كودي» للطالب، وأزرارٌ لكلّ ابنٍ للوليّ (دون ١٣
 // لا حساب له فيُظهر وليّه كودَه). يُعرَض QR + الرقم الاحتياطيّ مع عدّادِ انتهاء (~٥ دقائق).
 export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
+  const tMarket = useT("market");
   const [guarded, setGuarded] = useState<Guarded[]>([]);
   const [issued, setIssued] = useState<Issued | null>(null);
   const [lastTarget, setLastTarget] = useState<string | undefined>(undefined);

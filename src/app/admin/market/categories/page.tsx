@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Badge, Button, Field, Input, Table, ui, sp, type Column } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { LIST } from "../shared";
 
 interface Cat { id: string; nameAr: string; sortOrder: number; active: boolean }
@@ -17,6 +17,7 @@ async function tok(): Promise<string | null> {
 }
 
 export default function AdminMarketCategoriesPage() {
+  const t = useT("market");
   const { me } = useMe();
   const [cats, setCats] = useState<Cat[] | null>(null);
   const [form, setForm] = useState(EMPTY);

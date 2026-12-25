@@ -8,7 +8,7 @@ import { useLoad } from "@/lib/useLoad";
 import { Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { apiFetch } from "@/lib/api-fetch";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, fullDate, num } from "@/lib/ui-format";
 import { useLocale, useT } from "@/i18n/useT";
 import s from "./journey.module.css";
@@ -18,6 +18,7 @@ const RANK_TONE = { EXCELLENT: s.good, PASS: s.good, FAIL: s.bad };
 
 /** ملفّ الطالب تحت اسمه. يُحمَّل عند فتحه فقط. */
 export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean }) {
+  const { surahName } = useFormat();
   const t = useT("journey"), tn = useT("nav"), tu = useT("unified"), tf = useT("followUp"), ta = useT("adminHome"), th = useT("hasad");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);

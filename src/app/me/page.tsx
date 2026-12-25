@@ -5,14 +5,14 @@ import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import type { KhatmResult } from "@/server/estimate-khatm";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMe as tm } from "@/i18n/ar/me";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { hasStudentPage } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
 import { SimpleScreenLink } from "@/components/kid/SimpleScreenLink";
 import { MushafButton } from "@/components/mushaf/MushafButton";
 import { AppShell, Button, Card, Stat, Badge, Skeleton, TodayTargetView, type TTData, ui, sp } from "@/components/ui";
-import { arNum, hijri } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { CodeSection } from "./CodeSection";
 
 interface MyPage { userId: string; name: string; roles: string[]; isMuddakirHafiz?: boolean; student: { id: string; state: string } | null }
@@ -42,6 +42,9 @@ const centered: React.CSSProperties = {
 };
 
 export default function MePage() {
+  const { hijri } = useFormat();
+  const tm = useT("me");
+  const tMarket = useT("market");
   const [me, setMe] = useState<MyPage | null>(null);
   const [sess, setSess] = useState<MySession | null>(null);
   const [forecast, setForecast] = useState<Forecast | null>(null);

@@ -10,8 +10,7 @@ import { LeaveText } from "@/components/LeaveText";
 import { fill, num } from "@/lib/ui-format";
 import { AppShell, Button, Input, Badge, EmptyState, Table, ui, sp, type Column } from "@/components/ui";
 import { arNum } from "@/lib/format";
-import { surahName } from "@/lib/surah-names";
-import { tApprovals as tr } from "@/i18n/ar/approvals";
+import { useFormat } from "@/i18n/useFormat";
 
 // لوحة اعتماد المدير: كلّ اعتمادٍ معلَّق أيّاً كان نوعه (/api/approvals = مصدر عدّاد الرئيسيّة) — اعتماد/رفض.
 
@@ -26,7 +25,7 @@ const DECIDE: Record<string, (id: string) => string> = {
   STAGE_TRANSITION: (id) => `/api/approvals/stage-transitions/${id}`,
   GRADUATION: (id) => `/api/approvals/graduations/${id}`,
 };
-const RANK: Record<string, string> = { EXCELLENT: tr("rankExcellent"), PASS: tr("rankPass"), FAIL: tr("rankFail") };
+const RANK: Record<string, string> = { EXCELLENT: "rankExcellent", PASS: "rankPass", FAIL: "rankFail" };
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -42,6 +41,8 @@ function LeaveCell({ leave }: { leave: NonNullable<Other["leave"]> }) {
 }
 
 export default function ApprovalsPage() {
+  const { surahName } = useFormat();
+  const tr = useT("approvals");
   const { me } = useMe();
   const tk = useT("adminHome");
   const [transitions, setTransitions] = useState<Transition[]>([]);
@@ -94,7 +95,7 @@ export default function ApprovalsPage() {
   const tCols: Column<Transition>[] = [
     { key: "name", header: tr("colStudent"), cell: (it) => <strong>{it.studentName}</strong> },
     { key: "stage", header: tr("colStage"), cell: (it) => it.mainStageLabel },
-    { key: "rank", header: tr("colRank"), cell: (it) => (it.finalRank ? RANK[it.finalRank] ?? it.finalRank : "—") },
+    { key: "rank", header: tr("colRank"), cell: (it) => (it.finalRank ? tr(RANK[it.finalRank] ?? it.finalRank) : "—") },
     { key: "decision", header: tr("colDecision"), cell: (it) => (it.restartAt ? `${tr("decisionRestart")} ${surahName(it.restartAt.surah)}، ${tr("ayahWord")} ${arNum(it.restartAt.ayah)}` : tr("decisionMove")) },
     { key: "note", header: tr("colRejectReason"), cell: (it) => noteCell(it.approvalId) },
     { key: "act", header: tr("colActions"), cell: (it) => actionCell("STAGE_TRANSITION", it.approvalId) },

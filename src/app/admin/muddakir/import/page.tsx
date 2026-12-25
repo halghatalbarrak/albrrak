@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Table, ui, sp, type Column } from "@/components/ui";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 
 // صفحة استيراد الحفّاظ من Excel — مدير البرنامج فقط. لا تُخزَّن الأسماء في النتيجة.
 
@@ -30,6 +30,7 @@ async function downloadTemplate(t: string | null) {
 }
 
 export default function MuddakirImportPage() {
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "running" | "done" | "error">("idle");

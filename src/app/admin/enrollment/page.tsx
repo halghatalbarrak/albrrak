@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Badge, EmptyState, Modal, Table, ui, sp, type Column } from "@/components/ui";
-import { tEnrollment as tr } from "@/i18n/ar/enrollment";
+import { useT } from "@/i18n/useT";
 
 // شاشة الإسناد: المدير يسند الطالب المقبول إلى حلقة، أو ينقله (بسجلٍّ تاريخي).
 
@@ -20,6 +20,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function EnrollmentPage() {
+  const tr = useT("enrollment");
   const { me } = useMe();
   const [students, setStudents] = useState<StudentRow[] | null>(null);
   const [circles, setCircles] = useState<CircleRow[]>([]);

@@ -15,7 +15,7 @@ import { forgetSession } from "@/lib/browser-session";
 import type { AyahRange } from "@/lib/mushaf/marks";
 import { player } from "@/lib/mushaf/player";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import type { KidScreenData } from "@/app/api/kid/route";
 
@@ -23,6 +23,7 @@ type State = "loading" | "ready" | "failed" | "ended" | "join";
 
 /** شاشة الطالب المبسّطة: مصحفه وورده ومواضع أخطائه والاستماع. من جهازه، أو من حسابه. */
 export default function KidPage() {
+  const { surahName } = useFormat();
   const t = useT("kid"), tm = useT("mushaf");
   const locale = useLocale();
   const [data, setData] = useState<KidScreenData | null>(null);

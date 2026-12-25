@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, Skeleton, ui } from "@/components/ui";
 import { arNum } from "@/lib/format";
 
@@ -21,6 +21,7 @@ interface BidderItem {
 interface Category { id: string; nameAr: string }
 
 export default function MarketPage() {
+  const tMarket = useT("market");
   const router = useRouter();
   const [items, setItems] = useState<BidderItem[] | null>(null);
   const [balance, setBalance] = useState<number | null>(null);

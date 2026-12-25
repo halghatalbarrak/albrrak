@@ -5,7 +5,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Field, ui, sp } from "@/components/ui";
-import { tPrograms } from "@/i18n/ar/programs";
+import { useT } from "@/i18n/useT";
 
 interface Data {
   program: { id: string; key: string; nameAr: string; nextProgramId: string | null; defaultTrackForIncomingId: string | null };
@@ -19,6 +19,7 @@ async function token(): Promise<string | null> {
 
 // إعدادات انتقال البرنامج (ق٤/ق٥): البرنامج التالي + المسار الافتراضيّ للمنتقلين إليه.
 export default function ProgramSettingsPage({ params }: { params: Promise<{ key: string }> }) {
+  const tPrograms = useT("programs");
   const { key } = use(params);
   const { me } = useMe();
   const [d, setD] = useState<Data | null>(null);

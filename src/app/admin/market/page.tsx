@@ -8,7 +8,7 @@ import { arNum } from "@/lib/format";
 import {
   AppShell, Button, Input, Field, Badge, Table, ui, sp, type Column,
 } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { type Item } from "./shared";
 
 interface PendingGift {
@@ -26,6 +26,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function AdminMarketPage() {
+  const t = useT("market");
   const { me } = useMe();
   const router = useRouter();
   const [items, setItems] = useState<Item[] | null>(null);

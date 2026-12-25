@@ -3,7 +3,7 @@
 // بالمفاتيح نفسها). المصطلحات مُلزَمةٌ بـ§٠٫٥: الحافظ/المشرف/المختبِر/المدير — لا «طالب» ولا «عريف».
 // لا تُكتب الأرقام هنا؛ العرض الرقميّ بـarNum في طبقة العرض.
 
-import { arNum, count } from "@/lib/format";
+import { arNum } from "@/lib/format";
 
 export const muddakirAr = {
   // اسم البرنامج والأدوار (§٢)
@@ -511,6 +511,9 @@ export const muddakirAr = {
   hafizLinkNO_BIRTHDATE: "لا يستطيع الدخول بعد: لم يُسجَّل تاريخ ميلاده، ولا حساب لمن دون 13.",
   hafizLinkFAILED:      "أُضيف الحافظ، وتعذّر إنشاء رابط دخوله. أعِد المحاولة من «المستخدمون» ← إعادة تعيين كلمة السرّ.",
   addHafizBack:         "رجوع",
+  positionMoved:        "عُدّل موضع {name}: يبدأ من الوجه {page}.",
+  faceSpan:             "الأوجه {from}–{to}",
+  juzLabel:             "الجزء {n}",
 } as const;
 
 /** مفاتيح قاموس المُدَّكِر (للتحقّق الثابت عند الاستدعاء). */
@@ -525,21 +528,3 @@ export function tMuddakir(key: MuddakirKey): string {
 export function stageLabel(stage: number): string {
   return `${tMuddakir("stage")} ${arNum(stage)}`;
 }
-
-/** حِمل المشرف بالأرقام الإنجليزيّة: supervisorLoadLabel(2, 4) → «٢ من ٤». */
-export function supervisorLoadLabel(load: number, max: number): string {
-  return `${arNum(load)} ${tMuddakir("loadWord")} ${arNum(max)}`;
-}
-
-/** «وجهاً» · «وجهين» · «٣ أوجه» · «١٥ وجهاً». */
-export const faceCount = (n: number): string => count(n, "وجهاً", "وجهين", "أوجه", "وجهاً");
-/** «مرة» · «مرتين» · «١٠ مرات» · «٣٠ مرة». */
-export const timesCount = (n: number): string => count(n, "مرة", "مرتين", "مرات", "مرة");
-/** «خطوة واحدة» · «خطوتان» · «٣ خطوات». */
-export const stepsCount = (n: number): string => count(n, "خطوة واحدة", "خطوتان", "خطوات", "خطوة");
-/** رسالة نجاح تعديل الموضع. */
-export const positionMoved = (name: string, page: number): string => `عُدّل موضع ${name}: يبدأ من الوجه ${arNum(page)}.`;
-/** «الوجه ٥٠٩» أو «الأوجه ٥٠٩–٥١٧». */
-export const faceSpan = (from: number, to: number): string => (from === to ? `${tMuddakir("face")} ${arNum(from)}` : `الأوجه ${arNum(from)}–${arNum(to)}`);
-/** «الجزء ٢٦». */
-export const juzLabel = (n: number): string => `الجزء ${arNum(n)}`;

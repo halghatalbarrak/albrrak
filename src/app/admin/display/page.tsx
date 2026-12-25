@@ -7,7 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Input, Select, Badge, SectionTitle, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
-import { tDisplay as t } from "@/i18n/ar/display";
+import { useT } from "@/i18n/useT";
 
 type CopyStatus = "ready" | "legacy" | "keyMissing" | "none";
 interface ScreenRow { id: string; kind: "MOSQUE" | "HOME"; nameAr: string; studentId: string | null; active: boolean; hasActiveToken: boolean; copy: CopyStatus }
@@ -28,6 +28,7 @@ async function token(): Promise<string | null> {
 }
 
 export default function DisplayAdminPage() {
+  const t = useT("display");
   const { me } = useMe();
   const [screens, setScreens] = useState<ScreenRow[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -232,6 +233,7 @@ export default function DisplayAdminPage() {
 // ───────────── قسم المجموعات لكل شاشة (ج-١٤) ─────────────
 function GroupsSection({ detail, circles, act, newGroupName, setNewGroupName, newGroupCircles, setNewGroupCircles, newGroupMin, setNewGroupMin }:
   { detail: Detail; circles: CircleItem[]; act: (body: Record<string, unknown>) => Promise<Response | null>; newGroupName: string; setNewGroupName: (v: string) => void; newGroupCircles: string[]; setNewGroupCircles: (v: string[]) => void; newGroupMin: string; setNewGroupMin: (v: string) => void }) {
+  const t = useT("display");
   const toggleCircle = (id: string) => setNewGroupCircles(newGroupCircles.includes(id) ? newGroupCircles.filter((x) => x !== id) : [...newGroupCircles, id]);
   const create = () => {
     if (!newGroupName.trim() || newGroupCircles.length === 0) return;
@@ -277,6 +279,7 @@ const PRAYER_ORDER: Prayer[] = ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"];
 
 // تعديلٌ يدويّ بالدقائق لكل صلاة فوق حساب أمّ القرى (§١٠)، افتراضيّه ٠.
 function PrayerAdjustForm({ adjust, screenId, act }: { adjust: Record<Prayer, number>; screenId: string; act: (body: Record<string, unknown>) => Promise<Response | null> }) {
+  const t = useT("display");
   const [vals, setVals] = useState<Record<Prayer, string>>({ FAJR: String(adjust.FAJR), DHUHR: String(adjust.DHUHR), ASR: String(adjust.ASR), MAGHRIB: String(adjust.MAGHRIB), ISHA: String(adjust.ISHA) });
   const save = () => {
     const out = {} as Record<Prayer, number>;
@@ -298,6 +301,7 @@ function PrayerAdjustForm({ adjust, screenId, act }: { adjust: Record<Prayer, nu
 }
 
 function Schedules({ detail, programs, act }: { detail: Detail; programs: Program[]; act: (body: Record<string, unknown>) => Promise<Response | null> }) {
+  const t = useT("display");
   const [editId, setEditId] = useState<string | null>(null);
   const [startMode, setStartMode] = useState<StartMode>("PRAYER");
   const [prayer, setPrayer] = useState<Prayer>("ASR");

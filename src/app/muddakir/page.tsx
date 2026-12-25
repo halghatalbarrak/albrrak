@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { arNum, formatAyah } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { ui, sp, Button, Modal, Input, Select, AppShell } from "@/components/ui";
-import { tMuddakir as t, faceCount, stageLabel, stepsCount, timesCount } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { useMe } from "@/lib/useMe";
 import {
   EventQueue,
@@ -66,8 +68,6 @@ async function token(): Promise<string | null> {
 }
 
 /** «الوجه ٥» أو «الأوجه ٢–٤ (٣ أوجه)». */
-const facesLabel = (a: number[]) =>
-  a.length === 1 ? `${t("face")} ${arNum(a[0])}` : `${t("facesWord")} ${arNum(Math.min(...a))}–${arNum(Math.max(...a))} (${faceCount(a.length)})`;
 const fill = (text: string, vars: Record<string, string | number>) =>
   Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, typeof v === "number" ? arNum(v) : v), text);
 
@@ -77,6 +77,11 @@ const NEW_COUNT = new Set(["NEW_REP", "NEW_ERROR", "NEW_UNDO"]);
 type Counting = { kind: "NEW" | "YESTERDAY"; page: number } | { kind: "TREATMENT"; page: number; lineNo: number };
 
 export default function MuddakirHafizPage() {
+  const { formatAyah } = useFormat();
+  const t = useT("muddakir");
+  const { faceCount, stageLabel, stepsCount, timesCount } = useMuddakirText();
+  const facesLabel = (a: number[]) =>
+    a.length === 1 ? `${t("face")} ${arNum(a[0])}` : `${t("facesWord")} ${arNum(Math.min(...a))}–${arNum(Math.max(...a))} (${faceCount(a.length)})`;
   const { me } = useMe();
   const [view, setView] = useState<TodayView | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error" | "suspended">("loading");

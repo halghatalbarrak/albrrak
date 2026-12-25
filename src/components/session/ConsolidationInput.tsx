@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-import { formatAyah } from "@/lib/format";
-import { tDailyRecorder as t } from "@/i18n/ar/daily-recorder";
+import { useFormat } from "@/i18n/useFormat";
+import { useT } from "@/i18n/useT";
 import { Button, Input, ui, sp } from "@/components/ui";
 import type { TTBound } from "@/components/ui";
 
@@ -17,6 +17,8 @@ interface TarseekhInputProps {
 }
 
 export function TarseekhInput({ bounds, onDone }: TarseekhInputProps) {
+  const { formatAyah } = useFormat();
+  const t = useT("dailyRecorder");
   const row: React.CSSProperties = { display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" };
 
   return (
@@ -50,6 +52,8 @@ interface MurajaahInputProps {
 }
 
 export function MurajaahInput({ todaySlice, onRecord }: MurajaahInputProps) {
+  const { formatAyah } = useFormat();
+  const t = useT("dailyRecorder");
   const count = todaySlice.length;
   const [showPartial, setShowPartial] = useState(false);
   const [showExtra, setShowExtra] = useState(false);

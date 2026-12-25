@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tAppshell } from "@/i18n/ar/appshell";
+import { useT } from "@/i18n/useT";
 import { ui, sp } from "./tokens";
 
 interface Hit { label: string; sub?: string; href: string }
@@ -13,6 +13,7 @@ interface Results { students: Hit[]; circles: Hit[]; mushaf: Hit[] }
 // البحث الموحّد (الفكرة ٨): يُفتح بـCtrl/⌘+K أو بحدث «albrrak:search». طلاب/حلقات/مصحف،
 // وينقل مباشرةً للصفحة المقصودة. أداةُ كادرٍ (تُعرض حسب الدور في AppShell).
 export function CommandPalette() {
+  const tAppshell = useT("appshell");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");

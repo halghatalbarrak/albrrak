@@ -2,10 +2,11 @@
 
 import { useMe } from "@/lib/useMe";
 import { AppShell } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { MarketForm, LIST } from "../shared";
 
 export default function NewMarketItemPage() {
+  const t = useT("market");
   const { me } = useMe();
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/market"

@@ -6,8 +6,8 @@ import { useOpenedInView } from "@/lib/useListPlace";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Badge, EmptyState, Skeleton, ui, sp } from "@/components/ui";
-import { tMessages } from "@/i18n/ar/messages";
-import { hijri } from "@/lib/format";
+import { useT } from "@/i18n/useT";
+import { useFormat } from "@/i18n/useFormat";
 
 interface Msg { id: string; studentName: string; kind: string; subject: string; body: string; createdAt: string; read: boolean }
 
@@ -17,6 +17,8 @@ async function token(): Promise<string | null> {
 }
 
 export default function MessagesPage() {
+  const { hijri } = useFormat();
+  const tMessages = useT("messages");
   const { me } = useMe();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);

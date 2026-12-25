@@ -8,11 +8,15 @@ import { arNum } from "@/lib/format";
 import { fullDate } from "@/lib/ui-format";
 import { isWhole, makkahDayDate, pagesOf, stageSequence } from "@/lib/muddakir";
 import { Button, Modal, ui, sp } from "@/components/ui";
-import { faceCount, positionMoved, stageLabel, tMuddakir as t } from "@/i18n/ar/muddakir";
-import { describeSpan, directionLabel, muted, newDraft, PositionEditor, PositionSummary, resolveDraft, stageOf, type PositionDraft } from "./PositionEditor";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
+import { directionKey, muted, newDraft, PositionEditor, PositionSummary, resolveDraft, stageOf, useDescribeSpan, type PositionDraft } from "./PositionEditor";
 
 /** «تعديل موضع الحافظ»: المحفوظ والاتجاه وبداية الجديد، ثمّ خلاصةٌ قبل الحفظ. */
 export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId: string; name: string }; onClose: () => void; onSaved: (msg: string) => void }) {
+  const describeSpan = useDescribeSpan();
+  const t = useT("muddakir");
+  const { faceCount, positionMoved, stageLabel } = useMuddakirText();
   const [pos, setPos] = useState<HafizPosition | null>(null);
   const [draft, setDraft] = useState<PositionDraft | null>(null);
   const [certify, setCertify] = useState(false);
@@ -68,7 +72,7 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
         {!pos && !error && <p style={muted}>{t("loading")}</p>}
         {pos && draft && !confirming && (
           <>
-            {box(t("positionNow"), `${describe(pos.page)} · ${directionLabel(pos.fromNas)}`)}
+            {box(t("positionNow"), `${describe(pos.page)} · ${t(directionKey(pos.fromNas))}`)}
             {pos.last && <p style={muted}>{t("positionLast")}: {arNum(pos.last.from)} ← {arNum(pos.last.to)} · {pos.last.by} · {fullDate(makkahDayDate(new Date(pos.last.at)), "ar").hijri}</p>}
             <PositionEditor map={pos} draft={draft} onChange={setDraft} />
             {toCertify.length > 0 && (
@@ -82,8 +86,8 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
         )}
         {pos && choice && confirming && (
           <>
-            {box(t("positionOld"), `${describe(pos.page)} · ${directionLabel(pos.fromNas)}`)}
-            {box(t("positionNew"), `${describe(page)} · ${directionLabel(fromNas)}`, true)}
+            {box(t("positionOld"), `${describe(pos.page)} · ${t(directionKey(pos.fromNas))}`)}
+            {box(t("positionNew"), `${describe(page)} · ${t(directionKey(fromNas))}`, true)}
             <PositionSummary map={pos} choice={choice} />
             <p style={muted}>
               {gained > 0 && <>{t("positionForward")}: {faceCount(gained)}. </>}

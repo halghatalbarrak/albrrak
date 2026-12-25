@@ -7,7 +7,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { forgetSession } from "@/lib/browser-session";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { bothCalendars, clock, fill, num } from "@/lib/ui-format";
 import { makkahDayDate } from "@/lib/makkah-day";
 import type { KidOverview } from "@/server/kid-mode";
@@ -80,6 +80,7 @@ export function KidButtons({ studentId, name }: { studentId: string; name: strin
 
 /** أجهزة الأبناء: آخر استعمال، وما راجعه كلّ ابنٍ بنفسه، والفصل. تُجلب عند فتحها. */
 export function KidDevices({ names }: { names: Record<string, string> }) {
+  const { surahName } = useFormat();
   const t = useT("kid"), tm = useT("mushaf");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);

@@ -7,12 +7,13 @@ import { useMe } from "@/lib/useMe";
 import { useRouter } from "next/navigation";
 import { KhatmCard } from "@/components/Khatm";
 import { AppShell, Card, Button, Input, Select, Field, Badge, Table, ui, sp, type Column } from "@/components/ui";
-import { hijri, arNum, formatAyah } from "@/lib/format";
-import { SURAH_NAMES, surahName } from "@/lib/surah-names";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
+import { SURAH_NAMES } from "@/lib/surah-names";
 import { MARAQI_SURAH_ORDER } from "@/lib/maraqi-order";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { gridToPlacement, currentJuzSurahs, type GridInput } from "@/lib/maraqi-grid";
-import { tStudents as t } from "@/i18n/ar/students";
+import { useT } from "@/i18n/useT";
 
 interface Range { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
 interface HistoryRow { program: string; enteredAt: string; exitedAt: string | null; reason: string; actor: string | null }
@@ -26,13 +27,13 @@ interface View {
   maraqi: { reachedSurah: number | null; reachedAyah: number | null; outOfOrder: Range[]; track: { id: string; nameAr: string; source: string | null; startedAt: string } | null } | null;
   history: HistoryRow[];
 }
-const REASON_AR: Record<string, string> = { ASSIGNMENT: t("reasonAssignment"), READING_TEST: t("reasonReadingTest"), GRADUATION: t("reasonGraduation"), CHANGE: t("reasonChange") };
+const REASON_KEY: Record<string, string> = { ASSIGNMENT: "reasonAssignment", READING_TEST: "reasonReadingTest", GRADUATION: "reasonGraduation", CHANGE: "reasonChange" };
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
   return session?.access_token ?? null;
 }
-const PROG_AR: Record<string, string> = { QAIDAH_MADANIYYAH: t("progQaidah"), MARAQI: t("progMaraqi"), WEEKLY: t("progWeekly") };
+const PROG_KEY: Record<string, string> = { QAIDAH_MADANIYYAH: "progQaidah", MARAQI: "progMaraqi", WEEKLY: "progWeekly" };
 
 interface TargetBound { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
 interface TargetPreview {
@@ -43,6 +44,7 @@ interface TargetPreview {
 }
 
 export default function StudentPlacementPage({ params }: { params: Promise<{ id: string }> }) {
+  const t = useT("students");
   const { id } = use(params);
   const { me } = useMe();
   const router = useRouter();
@@ -116,12 +118,14 @@ export default function StudentPlacementPage({ params }: { params: Promise<{ id:
 }
 
 function ProgramHistory({ rows }: { rows: HistoryRow[] }) {
+  const { hijri } = useFormat();
+  const t = useT("students");
   if (rows.length === 0) return null;
   const cols: Column<HistoryRow>[] = [
     { key: "program", header: t("colProgram"), cell: (r) => <strong>{r.program}</strong> },
     { key: "in", header: t("colIn"), cell: (r) => hijri(r.enteredAt) },
     { key: "out", header: t("colOut"), cell: (r) => (r.exitedAt ? hijri(r.exitedAt) : t("stillActive")) },
-    { key: "reason", header: t("colReason"), cell: (r) => REASON_AR[r.reason] ?? r.reason },
+    { key: "reason", header: t("colReason"), cell: (r) => t(REASON_KEY[r.reason] ?? r.reason) },
     { key: "actor", header: t("colActor"), cell: (r) => r.actor ?? t("systemActor") },
   ];
   return (
@@ -133,6 +137,7 @@ function ProgramHistory({ rows }: { rows: HistoryRow[] }) {
 }
 
 function ChangeProgram({ v, saving, fieldErr, onSave }: { v: View; saving: boolean; fieldErr: string | null; onSave: (programId: string) => void }) {
+  const t = useT("students");
   const current = v.programs.find((p) => p.key === v.programKey);
   const [sel, setSel] = useState(current?.id ?? "");
   useEffect(() => { setSel(current?.id ?? ""); }, [current?.id]);
@@ -140,8 +145,8 @@ function ChangeProgram({ v, saving, fieldErr, onSave }: { v: View; saving: boole
     <Card style={{ marginBottom: sp(4) }}>
       <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, marginTop: 0 }}>{t("programTitle")}</h2>
       <div style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
-        <Badge tone="primary">{v.programKey ? PROG_AR[v.programKey] : t("noProgram")}</Badge>
-        {v.pending && <Badge tone="bronze">{t("movesToPrefix")}{PROG_AR[v.pending.programKey]}{t("movesToIn")}{v.pending.from}</Badge>}
+        <Badge tone="primary">{v.programKey ? t(PROG_KEY[v.programKey]!) : t("noProgram")}</Badge>
+        {v.pending && <Badge tone="bronze">{t("movesToPrefix")}{t(PROG_KEY[v.pending.programKey]!)}{t("movesToIn")}{v.pending.from}</Badge>}
       </div>
       <div style={{ display: "flex", gap: sp(2), marginTop: sp(3), flexWrap: "wrap", alignItems: "center" }}>
         <Select value={sel} onChange={(e) => setSel(e.target.value)} style={{ minWidth: 180 }}>
@@ -158,6 +163,7 @@ function ChangeProgram({ v, saving, fieldErr, onSave }: { v: View; saving: boole
 }
 
 function QaidahPlacement({ q, saving, fieldErr, onSave }: { q: NonNullable<View["qaidah"]>; saving: boolean; fieldErr: string | null; onSave: (lessonId: string) => void }) {
+  const t = useT("students");
   const [sel, setSel] = useState(q.currentLessonId ?? q.lessons[0]?.id ?? "");
   const idx = q.lessons.findIndex((l) => l.id === sel);
   return (
@@ -183,6 +189,8 @@ function QaidahPlacement({ q, saving, fieldErr, onSave }: { q: NonNullable<View[
 // بأسماء السور + تأشير سورٍ مفردة بأسمائها (قابلة للبحث) + نطاقاتٌ دقيقة (متقدّم) + معاينةٌ
 // بالأسماء. تُترجَم كلّها عبر gridToPlacement إلى MaraqiPlacement القائم بلا تغييرٍ في الخادم.
 function MaraqiPlacement({ m, saving, fieldErr, onSave }: { m: NonNullable<View["maraqi"]>; saving: boolean; fieldErr: string | null; onSave: (p: { reachedSurah: number | null; reachedAyah: number | null; outOfOrder: Range[] }) => void }) {
+  const { formatAyah, surahName } = useFormat();
+  const t = useT("students");
   const [juz, setJuz] = useState<Set<number>>(new Set());
   const [rs, setRs] = useState(m.reachedSurah?.toString() ?? "");
   const [ra, setRa] = useState(m.reachedAyah?.toString() ?? "");
@@ -326,12 +334,13 @@ function MaraqiPlacement({ m, saving, fieldErr, onSave }: { m: NonNullable<View[
 type TrackInfo = { id: string; nameAr: string; source: string | null; startedAt: string } | null;
 interface TrackOption { id: string; nameAr: string; linesPerDay: number; ordinal: number }
 
-const SOURCE_LABEL: Record<string, string> = {
-  MANUAL: t("trackSourceManual"), AUTO_FROM_FRONTIER: t("trackSourceAuto"),
-  PACE_TEST: t("trackSourcePaceTest"), RAISE: t("trackSourceRaise"), BULK: t("trackSourceBulk"),
+const SOURCE_KEY: Record<string, string> = {
+  MANUAL: "trackSourceManual", AUTO_FROM_FRONTIER: "trackSourceAuto",
+  PACE_TEST: "trackSourcePaceTest", RAISE: "trackSourceRaise", BULK: "trackSourceBulk",
 };
 
 function TrackSection({ studentId, track, onSaved }: { studentId: string; track: TrackInfo; onSaved: () => void }) {
+  const t = useT("students");
   const [editing, setEditing] = useState(false);
   const [tracks, setTracks] = useState<TrackOption[]>([]);
   const [suggestedId, setSuggestedId] = useState<string | null>(null);
@@ -407,7 +416,7 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
       ) : (
         <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "center", marginBottom: sp(3) }}>
           <Badge tone="primary">{track.nameAr}</Badge>
-          {track.source && <Badge tone="neutral">{SOURCE_LABEL[track.source] ?? t("trackSourceUnknown")}</Badge>}
+          {track.source && <Badge tone="neutral">{t(SOURCE_KEY[track.source] ?? "trackSourceUnknown")}</Badge>}
           <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("trackSinceLabel")} {track.startedAt}</span>
         </div>
       )}
@@ -437,6 +446,8 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
 }
 
 function TodayPreviewCard({ preview: p }: { preview: TargetPreview }) {
+  const { formatAyah } = useFormat();
+  const t = useT("students");
   const hifz = p.newHifz?.kind === "NEW" || p.newHifz?.kind === "REPEAT" ? p.newHifz.bound : null;
   const trs = p.tarseekh[0];
   const mrj = p.murajaah?.todaySlice[0];

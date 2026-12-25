@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tPrograms as tpr } from "@/i18n/ar/programs-page";
+import { useT } from "@/i18n/useT";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Button, EmptyState, ui, sp } from "@/components/ui";
 import { PreparedTracksPanel } from "@/components/programs/PreparedTracksPanel";
@@ -48,6 +48,7 @@ const stepStyle: React.CSSProperties = {
 const CRUMBS = [{ label: "الرئيسة", href: "/" }, { label: "البرامج" }, { label: "مراقي" }];
 
 export default function MaraqiProgramPage() {
+  const tpr = useT("programsPage");
   const { me } = useMe();
   // المسارات لمن كان يراها في القائمة سابقًا: المشرف والمدير (يطابق حارس /api/admin/tracks).
   const isAdmin = (me?.roles ?? []).some((r) => r === "CIRCLE_MANAGER" || r === "SUPER_ADMIN");

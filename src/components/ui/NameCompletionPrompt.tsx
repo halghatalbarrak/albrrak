@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tUsers as t } from "@/i18n/ar/users";
+import { useT } from "@/i18n/useT";
 import { Modal, Button, ui, sp } from ".";
 
 const SKIP_KEY = "albrrak.name-prompt-skipped";
@@ -13,6 +13,7 @@ const inputStyle: React.CSSProperties = {
 };
 
 export function NameCompletionPrompt({ currentName }: { currentName: string }) {
+  const t = useT("users");
   const needsName = !currentName.trim() || currentName.trim() === "وليّ أمر";
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");

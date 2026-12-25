@@ -7,13 +7,15 @@ import Link from "next/link";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { formatAyah } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { AppShell, Card, Button, Skeleton, ui, sp } from "@/components/ui";
-import { tMushaf } from "@/i18n/ar/mushaf";
+import { useT } from "@/i18n/useT";
 
 interface FaceView { page: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number; imageUrl: string }
 
 export default function MushafPage() {
+  const { formatAyah } = useFormat();
+  const tMushaf = useT("mushaf");
   const { me } = useMe();
   const params = useParams<{ page: string }>();
   const page = Number(params.page);
