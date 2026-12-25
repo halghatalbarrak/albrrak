@@ -234,6 +234,7 @@ export const listenersRu: Record<ListenersKey, string> = {
   liveAway: "Не пришли ({n})",
   liveVisited: "Был у: {list}",
   livePinned: "Ждёт стол {n}",
+  liveReportNone: "При открытии страницы никто не был отмечен. Нажмите «Обновить», чтобы увидеть последнее.",
   liveNoOne: "Никого.",
   liveNoListeners: "Слушающих нет. Добавьте их в разделе слушающих.",
   myBoard: "Ваш стол",

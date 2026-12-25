@@ -97,7 +97,7 @@ function Director() {
                 <button type="button" className={c.btn} disabled={!data.hafiz.length} onClick={() => window.print()}>{t("print")}</button>
               </div>
               <h2 className={s.title}>{fill(t("report"), { date: date(shown.openedAt) })}</h2>
-              {data.hafiz.length === 0 && <p className={c.empty}>{t("reportNone")}</p>}
+              {data.hafiz.length === 0 && <p className={c.empty}>{t(shown.live ? "liveReportNone" : "reportNone")}</p>}
               {data.hafiz.map((h) => {
                 const count = (x: HizbStatus) => n(h.hizbs.filter((z) => z.status === x).length);
                 return (

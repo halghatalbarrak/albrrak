@@ -234,6 +234,7 @@ export const listenersEn: Record<ListenersKey, string> = {
   liveAway: "Not present ({n})",
   liveVisited: "Visited: {list}",
   livePinned: "Waiting for board {n}",
+  liveReportNone: "Nobody was checked in when this page opened. Press “Refresh” for the latest.",
   liveNoOne: "Nobody.",
   liveNoListeners: "No listeners. Add them in “Listeners”.",
   myBoard: "Your board",

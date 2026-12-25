@@ -233,6 +233,7 @@ export const listenersAr = {
   liveAway: "لم يحضروا ({n})",
   liveVisited: "مرّ على: {list}",
   livePinned: "ينتظر لوحة {n}",
+  liveReportNone: "لم يُحضَّر أحدٌ حين فُتحت الصفحة. اضغط «تحديث» لترى آخر ما سُمّع.",
   liveNoOne: "لا أحد.",
   liveNoListeners: "لا مسمّعين. أضفهم من «المسمّعون والإسناد».",
   myBoard: "لوحتك",
