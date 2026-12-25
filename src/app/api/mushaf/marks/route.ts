@@ -1,4 +1,4 @@
-import { requireAuth } from "@/server/auth";
+import { requireKidOrAuth } from "@/server/kid-mode";
 import { verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
 import { assertCanSeeMarks, markMeeting, markRecitation, reviewSpot, studentOf, studentSpots } from "@/server/mushaf-marks";
@@ -10,7 +10,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 // GET /api/mushaf/marks?studentId=&before= — مواضع أخطاء الطالب لمن يخصّه (assertCanSeeMarks).
 export async function GET(req: Request) {
   try {
-    const actor = await requireAuth(req);
+    const actor = await requireKidOrAuth(req);
     const q = new URL(req.url).searchParams;
     const id = await studentOf(actor.id, q.get("studentId"));
     await assertCanSeeMarks(actor, id);
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 // الصلاحيّة: التسميع لمن يسمّع الطالب، واللقاء لمشرفه، والمراجعة لمن يرى مواضعه.
 export async function POST(req: Request) {
   try {
-    const actor = await requireAuth(req);
+    const actor = await requireKidOrAuth(req);
     const b = (await req.json()) as Record<string, unknown>;
     const studentId = await studentOf(actor.id, b.studentId);
     const pos = readPos(b);

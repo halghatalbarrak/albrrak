@@ -7,6 +7,7 @@ import { arNum } from "@/lib/format";
 import { percent } from "@/lib/ui-format";
 import { tG } from "@/i18n/ar/guardian";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
+import { KidButtons, KidDevices } from "@/components/kid/KidControls";
 import { useMe } from "@/lib/useMe";
 import { CodeSection } from "@/app/me/CodeSection";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -171,6 +172,7 @@ function ChildCard({ child }: { child: ChildData }) {
           </>
         )}
       </div>
+      <KidButtons studentId={child.studentId} name={child.name} />
       <GuardianNotesSection studentId={child.studentId} />
       <MistakeSpots studentId={child.studentId} fold />
     </Card>
@@ -456,6 +458,7 @@ export default function GuardianPage() {
           ) : (
             children.map((child) => <ChildCard key={child.studentId} child={child} />)
           )}
+          <KidDevices names={Object.fromEntries(children.map((x) => [x.studentId, x.name]))} />
         </>
       )}
     </AppShell>

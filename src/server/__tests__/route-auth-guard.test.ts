@@ -39,6 +39,7 @@ const AUTH_PATTERNS = [
   /requireAuth\s*\(/,
   /requireRoles\s*\(/,
   /requireMuddakir\s*\(/,
+  /requireKidOrAuth\s*\(/, // الطالب من جهازه المربوط، وإلّا requireAuth
   /CRON_SECRET/,         // cron routes
 ];
 

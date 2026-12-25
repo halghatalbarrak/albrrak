@@ -9,6 +9,7 @@ import { tMe as tm } from "@/i18n/ar/me";
 import { tMarket } from "@/i18n/ar/market";
 import { hasStudentPage } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
+import { SimpleScreenLink } from "@/components/kid/SimpleScreenLink";
 import { MushafButton } from "@/components/mushaf/MushafButton";
 import { AppShell, Button, Card, Stat, Badge, Skeleton, TodayTargetView, type TTData, ui, sp } from "@/components/ui";
 import { arNum, hijri } from "@/lib/format";
@@ -237,6 +238,8 @@ export default function MePage() {
           )}
         </section>
       )}
+
+      {me.student && <SimpleScreenLink />}
 
       {!sess ? (
         <div style={{ display: "flex", flexDirection: "column", gap: sp(4) }}>

@@ -57,5 +57,6 @@ export { hafizReportAr as hafizReport } from "./hafiz-report";
 export { listenersAr as listeners } from "./listeners";
 export { muddakirOverviewAr as muddakirOverview } from "./muddakir-overview";
 export { placementAr as placement } from "./placement";
+export { kidAr as kid } from "./kid";
 export { followUpAr as followUp } from "./follow-up";
 export { guardianMessageAr as guardianMessage } from "./guardian-message";
