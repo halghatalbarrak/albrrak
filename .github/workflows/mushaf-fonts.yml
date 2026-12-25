@@ -1,7 +1,7 @@
 name: Mushaf page fonts
 
-# خطوط المجمع لصفحات المصحف وتخطيطها (طبعة 1441): بناءٌ وتحقّقٌ من الصفحات 604، ثمّ رفعٌ إلى مكان ملفّات المصحف الحاليّ.
-# أيّ اختلافٍ يوقفه قبل الرفع. لا يتّصل بقاعدة البيانات، ولا يحذف شيئاً.
+# خطوط المجمع لصفحات المصحف وتخطيطها (طبعة 1441): بناءٌ وتحقّقٌ من الصفحات 604، ثمّ مطابقة public/mushaf/v4 بالناتج.
+# لا يرفع شيئاً ولا يتّصل بقاعدة البيانات. الخطوط ينسخها الموقع إلى مكان ملفّات المصحف (src/server/mushaf-fonts.ts).
 on:
   workflow_dispatch:
 
@@ -34,8 +34,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/venv/bin/python" -I scripts/mushaf/build_pages.py "$RUNNER_TEMP/src/fonts/package/fonts" "$RUNNER_TEMP/src/layout/package" \
             prisma/migrations/19_mushaf_faces_1441/migration.sql "$RUNNER_TEMP/src/tanzil/pages" "$RUNNER_TEMP/pages"
-      - name: الرفع إلى مكان ملفّات المصحف
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/mushaf/upload.mjs "$RUNNER_TEMP/pages"
+      - name: مطابقة التخطيط المنشور في الموقع
+        run: |
+          rm "$RUNNER_TEMP/pages"/*.woff2
+          diff -r "$RUNNER_TEMP/pages" public/mushaf/v4 && echo "✓ تخطيط الموقع هو المبنيّ نفسه"

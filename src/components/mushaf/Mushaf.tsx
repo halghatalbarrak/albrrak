@@ -6,7 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
-import { PAGE_COUNT, pageOf, pageStart } from "@/lib/mushaf/pages";
+import { PAGE_COUNT, pageOf, pageStart, type AyahRef } from "@/lib/mushaf/pages";
 import { MARK_KINDS, posKey, toggleMark, type AyahRange, type MarkKind, type MushafMarkAt, type MushafPos, type PastSpot, type TodayMark } from "@/lib/mushaf/marks";
 import { surahName } from "@/lib/surah-names";
 import { fill, num } from "@/lib/ui-format";
@@ -42,7 +42,9 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
   const tc = useT("appshell");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
-  const [start] = useState(() => clamp(focus ? pageOf(focus.surah, focus.ayah) : ranges?.[0] ? pageOf(ranges[0].fromSurah, ranges[0].fromAyah) : startPage ?? 1));
+  // الموضع المقصود: سورته هي المعروضة ما دام في صفحته، ولو بدأت الصفحة بآخر سورةٍ قبلها.
+  const [goal, setGoal] = useState((): AyahRef => focus ?? (ranges?.[0] ? { surah: ranges[0].fromSurah, ayah: ranges[0].fromAyah } : pageStart(clamp(startPage ?? 1))));
+  const [start] = useState(() => pageOf(goal.surah, goal.ayah));
   const [page, setPage] = useState(start);
   const [kind, setKind] = useState<MarkKind>("ERROR");
   const [picking, setPicking] = useState(false);
@@ -121,7 +123,8 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
     if (e.key === "ArrowRight" || e.key === "PageUp") go(page - 1, true);
   };
 
-  const at = pageStart(page);
+  const at = pageOf(goal.surah, goal.ayah) === page ? goal : pageStart(page);
+  const pick = (to: AyahRef) => { setGoal(to); go(pageOf(to.surah, to.ayah)); setPicking(false); };
   const count = (k: MarkKind) => marking!.marks.filter((m) => m.kind === k).length;
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -132,9 +135,11 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
           {title ?? fill(t("surah"), { name: surahName(at.surah) })} ▾
           <small>{title ? `${fill(t("surah"), { name: surahName(at.surah) })} · ` : ""}{fill(t("where"), { page: n(page), juz: n(juzOf(page)) })}</small>
         </button></h2>
-        {/* التقليب بالأزرار لمن لا يسحب */}
-        <button type="button" className={c.btn} aria-label={t("prevFace")} disabled={page === 1} onClick={() => go(page - 1, true)}>›</button>
-        <button type="button" className={c.btn} aria-label={t("nextFace")} disabled={page === PAGE_COUNT} onClick={() => go(page + 1, true)}>‹</button>
+        {/* التقليب بالأزرار لمن لا يسحب. التالية يساراً في كلّ اللغات كالمصحف. */}
+        <div className={c.turn} dir="rtl">
+          <button type="button" className={c.btn} aria-label={t("prevFace")} disabled={page === 1} onClick={() => go(page - 1, true)}>→</button>
+          <button type="button" className={c.btn} aria-label={t("nextFace")} disabled={page === PAGE_COUNT} onClick={() => go(page + 1, true)}>←</button>
+        </div>
       </div>
 
       <div ref={strip} className={`${c.pages} ${marking && !marking.closed ? c.pick : ""}`} data-keep-digits onClick={tap}
@@ -164,12 +169,12 @@ export function Mushaf({ page: startPage, ranges, focus, title, studentId, day, 
       <Modal open={picking} onClose={() => setPicking(false)} title={t("goTo")}>
         <div className={c.picker}>
           <label>{t("pickSurah")}
-            <select value={at.surah} onChange={(e) => { go(pageOf(Number(e.target.value), 1)); setPicking(false); }}>
+            <select value={at.surah} onChange={(e) => pick({ surah: Number(e.target.value), ayah: 1 })}>
               {SURAHS.map((s) => <option key={s} value={s}>{n(s)} — {surahName(s)}</option>)}
             </select>
           </label>
           <label>{t("pickJuz")}
-            <select value={juzOf(page)} onChange={(e) => { const j = JUZ_BOUNDS[Number(e.target.value) - 1]!; go(pageOf(j.startSurah, j.startAyah)); setPicking(false); }}>
+            <select value={juzOf(page)} onChange={(e) => { const j = JUZ_BOUNDS[Number(e.target.value) - 1]!; pick({ surah: j.startSurah, ayah: j.startAyah }); }}>
               {JUZ_BOUNDS.map((j) => <option key={j.juz} value={j.juz}>{n(j.juz)}</option>)}
             </select>
           </label>

@@ -8,6 +8,8 @@
 .bar small { display:block; font-size:12px; font-weight:400; opacity:.75; }
 .root button, .root select { min-width:44px; min-height:44px; font:inherit; color:inherit; cursor:pointer; }
 .btn { padding:0 14px; border:1px solid var(--edge); border-radius:12px; background:transparent; font-size:14px !important; font-weight:600 !important; }
+.turn { display:flex; gap:6px; }
+.btn:disabled { opacity:.35; }
 .btn[aria-pressed="true"] { background:var(--color-primary); color:var(--color-on-primary); border-color:transparent; }
 
 .pages { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; direction:rtl; }
