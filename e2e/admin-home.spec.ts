@@ -311,3 +311,31 @@ for (const [width, locale] of [[360, "ar"], [390, "ar"], [360, "ru"]] as const) 
     expect(await measure(page)).toMatchObject({ spill: 0, through: 0, cut: 0, col: start.col });
   });
 }
+
+// ── تمت المتابعة ──
+test("تمت المتابعة: يختفي وينقص العدد، والتراجع يعيده، ومن عاد تظهر متابعته السابقة", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const sent: string[] = [];
+  let rows = [follow("s1", "طالب تجريبي", {}), follow("s2", "طالب آخر", { followed: { on: "2026-12-10", by: "مشرف تجريبي", note: "وعد بالحضور", same: true } })];
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", FOLLOW);
+  await page.route("**/api/admin/home", (r) => r.fulfill({ json: { ...HOME, followUp: rows, followUpTotal: rows.length } }));
+  await page.route("**/api/admin/follow-ups**", (r) => {
+    sent.push(`${r.request().method()} ${r.request().postData() ?? new URL(r.request().url()).search}`);
+    rows = r.request().method() === "POST" ? rows.slice(1) : [follow("s1", "طالب تجريبي", {}), ...rows];
+    return r.fulfill({ json: { id: "f1" } });
+  });
+  await page.reload();
+  await expect(page.getByTestId("followed-before")).toContainText("ولم تنته المشكلة · بواسطة مشرف تجريبي", { timeout: 10_000 });
+  await expect(page.getByTestId("followed-before")).toContainText("وعد بالحضور");
+  const mine = page.getByRole("button", { name: "تمت المتابعة — طالب تجريبي" });
+  await mine.click();
+  await page.getByRole("dialog").getByRole("textbox").fill("اتّصلنا به");
+  await page.getByRole("dialog").getByRole("button", { name: "حفظ" }).click();
+  await expect(mine).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("تمت متابعة طالب تجريبي");
+  await page.getByRole("button", { name: "تراجع" }).click();
+  await expect(mine).toBeVisible();
+  await expect(page.getByRole("button", { name: "تراجع" })).toHaveCount(0);
+  expect(sent).toEqual(['POST {"studentId":"s1","note":"اتّصلنا به"}', "DELETE ?id=f1"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

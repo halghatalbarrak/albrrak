@@ -52,7 +52,7 @@ export default function AdminHomePage() {
           <UploadTable data={data} onChanged={() => void load()} canEdit={!!me?.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER")} />
           <CirclesToday data={data} />
           <CirclesCompare data={data} />
-          <FollowUp data={data} />
+          <FollowUp data={data} onChanged={() => void load()} />
           <NearestKhatmah data={data} />
           <Programs data={data} />
           <Stars data={data} />

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { FollowedBefore, useFollowDone } from "@/components/FollowDone";
 import type { AdminHomeData, HomeFollowUp } from "@/server/admin-home";
 import type { CompareMetric } from "@/server/circles-comparison";
 import { clock, fill, hijriDayMonth, num, percent, weekday } from "@/lib/ui-format";
@@ -235,17 +236,19 @@ function FollowAction({ row }: { row: HomeFollowUp }) {
   }
 }
 
-export function FollowUp({ data }: P) {
+export function FollowUp({ data, onChanged }: P & { onChanged: () => void }) {
   const { t, n, f } = useHome();
+  const { button, undo } = useFollowDone(onChanged);
   return (
     <Card span={s.s5} title={t("fTitle")} count={data.followUpTotal ? n(data.followUpTotal) : undefined} link={{ href: "/admin/students", label: t("fAll") }}>
+      {undo}
       {data.followUp.length === 0 ? <p className={s.empty}>{t("fEmpty")}</p> : (
         <div className={s.list}>
           {data.followUp.map((r) => (
             <div className={s.item} key={r.studentId}>
               <span className={s.avatar} aria-hidden="true">{r.name.charAt(0)}</span>
-              <div><b>{r.name}</b><span className={s.muted}>{[r.days && r.days > 2 && r.code !== "REPEATED_SECTION" ? f(`d${r.code}`, { n: n(r.days) }) : t(`f${r.code}`), r.circleName].filter(Boolean).join(" · ")}</span></div>
-              <FollowAction row={r} />
+              <div><b>{r.name}</b><span className={s.muted}>{[r.days && r.days > 2 && r.code !== "REPEATED_SECTION" ? f(`d${r.code}`, { n: n(r.days) }) : t(`f${r.code}`), r.circleName].filter(Boolean).join(" · ")}</span><FollowedBefore last={r.followed} /></div>
+              <span className={s.acts}><FollowAction row={r} />{button(r)}</span>
             </div>
           ))}
         </div>
