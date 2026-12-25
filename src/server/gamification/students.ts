@@ -67,12 +67,16 @@ export async function listGamiStudents(actor: Actor, mode: AdminMode | undefined
   return rows.map((r) => ({ ...r, stage: stages.get(r.id) ?? null })).sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 
-/** رحلة طالبٍ كما يراها هو، دون منح أوسمة: لمن في نطاقه، ولوليّ الأمر أبناؤه. ٤٠٣ لغيرهم. */
+/** رحلة طالبٍ كما يراها هو، دون منح أوسمة: لمن في نطاقه، ولوليّ الأمر أبناؤه في الحلقات. ٤٠٣ لغيرهم، ولوليّ الحافظ (MUDDAKIR_RULES §٢). */
 export async function readStudentJourney(actor: Actor, studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyView> {
   const where = await scope(actor, undefined, db);
   const has = (w: Prisma.StudentWhereInput) => db.student.count({ where: { AND: [{ id: studentId, deletedAt: null }, w] } });
-  if (!(where && await has(where)) && !(await has({ guardians: { some: { guardianId: actor.id, status: { not: GuardianLinkStatus.UNLINKED } } } }))) throw aerr("studentOutOfScope");
-  return journeyOf(studentId, db, now);
+  if (where && await has(where)) return journeyOf(studentId, db, now);
+  const child = { guardians: { some: { guardianId: actor.id, status: { not: GuardianLinkStatus.UNLINKED } } }, NOT: studentIn("muddakir") };
+  if (!(await has(child))) throw aerr("studentOutOfScope");
+  // كان حافظاً ثمّ انتقل: رحلته في حلقته وحدها.
+  const view = await journeyOf(studentId, db, now), circles = (key: string) => key !== ProgramKey.MUDDAKIR;
+  return { ...view, maps: view.maps.filter((x) => circles(x.programKey)), finished: view.finished.filter(circles), roadmaps: view.roadmaps.filter((x) => circles(x.programKey)) };
 }
 
 // ── المرحلة الحالية لدفعة: ما تقوله محطّة «الحاليّة» في roadmap.ts، باستعلاماتٍ معدودة ──

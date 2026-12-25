@@ -1,4 +1,5 @@
-﻿import { randomInt } from "node:crypto";
+﻿import { idsIn } from "./admin-modes";
+import { randomInt } from "node:crypto";
 
 import {
   GuardianLinkStatus,
@@ -566,6 +567,8 @@ export async function sellToStudentByCode(args: SellArgs, db: PrismaClient = pri
 export interface GuardedStudent {
   studentId: string;
   name: string;
+  /** في المُدَّكِر: رحلته لا يراها وليّ الأمر. */
+  hafiz: boolean;
 }
 
 /** الطلاب الذين يلي عليهم المستخدم (روابط نشطة) — لإظهار كود كلٍّ منهم في «صفحتي». */
@@ -577,8 +580,9 @@ export async function listGuardedStudents(
     where: { guardianId: userId, status: GuardianLinkStatus.ACTIVE },
     select: { student: { select: { id: true, user: { select: { nameAsInId: true } } } } },
   });
+  const huffaz = await idsIn("muddakir", links.map((l) => l.student.id), db);
   return links
-    .map((l) => ({ studentId: l.student.id, name: l.student.user.nameAsInId }))
+    .map((l) => ({ studentId: l.student.id, name: l.student.user.nameAsInId, hafiz: huffaz.has(l.student.id) }))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 

@@ -129,7 +129,7 @@ test("الطالب ووليّ الأمر والمعلّم يرون الشاشة 
   await open(page, ["TEACHER"]);
   await page.route("**/api/khatm?*", (r) => r.fulfill({ json: Object.fromEntries(["s1", "s2", "me"].map((id) => [id, { kind: "NO_TRACK", donePct: 7 }])) }));
   await page.route("**/api/me/journey", (r) => r.fulfill({ json: JOURNEY }));
-  await page.route("**/api/me/guarded", (r) => r.fulfill({ json: { students: [{ studentId: "s1", name: "ابن تجريبي أول" }, { studentId: "s2", name: "ابن تجريبي ثانٍ" }] } }));
+  await page.route("**/api/me/guarded", (r) => r.fulfill({ json: { students: [{ studentId: "s1", name: "ابن تجريبي أول" }, { studentId: "s2", name: "ابن تجريبي ثانٍ" }, { studentId: "s3", name: "ابن حافظ تجريبي", hafiz: true }] } }));
   await page.route("**/api/gamification/students/s2", (r) => r.fulfill({ json: { ...JOURNEY, name: "سالم تجريبي", started: false, streak: { current: 0, longest: 0 }, points: { balance: 0, week: 0, last: null }, badges: { earned: [], upcoming: [] }, maps: [{ programKey: "MARAQI", stage: null, stations: STATIONS.map((x) => ({ ...x, stars: null, state: x.n === 1 ? "CURRENT" : "LOCKED" })) }] } }));
   await page.getByTestId("gami-student").first().click({ timeout: 10_000 });
   await journeyScreen(page);
@@ -138,6 +138,9 @@ test("الطالب ووليّ الأمر والمعلّم يرون الشاشة 
   await journeyScreen(page);
   await page.goto("/guardian/journey");
   await journeyScreen(page);
+  // الحافظ: لا رحلة له هنا.
+  await expect(page.getByRole("button", { name: "ابن حافظ تجريبي" })).toHaveCount(0);
+  await expect(page.getByText("رحلة الابن في برنامج المُدَّكِر تظهر له ولمشرفه.")).toBeVisible();
   // من لم يبدأ: الخريطة وأوّل محطّةٍ مضيئة وترحيب، بلا أصفار.
   await page.getByRole("button", { name: "ابن تجريبي ثانٍ" }).click();
   await expect(page.getByTestId("journey-cheer")).toContainText("أهلاً بك يا سالم");
