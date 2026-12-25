@@ -34,7 +34,7 @@ export { loginRu as login } from "./login";
 export { applyRu as apply } from "./apply";
 export { activateRu as activate } from "./activate";
 // сообщения об ошибках сервера (PR-1e) — откат к арабскому до перевода.
-export { errorsAr as errors } from "@/i18n/ar/errors";
+export { errorsRu as errors } from "./errors";
 export { appshellRu as appshell } from "./appshell";
 export { messagesRu as messages } from "./messages";
 export { setupRu as setup } from "./setup";

@@ -34,7 +34,7 @@ export { loginEn as login } from "./login";
 export { applyEn as apply } from "./apply";
 export { activateEn as activate } from "./activate";
 // server error messages (PR-1e) — fall back to Arabic until translated.
-export { errorsAr as errors } from "@/i18n/ar/errors";
+export { errorsEn as errors } from "./errors";
 export { appshellEn as appshell } from "./appshell";
 export { messagesEn as messages } from "./messages";
 export { setupEn as setup } from "./setup";
