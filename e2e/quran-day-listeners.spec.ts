@@ -15,9 +15,9 @@ const ADMIN = {
   ],
   hafiz: ["أول", "ثانٍ", "ثالث", "رابع"].map((x, i) => ({ studentId: `h${i + 1}`, name: `حافظ تجريبي ${x}` })),
 };
-const MINE = { hafiz: [
-  { name: "حافظ تجريبي أول", pages: 71, memorized: [{ from: 1, to: 49, fromSurah: 1, toSurah: 2 }, { from: 582, to: 603, fromSurah: 78, toSurah: 111 }, { from: 604, to: 604, fromSurah: 112, toSurah: 114 }] },
-  { name: "حافظ تجريبي ثانٍ", pages: 0, memorized: [] },
+const MINE = { listenerId: "user-1", dayId: null, hafiz: [
+  { id: "h1", name: "حافظ تجريبي أول", pages: 71, memorized: [{ from: 1, to: 49, fromSurah: 1, toSurah: 2 }, { from: 582, to: 603, fromSurah: 78, toSurah: 111 }, { from: 604, to: 604, fromSurah: 112, toSurah: 114 }] },
+  { id: "h2", name: "حافظ تجريبي ثانٍ", pages: 0, memorized: [] },
 ] };
 
 async function setup(page: Page, me: object | null, locale = "ar") {

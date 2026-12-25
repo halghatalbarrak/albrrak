@@ -4,18 +4,25 @@ import type { ListenerHafiz } from "@/server/muddakir-listeners";
 import { AppShell, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
+import { foldHizb, isClosed } from "@/lib/muddakir";
 import { surahName } from "@/lib/surah-names";
 import { fill, num } from "@/lib/ui-format";
-import { useLoad } from "@/lib/useLoad";
+import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
+import { Session } from "./_Session";
+import s from "./listener.module.css";
+import { useQuranDay } from "./useQuranDay";
 
-/** شاشة المسمّع: المسندون إليه، بالاسم والمحفوظ وحدهما. */
+/** شاشة المسمّع: المسندون إليه بالاسم والمحفوظ وحدهما، وتسميعهم حين يُفتح اليوم القرآنيّ. */
 export default function ListenerPage() {
   const { me } = useMe();
   const t = useT("listeners");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
-  const { data, state, retry } = useLoad<{ hafiz: ListenerHafiz[] }>("/api/listener");
+  const { view, failed, load, emit, events, unsent, lost } = useQuranDay();
+  const { id, open, close } = useOpenInUrl("hafiz");
+  const chosen = view?.dayId ? view.hafiz.find((h) => h.id === id && h.hizbs?.length) : undefined;
+  useListPlace(!!chosen);
   const range = (m: ListenerHafiz["memorized"][number]) => {
     const pages = m.from === m.to ? fill(t("pageOne"), { from: n(m.from) }) : fill(t("range"), { from: n(m.from), to: n(m.to) });
     const from = surahName(m.fromSurah), to = surahName(m.toSurah);
@@ -25,17 +32,26 @@ export default function ListenerPage() {
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/listener" title={t("mineTitle")}>
       {me && !me.isListener ? <p role="alert" className={c.error}>{t("notListener")}</p>
-        : state === "failed" ? <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>
-        : !data ? <Skeleton height={240} />
-        : data.hafiz.length === 0 ? <p className={c.empty}>{t("mineNone")}</p> : (
+        : !view ? (failed ? <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p> : <Skeleton height={240} />)
+        : (
           <div className={c.form}>
-            {data.hafiz.map((h, i) => (
-              <article key={i} className={c.card} data-testid="listener-hafiz">
-                <b style={{ fontSize: 17, overflowWrap: "anywhere" }}>{h.name}</b>
-                <span className={c.sub}>{h.pages ? fill(t("pages"), { n: n(h.pages) }) : t("noPages")}</span>
-                {h.memorized.map((m) => <span key={m.from} style={{ fontSize: 15 }}>{range(m)}</span>)}
-              </article>
-            ))}
+            {lost > 0 && <p role="alert" className={c.error}>{fill(t("lost"), { n: n(lost) })}</p>}
+            {(view.dayId || unsent > 0) && <p className={s.save} role="status" data-testid="save-state" style={{ margin: 0 }}>{unsent ? fill(t("unsent"), { n: n(unsent) }) : t("saved")}</p>}
+            {chosen ? <Session key={chosen.id} name={chosen.name} hizbs={chosen.hizbs!} events={events.get(chosen.id) ?? []} onClose={close} emit={(...a) => emit(chosen.id, ...a)} /> : (
+              <>
+                <p className={c.note}>{t(view.dayId ? "dayOpen" : "dayClosed")}</p>
+                {view.hafiz.length === 0 && <p className={c.empty}>{t("mineNone")}</p>}
+                {view.hafiz.map((h) => {
+                  const body = <>
+                    <b style={{ fontSize: 17, overflowWrap: "anywhere" }}>{h.name}</b>
+                    <span className={c.sub}>{h.pages ? fill(t("pages"), { n: n(h.pages) }) : t("noPages")}</span>
+                  </>;
+                  if (!h.hizbs?.length) return <article key={h.id} className={c.card} data-testid="listener-hafiz">{body}{h.memorized.map((m) => <span key={m.from} style={{ fontSize: 15 }}>{range(m)}</span>)}</article>;
+                  const done = h.hizbs.filter((z) => isClosed(foldHizb(events.get(h.id)!.filter((e) => e.hizb === z.hizb)).status)).length;
+                  return <button key={h.id} type="button" className={`${c.card} ${s.pick}`} data-testid="listener-hafiz" onClick={() => { open(h.id); void load(); }}>{body}<span style={{ fontSize: 15 }}>{fill(t("progress"), { a: n(done), b: n(h.hizbs.length) })}</span></button>;
+                })}
+              </>
+            )}
           </div>
         )}
     </AppShell>

@@ -1,0 +1,28 @@
+/* «اليوم القرآنيّ»: شاشة التسميع. أزرارٌ كبيرة تُضغط والعين على المصحف. */
+.page { display:flex; flex-direction:column; gap:12px; max-width:640px; }
+.page button { min-height:44px; }
+.page p { margin:0; line-height:1.7; }
+.top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.top h2, .top h3 { margin:0; font-size:19px; line-height:1.5; overflow-wrap:anywhere; min-width:0; }
+.juzs { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.juzs button { flex:none; }
+.hizbs, .press, .counts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.hizb { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60px; border:1px solid var(--color-border); border-radius:14px; background:var(--color-surface); color:var(--color-text); font:16px var(--font-sans); cursor:pointer; }
+.hizb small { color:var(--color-muted); font-size:13px; }
+.hizb[aria-pressed="true"] { border:2px solid var(--color-primary); }
+.hizb[data-status="done"] { background:var(--color-ok-bg); }
+.hizb[data-status="stopped"] { background:color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)); }
+.hizb:disabled { opacity:.5; cursor:default; }
+.counts > div { display:flex; flex-direction:column; align-items:center; padding:10px; border-radius:12px; background:var(--color-soft); }
+.counts span { font-size:14px; color:var(--color-muted); }
+.counts b { font-size:22px; }
+.page .press button { min-height:84px; border-radius:16px; border:0; font:700 22px var(--font-sans); cursor:pointer; touch-action:manipulation; }
+.page .press .bad { background:var(--color-danger); color:var(--color-surface); }
+.page .press .good { background:var(--color-success); color:var(--color-surface); }
+.page .press .doubt { background:var(--color-warn-bg); color:var(--color-text); border:1px solid var(--color-warning); }
+.wait { display:flex; flex-direction:column; gap:10px; text-align:center; font-weight:600; }
+.wait output { font-size:44px; line-height:1.2; font-weight:700; display:block; }
+.full { width:100%; }
+.note { display:flex; flex-direction:column; gap:8px; }
+.save { font-size:14px; color:var(--color-muted); }
+.pick { width:100%; text-align:start; font:inherit; color:inherit; cursor:pointer; min-height:64px; }

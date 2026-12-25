@@ -64,6 +64,7 @@ export const navEn: Record<NavKey, string> = {
   tabMuddakirRecords: "Hafiz records",
   tabMuddakirHafiz: "Huffaz",
   tabMuddakirStaff: "Staff",
+  tabQuranDay: "Quran Day",
   tabMuddakirListeners: "Listeners",
   grpQuranDay: "Quran Day",
   listenerMine: "My huffaz",

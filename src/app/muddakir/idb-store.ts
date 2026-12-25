@@ -7,9 +7,9 @@ const DB_NAME = "muddakir";
 const STORE = "events";
 const VERSION = 1;
 
-function openDb(): Promise<IDBDatabase> {
+function openDb(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, VERSION);
+    const req = indexedDB.open(name, VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "clientEventId" });
@@ -19,8 +19,8 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return openDb().then(
+function tx<T>(name: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return openDb(name).then(
     (db) =>
       new Promise<T>((resolve, reject) => {
         const t = db.transaction(STORE, mode);
@@ -32,18 +32,22 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
 }
 
 export class IdbQueueStore implements QueueStore {
+  /** `keepSent = false` يحذف ما أُرسل بدل وسمه. */
+  constructor(private name = DB_NAME, private keepSent = true) {}
   async add(e: QueuedEvent): Promise<void> {
-    await tx("readwrite", (s) => s.put(e));
+    await tx(this.name, "readwrite", (s) => s.put(e));
   }
   async all(): Promise<QueuedEvent[]> {
-    return (await tx<QueuedEvent[]>("readonly", (s) => s.getAll())) ?? [];
+    // المخزن يرتّب بالمعرّف العشوائيّ؛ والإرسال بترتيب الضغط.
+    return ((await tx<QueuedEvent[]>(this.name, "readonly", (s) => s.getAll())) ?? []).sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   }
   async markSent(ids: string[]): Promise<void> {
-    const db = await openDb();
+    const db = await openDb(this.name);
     await new Promise<void>((resolve, reject) => {
       const t = db.transaction(STORE, "readwrite");
       const s = t.objectStore(STORE);
       for (const id of ids) {
+        if (!this.keepSent) { s.delete(id); continue; }
         const g = s.get(id);
         g.onsuccess = () => { const v = g.result as QueuedEvent | undefined; if (v) s.put({ ...v, sent: true }); };
       }

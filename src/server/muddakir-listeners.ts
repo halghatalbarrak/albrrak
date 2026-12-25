@@ -7,6 +7,7 @@ import { canonicalEmail, emailVariants, normalizeSaudiPhone, phoneVariants } fro
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { aerr, verr } from "./errors";
 import { enrolledHafizIds } from "./muddakir-profile";
+import { type HafizSession, openSessions } from "./quran-day";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ١): المسمّعون ═══════════════
 //
@@ -172,26 +173,35 @@ export async function joinAsListener(userId: string, token: unknown, db: PrismaC
 export const isListener = async (userId: string, db: PrismaClient = prisma): Promise<boolean> =>
   !!(await db.muddakirListener.findFirst({ where: { userId, stoppedAt: null }, select: { id: true } }));
 
-export interface ListenerHafiz { name: string; pages: number; memorized: { from: number; to: number; fromSurah: number; toSurah: number }[] }
+export interface ListenerHafiz { id: string; name: string; pages: number; memorized: { from: number; to: number; fromSurah: number; toSurah: number }[] }
 
-/** شاشة المسمّع: المسندون إليه وحدهم، بالاسم والمحفوظ وحدهما. غير المسمّع والموقوف ⟵ ٤٠٣. */
-export async function listenerView(userId: string, db: PrismaClient = prisma): Promise<{ hafiz: ListenerHafiz[] }> {
+export interface ListenerView {
+  listenerId: string;
+  /** اليوم القرآنيّ المفتوح. null: مغلق، فلا جلسات. */
+  dayId: string | null;
+  hafiz: (ListenerHafiz & Partial<HafizSession>)[];
+}
+
+/** شاشة المسمّع: المسندون إليه وحدهم، بالاسم والمحفوظ وحدهما، وتسميعهم في اليوم المفتوح. غير المسمّع والموقوف ⟵ ٤٠٣. */
+export async function listenerView(userId: string, db: PrismaClient = prisma): Promise<ListenerView> {
   if (!(await isListener(userId, db))) throw aerr("listenerOnly");
   const mine = await db.muddakirListening.findMany({ where: { listenerUserId: userId, endedAt: null }, select: { studentId: true } });
-  if (!mine.length) return { hafiz: [] };
-  const enrolled = await enrolledHafizIds(db);
+  const enrolled = mine.length ? await enrolledHafizIds(db) : new Set<string>();
   const ids = mine.map((m) => m.studentId).filter((id) => enrolled.has(id));
-  const [students, faces, mushaf] = await Promise.all([
+  const [students, faces, mushaf, day] = await Promise.all([
     db.student.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } }),
     db.muddakirFace.findMany({ where: { studentId: { in: ids }, state: { not: MuddakirFaceState.NEW } }, orderBy: { page: "asc" }, select: { studentId: true, page: true } }),
     db.mushafFace.findMany({ select: { page: true, fromSurah: true, toSurah: true } }),
+    openSessions(userId, ids, db),
   ]);
   const face = new Map(mushaf.map((f) => [f.page, f]));
   return {
+    listenerId: userId,
+    dayId: day?.dayId ?? null,
     hafiz: students
       .map((s) => {
         const pages = faces.filter((f) => f.studentId === s.id).map((f) => f.page);
-        return { name: s.user.nameAsInId, pages: pages.length, memorized: toRanges(pages).map(([from, to]) => ({ from, to, fromSurah: face.get(from)?.fromSurah ?? 0, toSurah: face.get(to)?.toSurah ?? 0 })) };
+        return { id: s.id, name: s.user.nameAsInId, pages: pages.length, memorized: toRanges(pages).map(([from, to]) => ({ from, to, fromSurah: face.get(from)?.fromSurah ?? 0, toSurah: face.get(to)?.toSurah ?? 0 })), ...day?.of.get(s.id) };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "ar")),
   };
