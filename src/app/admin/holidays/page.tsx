@@ -8,6 +8,8 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { fullDate } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
+import { upcomingFirst } from "@/lib/date-order";
+import { makkahDayDate } from "@/lib/makkah-day";
 
 const EMPTY = { nameAr: "", startsOn: "", endsOn: "" };
 
@@ -64,7 +66,7 @@ export default function HolidaysPage() {
               {form.id && <button type="button" className={c.btn} onClick={() => { setForm(EMPTY); setError(null); }}>{t("cancel")}</button>}
             </div>
           </form>
-          {rows.length === 0 ? <p className={c.empty}>{t("empty")}</p> : rows.map((r) => (
+          {rows.length === 0 ? <p className={c.empty}>{t("empty")}</p> : upcomingFirst(rows, (r) => r.startsOn, makkahDayDate(new Date()), (r) => r.endsOn).map((r) => (
             <section key={r.id} className={c.card} data-testid="holiday-row">
               <b>{r.nameAr}</b>
               <div className={c.two}><div><div className={c.sub}>{t("from")}</div>{day(r.startsOn)}</div><div><div className={c.sub}>{t("to")}</div>{day(r.endsOn)}</div></div>

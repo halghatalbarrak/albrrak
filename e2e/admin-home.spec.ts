@@ -59,6 +59,15 @@ test("ما يحتاجه اليوم أوّلاً، ثمّ المؤشّرات، ث
   expect(await kpis.evaluate((el) => (el.nextElementSibling as HTMLElement).dataset.testid)).toBe("upload-table");
 });
 
+test("اليوم ليس يوم حلقة: أوّل عمودٍ آخرُ يوم حلقةٍ ثمّ الأقدم", async ({ page }) => {
+  const monthDays = HOME.monthDays.filter((d) => d !== TODAY);
+  await open(page, "/admin", ["SUPER_ADMIN"], "ar", { ...HOME, monthDays, uploads: HOME.uploads.map((u) => ({ ...u, cells: u.cells.filter((c) => c.date !== TODAY) })) });
+  const heads = page.getByTestId("upload-table").locator("thead th");
+  await expect(heads).toHaveCount(5, { timeout: 10_000 }); // الأسماء، وثلاثة أيّامٍ مضت، والالتزام
+  const day = (iso: string) => new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  for (const [i, iso] of ["2026-12-22", "2026-12-21", "2026-12-20"].entries()) await expect(heads.nth(i + 1)).toContainText(day(iso));
+});
+
 test("خانة الرفع تبيّن تاريخها وحالتها ووقتها، والالتزام دون 85% أحمر", async ({ page }) => {
   await open(page, "/admin", ["SUPER_ADMIN"]);
   const table = page.getByTestId("upload-table");
@@ -302,11 +311,15 @@ for (const [width, locale] of [[360, "ar"], [390, "ar"], [360, "ru"]] as const) 
     await page.evaluate(() => document.fonts.ready);
     await table.locator("table").evaluate((el) => el.scrollIntoView({ block: "center" }));
 
+    // اليوم بجانب الأسماء ثمّ الأقدم، بلا يومٍ قادم.
+    const heads = await table.locator("thead th").allInnerTexts();
+    expect(heads).toHaveLength(MONTH.filter((d) => d <= TODAY).length + 2);
+    await expect(table.locator("thead th").nth(1)).toHaveAttribute("aria-current", "date");
     const start = await measure(page);
     expect(start).toMatchObject({ spill: 0, through: 0, cut: 0, todayVisible: true, opaque: true });
 
     // تُمرَّر الأيّام وحدها والأسماء في مكانها.
-    await table.locator("table").evaluate((el) => { el.parentElement!.scrollLeft += getComputedStyle(el).direction === "rtl" ? 97 : -97; });
+    await table.locator("table").evaluate((el) => { el.parentElement!.scrollLeft += getComputedStyle(el).direction === "rtl" ? -97 : 97; });
     await expect.poll(async () => (await measure(page)).day).not.toBe(start.day);
     expect(await measure(page)).toMatchObject({ spill: 0, through: 0, cut: 0, col: start.col });
   });

@@ -6,6 +6,7 @@ import { getHizbFaces, listReadyForHasad } from "./hasad";
 import { HASAD_EXAMINERS, isHasadManager, listDrawCircles } from "./hasad-draw";
 import { getHasadSettings } from "./hasad-settings";
 import { listOnLeaveForStaff, listReadyForStageExam } from "./stage-exam-leave";
+import { newestFirst } from "@/lib/date-order";
 
 // بيانات صفحة الحصاد (§١٤) في نداءٍ واحد، بحسب الدور: المختبِر والمدير يبدآن حصاد من يجوز لهما،
 // والمعلّم يتابع طلابه ونتائجهم ولا يحصدهم (assertCanExamine).
@@ -91,7 +92,7 @@ export async function getHasadOverview(actor: { id: string; roles: Role[] }, db:
 
   return {
     settings, isManager, circles, stage,
-    auto: [...auto.values()].sort((a, b) => a.readyAt.localeCompare(b.readyAt)),
+    auto: newestFirst([...auto.values()], (a) => a.readyAt),
     recent: recent.flatMap((r) => {
       const s = who.get(r.studentId);
       return s && r.result ? [{ id: r.id, ...s, label: label.get(r.stageId) ?? "—", at: r.conductedAt!.toISOString(), rank: r.result, decision: r.decision }] : [];

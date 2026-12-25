@@ -679,7 +679,7 @@ export async function listPendingGuardianGifts(
   await assertMarketAdmin(actorId, db);
   const rows = await db.marketItem.findMany({
     where: { approvalStatus: MarketItemApproval.PENDING },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
   });
 
   // أسماء المقترِحين والطلاب المستهدَفين (بلا FK — استعلامٌ واحدٌ لكلٍّ).
@@ -1155,7 +1155,7 @@ export async function listPendingRequestsForGuardian(
 ): Promise<GuardianPendingRequest[]> {
   const rows = await db.purchaseRequest.findMany({
     where: { guardianUserId, status: PurchaseRequestStatus.PENDING_GUARDIAN },
-    orderBy: { requestedAt: "asc" },
+    orderBy: { requestedAt: "desc" },
   });
   if (rows.length === 0) return [];
 

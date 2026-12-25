@@ -32,6 +32,7 @@ export const navRu: Record<NavKey, string> = {
   adminSettings: "Настройки",
   tabCircles: "Кружки",
   tabAttendance: "Посещаемость",
+  tabCirclePeriod: "Обзор кружка",
   tabArifs: "Арифы",
   tabSubstitutes: "Замещение",
   tabStudentsList: "Список",

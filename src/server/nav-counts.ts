@@ -12,6 +12,7 @@ import { notMuddakirOnly } from "./admin-modes";
 import { listAnnualHolidays } from "./annual-holidays";
 import { countPendingApplications } from "./application";
 import { listRecordableCircles } from "./attendance";
+import { periodCircles } from "./circle-period";
 import { getPlacementBoard } from "./circle-placement";
 import { getSubstitutePage } from "./circle-substitute";
 import { listPointItems } from "./economy";
@@ -52,6 +53,7 @@ const steps = (program: ProgramKey, kind: StageKind) => list(({ db }) => db.stag
 const COUNTERS: Record<string, Counter> = {
   "/admin/circles": list(({ db }) => db.circle.count({ where: { deletedAt: null } })),
   "/admin/attendance": list(async ({ id, db }) => (await listRecordableCircles(id, db)).length),
+  "/admin/attendance/period": list(async (c) => (await periodCircles(c, c.db)).length),
   "/admin/attendance-lock": waiting(({ db }) => db.approval.count({ where: { kind: ApprovalKind.ATTENDANCE_UNLOCK, status: ApprovalStatus.PENDING } })),
   "/admin/arifs": list(async ({ id, db }) =>
     db.arifAppointment.count({ where: { endedAt: null, circleId: { in: (await listRecordableCircles(id, db)).map((x) => x.id) } } })),

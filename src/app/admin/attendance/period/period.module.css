@@ -1,0 +1,60 @@
+.pick { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.pick select { flex:1 1 180px; min-width:0; height:44px; box-sizing:border-box; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); padding:0 12px; font:15px var(--font-sans); }
+.seg { display:flex; flex:1 1 200px; max-width:360px; border:1px solid var(--color-border); border-radius:10px; overflow:hidden; }
+.seg button { flex:1; min-height:44px; border:0; background:var(--color-surface); color:var(--color-muted); font:600 14px var(--font-sans); white-space:nowrap; cursor:pointer; }
+.seg button + button { border-inline-start:1px solid var(--color-border); }
+.seg button[aria-pressed="true"] { background:var(--color-primary); color:var(--color-on-primary); }
+.tabs { display:flex; border-bottom:1px solid var(--color-border); margin-bottom:10px; }
+.tabs button { min-height:44px; padding:0 16px; margin-bottom:-1px; border:0; border-bottom:2px solid transparent; background:none; color:var(--color-muted); font:600 15px var(--font-sans); cursor:pointer; }
+.tabs button[aria-selected="true"] { color:var(--color-primary); border-color:var(--color-primary); font-weight:700; }
+.total { display:flex; align-items:baseline; gap:10px; margin:0 0 8px; font-size:15px; }
+.total b { font-size:20px; color:var(--color-success); }
+.legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-bottom:8px; font-size:12px; color:var(--color-muted); }
+.legend span { display:inline-flex; align-items:center; gap:4px; }
+.legend .mark { width:14px; height:16px; }
+
+/* الشهر كاملاً في عرض الجوال: الأعمدة تتقاسم ما بقي بعد الأسماء. و«٣ أشهر» بعرضٍ ثابتٍ وتمرير. */
+.box { overflow-x:auto; border:1px solid var(--color-border); border-radius:12px; background:var(--color-surface); }
+.grid { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; font-size:11px; }
+.grid th, .grid td { padding:0; text-align:center; font-weight:600; border-top:1px solid var(--color-soft); }
+.grid thead tr:first-child th { border-top:0; }
+.grid .name { width:84px; text-align:start; padding-inline-start:6px; font-size:12px; background:var(--color-surface); }
+.grid .sum { width:30px; font-size:13px; font-weight:700; background:var(--color-surface); }
+.grid thead .sum { font-size:10px; }
+.name a, .who a { display:flex; align-items:center; min-height:44px; color:var(--color-text); text-decoration:none; line-height:1.35; overflow-wrap:anywhere; }
+.grid .name a { min-height:36px; line-height:1.25; }
+.name a:hover, .who a:hover { text-decoration:underline; }
+.grid .edge { border-inline-start:2px solid var(--color-border); }
+.week { display:block; height:16px; line-height:16px; overflow:hidden; white-space:nowrap; color:var(--color-muted); font-size:9px; letter-spacing:-.2px; }
+.grid thead button { width:100%; min-height:44px; padding:0; border:0; background:none; color:var(--color-muted); font:500 9px/1.5 var(--font-sans); cursor:pointer; }
+.grid thead th[aria-current] button { color:var(--color-primary); font-weight:700; background:var(--color-soft); }
+.grid tbody td:not(.sum) { cursor:pointer; }
+.grid tfoot td, .grid tfoot th { background:var(--color-soft); height:32px; font-size:9px; font-weight:500; color:var(--color-text); }
+.mark { display:flex; align-items:center; justify-content:center; box-sizing:border-box; height:26px; margin:0 .5px; border-radius:3px; font:700 10px/1 var(--font-sans); }
+.PRESENT, .LATE { background:var(--color-success); color:var(--color-surface); }
+.ABSENT { background:var(--color-danger); color:var(--color-surface); }
+.EXCUSED { background:#F2C94C; color:#3B2D22; }
+.LEFT { background:var(--color-surface); color:var(--color-danger); border:1.5px solid var(--color-danger); }
+.wide .grid { width:max-content; min-width:100%; }
+.wide .grid th:not(.name):not(.sum):not([colspan]) { width:22px; min-width:22px; }
+.wide .name, .wide .sum { position:sticky; z-index:1; }
+.wide .name { inset-inline-start:0; box-shadow:1px 0 0 var(--color-border), -1px 0 0 var(--color-border); }
+.wide .sum { inset-inline-end:0; box-shadow:1px 0 0 var(--color-border), -1px 0 0 var(--color-border); }
+.wide .grid thead button, .wide .grid tfoot td, .wide .week { font-size:11px; letter-spacing:0; }
+.grid tfoot .name { font-size:12px; } .grid tfoot .sum { font-size:13px; font-weight:700; }
+.wide .mark { margin:0 1px; }
+.hint { margin:8px 0 0; font-size:13px; color:var(--color-muted); line-height:1.7; }
+
+.group h3 { margin:12px 0 4px; font-size:15px; }
+.group ul { margin:0; padding:0; list-style:none; }
+.group li { border-top:1px solid var(--color-soft); font-size:14px; }
+.group li a { display:inline-flex; align-items:center; min-height:44px; color:var(--color-text); text-decoration:none; }
+
+.done { width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; background:var(--color-surface); border:1px solid var(--color-border); border-radius:12px; overflow:hidden; font-size:14px; }
+.done th, .done td { padding:0 2px; text-align:center; border-top:1px solid var(--color-soft); font-weight:600; }
+.done thead th { border-top:0; background:var(--color-soft); }
+.done .who { width:30%; text-align:start; padding-inline-start:8px; font-size:13px; }
+.done thead button { width:100%; min-height:44px; padding:0; border:0; background:none; color:var(--color-text); font:700 12px var(--font-sans); cursor:pointer; text-align:inherit; }
+.done small { display:block; color:var(--color-muted); font-size:11px; font-weight:400; }
+.done .low { color:var(--color-danger); }
+@media (min-width:900px) { .grid .name { width:190px; font-size:14px; } .grid { font-size:12px; } .mark { font-size:12px; } .grid thead button, .grid tfoot td:not(.sum), .week { font-size:12px; letter-spacing:0; } .grid .sum { width:52px; } .done thead button, .done .who { font-size:14px; } }

@@ -61,3 +61,4 @@ export { kidEn as kid } from "./kid";
 export { followUpEn as followUp } from "./follow-up";
 export { guardianMessageEn as guardianMessage } from "./guardian-message";
 export { mushafEn as mushaf } from "./mushaf";
+export { circlePeriodEn as circlePeriod } from "./circle-period";

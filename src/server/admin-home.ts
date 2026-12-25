@@ -34,6 +34,7 @@ import { classCalendar } from "./class-days";
 import { openFollowUps, type FollowReason, type LastFollowUp } from "./follow-ups";
 import { CIRCLES_MODE, notMuddakirOnly, withoutMuddakirPoints } from "./admin-modes";
 import { getCirclesComparison, type CirclesComparison } from "./circles-comparison";
+import { newestFirst } from "@/lib/date-order";
 
 const LINES_PER_FACE = 15;
 const FACES_TOTAL = 604;
@@ -292,18 +293,17 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       }))
     : [];
 
-  // ── ما ينتظر هذا المدير: الأقدم من كلّ نوع، والعدد كاملاً في المؤشّر ──
+  // ── ما ينتظر هذا المدير: الأحدث من كلّ نوع، والعدد كاملاً في المؤشّر ──
   const { applications, deliveries, gifts, approvals } = pending;
-  const oldest = <T,>(rows: T[], at: (r: T) => Date) => rows.reduce((a, b) => (at(b) < at(a) ? b : a), rows[0]);
-  const approvalRows = [
+  const approvalRows = newestFirst([
     ...approvals.transitions.map((a) => ({ ...a, kind: "STAGE_TRANSITION", name: a.studentName })),
     ...approvals.graduations.map((a) => ({ ...a, kind: "GRADUATION", name: a.studentName })),
     ...approvals.others,
-  ].sort((a, b) => a.proposedAt.localeCompare(b.proposedAt));
+  ], (a) => a.proposedAt);
   const requests: AdminHomeData["requests"] = [
     ...applications.slice(0, 2).map((a) => ({ kind: "application" as const, id: a.id, label: a.name, sub: null, points: null, at: new Date(a.createdAt).toISOString() })),
     ...approvalRows.slice(0, 2).map((a) => ({ kind: "approval" as const, id: a.approvalId, label: a.name, sub: a.kind, points: null, at: a.proposedAt })),
-    ...(deliveries.length ? [oldest(deliveries, (d) => d.createdAt)] : []).map((p) => ({ kind: "purchase" as const, id: p.id, label: p.itemName, sub: p.studentName, points: p.pricePaid, at: p.createdAt.toISOString() })),
+    ...newestFirst(deliveries, (d) => d.createdAt).slice(0, 1).map((p) => ({ kind: "purchase" as const, id: p.id, label: p.itemName, sub: p.studentName, points: p.pricePaid, at: p.createdAt.toISOString() })),
     ...gifts.slice(0, 1).map((g) => ({ kind: "gift" as const, id: g.id, label: g.nameAr, sub: null, points: g.proposedPricePoints, at: g.createdAt.toISOString() })),
   ];
 

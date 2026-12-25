@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { AdminHomeData } from "@/server/admin-home";
 import type { UploadCell, UploadRow } from "@/server/upload-log";
 import type { UploadStatus } from "@/lib/upload-status";
 import { Button, Field, Input, Modal } from "@/components/ui";
 import { clock, fill, hijriDayMonth, hijriMonthYear, num, percent, weekday } from "@/lib/ui-format";
+import { dayColumns, newestFirst } from "@/lib/date-order";
 import { hijriParts } from "@/lib/hijri-month";
 import { useT, useLocale } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -18,28 +19,14 @@ const LABEL: Record<UploadStatus, string> = {
 const LOW_PCT = 85; // §٢: الالتزام أحمرُ تحته
 
 /** جدول رفع المعلّمين: صفٌّ لكلّ حلقة، وعمودٌ لكلّ يومٍ من الشهر الهجريّ الحاليّ.
- *  على الجوال يُفتح واليومُ ظاهرٌ كاملاً وقبله ما يتّسع من الأيّام الماضية، بلا يومٍ مقصوصٍ عند الأسماء. */
+ *  اليوم (أو آخر يوم حلقة) بجانب الأسماء ثمّ الأقدم، وما لا يتّسع له المكان يظهر بالتمرير والأسماء ثابتة. */
 export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData; canEdit: boolean; onChanged: () => void }) {
   const t = useT("adminHome");
   const locale = useLocale();
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = scroller.current;
-    const now = box?.querySelector<HTMLElement>("[data-anchor]");
-    if (!box || !now) return;
-    const [name, ...days] = [...now.parentElement!.children].map((el) => el.getBoundingClientRect());
-    const today = now.getBoundingClientRect();
-    const rtl = getComputedStyle(box).direction === "rtl";
-    // أبعدُ يومٍ ماضٍ يتّسع المكان من أوّله إلى آخر اليوم الحاليّ؛ يُوضع عند حدّ عمود الأسماء.
-    const room = box.clientWidth - name.width;
-    const first = days.find((d) => (rtl ? d.right - today.left : today.right - d.left) <= room) ?? today;
-    box.scrollLeft += rtl ? first.right - name.left : first.left - name.right;
-  }, [data.today]);
-  // اليوم، أو آخر يوم حلقةٍ قبله إن كان اليوم إجازة.
-  const anchor = data.monthDays.filter((d) => d <= data.today).at(-1);
+  const days = dayColumns(data.monthDays, data.today);
   const mark = (st: UploadStatus) => (st === "late" ? t("upLateMark") : MARK[st]);
 
   const describe = (row: UploadRow, c: UploadCell): string =>
@@ -69,13 +56,13 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
       </div>
 
       {data.uploads.length === 0 ? <p className={s.empty}>{t("upEmpty")}</p> : (
-        <div ref={scroller} className={`${s.scroll} ${s.upScroll}`} onScroll={() => setTip(null)}>
+        <div className={`${s.scroll} ${s.upScroll}`} onScroll={() => setTip(null)}>
           <table className={s.up}>
             <thead>
               <tr>
                 <th className={s.name} scope="col">{t("upColTeacher")}</th>
-                {data.monthDays.map((d) => (
-                  <th key={d} scope="col" aria-current={d === data.today ? "date" : undefined} data-anchor={d === anchor || undefined}>
+                {days.map((d) => (
+                  <th key={d} scope="col" aria-current={d === data.today ? "date" : undefined}>
                     {weekday(d, locale, "narrow")}<br />{num(hijriParts(d).day, locale)}
                   </th>
                 ))}
@@ -86,7 +73,7 @@ export function UploadTable({ data, canEdit, onChanged }: { data: AdminHomeData;
               {data.uploads.map((row) => (
                 <tr key={row.circleId}>
                   <th className={s.name} scope="row"><b>{row.teacherName}</b><span className={s.muted}>{row.circleName} · {t(`slot${row.timeSlot}`)}</span></th>
-                  {row.cells.map((c) => {
+                  {newestFirst(row.cells.filter((c) => days.includes(c.date)), (c) => c.date).map((c) => {
                     const text = describe(row, c);
                     return (
                       <td key={c.date}>
