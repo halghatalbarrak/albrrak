@@ -6,6 +6,7 @@ import { makkahDayDate } from "@/lib/muddakir";
 import { verr, aerr } from "./errors";
 import { deriveDay, recomputeTreatmentAndWeak } from "./muddakir-day";
 import { deriveWard } from "./muddakir-ward";
+import { activeSuspension } from "./quran-day-suspension";
 
 // ═══════════════ استقبال أحداث المُدَّكِر (المرحلة ٤، §٨) ═══════════════
 //
@@ -63,6 +64,15 @@ export async function ingestEvents(
   if (!profile) throw verr("hafizNotEnrolledInMuddakir");
 
   if (!Array.isArray(args.events) || args.events.length === 0) throw verr("noEvents");
+  // الموقوف: ما ضغطه قبل إيقافه يُحفظ، وما بعده يبقى في جهازه إلى أن يُعاد.
+  const suspended = await activeSuspension(db, studentId);
+  if (suspended) {
+    const before = args.events.filter((e) => new Date(e.occurredAt) <= suspended.suspendedAt);
+    if (before.length < args.events.length) {
+      if (before.length) await ingestEvents({ ...args, events: before }, db, now);
+      throw aerr("hafizSuspended");
+    }
+  }
 
   const rows: Prisma.MuddakirEventCreateManyInput[] = [];
   const affected = new Set<string>();

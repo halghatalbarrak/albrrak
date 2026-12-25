@@ -4,6 +4,7 @@ import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 import { CIRCLES_MODE } from "./admin-modes";
 import { classCalendar } from "./class-days";
 import { approvedLeaves } from "./leave";
+import { suspendedDays } from "./quran-day-suspension";
 
 // ─── حلقات اليوم ─────────────────────────────────────────────────────────────
 
@@ -174,7 +175,8 @@ export async function getMuddakirReport(
   const studentIds = supervisions.map((s) => s.studentId);
   if (studentIds.length === 0) return { kind: "muddakir", date, total: 0, completed: 0, rows: [] };
 
-  const [students, days] = await Promise.all([
+  const [suspended, students, days] = await Promise.all([
+    suspendedDays(db, studentIds),
     db.student.findMany({
       where: { id: { in: studentIds } },
       select: { id: true, user: { select: { nameAsInId: true } } },
@@ -193,7 +195,7 @@ export async function getMuddakirReport(
     return {
       studentId: sid,
       name: nameMap.get(sid) ?? sid,
-      dayStatus: d?.status ?? null,
+      dayStatus: suspended(sid, date) && d?.status !== MuddakirDayStatus.COMPLETE ? MuddakirDayStatus.EXCUSED : d?.status ?? null,
       newPages: d?.newFromPage != null && d.newToPage != null ? `${d.newFromPage} → ${d.newToPage}` : null,
       ribatDone: d?.ribatDone ?? null,
       reviewDone: d?.reviewDone ?? null,

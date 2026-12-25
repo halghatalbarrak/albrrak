@@ -126,7 +126,7 @@ describe("الضغطات", () => {
 
   it("ما وقع قبل الإغلاق ثمّ تأخّر بانقطاع الشبكة يُقبل، وما وقع بعده يُرفض", async () => {
     const { m, l, h, day } = await scene();
-    await closeQuranDay(m.id);
+    await closeQuranDay(m.id, [h.id]);
     const late = ev(day, h.id, 1, "ERROR", {}, at(-1)), after = ev(day, h.id, 1, "ERROR", {}, at(10));
     expect(await recordQuranDay(l.id, [late, after])).toEqual({ rejected: [after.clientEventId] });
     expect((await row(h.id, 1)).errors).toBe(1);

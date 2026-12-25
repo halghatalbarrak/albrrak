@@ -25,6 +25,7 @@ import { getProgramSetting } from "./settings";
 import { latestPositionChange, loadPathStages, type PositionChange } from "./muddakir-order";
 import { muddakirProgramId } from "./muddakir-profile";
 import { linkingAyahForLastPage } from "./mushaf-lines";
+import { suspendedDays } from "./quran-day-suspension";
 
 // ═══════════════ محرّك اليوم (المرحلة ٤) ═══════════════
 //
@@ -155,7 +156,7 @@ export async function deriveDay(db: Db, studentId: string, dayDate: string, now:
 
   const { madeUpOn, makeupDayId } = fold.makeupForDate ? { madeUpOn: null, makeupDayId: null } : await makeupInfo(db, studentId, dayDate);
   const status = computeDayStatus({
-    dayDate, completedAt: fold.completedAt, excused: fold.excuseReason != null,
+    dayDate, completedAt: fold.completedAt, excused: fold.excuseReason != null || (await suspendedDays(db, [studentId]))(studentId, dayDate),
     isMakeup: fold.makeupForDate != null, madeUpOn, now,
   });
 
@@ -246,7 +247,7 @@ async function advanceFaceStates(db: Db, studentId: string, dayDate: string, fol
 export async function getDayStatus(db: Db, studentId: string, dayDate: string, now: Date = new Date()): Promise<MuddakirDayStatus> {
   const day = await db.muddakirDay.findUnique({ where: { studentId_dayDate: { studentId, dayDate: dateVal(dayDate) } } });
   const evs = await db.muddakirEvent.findMany({ where: { studentId, dayDate: dateVal(dayDate) }, select: { type: true, payload: true } });
-  const excused = evs.some((e) => e.type === "EXCUSE");
+  const excused = evs.some((e) => e.type === "EXCUSE") || (await suspendedDays(db, [studentId]))(studentId, dayDate);
   const isMakeup = evs.some((e) => e.type === "MAKEUP_COMPLETE");
   const completedAt = day?.completedAt ?? null;
   const { madeUpOn } = isMakeup ? { madeUpOn: null } : await makeupInfo(db, studentId, dayDate);

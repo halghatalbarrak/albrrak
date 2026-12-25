@@ -24,6 +24,7 @@ import { emitEvent } from "./events";
 import { canExamine } from "./examiner-eligibility";
 import { isExaminerCapable } from "./muddakir-staff";
 import { verr, aerr } from "./errors";
+import { suspendedDays } from "./quran-day-suspension";
 
 // ═══════════════ محرّك يوم الورد في التثبيت (ت٣، §١٢ + تعديل ١) ═══════════════
 //
@@ -85,6 +86,7 @@ async function wardEntries(db: Db, studentId: string, start: string, today: stri
     where: { studentId, dayDate: { gte: dateVal(start), lte: dateVal(today) }, type: { in: [WARD_COMPLETE, "EXCUSE"] } },
     select: { type: true, dayDate: true },
   });
+  const suspended = await suspendedDays(db, [studentId]);
   const completedBy = new Map<string, number>();
   const excusedOn = new Set<string>();
   for (const e of events) {
@@ -97,7 +99,7 @@ async function wardEntries(db: Db, studentId: string, start: string, today: stri
   const span = Math.max(0, dayDiff(today, start));
   for (let i = 0; i <= span; i++) {
     const d = dayShift(start, i);
-    entries.push({ dayDate: d, completed: completedBy.get(d) ?? 0, excused: excusedOn.has(d), open: d === today && now < todayEnd });
+    entries.push({ dayDate: d, completed: completedBy.get(d) ?? 0, excused: excusedOn.has(d) || suspended(studentId, d), open: d === today && now < todayEnd });
   }
   return entries;
 }

@@ -1,4 +1,4 @@
-import { StudentState, ProgramHistoryReason, type ProgramKey, type PrismaClient } from "@prisma/client";
+import { StudentState, ProgramHistoryReason, type Prisma, type ProgramKey, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -214,31 +214,16 @@ export async function resumeEnrollment(
 }
 
 /** يفصل الطالب: يُنهي انتسابه النشط ويضبط حالته WITHDRAWN. */
-export async function expelStudent(
-  actorId: string,
-  studentId: string,
-  reason: string,
-  db: PrismaClient = prisma,
-): Promise<void> {
-  const enrollment = await db.enrollment.findFirst({
-    where: { studentId, endedAt: null },
-    select: { id: true },
-  });
+export const expelStudent = (actorId: string, studentId: string, reason: string, db: PrismaClient = prisma): Promise<void> =>
+  db.$transaction((tx) => expelIn(tx, actorId, studentId, reason));
+
+/** الفصل داخل معاملةٍ قائمة. */
+export async function expelIn(tx: Prisma.TransactionClient, actorId: string, studentId: string, reason: string): Promise<void> {
+  const enrollment = await tx.enrollment.findFirst({ where: { studentId, endedAt: null }, select: { id: true } });
   if (!enrollment) throw verr("enrollmentNotFound");
-  const now = new Date();
-  await db.$transaction([
-    db.enrollment.update({
-      where: { id: enrollment.id },
-      data: { endedAt: now },
-    }),
-    db.student.update({
-      where: { id: studentId },
-      data: { state: StudentState.WITHDRAWN },
-    }),
-    db.auditLog.create({
-      data: { action: "EXPEL", entity: "Enrollment", entityId: enrollment.id, actorId, label: reason },
-    }),
-  ]);
+  await tx.enrollment.update({ where: { id: enrollment.id }, data: { endedAt: new Date() } });
+  await tx.student.update({ where: { id: studentId }, data: { state: StudentState.WITHDRAWN } });
+  await tx.auditLog.create({ data: { action: "EXPEL", entity: "Enrollment", entityId: enrollment.id, actorId, label: reason } });
 }
 
 /**
