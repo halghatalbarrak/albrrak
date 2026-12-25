@@ -54,9 +54,10 @@ describe("شاشة المسجد — ترتيب البرنامج بلا معرّ�
     expect(r.ok).toBe(true);
     const data = (r as { ok: true; data: { slides: { type: string; ranking: { rank: number; points: number; name: string }[] }[] } }).data;
     const ranking = data.slides[0].ranking;
-    expect(ranking).toHaveLength(12); // ١٢ مفعّلاً (المعطّل مستبعَد)
+    expect(ranking).toHaveLength(10); // من ١٢ مفعّلاً (المعطّل مستبعَد): عشرةٌ في الصفحة الأولى
     expect(ranking[0].points).toBe(110); // الأعلى
-    expect(ranking.at(-1)!.points).toBe(0); // الصفر يظهر آخراً
+    expect(ranking.at(-1)!.points).toBe(20); // العاشر
+    expect(data.slides[1].ranking.map((x) => x.points)).toEqual([10, 0]); // البقيّة في الصفحة التالية، والصفر آخراً
     expect(ranking.map((x) => x.points)).toEqual([...ranking.map((x) => x.points)].sort((a, b) => b - a)); // تنازليّ
     noInternalIds(data, [prog.id, circle.id, disabledId, ...students.map((s) => s.id)]);
   });

@@ -6,19 +6,19 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { ui } from "@/components/ui/tokens";
 import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة عربيّةٌ دائماً: جمهورها أهل المسجد
 import { buildFrames, type Frame } from "@/lib/display-seasons";
-import type { CircleRow, HomeTop, Payload, RankItem, Slide, Son } from "@/lib/display-payload";
-import { partitionRanking, pickBackground } from "@/lib/display-tv";
-import { hhmmMakkah, pickActiveWindow } from "@/lib/display-schedule";
+import type { HomeTop, Payload, Slide, Son } from "@/lib/display-payload";
+import { pickBackground } from "@/lib/display-tv";
+import { pickActiveWindow } from "@/lib/display-schedule";
 import { arNum } from "@/lib/format";
-import { addDays } from "@/lib/hijri-month";
-import { makkahDayDate } from "@/lib/makkah-day";
-import { hijriDayMonth, weekday } from "@/lib/ui-format";
+import { MosqueSlide } from "./MosqueSlide";
+import m from "./mosque.module.css";
 import s from "./tv.module.css";
 
 // شاشة العرض (وضع التلفاز): تتابعُ شرائح، وتبديلٌ آليّ بين العروض وصور المسجد بحسب الوقت، وتحديثٌ وإعادة
 // اتّصالٍ بإبقاء آخر بياناتٍ سليمة. يستعملها رابط الشاشة العامّ، واستعراض المدير (stage).
 
-const FRAME = ["/brand/badge-frame-gold.webp", "/brand/badge-frame-silver.webp", "/brand/badge-frame-bronze.webp"];
+/** هيئة كلّ شاشةٍ من الأربع، وما سواها (الصور والإعلانات) ليليّ. */
+const LOOK: Record<string, string> = { ASR: "asr", MAGHRIB: "maghrib", MUDDAKIR: "muddakir" };
 const MIN_REFRESH = 60, MAX_BACKOFF = 300, MAX_WAIT_MS = 30_000, MIN_SLIDE_SEC = 5;
 const u = (n: number): string => `calc(var(--u) * ${n})`;
 const w = (n: number): string => `calc(var(--w) * ${n})`;
@@ -104,61 +104,22 @@ export function DisplayTv({ load, live = true, still = false, stage }: Props) {
   }, [nowMs, endMs, leftMs]);
 
   const size = stage ? ({ width: stage.width, height: stage.height, "--u": `${stage.height / 100}px`, "--w": `${stage.width / 100}px` } as CSSProperties) : {};
-  const { image, video } = data ? pickBackground(data.background, data.kind) : { image: null, video: null };
-  const shell = (children: ReactNode, shade = true) => (
-    <main dir="rtl" lang="ar" data-testid="tv" className={`${s.stage} ${stage ? s.framed : ""}`} style={{ fontFamily: ui.font, color: ui.color.sidebarText, ...(image ? { backgroundImage: `url('${image}')` } : {}), ...size }}>
-      {video && <video src={video} autoPlay muted loop playsInline className={`${s.fill} ${s.cover}`} />}
-      {shade && <div className={s.shade} />}
-      {children}
+  if (!data || data.kind === "MOSQUE") return (
+    <main dir="rtl" lang="ar" data-testid="tv" data-look={LOOK[key] ?? "night"} className={`${s.stage} ${m.stage} ${m[LOOK[key] ?? "night"]} ${stage ? s.framed : ""}`} style={{ fontFamily: ui.font, ...size }}>
+      {data ? <MosqueSlide key={`${key}:${idx}`} cur={cur} nameAr={data.nameAr} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />
+        : <div className={s.body}><p style={{ fontSize: u(3) }}>{failed ? t.unavailable : t.loadingTv}</p></div>}
     </main>
   );
-  if (!data) return shell(<div className={s.body}><p style={{ fontSize: u(3) }}>{failed ? t.unavailable : t.loadingTv}</p></div>);
 
-  const at = `${key}:${idx}`;
-  if (cur?.type === "images") return shell(<Photos key={at} urls={cur.urls} />, false);
-  if (cur?.type === "ad" && cur.url) return shell(<Photos key={at} urls={[cur.url]} />, false);
-  return shell(
-    <>
-      {data.kind === "MOSQUE" && <TopBar nameAr={data.nameAr} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />}
-      <div key={at} className={`${s.body} ${s.fade}`}>
-        {cur?.type === "ad" && <AdText text={cur.text ?? ""} />}
-        {cur?.type === "image" && <img src={cur.imageUrl} alt="" style={{ maxWidth: w(92), maxHeight: u(86), borderRadius: 24, boxShadow: ui.displayShadowImage }} />}
-        {cur?.type === "program" && <ProgramSlide title={cur.programNameAr} ranking={cur.ranking} />}
-        {cur?.type === "circles" && <CirclesSlide title={cur.titleAr} rows={cur.circles} />}
-        {cur?.type === "home" && <HomeSlide title={cur.programNameAr} son={cur.son} top={cur.top} />}
-        {!cur && <Title>{data.nameAr}</Title>}
+  const { image, video } = pickBackground(data.background);
+  return (
+    <main dir="rtl" lang="ar" data-testid="tv" className={`${s.stage} ${s.home} ${stage ? s.framed : ""}`} style={{ fontFamily: ui.font, color: ui.color.sidebarText, ...(image ? { backgroundImage: `url('${image}')` } : {}), ...size }}>
+      {video && <video src={video} autoPlay muted loop playsInline className={`${s.fill} ${s.cover}`} />}
+      <div className={s.shade} />
+      <div key={`${key}:${idx}`} className={`${s.body} ${s.fade}`}>
+        {cur?.type === "home" ? <HomeSlide title={cur.programNameAr} son={cur.son} top={cur.top} /> : <Title>{data.nameAr}</Title>}
       </div>
-    </>);
-}
-
-const AdText = ({ text }: { text: string }) => (
-  <div className={s.adText} style={{ fontSize: u(text.length > 160 ? 4 : text.length > 70 ? 5.2 : 7) }}>{text}</div>
-);
-
-/** الصور ملء الشاشة بلا قصّ: ما يزيد من المساحة تملؤه الصورة نفسها مموّهةً. والصورة التي تعذّرت تُخفى فتظهر الخلفيّة. */
-function Photos({ urls }: { urls: string[] }) {
-  return (
-    <div className={`${s.photos} ${s.fade}`}>
-      {urls.map((url, i) => (
-        <div key={i} className={s.photo}>
-          <img src={url} alt="" aria-hidden className={`${s.fill} ${s.blur}`} />
-          <img src={url} alt="" className={`${s.fill} ${s.contain}`} onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function TopBar({ nameAr, nowMs, hijriAdjust }: { nameAr: string; nowMs: number; hijriAdjust: number }) {
-  const day = makkahDayDate(new Date(nowMs)); // اسم اليوم من اليوم نفسه، والتاريخ بعد تعديل الرؤية
-  return (
-    <div className={s.top}>
-      <span className={s.name}>{nameAr}</span>
-      <span>
-        <span className={s.clock} dir="ltr">{hhmmMakkah(new Date(nowMs))}</span><br />
-        {weekday(day, "ar")} {hijriDayMonth(addDays(day, hijriAdjust), "ar")}
-      </span>
-    </div>
+    </main>
   );
 }
 
@@ -166,73 +127,6 @@ function Title({ children }: { children: ReactNode }) {
   return <h1 style={{ fontSize: u(4.6), fontWeight: 700, margin: `0 0 ${u(2.5)}`, textAlign: "center", textShadow: ui.displayTextShadow }}>
     <span style={{ color: ui.color.goldLine }}>✦ </span>{children}<span style={{ color: ui.color.goldLine }}> ✦</span>
   </h1>;
-}
-
-// منصّة التتويج: الثلاثة الأوائل بإطاراتٍ ذهبيّ/فضّيّ/برونزيّ، ثمّ الرابع والخامس، ثمّ البقيّة بتمرير.
-const PODIUM = [17, 13, 10];
-function ProgramSlide({ title, ranking }: { title: string; ranking: RankItem[] }) {
-  const { podium, next2, rest } = partitionRanking(ranking);
-  return (
-    <>
-      <Title>{title}</Title>
-      <div style={{ display: "flex", gap: w(2), alignItems: "flex-end", justifyContent: "center", marginBottom: u(2) }}>
-        {podium.map((r) => (
-          <div key={r.rank} style={{ width: w(20), display: "flex", flexDirection: "column", alignItems: "center", gap: u(0.8) }}>
-            <Medallion rank={r.rank} />
-            <div style={{ fontWeight: 700, fontSize: u(r.rank === 1 ? 3.2 : 2.6), textAlign: "center" }}>{r.name}</div>
-            {r.badges.length > 0 && <div style={{ fontSize: u(2.2) }}>{r.badges.slice(0, 5).join(" ")}</div>}
-            <div style={{ width: w(13), height: u(PODIUM[r.rank - 1] ?? 10), background: ui.color.displayGoldBar, borderTop: `3px solid ${ui.color.goldLine}`, borderRadius: "10px 10px 0 0", textAlign: "center", paddingTop: u(1.4), boxSizing: "border-box", fontWeight: 700, fontSize: u(3) }}>{arNum(r.points)}</div>
-          </div>
-        ))}
-      </div>
-      {next2.length > 0 && (
-        <div style={{ display: "flex", gap: w(1.5), marginBottom: u(1.5) }}>
-          {next2.map((r) => (
-            <div key={r.rank} style={{ display: "flex", alignItems: "center", gap: w(1), background: ui.color.displayGlass, border: `1px solid ${ui.color.displayGoldAlpha}`, borderRadius: 14, padding: `${u(1)} ${w(1.6)}`, fontSize: u(2.4) }}>
-              <span style={{ color: ui.color.goldLine, fontWeight: 700 }}>{arNum(r.rank)}</span>
-              <span style={{ fontWeight: 600 }}>{r.name}</span>
-              <span style={{ color: ui.color.goldLine }}>{arNum(r.points)}</span>
-              {r.badges.length > 0 && <span>{r.badges.slice(0, 5).join(" ")}</span>}
-            </div>
-          ))}
-        </div>
-      )}
-      {rest.length > 0 && <CalmList rows={rest.map((r) => ({ rank: r.rank, name: r.name, points: r.points, hl: false }))} />}
-    </>
-  );
-}
-
-function Medallion({ rank }: { rank: number }) {
-  return (
-    <div style={{ position: "relative", width: u(14), height: u(14) }}>
-      <img src={FRAME[rank - 1] ?? FRAME[2]} alt="" aria-hidden style={{ width: "100%", height: "100%", objectFit: "contain" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
-      <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: u(4), textShadow: ui.displayTextShadow }}>{arNum(rank)}</span>
-    </div>
-  );
-}
-
-/** منافسة الحلقات: شريطٌ لكلّ حلقةٍ بقدر متوسّط نقاط طالبها. */
-function CirclesSlide({ title, rows }: { title: string; rows: CircleRow[] }) {
-  const shown = rows.slice(0, 10);
-  const max = Math.max(1, ...shown.map((r) => r.average));
-  return (
-    <>
-      <Title>{title}</Title>
-      <p style={{ margin: `0 0 ${u(3)}`, fontSize: u(2.4), color: ui.color.sidebarMuted }}>{t.averageNote}</p>
-      <div style={{ width: w(78), display: "flex", flexDirection: "column", gap: u(1.6) }}>
-        {shown.map((r) => (
-          <div key={r.rank} style={{ display: "flex", alignItems: "center", gap: w(1.4), fontSize: u(2.8) }}>
-            <span style={{ width: w(3), color: ui.color.goldLine, fontWeight: 700, textAlign: "center" }}>{arNum(r.rank)}</span>
-            <span style={{ width: w(24), fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</span>
-            <span style={{ flex: 1, height: u(3.4), background: ui.color.displayGlass, borderRadius: 999, overflow: "hidden" }}>
-              <span style={{ display: "block", height: "100%", width: `${Math.max(0, (r.average / max) * 100)}%`, background: ui.color.goldLine, borderRadius: 999 }} />
-            </span>
-            <span style={{ width: w(8), color: ui.color.goldLine, fontWeight: 700 }}>{arNum(r.average)}</span>
-          </div>
-        ))}
-      </div>
-    </>
-  );
 }
 
 // البيت: بطاقة الابن (مُبرَزة) + العشرة الأوائل مع إبراز الابن أينما كان.

@@ -9,18 +9,18 @@ import { prisma } from "@/lib/prisma";
 // النشط (endedAt=null) في البرنامج/الحلقة، المُفعَّلون (user.isActive). المعطَّلون وغير الملتحقين
 // لا يظهرون. من لا حركةَ له = صفر (يظهر). الترتيب تنازليٌّ بالنقاط ثمّ بالاسم.
 
-export interface RankRow { studentId: string; name: string; points: number }
+export interface RankRow { studentId: string; name: string; circle: string | null; points: number }
 
 async function rankBy(filter: Prisma.EnrollmentWhereInput, db: PrismaClient, limit?: number): Promise<RankRow[]> {
   const enrolls = await db.enrollment.findMany({
     where: { endedAt: null, ...filter, student: { user: { isActive: true } } },
-    select: { studentId: true, student: { select: { user: { select: { nameAsInId: true } } } } },
+    select: { studentId: true, circle: { select: { nameAr: true } }, student: { select: { user: { select: { nameAsInId: true } } } } },
   });
   const ids = enrolls.map((e) => e.studentId);
   if (!ids.length) return [];
   const sums = await db.pointTransaction.groupBy({ by: ["studentId"], where: { studentId: { in: ids } }, _sum: { amount: true } });
   const pts = new Map(sums.map((s) => [s.studentId, s._sum.amount ?? 0]));
-  const rows = enrolls.map((e) => ({ studentId: e.studentId, name: e.student.user.nameAsInId, points: pts.get(e.studentId) ?? 0 }));
+  const rows = enrolls.map((e) => ({ studentId: e.studentId, name: e.student.user.nameAsInId, circle: e.circle?.nameAr ?? null, points: pts.get(e.studentId) ?? 0 }));
   rows.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, "ar"));
   return limit != null ? rows.slice(0, limit) : rows;
 }
