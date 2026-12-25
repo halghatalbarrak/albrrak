@@ -21,7 +21,7 @@ import { getHasadOverview } from "../hasad-overview";
 import { getSummary } from "../summary";
 import { mintJwt } from "../testing/auth";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
-import { prisma, resetDb } from "../testing/helpers";
+import { openPastAttendanceDays, prisma, resetDb } from "../testing/helpers";
 
 // طلاب مُدَّكِر منفصلون عن الحلقات: كلّ قائمةٍ وعددٍ في جانبه (قرار المدير، ديسمبر ٢٠٢٦).
 
@@ -92,6 +92,7 @@ describe("كلّ قائمةٍ بطلاب جانبها وحدهم", () => {
 
   it("رصد الحلقة لا يكتب شيئاً لحافظٍ لم يظهر، ورصد مُدَّكِر لا يمسّ طلاب الحلقة", async () => {
     const s = await seed();
+    await openPastAttendanceDays(); // ليلة السبت بتوقيت مكّة يكون الخميس قد قُفل
     const at = async () => (await prisma.attendance.findMany({ select: { studentId: true, status: true } })).sort((a, b) => a.studentId.localeCompare(b.studentId));
     const today = new Date();
     while ([5, 6].includes(today.getUTCDay())) today.setUTCDate(today.getUTCDate() - 1);
