@@ -148,7 +148,7 @@ export const muddakirAr = {
   completeDay: "إتمام اليوم",
   earlyTitle: "لم تكتمل خطواتك",
   earlyRemaining: "بقي عليك {steps}:",
-  earlyWarning: "إن أتممت الآن أُغلق يومك، ولا يمكن التراجع.",
+  earlyWarning: "إن أتممت الآن أُغلق يومك، ولا يمكن التراجع. وما بقي تفقد درجته ويُخصم منك.",
   earlyConfirm: "أتمم اليوم مع ذلك",
   dayCompleted: "اكتمل اليوم",
   excuseBtn: "عندي عذر",

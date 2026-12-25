@@ -1,4 +1,4 @@
-import { MuddakirDayStatus, MuddakirPhase, ProgramKey, type PrismaClient } from "@prisma/client";
+import { MuddakirDayStatus, MuddakirPhase, ProgramKey, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { makkahDayBounds, makkahDayDate } from "@/lib/muddakir";
@@ -10,6 +10,7 @@ import { suspendedDays } from "./quran-day-suspension";
 // قراءةٌ فقط من الأحداث والأيّام المسجّلة، بحكم اليوم نفسه (§٥) وسبعة أيّامٍ في الأسبوع. يومٌ مضى بلا أيّ
 // تسجيلٍ يُسمّى «بلا تسجيل» ولا يُخلط بيومٍ فُتح ولم يُتمّ.
 
+type Db = PrismaClient | Prisma.TransactionClient;
 export type HafizDayStatus = MuddakirDayStatus | "UNRECORDED";
 export interface HafizDay { date: string; status: HafizDayStatus; phase: MuddakirPhase }
 
@@ -19,7 +20,7 @@ export const isDone = (s: HafizDayStatus): boolean => DONE.includes(s);
 export const isMissed = (s: HafizDayStatus): boolean => MISSED.includes(s);
 
 /** فترات قيده في المُدَّكِر بأيّام مكّة، الأقدم أوّلاً. `to` فارغةٌ ⟵ مستمرّ. */
-export async function enrollmentSpans(db: PrismaClient, studentId: string): Promise<{ from: string; to: string | null }[]> {
+export async function enrollmentSpans(db: Db, studentId: string): Promise<{ from: string; to: string | null }[]> {
   const rows = await db.enrollment.findMany({
     where: { studentId, program: { key: ProgramKey.MUDDAKIR } }, orderBy: { startedAt: "asc" }, select: { startedAt: true, endedAt: true },
   });
@@ -27,7 +28,7 @@ export async function enrollmentSpans(db: PrismaClient, studentId: string): Prom
 }
 
 /** أيّامه من `from` (أو من التحاقه إن كان بعده) إلى اليوم، الأقدم أوّلاً. أيّام انقطاع قيده لا تُعدّ. */
-export async function hafizDays(studentId: string, from: string | null, db: PrismaClient = prisma, now: Date = new Date()): Promise<HafizDay[]> {
+export async function hafizDays(studentId: string, from: string | null, db: Db = prisma, now: Date = new Date()): Promise<HafizDay[]> {
   const today = makkahDayDate(now);
   const spans = await enrollmentSpans(db, studentId);
   if (!spans.length) return [];

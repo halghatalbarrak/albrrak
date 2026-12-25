@@ -12,6 +12,7 @@ import { getStageProgress } from "../muddakir-stages";
 import { getWardView } from "../muddakir-ward";
 import { getQaidahPosition } from "../qaidah-session";
 import { getHold } from "../hasad-hold";
+import { pointsValues } from "../points-values";
 import { todayTarget, type AyahBound } from "../today-target";
 import { unitsForTrack } from "../track-units";
 import type { Roadmap, StationState } from "./roadmap";
@@ -205,21 +206,24 @@ async function qaidahToday(studentId: string, day: string, db: PrismaClient): Pr
 }
 
 const EARNS: Partial<Record<ProgramKey, AutoEventType[]>> = {
-  MARAQI: [AutoEventType.HIFZ_DONE, AutoEventType.TARSEEKH_DONE, AutoEventType.MURAJAAH_DONE, AutoEventType.ATTENDANCE_PRESENT, AutoEventType.HIZB_EXAM_PASS, AutoEventType.STAGE_EXAM_PASS],
+  MARAQI: [AutoEventType.HIFZ_DONE, AutoEventType.TARSEEKH_DONE, AutoEventType.MURAJAAH_DONE, AutoEventType.ATTENDANCE_PRESENT],
   QAIDAH_MADANIYYAH: [AutoEventType.QAIDAH_LESSON_MASTERED, AutoEventType.ATTENDANCE_PRESENT, AutoEventType.QAIDAH_COMPLETE],
-  MUDDAKIR: [AutoEventType.MUDDAKIR_DAY_COMPLETE, AutoEventType.MUDDAKIR_FACE_HEARD, AutoEventType.MUDDAKIR_STAGE_COMPLETE],
 };
 
 export async function journeyToday(studentId: string, programs: ProgramKey[], db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyToday> {
   const day = makkahDayDate(now);
   const events = [...new Set(programs.flatMap((p) => EARNS[p] ?? []))];
-  const [tasks, rules, hold] = await Promise.all([
+  const [tasks, rules, hold, v] = await Promise.all([
     Promise.all(programs.map((p) => p === ProgramKey.MARAQI ? maraqiToday(studentId, day, db) : p === ProgramKey.MUDDAKIR ? muddakirToday(studentId, day, db, now)
       : p === ProgramKey.QAIDAH_MADANIYYAH ? qaidahToday(studentId, day, db) : [])),
     db.autoGrantRule.findMany({ where: { active: true, eventType: { in: events } }, select: { pointItemId: true, eventType: true } }),
-    programs.includes(ProgramKey.MARAQI) ? getHold(studentId, db) : null,
+    programs.includes(ProgramKey.MARAQI) ? getHold(studentId, db) : null, pointsValues(db),
   ]);
   rules.sort((a, b) => events.indexOf(a.eventType) - events.indexOf(b.eventType));
   const items = new Map((await db.pointItem.findMany({ where: { id: { in: rules.map((r) => r.pointItemId) }, active: true, deletedAt: null, value: { gt: 0 } }, select: { id: true, nameAr: true, value: true } })).map((i) => [i.id, i]));
-  return { tasks: tasks.flat(), points: rules.flatMap((r) => { const i = items.get(r.pointItemId); return i ? [{ nameAr: i.nameAr, value: i.value }] : []; }), hold };
+  return { tasks: tasks.flat(), points: [
+    ...(programs.includes(ProgramKey.MUDDAKIR) ? [{ nameAr: "ورد اليوم", value: v.ward }, { nameAr: "المراجعة", value: v.review }, { nameAr: "المداومة", value: v.streakBonus }] : []),
+    ...rules.flatMap((r) => { const i = items.get(r.pointItemId); return i ? [{ nameAr: i.nameAr, value: i.value }] : []; }),
+    ...(programs.includes(ProgramKey.MARAQI) ? [{ nameAr: "حصاد الحزب", value: v.hizbPass }, { nameAr: "حصاد المرحلة", value: v.stagePass }] : []),
+  ].filter((p) => p.value > 0), hold };
 }

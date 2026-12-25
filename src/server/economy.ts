@@ -10,6 +10,7 @@ import {
 import { prisma } from "@/lib/prisma";
 
 import { emitEvent } from "./events";
+import { POINTS_ITEM_PREFIX } from "./points-ledger";
 import { verr, aerr } from "./errors";
 
 // ═══════════════ الاقتصاد — بنود النقاط (م٦أ) ═══════════════
@@ -218,7 +219,7 @@ export async function listPointItems(
   db: PrismaClient = prisma,
 ): Promise<PointItemWithEvent[]> {
   await assertAdmin(actorId, db);
-  const items = await db.pointItem.findMany({ where: { deletedAt: null }, orderBy: [{ active: "desc" }, { createdAt: "asc" }] });
+  const items = await db.pointItem.findMany({ where: { deletedAt: null, id: { not: { startsWith: POINTS_ITEM_PREFIX } } }, orderBy: [{ active: "desc" }, { createdAt: "asc" }] });
   const rules = await db.autoGrantRule.findMany({
     where: { pointItemId: { in: items.map((i) => i.id) } },
     select: { pointItemId: true, eventType: true },

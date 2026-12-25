@@ -1,7 +1,7 @@
 import { verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
 import { requireMuddakir } from "@/server/muddakir-staff";
-import { absenceView, decideApology, expelHafiz, restoreHafiz, scheduleMakeup } from "@/server/quran-day-absence";
+import { absenceView, decideApology, expelHafiz, fixAttendanceError, restoreHafiz, scheduleMakeup } from "@/server/quran-day-absence";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export async function GET(req: Request): Promise<Response> {
   }
 }
 
-// POST { action: accept | reject | restore | expel, id, reason? } لإدارة المنصّة وحدها، و{ action: schedule, id, date, listenerId } لمدير البرنامج أيضاً.
+// POST { action: accept | reject | restore | attended | expel, id, reason? } لإدارة المنصّة وحدها، و{ action: schedule, id, date, listenerId } لمدير البرنامج أيضاً.
 export async function POST(req: Request): Promise<Response> {
   try {
     const actor = await requireMuddakir(req, "manage");
@@ -23,6 +23,7 @@ export async function POST(req: Request): Promise<Response> {
     if (typeof id !== "string" || !id) throw verr("noChangeRequested");
     if (action === "accept" || action === "reject") await decideApology(actor, id, action === "accept");
     else if (action === "restore") await restoreHafiz(actor, id, reason);
+    else if (action === "attended") await fixAttendanceError(actor, id);
     else if (action === "expel") await expelHafiz(actor, id, reason);
     else if (action === "schedule") await scheduleMakeup(actor.id, id, date, listenerId);
     else throw verr("noChangeRequested");

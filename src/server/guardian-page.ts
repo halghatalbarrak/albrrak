@@ -1,6 +1,7 @@
 import { AttendanceStatus, PurchaseRequestStatus, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
+import { idsIn } from "./admin-modes";
 import { getBalance } from "./economy";
 import { roadmapsForStudent } from "./gamification/roadmap";
 import { getHold } from "./hasad-hold";
@@ -33,6 +34,8 @@ export interface ChildData {
   studentId: string;
   name: string;
   programName: string | null;
+  /** حافظ مُدَّكِر: كشف نقاطه لا يُعرض لوليّه. */
+  hafiz: boolean;
   attendance: ChildAttendance;
   session: ChildSession | null;
   points: number;
@@ -115,7 +118,7 @@ export async function getGuardianChildrenData(
   const attendanceByStudent = new Map(attendances.map((a) => [a.studentId, a.status]));
   const sessionByStudent = new Map(sessions.map((s) => [s.studentId, s]));
 
-  const leaveFor = await approvedLeaves(studentIds, db);
+  const [leaveFor, huffaz] = await Promise.all([approvedLeaves(studentIds, db), idsIn("muddakir", studentIds, db)]);
   const results: ChildData[] = [];
   for (const student of students) {
     const [points, roadmaps, khatmEstimate, hold] = await Promise.all([
@@ -136,6 +139,7 @@ export async function getGuardianChildrenData(
       studentId: student.id,
       name: student.user.nameAsInId,
       programName: student.enrollments[0]?.program?.nameAr ?? null,
+      hafiz: huffaz.has(student.id),
       attendance: { status: attendStatus, noClass },
       session: sess
         ? {

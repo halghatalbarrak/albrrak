@@ -232,3 +232,21 @@ for (const locale of ["en", "ru"])
     await fits(page);
     expect(await page.getByTestId("day-state").innerText()).not.toMatch(/[\u0600-\u06FF]/);
   });
+
+test("الحزب المتوقّف يُكمله المسمّع بأخطائه إن شاء", async ({ page }) => {
+  const server = await listener(page);
+  await enter(page);
+  for (let i = 0; i < 4; i++) await press(page, "خطأ");
+  await page.getByRole("button", { name: /الحزب 1/ }).click();
+  await press(page, "أكمل تسميع الحزب");
+  await press(page, "خطأ");
+  await expect(errors(page)).toHaveText("5 من 4");
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 1");
+  await fits(page);
+  await press(page, "أتمّ الحزب");
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 2");
+  await expect.poll(() => server.sent.map((e) => e.type)).toEqual(["ERROR", "ERROR", "ERROR", "ERROR", "ERROR", "DONE"]);
+  await page.getByRole("button", { name: /الحزب 1 / }).click();
+  await expect(card(page)).toContainText("أكمله بعد أن توقّف، فيُحسب في نقاطه.");
+  await expect(page.getByRole("button", { name: "أكمل تسميع الحزب" })).toHaveCount(0);
+});

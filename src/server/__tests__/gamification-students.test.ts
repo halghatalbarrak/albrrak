@@ -164,6 +164,6 @@ describe("خريطة المرحلة", () => {
     expect(later.started).toBe(true);
     expect(later.maps[0]!.stations.map((x) => [x.state, x.stars])).toEqual([["DONE", null], ["DONE", null], ["DONE", 3], ["CURRENT", null], ["LOCKED", null]]);
     expect(later.maps[0]!.stations[3]!.range).toEqual({ fromSurah: 112, fromAyah: 1, toSurah: 112, toAyah: 4 });
-    expect(later.today.points).toEqual([{ nameAr: "بند", value: 7 }]);
+    expect(later.today.points).toEqual([{ nameAr: "بند", value: 7 }, { nameAr: "حصاد الحزب", value: 100 }, { nameAr: "حصاد المرحلة", value: 100 }]);
   });
 });

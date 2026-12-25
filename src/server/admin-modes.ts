@@ -6,6 +6,7 @@
 import type { AdminMode } from "@/lib/admin-mode";
 import { ProgramKey, TimeSlot, type Prisma, type PrismaClient } from "@prisma/client";
 import { MUDDAKIR_AUTO_EVENTS } from "./muddakir-config";
+import { MUDDAKIR_ITEM_IDS } from "./points-ledger";
 
 /** قيدٌ نشطٌ في هذا الجانب: المُدَّكِر، أو ما عداه. القاعدة الواحدة للفصل، ولا تُكتب في مكانٍ آخر. */
 export const enrolledIn = (mode: AdminMode): Prisma.EnrollmentWhereInput => mode === "muddakir"
@@ -36,10 +37,11 @@ export async function idsIn(mode: AdminMode, ids: string[], db: PrismaClient): P
 /** يُسقط ما مُنح عن ورد المُدَّكِر: ليس من نقاط الحلقات. */
 export async function withoutMuddakirPoints<T extends { id: string }>(db: PrismaClient, rows: T[]): Promise<T[]> {
   if (!rows.length) return rows;
-  const grants = await db.autoGrant.findMany({
-    where: { pointTransactionId: { in: rows.map((r) => r.id) }, eventType: { in: [...MUDDAKIR_AUTO_EVENTS] } },
-    select: { pointTransactionId: true },
-  });
-  const ward = new Set(grants.map((g) => g.pointTransactionId));
+  const ids = rows.map((r) => r.id);
+  const [grants, moves] = await Promise.all([
+    db.autoGrant.findMany({ where: { pointTransactionId: { in: ids }, eventType: { in: [...MUDDAKIR_AUTO_EVENTS] } }, select: { pointTransactionId: true } }),
+    db.pointTransaction.findMany({ where: { id: { in: ids }, pointItemId: { in: MUDDAKIR_ITEM_IDS } }, select: { id: true } }),
+  ]);
+  const ward = new Set([...grants.map((g) => g.pointTransactionId), ...moves.map((m) => m.id)]);
   return rows.filter((r) => !ward.has(r.id));
 }

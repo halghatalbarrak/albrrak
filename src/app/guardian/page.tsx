@@ -8,6 +8,7 @@ import { arNum } from "@/lib/format";
 import { useFormat } from "@/i18n/useFormat";
 import { percent } from "@/lib/ui-format";
 import { useT } from "@/i18n/useT";
+import { PointsLink } from "@/components/points/PointsLink";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { KidButtons, KidDevices } from "@/components/kid/KidControls";
 import { useMe } from "@/lib/useMe";
@@ -174,6 +175,7 @@ function ChildCard({ child }: { child: ChildData }) {
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("nextStation")}</span>
         <span>{child.nextStationLabel ? td(child.nextStationLabel) : tG("noNextStation")}</span>
       </div>
+      {!child.hafiz && <div style={{ marginTop: sp(3) }}><PointsLink child={child.studentId} /></div>}
       <KidButtons studentId={child.studentId} name={child.name} />
       <GuardianNotesSection studentId={child.studentId} />
       <MistakeSpots studentId={child.studentId} fold />

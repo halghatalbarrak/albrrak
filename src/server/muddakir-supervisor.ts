@@ -1,5 +1,4 @@
 import {
-  AutoEventType,
   MuddakirDayStatus,
   MuddakirErrorSource,
   MuddakirFaceState,
@@ -15,7 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { juzBoundsFromHizb, makkahDayBounds, makkahDayDate, type HizbRow } from "@/lib/muddakir";
 
 import { emitEvent } from "./events";
-import { grantAuto } from "./economy";
+import { reverseDailyWeek, settleDaily } from "./points-daily";
 import { verr, aerr } from "./errors";
 import { getProgramSetting } from "./settings";
 import { activeHafizIds, muddakirProgramId } from "./muddakir-profile";
@@ -23,7 +22,6 @@ import {
   applyDueTrackChange,
   dateVal,
   dayShift,
-  getDayStatus,
   isoOf,
   latestTrackRequest,
   loadDayEngineSettings,
@@ -109,6 +107,9 @@ async function meetingDayOf(db: Db, programId: string): Promise<string> {
   const v = await getProgramSetting(programId, "meetingDay", db as PrismaClient);
   return typeof v === "string" ? v : "WEDNESDAY";
 }
+
+/** أوّل أيّام أسبوع اللقاء الذي لم يفت تأكيده. */
+export const currentWeekStart = async (db: Db, now: Date): Promise<string> => meetingWeek(now, await meetingDayOf(db, await muddakirProgramId(db))).weekStart;
 
 async function allowedTracks(db: Db, programId: string): Promise<number[]> {
   const v = await getProgramSetting(programId, "tracks", db as PrismaClient);
@@ -394,56 +395,24 @@ async function ensureWeek(db: Db, studentId: string, weekStart: string): Promise
   return w.id;
 }
 
-export interface ConfirmWeekResult { weekId: string; heardCount: number; grantedDays: number; shortfallDays: number; stageCompletions: number }
+export interface ConfirmWeekResult { weekId: string; heardCount: number }
 
 /**
- * يؤكّد المشرف انتظام الأسبوع (§٦ بند ٣): يُصدِر النقاط المعلّقة (§٧) **دفعةً واحدة** عبر AutoGrant
- * القائم (لا منح يوميّ) — إتمام الأيّام (MADE_UP مُتمّ)، والأوجه المسموعة، وخصم SHORTFALL — بقيم
- * PointItem من الإدارة؛ إن لم يُعرَّف البند فلا منح بلا خطأ. sourceRef = معرّف الأسبوع + الحدث، فلا
- * يكرّر التأكيدُ الثاني المنحَ (قيد AutoGrant الفريد). أيّ تعديلٍ لاحقٍ يُعكَس بقيدٍ معاكس
- * (reverseWeekGrants، النمط القائم).
+ * يؤكّد المشرف انتظام الأسبوع (§٦ بند ٣): تُقيَّد نقاط أيّامه المحسومة وما اجتازه من سرد (points-daily) بقيم
+ * الإدارة. اليوم الذي لم ينتهِ يُقيَّد حين يُحسم. والتأكيد الثاني لا يكرّر، وما تغيّر سببه يُعكس.
  */
 export async function confirmWeekRegularity(args: { actorUserId: string; studentId: string }, db: PrismaClient = prisma, now: Date = new Date()): Promise<ConfirmWeekResult> {
   await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
-  const programId = await muddakirProgramId(db);
-  const meetingDay = await meetingDayOf(db, programId);
-  const { weekStart } = meetingWeek(now, meetingDay);
-  const startB = makkahDayBounds(weekStart).start;
-  const endB = makkahDayBounds(dayShift(weekStart, 6)).end;
-
+  const { weekStart } = meetingWeek(now, await meetingDayOf(db, await muddakirProgramId(db)));
+  const heardAt = { gte: makkahDayBounds(weekStart).start, lt: makkahDayBounds(dayShift(weekStart, 6)).end };
   return db.$transaction(async (tx) => {
     const weekId = await ensureWeek(tx, args.studentId, weekStart);
-
-    // الأوجه المسموعة في نافذة الأسبوع — منحٌ لكلّ وجهٍ (sourceRef = الأسبوع + الوجه).
-    const heard = await tx.muddakirFace.findMany({ where: { studentId: args.studentId, heardAt: { gte: startB, lt: endB } }, select: { page: true } });
-    for (const f of heard) await grantAuto(tx, AutoEventType.MUDDAKIR_FACE_HEARD, args.studentId, `${weekId}:face:${f.page}`);
-
-    // الأيّام السبعة: إتمامٌ (COMPLETE/MADE_UP) ← منح، تقصيرٌ (SHORTFALL) ← خصم. غيرها لا شيء.
-    let grantedDays = 0;
-    let shortfallDays = 0;
-    for (let i = 0; i < 7; i++) {
-      const d = dayShift(weekStart, i);
-      const status = await getDayStatus(tx, args.studentId, d, now);
-      if (status === MuddakirDayStatus.COMPLETE || status === MuddakirDayStatus.MADE_UP) {
-        await grantAuto(tx, AutoEventType.MUDDAKIR_DAY_COMPLETE, args.studentId, `${weekId}:day:${d}`);
-        grantedDays += 1;
-      } else if (status === MuddakirDayStatus.SHORTFALL) {
-        await grantAuto(tx, AutoEventType.MUDDAKIR_SHORTFALL, args.studentId, `${weekId}:short:${d}`);
-        shortfallDays += 1;
-      }
-    }
-
-    // اجتياز سرد المرحلة/الختاميّ في نافذة الأسبوع ⟵ نقاط MUDDAKIR_STAGE_COMPLETE (§٧) دفعةً، لا فوريّاً.
-    const recitations = await tx.muddakirRecitation.findMany({
-      where: { studentId: args.studentId, passed: true, isLegacy: false, recitedOn: { gte: dateVal(weekStart), lte: dateVal(dayShift(weekStart, 6)) } },
-      select: { id: true },
-    });
-    for (const r of recitations) await grantAuto(tx, AutoEventType.MUDDAKIR_STAGE_COMPLETE, args.studentId, `${weekId}:recite:${r.id}`);
-
-    await tx.muddakirWeek.update({ where: { id: weekId }, data: { regularityConfirmedAt: now, confirmedById: args.actorUserId, heardCount: heard.length } });
-    await emitEvent(tx, { type: "MUDDAKIR_WEEK_CONFIRMED", subjectType: "Student", subjectId: args.studentId, actorId: args.actorUserId, payload: { weekId, weekStart, heardCount: heard.length } });
-    return { weekId, heardCount: heard.length, grantedDays, shortfallDays, stageCompletions: recitations.length };
-  });
+    const heardCount = await tx.muddakirFace.count({ where: { studentId: args.studentId, heardAt } });
+    await tx.muddakirWeek.update({ where: { id: weekId }, data: { regularityConfirmedAt: now, confirmedById: args.actorUserId, heardCount } });
+    await settleDaily(tx, args.studentId, now, args.actorUserId);
+    await emitEvent(tx, { type: "MUDDAKIR_WEEK_CONFIRMED", subjectType: "Student", subjectId: args.studentId, actorId: args.actorUserId, payload: { weekId, weekStart, heardCount } });
+    return { weekId, heardCount };
+  }, { timeout: 20_000 });
 }
 
 /**
@@ -470,6 +439,6 @@ export async function reverseWeekGrants(args: { actorUserId: string; studentId: 
       await emitEvent(tx, { type: "POINTS_REVERSED_AUTO", subjectType: "Student", subjectId: args.studentId, actorId: args.actorUserId, payload: { reversedGrantId: g.id, eventType: g.eventType, amount: -orig.amount, compensationTxnId: comp.id } });
     }
     await tx.muddakirWeek.update({ where: { id: week.id }, data: { regularityConfirmedAt: null, confirmedById: null } });
-    return { reversed: grants.length };
+    return { reversed: grants.length + (await reverseDailyWeek(tx, args.studentId, weekStart, args.actorUserId)) };
   });
 }

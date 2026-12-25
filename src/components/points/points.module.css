@@ -1,0 +1,37 @@
+/* كشف النقاط: عمودٌ واحدٌ للجوال. */
+.page { display:flex; flex-direction:column; gap:14px; max-width:640px; margin:0 auto; }
+.top { border-radius:20px; padding:20px 16px; text-align:center; background:var(--color-primary); color:var(--color-on-primary); }
+.top span { display:block; font-size:15px; }
+.top b { display:block; font-size:52px; line-height:1.15; font-weight:800; }
+.three { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.three div { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; padding:10px 6px; text-align:center; min-width:0; }
+.three span { display:block; font-size:13px; color:var(--color-muted); overflow-wrap:anywhere; }
+.three b { display:block; font-size:22px; line-height:1.4; }
+.box { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; padding:14px; }
+.box h2, .log h2 { margin:0; font-size:17px; font-weight:700; }
+.box p { margin:8px 0 0; font-size:14px; line-height:1.7; color:var(--color-muted); }
+.dots { display:flex; gap:6px; margin-top:10px; }
+.dots i { flex:1 1 0; height:12px; border-radius:99px; background:var(--color-soft); border:1px solid var(--color-border); box-sizing:border-box; }
+.dots .on { background:var(--color-success); border-color:var(--color-success); }
+.how { width:100%; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:none; border:0; padding:0; font:700 17px var(--font-sans); color:var(--color-text); cursor:pointer; text-align:start; }
+.how small { font-size:14px; font-weight:600; color:var(--color-bronze-hover); }
+.group { margin:14px 0 4px; font-size:14px; color:var(--color-muted); }
+.earn { list-style:none; margin:0; padding:0; }
+.earn li { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-top:1px solid var(--color-border); font-size:15px; }
+.earn small { display:block; font-size:13px; color:var(--color-muted); }
+.log { display:flex; flex-direction:column; gap:12px; }
+.day { background:var(--color-surface); border:1px solid var(--color-border); border-radius:16px; overflow:hidden; }
+.day h3 { margin:0; padding:9px 14px; font-size:14px; background:var(--color-soft); }
+.day ul { list-style:none; margin:0; padding:0 14px; }
+.day li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; align-items:start; padding:11px 0; }
+.day li + li { border-top:1px solid var(--color-border); }
+.day li b { font-size:15.5px; }
+.day li p { margin:0; grid-column:1; font-size:14px; line-height:1.65; color:var(--color-muted); overflow-wrap:anywhere; }
+.sum { min-width:52px; text-align:center; padding:3px 9px; border-radius:99px; font-weight:800; font-size:16px; background:var(--color-soft); color:var(--color-muted); }
+.plus { background:var(--color-ok-bg); color:var(--color-success); }
+.minus { background:color-mix(in srgb, var(--color-danger) 12%, transparent); color:var(--color-danger); }
+.wait { background:var(--color-warn-bg); color:var(--color-text); }
+.tag { justify-self:start; font-size:12.5px; font-weight:600; padding:1px 9px; border-radius:99px; background:var(--color-warn-bg); color:var(--color-text); grid-column:1; }
+.off .sum { text-decoration:line-through; opacity:.6; }
+.link { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; box-sizing:border-box; padding:10px 16px; margin-bottom:12px; border-radius:16px; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text); font-weight:700; text-decoration:none; }
+.values { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); gap:10px; margin-top:8px; }

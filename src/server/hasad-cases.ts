@@ -1,5 +1,5 @@
 import {
-  ApprovalKind, AutoEventType, HasadAttemptStatus, HasadCaseStatus, HasadType, PointGrantSource, ProgressState, Role, StageExamStatus,
+  ApprovalKind, HasadAttemptStatus, HasadCaseStatus, HasadType, PointGrantSource, ProgressState, Role, StageExamStatus,
   type HasadCase, type Prisma, type PrismaClient,
 } from "@prisma/client";
 
@@ -9,7 +9,6 @@ import { makkahDayDate } from "@/lib/muddakir";
 import { maraqiKeySpan, pointOfKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
 import { proposeInTx } from "./approval";
-import { grantAuto } from "./economy";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 import { assertCanExamine } from "./examiner-eligibility";
@@ -21,6 +20,7 @@ import { applyRestart, PROGRAM_START } from "./hasad-restart";
 import { gradeScope, hizbCountOf, sessionEnds, sessionsForHizbCount, type Bounds, type Findings, type FindingError, type FindingHesitation, type ScopeStep } from "./hasad-scope";
 import { getHasadSettings } from "./hasad-settings";
 import { loadMaraqiPhases, phaseForFrontier } from "./maraqi-phase";
+import { payHasad } from "./points-hasad";
 import { autoTransitionSubStage } from "./promotion";
 import { SURAH_AYAH_COUNTS } from "./quran-ordinal";
 
@@ -264,13 +264,13 @@ export async function finishAttempt(actor: Actor, caseId: string, input: Progres
       errors: findings.errors.map((e) => ({ pageNo: steps[e.step].page, errorType: e.errorType, surah: e.surah, ayah: e.ayah, word: e.word })),
       hesitations: findings.hesitations.map((h) => ({ faceNo: steps[h.step].page, surah: h.surah, ayah: h.ayah, word: h.word })),
     });
-    // منح تلقائيّ لإتمام حصاد الحزب (م٦أ-٢) — المرجع = سجلّ الحصاد.
-    if (c.hizbIds.length) await grantAuto(tx, AutoEventType.DAILY_HARVEST, c.studentId, hasadId);
     const examId = c.kind === HasadType.STAGE ? await saveStageExam(tx, c, attempt, { actorId: actor.id, rank: grade.rank, steps }) : null;
 
     const effect = ok
       ? await pass(tx, c, { actorId: actor.id, rank: grade.rank, upToKey: attempt.upToKey, examId })
       : await fail(tx, c, actor.id);
+    // نقاط الحزب بنجاحه، ونقاط المرحلة باعتمادها (settleStageCase).
+    if (!ok || c.kind !== HasadType.STAGE) await payHasad(tx, c, { attemptNo: attempt.no, rank: grade.rank, actorId: actor.id });
     const outcome: AttemptOutcome = { hasadId, rank: grade.rank, totalErrors: grade.totalErrors, attemptNo: attempt.no, ...effect };
     await tx.hasadAttempt.update({
       where: { id: attempt.id },
@@ -301,7 +301,6 @@ async function saveStageExam(
     type: "STAGE_EXAM_RECORDED", subjectType: "Student", subjectId: c.studentId, actorId: a.actorId,
     payload: { mainStageId: c.refId, status: ok ? "PASSED" : "FAILED", finalRank: a.rank, caseId: c.id },
   });
-  if (ok) await grantAuto(tx, AutoEventType.STAGE_EXAM_PASS, c.studentId, exam.id);
   return exam.id;
 }
 
@@ -397,4 +396,8 @@ export async function settleStageCase(tx: Tx, a: { caseId: string; approved: boo
     data: a.approved ? { status: HasadCaseStatus.PASSED, closedAt: new Date(), closedById: a.actorId } : { status: HasadCaseStatus.DUE, upToKey: null },
   });
   if (count === 0) throw verr("proposalAlreadyDecided");
+  if (!a.approved) return;
+  const c = await tx.hasadCase.findUniqueOrThrow({ where: { id: a.caseId } });
+  const passed = await tx.hasadAttempt.findFirst({ where: { caseId: c.id, status: HasadAttemptStatus.PASSED }, orderBy: { no: "desc" } });
+  if (passed) await payHasad(tx, c, { attemptNo: passed.no, rank: (passed.outcome as unknown as AttemptOutcome).rank, actorId: a.actorId });
 }

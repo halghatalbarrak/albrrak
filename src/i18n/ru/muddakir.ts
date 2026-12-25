@@ -119,7 +119,7 @@ export const muddakirRu: Record<keyof typeof muddakirAr, string> = {
   completeDay: "Завершить день",
   earlyTitle: "Не все шаги выполнены",
   earlyRemaining: "Вам осталось: {steps}:",
-  earlyWarning: "Если завершить сейчас, день закроется, и отменить это нельзя.",
+  earlyWarning: "Если завершить сейчас, день закроется, и отменить это нельзя. За невыполненное баллы не даются и снимаются.",
   earlyConfirm: "Всё равно завершить день",
   dayCompleted: "День завершён",
   excuseBtn: "У меня уваж. причина",

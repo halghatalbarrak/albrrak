@@ -1,4 +1,4 @@
-import { AutoEventType, MuddakirMode, PointGrantSource, ProgramKey, Role } from "@prisma/client";
+import { MuddakirMode, ProgramKey, Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { enrollInMuddakir, assignSupervisor } from "../muddakir-enrollment";
@@ -46,12 +46,6 @@ async function scaffold(settings: Record<string, unknown> = {}) {
 async function memorize(studentId: string, from: number, to: number) {
   const data = Array.from({ length: to - from + 1 }, (_, i) => ({ studentId, page: from + i, state: "IN_RIBAT" as const, firstMemorizedOn: dval(weekStart) }));
   await prisma.muddakirFace.createMany({ data });
-}
-
-async function autoItem(eventType: AutoEventType, value: number) {
-  const item = await prisma.pointItem.create({ data: { nameAr: `بند-${eventType}`, value, grantSource: PointGrantSource.AUTO } });
-  await prisma.autoGrantRule.create({ data: { pointItemId: item.id, eventType, active: true } });
-  return item;
 }
 
 describe("اكتمال المرحلة والجاهزيّة (§1/§7)", () => {
@@ -128,20 +122,18 @@ describe("أهليّة المختبِر (الحكم 8، إعادة استعما�
 });
 
 describe("نقاط ختام المرحلة في دفعة الأسبوع (§7)", () => {
-  it("لا منح فوريّ عند السرد؛ وتُصدَر MUDDAKIR_STAGE_COMPLETE عند تأكيد الأسبوع (مرّةً لا تتكرّر)", async () => {
+  it("لا منح فوريّ عند السرد؛ وتُصدَر مئة نقطةٍ عند تأكيد الأسبوع (مرّةً لا تتكرّر)", async () => {
     const { student, examiner, supUser } = await scaffold();
-    await autoItem(AutoEventType.MUDDAKIR_STAGE_COMPLETE, 20);
     const p = await getStageProgress(student.id, prisma);
     await memorize(student.id, p.startPage, p.endPage);
     await recordStageRecitation({ examinerUserId: examiner.id, studentId: student.id, passed: true }, prisma, NOW);
     expect(await getBalance(student.id, prisma)).toBe(0); // لا منح فوريّ
 
-    const r = await confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
-    expect(r.stageCompletions).toBe(1);
-    expect(await getBalance(student.id, prisma)).toBe(20);
+    await confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
+    expect(await getBalance(student.id, prisma)).toBe(100);
     // التأكيد ثانيةً لا يكرّر.
     await confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
-    expect(await getBalance(student.id, prisma)).toBe(20);
+    expect(await getBalance(student.id, prisma)).toBe(100);
   });
 });
 

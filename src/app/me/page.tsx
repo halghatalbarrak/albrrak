@@ -4,6 +4,7 @@ import { useDataText } from "@/i18n/useDataText";
 import { fill } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import { BaydarLink } from "@/components/baydar/BaydarLink";
+import { PointsLink } from "@/components/points/PointsLink";
 import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import type { KhatmResult } from "@/server/estimate-khatm";
@@ -91,6 +92,7 @@ export default function MePage() {
 
       {me.student && <KhatmCard studentId="me" />}
 
+      {me.student && <PointsLink />}
       {me.student && <BaydarLink />}
       <CodeSection hasOwnStudent={me.student != null} />
 

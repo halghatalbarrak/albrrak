@@ -4,7 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { distribute, foldHizb, isClosed, liveMarks, mayVisit, nextSegment, type QuranDayType, type Waiting } from "@/lib/muddakir";
 import { aerr, verr } from "./errors";
 import { activeHafizIds } from "./muddakir-profile";
-import { memorizedHizb, openQuranDay } from "./quran-day";
+import { openQuranDay } from "./quran-day";
+import { memorizedHizb } from "./quran-day-memorized";
 
 // ═══════════════ «اليوم القرآنيّ» الحيّ: التحضير، ثمّ الإطلاق، ثمّ التوزيع ═══════════════
 //

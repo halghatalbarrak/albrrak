@@ -5,6 +5,7 @@ import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { prisma } from "@/lib/prisma";
 import { classCalendar } from "./class-days";
 import { aerr } from "./errors";
+import { POINTS_ITEM_PREFIX } from "./points-ledger";
 
 // «واقع النقاط»: ما يجمعه الطلاب فعلاً. قراءةٌ فقط، للإدارة وحدها، ولا يُكتب فيه شيءٌ ولا يُسجَّل.
 //
@@ -46,17 +47,20 @@ export async function getPointsReality(actorId: string, now: Date = new Date(), 
   if (!actor?.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER)) throw aerr("economyManageAdminsOnly");
   const today = makkahDayDate(now), since = addDays(today, -29);
 
-  const [txns, auto, items, calendar] = await Promise.all([
+  const [txns, auto, items, calendar, undone] = await Promise.all([
     db.pointTransaction.findMany({ select: { id: true, studentId: true, pointItemId: true, amount: true, createdAt: true, note: true }, orderBy: { createdAt: "asc" } }),
     db.autoGrant.findMany({ select: { pointTransactionId: true, sourceRef: true, reversedAt: true } }),
     db.pointItem.findMany({ where: { deletedAt: null, id: { not: { startsWith: SYSTEM } } }, select: { id: true, nameAr: true, value: true, active: true } }),
     classCalendar(db, now),
+    db.pointEntry.findMany({ where: { reversalId: { not: null } }, select: { transactionId: true, reversalId: true } }),
   ]);
+  const reversed = new Set(undone.flatMap((e) => [e.transactionId, e.reversalId]));
+  const system = (id: string) => id.startsWith(SYSTEM) && !id.startsWith(POINTS_ITEM_PREFIX);
   const autoOf = new Map(auto.map((a) => [a.pointTransactionId, a]));
   const balance = new Map<string, number>();
   for (const x of txns) balance.set(x.studentId, (balance.get(x.studentId) ?? 0) + x.amount);
 
-  const grants = txns.filter((x) => !x.pointItemId.startsWith(SYSTEM) && !(x.note && REVERSAL_NOTE.test(x.note)) && !autoOf.get(x.id)?.reversedAt).map((x) => {
+  const grants = txns.filter((x) => !system(x.pointItemId) && !reversed.has(x.id) && !(x.note && REVERSAL_NOTE.test(x.note)) && !autoOf.get(x.id)?.reversedAt).map((x) => {
     const ref = autoOf.get(x.id)?.sourceRef;
     return { ...x, day: ref && ISO_DAY.test(ref) ? ref : makkahDayDate(x.createdAt) };
   });

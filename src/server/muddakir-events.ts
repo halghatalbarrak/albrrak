@@ -6,6 +6,7 @@ import { makkahDayDate } from "@/lib/muddakir";
 import { verr, aerr } from "./errors";
 import { deriveDay, recomputeTreatmentAndWeak } from "./muddakir-day";
 import { deriveWard } from "./muddakir-ward";
+import { settleDaily } from "./points-daily";
 import { hafizStop } from "./quran-day-suspension";
 
 // ═══════════════ استقبال أحداث المُدَّكِر (المرحلة ٤، §٨) ═══════════════
@@ -37,6 +38,8 @@ export interface DeviceEvent {
   payload?: Record<string, unknown> | null;
   studentId?: string; // اختياريّ — يُتحقَّق أنّه يخصّ الحافظ نفسه إن ورد
 }
+
+const SETTLES = new Set(["DAY_COMPLETE", "REVIEW_DONE", "MAKEUP_COMPLETE", "WARD_COMPLETE", "EXCUSE"]);
 
 export interface IngestResult {
   accepted: number;   // أحداثٌ جديدةٌ خُزّنت
@@ -126,6 +129,11 @@ export async function ingestEvents(
 
   // علاج الأخطاء ووسم الأوجه الضعيفة: إعادةُ حسابٍ نقيّةٌ (يعمل في الطورين — مواضع REVIEW في التثبيت).
   await recomputeTreatmentAndWeak(db, studentId);
+
+  // يومٌ حُسم بعد تأكيد أسبوعه: تُقيَّد نقاطه الآن.
+  if (args.events.some((e) => SETTLES.has(e.type)) && (await db.muddakirWeek.findFirst({ where: { studentId, regularityConfirmedAt: { not: null } }, select: { id: true } }))) {
+    await db.$transaction((tx) => settleDaily(tx, studentId, now), { timeout: 20_000 });
+  }
 
   return { accepted, duplicates: args.events.length - accepted, days: [...affected].sort().reverse() };
 }
