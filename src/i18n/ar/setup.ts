@@ -6,7 +6,7 @@ export const setupAr = {
   badgeNeedsSetup: "يحتاج إعداداً",
   badgeMissingData: "بيانات ناقصة",
   filterIncomplete: "إعداد ناقص",
-  completeCount: (n: number) => `${n} خطوة ناقصة`,
+  completeCount: "{n} خطوة ناقصة",
 
   // موانع
   noProgram: "لم يُسكَّن في برنامج.",
@@ -38,11 +38,3 @@ export const setupAr = {
 } as const;
 
 export type SetupKey = keyof typeof setupAr;
-
-export function tSetup(key: Exclude<SetupKey, "completeCount">): string;
-export function tSetup(key: "completeCount", n: number): string;
-export function tSetup(key: SetupKey, n?: number): string {
-  const v = setupAr[key];
-  if (typeof v === "function") return (v as (n: number) => string)(n ?? 0);
-  return v;
-}
