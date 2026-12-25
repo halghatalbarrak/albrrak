@@ -77,7 +77,6 @@ export const unifiedAr = {
   targetLocked: "اختر «حاضر» أو «متأخّر» أولاً",
   detailFailed: "لم تُحمَّل وجهة اليوم.",
   noDailyTasks: "لا مهامّ يومية لهذا الطالب هنا.",
-  onStageLeave: "في إجازة اختبار المرحلة، فلا مهامّ اليوم.",
   trackCompleted: "أتمّ محفوظ مساره 🎉",
   hifz: "الحفظ",
   hifzHint: "مقرّر اليوم ثابت بحسب المسار",

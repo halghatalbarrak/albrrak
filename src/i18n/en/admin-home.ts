@@ -174,7 +174,7 @@ export const adminHomeEn: Record<AdminHomeKey, string> = {
   nEmpty: "No new notes.",
   nFailed: "Not saved. Try again.",
   wTitle: "This week",
-  wstageExam: "Stage exams in progress",
+  wstageExam: "Stages awaiting approval",
   wevent: "Event",
   wlateDelivery: "Gifts overdue for handover",
   wEmpty: "Nothing scheduled this week.",

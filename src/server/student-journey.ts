@@ -4,6 +4,7 @@
  * ما لا يوجد في القاعدة يُرجَع null، والواجهة تكتبه «غير مسجّل»، ولا يُستنتج من غيره.
  * رقم الهويّة لا يخرج من هنا أبداً؛ كشفه من /reveal-id وحده، بسطرٍ في سجلّ الاطّلاع.
  */
+import type { HasadKind } from "@/lib/hasad-rating";
 import { studentFollowUps, type FollowUpEntry } from "./follow-ups";
 import { AttendanceStatus, ProgramKey, QaidahEvalResult, Role, type HasadResult, type NoteCategory, type RecitationGrade, type PrismaClient } from "@prisma/client";
 
@@ -62,7 +63,7 @@ export interface JourneyProfile {
   points: number;
   notes: { id: string; on: string; category: NoteCategory; body: string; author: string }[];
   badges: { id: string; nameAr: string; emoji: string | null; kind?: string; on: string }[];
-  hasad: { id: string; on: string; label: string; result: HasadResult | null; decision: string | null; errors: number | null }[];
+  hasad: { id: string; on: string; label: string; result: HasadResult | null; /** نوعه ومحاولته: لما بعد الحكم ١٠. */ kind: HasadKind | null; attemptNo: number; decision: string | null; errors: number | null }[];
   khatm: KhatmResult;
   followUps: FollowUpEntry[];
 }
@@ -126,8 +127,9 @@ export async function getJourneyProfile(actor: JourneyActor, studentId: string, 
     notes: notes.map((n) => ({ id: n.id, on: makkahDayDate(n.createdAt), category: n.category, body: n.body, author: n.author.nameAsInId })),
     badges: badges.map((b) => ({ id: b.badgeDefId, nameAr: b.nameAr, emoji: b.emoji, kind: b.kind, on: makkahDayDate(b.earnedAt) })),
     hasad: [
-      ...hasads.map((h) => ({ id: h.id, on: makkahDayDate(h.conductedAt!), label: label.get(h.stageId) ?? "—", result: h.result, decision: h.decision, errors: h._count.pageErrors })),
-      ...exams.map((e) => ({ id: e.id, on: iso(e.startedOn), label: label.get(e.mainStageId) ?? "—", result: e.finalRank, decision: null, errors: null })),
+      ...hasads.map((h) => ({ id: h.id, on: makkahDayDate(h.conductedAt!), label: label.get(h.stageId) ?? "—", result: h.result, kind: h.kind, attemptNo: h.attemptNo, decision: h.decision, errors: h._count.pageErrors })),
+      // حصاد المرحلة مسجَّلٌ فوق، واختبارُها أثره: لا يُعرض مرّتين.
+      ...exams.filter((e) => !hasads.some((h) => h.kind === "STAGE" && h.stageId === e.mainStageId && makkahDayDate(h.conductedAt!) === iso(e.startedOn))).map((e) => ({ id: e.id, on: iso(e.startedOn), label: label.get(e.mainStageId) ?? "—", result: e.finalRank, kind: null, attemptNo: 0, decision: null, errors: null })),
     ].sort((a, b) => b.on.localeCompare(a.on)),
     khatm,
     followUps,

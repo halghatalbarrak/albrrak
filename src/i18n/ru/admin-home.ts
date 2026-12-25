@@ -174,7 +174,7 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   nEmpty: "Новых заметок нет.",
   nFailed: "Не сохранено. Повторите.",
   wTitle: "Эта неделя",
-  wstageExam: "Идут экзамены этапа",
+  wstageExam: "Этапы ждут утверждения",
   wevent: "Событие",
   wlateDelivery: "Подарки ждут выдачи",
   wEmpty: "На этой неделе ничего нет.",

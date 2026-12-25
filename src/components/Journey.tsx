@@ -40,6 +40,7 @@ type Opened = { station: MapStation } | { chest: MapStation } | { badge: { nameA
 /** شاشة الرحلة المعتمدة. يراها الطالب، ووليّه، ومعلّمه، والإدارة بالشكل نفسه. عرضٌ فقط. */
 export function Journey({ data, studentId, reports }: { data: JourneyView; studentId: string; /** «التقارير» لمن له صفحتها. */ reports?: string }) {
   const t = useT("gamification");
+  const tm = useT("maraqi");
   const td = useDataText();
   const locale = useLocale();
   const { counted } = useFormat();
@@ -98,6 +99,7 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
           )}
           <section className={s.card} data-testid="journey-today">
             <h3>{t("todayTasks")}</h3>
+            {data.today.hold && <p data-testid="hasad-hold" className={s.hold}>{tm(data.today.hold.awaitingApproval ? "heldAwaiting" : "heldForHasad")}</p>}
             {data.today.tasks.length === 0 ? <small>{t("noTasks")}</small> : <div className={s.tasks}>{data.today.tasks.map((x) => <Task key={x.kind} task={x} />)}</div>}
             {data.today.points.length > 0 && <div className={s.earn}>{data.today.points.map((p) => <span key={p.nameAr}>{td(p.nameAr)} <b dir="ltr">+{n(p.value)}</b></span>)}</div>}
           </section>

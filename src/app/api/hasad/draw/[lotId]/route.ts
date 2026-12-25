@@ -1,7 +1,7 @@
 import { Role } from "@prisma/client";
-import { RESTART_OPTIONS } from "@/lib/hasad-rating";
-import { parseDecision, parseFindings } from "@/server/hasad";
-import { getLotFaces, HASAD_EXAMINERS, recordDrawHasad, returnLot } from "@/server/hasad-draw";
+import { parseFindings } from "@/server/hasad";
+import { HASAD_EXAMINERS } from "@/server/hasad-cases";
+import { getLotFaces, recordDrawHasad, returnLot } from "@/server/hasad-draw";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 
@@ -17,12 +17,12 @@ export async function GET(req: Request, ctx: Ctx) {
   }
 }
 
-// POST — يسجّل حصاده بالقرار الإلزاميّ.
+// POST — يسجّل نتيجة تدريبه.
 export async function POST(req: Request, ctx: Ctx) {
   try {
     const actor = await requireRoles(req, [...HASAD_EXAMINERS]);
     const b = (await req.json()) as Record<string, unknown>;
-    const outcome = await recordDrawHasad(actor, { lotId: (await ctx.params).lotId, ...parseFindings(b), decision: parseDecision(b, RESTART_OPTIONS.DRAW) });
+    const outcome = await recordDrawHasad(actor, { lotId: (await ctx.params).lotId, ...parseFindings(b) });
     return Response.json(outcome, { status: 201 });
   } catch (e) {
     return errorResponse(e);

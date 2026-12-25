@@ -5,9 +5,9 @@ export interface Bound {
   sessionId?: string | null;
   savedErrors?: number;
 }
-export interface NewHifz { kind: "NEW" | "REPEAT" | "COMPLETED" | "NO_TRACK"; bound?: Bound }
+export interface NewHifz { kind: "NEW" | "REPEAT" | "COMPLETED" | "NO_TRACK" | "HELD"; bound?: Bound; awaitingApproval?: boolean }
 export interface Target {
-  status: "ACTIVE" | "ON_LEAVE" | "NOT_MARAQI" | "INACTIVE";
+  status: "ACTIVE" | "NOT_MARAQI" | "INACTIVE";
   newHifz: NewHifz | null;
   tarseekh: Bound[];
   murajaah: { dayNo: number | null; totalStock: number; todaySlice: Bound[] } | null;

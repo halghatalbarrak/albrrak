@@ -7,7 +7,8 @@ export const maraqiAr = {
   trackCompletedStudent: "أتممتَ محفوظ مسارك — بارك الله فيك 🎉",
   noTrackYet: "لم يُحدَّد المسار بعد (اختبار الوتيرة)",
   // وجهة اليوم (م٤): الحالات والمصطلحات الثلاثة (احفظ · رسّخ · راجِع).
-  onLeaveNoTarget: "في إجازة اختبار المرحلة — لا وجهةَ اليوم.",
+  heldForHasad: "موقوف حتى تنجح في الحصاد",
+  heldAwaiting: "نجحت في الحصاد، وبانتظار اعتماد الإدارة",
   noTargetToday: "لا وجهةَ اليوم.",
   memorize: "احفظ",
   repeatYesterdayPrefix: "أعِد مقطع أمس (لم يُتقن): ",

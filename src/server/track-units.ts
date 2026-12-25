@@ -3,6 +3,7 @@ import { ProgramKey, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { MARAQI_SURAH_ORDER, maraqiKey } from "@/lib/maraqi-order";
 import { verr } from "./errors";
+import { countedSessions } from "./maraqi-phase";
 
 // ═══════════════ وحدات المسارات المُجهَّزة — القراءة (البند ٢، المرحلة ٣) ═══════════════
 //
@@ -100,7 +101,7 @@ async function assignedTrackId(studentId: string, db: PrismaClient): Promise<str
  */
 async function frontierKey(studentId: string, db: PrismaClient): Promise<number | null> {
   const sessions = await db.dailySession.findMany({
-    where: { studentId, hifzToSurah: { not: null } },
+    where: { studentId, hifzToSurah: { not: null }, ...(await countedSessions(db, studentId)) },
     select: { hifzToSurah: true, hifzToAyah: true },
   });
   let best: number | null = null;

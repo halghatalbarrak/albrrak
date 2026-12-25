@@ -68,10 +68,10 @@ export interface GraduationRoundResult {
  * الطالب الناجحة الثلاثَ بمهلةٍ صحيحة ⟵ يُقترَح GRADUATION على المحرّك القائم.
  */
 export async function recordGraduationRound(
-  args: Omit<StageExamArgs, "autoPropose">,
+  args: StageExamArgs,
   db: PrismaClient = prisma,
 ): Promise<GraduationRoundResult> {
-  const exam = await recordStageExam({ ...args, autoPropose: false }, db);
+  const exam = await recordStageExam(args, db);
 
   const passed = await db.stageExam.findMany({
     where: { studentId: args.studentId, mainStageId: args.mainStageId, status: StageExamStatus.PASSED },

@@ -25,6 +25,7 @@ import { listAnnualHolidays } from "./annual-holidays";
 import { latestPositionChanges, loadPathStages } from "./muddakir-order";
 import { suspendedDays } from "./quran-day-suspension";
 import { classCalendar } from "./class-days";
+import { restartsSince } from "./maraqi-phase";
 
 export type KhatmResult = { /** المنجز من القرآن %، أو null إن لم يُعرف. */ donePct: number | null } & (
   | {
@@ -72,7 +73,7 @@ export async function estimateKhatmDates(studentIds: string[], now: Date = new D
   const cutoff = addDays(today, -RECENT_DAYS);
   const mine = { studentId: { in: studentIds } };
   const calendar = await classCalendar(db, now);
-  const [assignments, tracks, sessions, placements, attendance, holidays] = await Promise.all([
+  const [assignments, tracks, allSessions, placements, attendance, holidays] = await Promise.all([
     db.trackAssignment.findMany({ where: mine, orderBy: { startedAt: "asc" }, select: { studentId: true, trackId: true, startedAt: true, endedAt: true, track: { select: { programId: true, ordinal: true } } } }),
     db.track.findMany({ where: { isActive: true }, orderBy: { ordinal: "asc" }, select: { id: true, programId: true, ordinal: true } }),
     db.dailySession.findMany({
@@ -83,6 +84,8 @@ export async function estimateKhatmDates(studentIds: string[], now: Date = new D
     db.attendance.findMany({ where: { ...mine, date: calendar.dates({ gt: dval(addDays(cutoff, -WIDE_DAYS)), lte: dval(today) }) }, select: { studentId: true, date: true } }),
     listAnnualHolidays(db),
   ]);
+  const restarts = await restartsSince(db, studentIds); // من أُعيد فجلساته بعد الإعادة وحدها
+  const sessions = allSessions.filter((s) => s.date >= (restarts.get(s.studentId) ?? s.date));
   const [units, faces] = await Promise.all([
     db.trackUnit.findMany({ where: { trackId: { in: [...new Set([...tracks.map((t) => t.id), ...assignments.map((a) => a.trackId)])] } }, select: { trackId: true, startSurah: true, startAyah: true, endSurah: true, endAyah: true } }),
     sessions.length || placements.length ? db.mushafFace.findMany({ orderBy: { page: "asc" }, select: { page: true, toSurah: true, toAyah: true } }) : [],

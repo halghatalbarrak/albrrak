@@ -49,7 +49,7 @@ export function StudentPanel({ s, khatm, circleId, circleName, date, items, valu
   onNext?: () => void;
 }) {
   const td = useDataText();
-  const t = useT("unified");
+  const t = useT("unified"), tm = useT("maraqi");
   const tn = useT("nav");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
@@ -140,6 +140,7 @@ export function StudentPanel({ s, khatm, circleId, circleName, date, items, valu
     const hifz: Result = saved.hifz ?? s.hifzMastered ?? null;
     return (
       <>
+        {newHifz?.kind === "HELD" && <p className={c.notice} data-testid="hasad-hold"><b>{t("hifz")}:</b> {tm(newHifz.awaitingApproval ? "heldAwaiting" : "heldForHasad")}</p>}
         {newHifz?.kind === "COMPLETED" && <p className={c.notice}>{t("trackCompleted")}</p>}
         {newHifz?.kind === "NO_TRACK" && !behalf && <TrackAssignInline studentId={sid} post={post} />}
         {newHifz?.bound && (newHifz.kind === "NEW" || newHifz.kind === "REPEAT") && (
@@ -186,8 +187,7 @@ export function StudentPanel({ s, khatm, circleId, circleName, date, items, valu
         <QaidahPanel q={detail.qaidah} active={here} values={values}
           onEval={(mastered) => qaidah({ mastered }, "lessonSaved")} onDefer={() => qaidah({ defer: true }, "deferSaved")} />
       )
-        : detail.today.status === "ON_LEAVE" ? <p className={c.hint}>{t("onStageLeave")}</p>
-          : detail.today.status !== "ACTIVE" ? <p className={c.hint}>{t("noDailyTasks")}</p>
+        : detail.today.status !== "ACTIVE" ? <p className={c.hint}>{t("noDailyTasks")}</p>
             : maraqiTasks(detail);
 
   return (
@@ -266,7 +266,7 @@ export function StudentPanel({ s, khatm, circleId, circleName, date, items, valu
                 {!behalf && <Link className={c.btn} href={`/admin/students/${sid}/weakness`}>{t("weaknessStudent")}</Link>}
               </div>
             )}
-            {canCorrectPosition && <CorrectPosition studentId={sid} post={post} />}
+            {canCorrectPosition && detail?.today.newHifz?.kind !== "HELD" && <CorrectPosition studentId={sid} post={post} />}
           </div>
         </details>
       )}

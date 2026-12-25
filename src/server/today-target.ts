@@ -6,6 +6,8 @@ import { makkahDayStart } from "@/lib/makkah-day";
 import { getCircleSessionBoard, getHifzGate, getStudentPosition, type BoardStudent } from "./daily-session";
 import { maraqiKey, type UnitRow } from "./track-units";
 import { partitionByLines, trackPolicyAndUnits, unitLineWeights } from "./maraqi-consolidation";
+import { getHold } from "./hasad-hold";
+import { parseOutOfOrder } from "./hasad-memorized";
 import { getStudentErrorTally, orderSegmentsByWeakness } from "./weakness-map";
 
 // ═══════════════ وجهة اليوم (م٤ — الثمرة النهائيّة) ═══════════════
@@ -32,10 +34,11 @@ export type NewHifzSuggestion =
   | { kind: "NEW"; bound: AyahBound } // الوحدة التالية
   | { kind: "REPEAT"; bound: AyahBound } // إعادةُ أمسِ (الحكم ١)
   | { kind: "COMPLETED" } // أتمّ محفوظ المسار
-  | { kind: "NO_TRACK" }; // لم يُسنَد مسارٌ بعد
+  | { kind: "NO_TRACK" } // لم يُسنَد مسارٌ بعد
+  | { kind: "HELD"; awaitingApproval: boolean }; // موقوفٌ حتى ينجح في الحصاد (الحكم ١٠)، أو نجح وينتظر الإدارة
 
 export interface TodayTarget {
-  status: "ACTIVE" | "ON_LEAVE" | "NOT_MARAQI" | "INACTIVE";
+  status: "ACTIVE" | "NOT_MARAQI" | "INACTIVE";
   newHifz: NewHifzSuggestion | null;
   tarseekh: AyahBound[]; // آخر ١٠ وحداتٍ سابقة، بحدودها
   murajaah: { dayNo: number | null; totalStock: number; todaySlice: AyahBound[] } | null;
@@ -51,25 +54,6 @@ function toDateOnly(input: string | Date): Date {
 }
 
 const unitBound = (u: UnitRow): AyahBound => ({ fromSurah: u.startSurah, fromAyah: u.startAyah, toSurah: u.endSurah, toAyah: u.endAyah });
-
-/** يحلّل نطاقات المحفوظ خارج الترتيب المسكَّن (JSON) إلى حدودٍ صالحة، متجاهلاً التالف. */
-function parseOutOfOrder(raw: unknown): AyahBound[] {
-  if (!Array.isArray(raw)) return [];
-  const out: AyahBound[] = [];
-  for (const r of raw) {
-    const o = r as Record<string, unknown>;
-    if ([o.fromSurah, o.fromAyah, o.toSurah, o.toAyah].every((n) => typeof n === "number")) {
-      out.push({ fromSurah: o.fromSurah as number, fromAyah: o.fromAyah as number, toSurah: o.toSurah as number, toAyah: o.toAyah as number });
-    }
-  }
-  return out;
-}
-
-/** إجازة مرحلةٍ نشطة (لم تنقضِ مهلتها) ⟵ توقّفٌ تامّ، لا وجهة (البند ١). */
-async function onStageExamLeave(studentId: string, today: Date, db: PrismaClient): Promise<boolean> {
-  const leave = await db.stageExamLeave.findFirst({ where: { studentId, effectiveEndsOn: { gte: today } }, select: { id: true } });
-  return leave !== null;
-}
 
 /**
  * أبعدُ موضعٍ بلغه الطالب قبل اليوم (مفتاح مراقي لأقصى نهايةِ جلسة حفظٍ سابقة)، أو null.
@@ -90,8 +74,8 @@ async function frontierBeforeToday(studentId: string, today: Date, db: PrismaCli
 }
 
 /**
- * يحسب وجهة اليوم لطالبٍ (مراقي) من وحدات مساره. حالاتٌ حديّة: غير مراقي ⟵ NOT_MARAQI؛ في
- * إجازة مرحلة ⟵ ON_LEAVE؛ بلا حلقةٍ نشطة ⟵ INACTIVE. وإلا ACTIVE بمهامّه الثلاث.
+ * يحسب وجهة اليوم لطالبٍ (مراقي) من وحدات مساره. حالاتٌ حديّة: غير مراقي ⟵ NOT_MARAQI؛
+ * بلا حلقةٍ نشطة ⟵ INACTIVE. وإلا ACTIVE بمهامّه الثلاث.
  */
 export async function todayTarget(
   studentId: string,
@@ -108,7 +92,6 @@ export async function todayTarget(
     return empty;
   }
   if (position.program !== ProgramKey.MARAQI) return { ...empty, status: "NOT_MARAQI" };
-  if (await onStageExamLeave(studentId, today, db)) return { ...empty, status: "ON_LEAVE" };
 
   // مسار الطالب ووحداته وسياسته (المقادير لكلّ مسار)، وموضعه فيها (قبل اليوم).
   const policy = await trackPolicyAndUnits(studentId, db);
@@ -141,11 +124,12 @@ export async function todayTarget(
   const rasikhUnits = [...inOrder.slice(0, rasikhCut), ...oooUnits].sort((a, b) => a.unitNo - b.unitNo); // الراسخ بترتيب المسار
 
   // ── الحفظ الجديد: أوّل وحدةٍ غير محفوظةٍ بالترتيب، تتخطّى المحفوظ خارج الترتيب ──
-  const gate = await getHifzGate(studentId, today, db);
+  const [gate, hold] = await Promise.all([getHifzGate(studentId, today, db), getHold(studentId, db)]);
   let nextIdx = reached;
   while (nextIdx < units.length && isOutOfOrder(units[nextIdx])) nextIdx++;
   let newHifz: NewHifzSuggestion;
-  if (gate.mustRepeat && gate.range) newHifz = { kind: "REPEAT", bound: gate.range };
+  if (hold) newHifz = { kind: "HELD", awaitingApproval: hold.awaitingApproval };
+  else if (gate.mustRepeat && gate.range) newHifz = { kind: "REPEAT", bound: gate.range };
   else if (!assignment) newHifz = { kind: "NO_TRACK" };
   else if (nextIdx < units.length) newHifz = { kind: "NEW", bound: unitBound(units[nextIdx]) };
   else newHifz = { kind: "COMPLETED" };

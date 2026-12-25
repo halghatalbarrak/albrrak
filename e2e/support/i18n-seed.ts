@@ -80,10 +80,10 @@ export async function seedI18n(db: PrismaClient): Promise<Record<string, string>
     }
   }
   await db.qaidahDailyEval.create({ data: { studentId: id("s-qaidah"), date: ago(3), result: "MASTERED", lessonId: lesson.id, evaluatedById: id("teacher") } });
-  await db.hasad.create({ data: { studentId: id("s-student"), stageId: subs[0]!.id, reciterId: id("reciter"), conductedAt: ago(5), fromSurah: subs[0]!.fromSurah ?? 1, fromAyah: subs[0]!.fromAyah ?? 1, toSurah: subs[0]!.toSurah ?? 1, toAyah: subs[0]!.toAyah ?? 7, result: "PASS", decision: "CONTINUE", pageErrors: { create: { pageNo: 2, errorType: "WORD", surah: 2, ayah: 3 } } } });
+  await db.hasad.create({ data: { studentId: id("s-student"), stageId: subs[0]!.id, reciterId: id("reciter"), conductedAt: ago(5), fromSurah: subs[0]!.fromSurah ?? 1, fromAyah: subs[0]!.fromAyah ?? 1, toSurah: subs[0]!.toSurah ?? 1, toAyah: subs[0]!.toAyah ?? 7, result: "PASS", kind: "HIZB", attemptNo: 1, pageErrors: { create: { pageNo: 2, errorType: "WORD", surah: 2, ayah: 3 } } } });
   for (const [i, template] of (["SUB_STAGE", "MAIN_STAGE"] as const).entries())
     await db.certificate.create({ data: { studentId: id("s-student"), template, isExcellent: i === 0, stageId: i ? main.id : subs[0]!.id, issuedAt: ago(4), verifyToken: `${id("cert")}-${i}` } });
-  await db.stageExamLeave.create({ data: { studentId: id("s-student"), mainStageId: main.id, startedOn: ago(10), baseEndsOn: ago(3), effectiveEndsOn: ago(3) } });
+  await db.hasadCase.create({ data: { studentId: id("s-student"), kind: "HIZB", refId: subs[2]!.id, hizbIds: [subs[2]!.id], dueAt: ago(1) } });
 
   // الطلبات والاعتمادات
   for (const [i, status] of (["PENDING", "WAITLISTED", "REJECTED"] as const).entries())
