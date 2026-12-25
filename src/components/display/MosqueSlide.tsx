@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
 import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة عربيّةٌ دائماً: جمهورها أهل المسجد
-import type { CircleRow, RankItem, Slide } from "@/lib/display-payload";
+import type { BadgeMark, CircleRow, RankItem, Slide } from "@/lib/display-payload";
+import { BadgeIcon } from "@/components/BadgeIcon";
+import { useBrandAsset } from "@/components/BrandAssets";
 import { hhmmMakkah } from "@/lib/display-schedule";
 import type { Frame } from "@/lib/display-seasons";
 import { PAGE_SEC, racePage, rankingPage } from "@/lib/display-tv";
@@ -48,7 +50,7 @@ function content(cur: Slide | Frame | null, page: number, inMs: number | null): 
   }
 }
 
-const Badges = ({ of }: { of: string[] }) => (of.length ? <span className={m.badges}>{of.slice(0, 5).join(" ")}</span> : null);
+const Badges = ({ of }: { of: BadgeMark[] }) => (of.length ? <span className={m.badges}>{of.slice(0, 5).map((b, i) => <BadgeIcon key={i} badge={b} size="calc(var(--u) * 3.6)" />)}</span> : null);
 
 const Row = ({ r }: { r: RankItem }) => (
   <div className={m.row} data-testid="tv-row">
@@ -125,6 +127,15 @@ const Photos = ({ urls }: { urls: string[] }) => (
   </div>
 );
 
-const AdText = ({ text }: { text: string }) => (
-  <div className={m.body}><div className={m.ad} data-size={text.length > 160 ? "s" : text.length > 70 ? "m" : "l"}>{text}</div></div>
-);
+/** النصيحة المكتوبة، والفانوس فوقها. */
+function AdText({ text }: { text: string }) {
+  const lantern = useBrandAsset("display.lantern");
+  return (
+    <div className={m.body}>
+      <div className={m.ad} data-size={text.length > 160 ? "s" : text.length > 70 ? "m" : "l"}>
+        <img src={lantern.src} alt="" className={m.lantern} data-testid="tv-lantern" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+        {text}
+      </div>
+    </div>
+  );
+}

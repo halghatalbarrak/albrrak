@@ -15,6 +15,7 @@ import { CodeSection } from "@/app/me/CodeSection";
 import { makkahDayDate } from "@/lib/makkah-day";
 import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse } from "@/server/guardian-page";
 import type { ChildSummary } from "@/server/guardian-summary";
+import { JourneyMapFold } from "@/components/journey/JourneyMap";
 import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import { isClassDay } from "@/lib/circle-days";
@@ -148,6 +149,7 @@ function ChildCard({ child }: { child: ChildData }) {
         </Badge>
       </div>
       {child.khatmEstimate && <KhatmCard khatm={child.khatmEstimate} />}
+      <JourneyMapFold studentId={child.studentId} />
       <div
         style={{
           display: "grid",

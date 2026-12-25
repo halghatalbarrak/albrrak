@@ -2,9 +2,10 @@
 import type { Show } from "./display-auto";
 import type { FrameAd, FrameImage } from "./display-seasons";
 
-export interface RankItem { rank: number; name: string; /** حلقته، وتغيب عن حافظٍ بلا حلقة */ circle?: string | null; points: number; badges: string[] }
+export interface BadgeMark { nameAr: string; emoji: string | null; /** نوع شرطه، ومنه صورته */ kind?: string }
+export interface RankItem { rank: number; name: string; /** حلقته، وتغيب عن حافظٍ بلا حلقة */ circle?: string | null; points: number; badges: BadgeMark[] }
 export interface HomeTop { rank: number; name: string; points: number; isSon: boolean }
-export interface Son { name: string; points: number; rank: number | null; streak: number; motivation: string | null; badges: { nameAr: string; emoji: string | null }[] }
+export interface Son { name: string; points: number; rank: number | null; streak: number; motivation: string | null; badges: BadgeMark[]; /** أقرب وسامٍ لم يكسبه، وشرطه */ nextBadge?: (BadgeMark & { descAr: string }) | null }
 export interface CircleRow { rank: number; name: string; average: number; students: number }
 export type Slide =
   | { type: "program"; programNameAr: string; durationSec: number; ranking: RankItem[] }

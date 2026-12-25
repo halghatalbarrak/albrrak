@@ -17,7 +17,7 @@ const VIEW = {
   meeting: { day: "WEDNESDAY", facesToRead: 5 }, plan: PLAN,
   settings: { newReps: 5, firstCleanReps: 3, yesterdayReps: 2, treatmentLineReps: 2 },
   trackChange: { tracks: [1, 2, 3], pendingTrack: null, effectiveFrom: null, requestedTrack: null }, stageProgress: null,
-  gami: { streakCurrent: 4, streakLongest: 7, badgeCount: 1, latestBadge: { nameAr: "وسام تجريبي", emoji: "🏅" } },
+  gami: { streakCurrent: 4, streakLongest: 7, badgeCount: 1, latestBadge: { nameAr: "وسام تجريبي", emoji: "🏅", kind: "FIRST_DAY" } },
 };
 const WARD = {
   dayDate: TODAY, phase: "TATHBIT", degreeNo: 2, dailyJuz: 2, khatmaInDegree: 0, cumulativeKhatmat: 3, finishedLadder: false, status: "ACTIVE", reminderDay: "WEDNESDAY",

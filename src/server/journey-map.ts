@@ -1,4 +1,4 @@
-import { MuddakirErrorSource, MuddakirPhase, ProgramKey, QaidahEvalResult, Role, StageKind, type PrismaClient } from "@prisma/client";
+import { GuardianLinkStatus, MuddakirErrorSource, MuddakirPhase, ProgramKey, QaidahEvalResult, Role, StageKind, type PrismaClient } from "@prisma/client";
 
 import { maraqiKey, pointOfKey, MARAQI_SURAH_ORDER, type AyahPoint } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
@@ -32,7 +32,10 @@ export interface JourneyMapView { program: ProgramKey; stage: string | null; sta
 export async function readJourneyMaps(actor: { id: string; roles: Role[] }, wanted: string, db: PrismaClient = prisma): Promise<JourneyMapView[]> {
   if (wanted !== "me") {
     await assertReadsKhatm(actor, [wanted], ADMIN_ROLES, db);
-    return journeyMaps(wanted, db);
+    const maps = await journeyMaps(wanted, db);
+    // وليّ الأمر لا يطّلع على المُدَّكِر (MUDDAKIR_RULES §٢).
+    const guards = !actor.roles.some((r) => ADMIN_ROLES.includes(r)) && await db.guardianLink.count({ where: { studentId: wanted, guardianId: actor.id, status: { not: GuardianLinkStatus.UNLINKED } } });
+    return guards ? maps.filter((m) => m.program !== ProgramKey.MUDDAKIR) : maps;
   }
   const me = await db.student.findFirst({ where: { userId: actor.id, deletedAt: null }, select: { id: true } });
   if (!me) throw aerr("studentOutOfScope");

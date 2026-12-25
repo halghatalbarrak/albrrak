@@ -13,9 +13,10 @@ const ROWS = [
 ];
 const JOURNEY = {
   streak: { current: 5, longest: 12 }, points: { balance: 340, week: 25, last: null }, motivations: [], justAwarded: [],
-  roadmaps: [{ programKey: "MARAQI", currentKey: "b", stations: [{ key: "a", label: "المرحلة الأولى", state: "DONE" }, { key: "b", label: "المرحلة الثانية", state: "CURRENT", progress: { done: 3, total: 8 } }, { key: "c", label: "المرحلة الثالثة", state: "LOCKED" }] }],
+  roadmaps: [],
   badges: { earned: [{ code: "STREAK_7", nameAr: "أسبوع كامل", descAr: "سبعة أيام", emoji: "🔥", category: "REGULARITY", earnedAt: "2026-05-10" }], upcoming: [{ code: "STREAK_30", nameAr: "شهر كامل", descAr: "ثلاثون يوماً", emoji: null, category: "REGULARITY" }] },
 };
+const MAPS = { maps: [{ program: "MARAQI", stage: "المرحلة الثانية", stageNo: null, stations: [{ state: "DONE", stars: 3, name: "الأولى" }, { state: "CURRENT", stars: 0, name: "الثانية", progress: { done: 3, total: 8 } }, { state: "LOCKED", stars: 0, name: "الثالثة" }] }] };
 const SETTINGS = {
   badges: [{ id: "b1", code: "STREAK_7", kind: "STREAK_DAYS", threshold: 7, category: "REGULARITY", nameAr: "أسبوع كامل", descAr: "سبعة أيام", emoji: "🔥", active: true }],
   templates: [{ kind: "BADGE_NEAR", textAr: "بقي {remaining} لوسام «{badge}»", active: true }],
@@ -34,6 +35,7 @@ async function open(page: Page, roles: string[], staff: string[] = [], locale = 
   await page.route("**/api/khatm?*", (r) => r.fulfill({ json: { s1: { kind: "NO_TRACK", donePct: 0 } } }));
   await page.route("**/api/gamification/students*", (r) => r.fulfill({ json: { students: ROWS } }));
   await page.route("**/api/gamification/students/s1", (r) => r.fulfill({ json: JOURNEY }));
+  await page.route("**/api/journey-map?student=s1", (r) => r.fulfill({ json: MAPS }));
   await page.route("**/api/admin/gamification", (r) => {
     if (r.request().method() === "POST") posts.push(r.request().postDataJSON());
     return r.fulfill({ json: SETTINGS });
@@ -59,8 +61,10 @@ test("القائمة: المرحلة بجانب الاسم، والبحث وال
   await expect(rows).toHaveCount(1);
   await rows.first().click();
   const journey = page.getByTestId("gami-journey");
-  await expect(journey).toContainText("المرحلة الثالثة");
-  await expect(journey).toContainText("3 من 8");
+  await expect(journey.getByTestId("journey-map")).toContainText("المرحلة الثانية");
+  await journey.getByTestId("journey-station").nth(1).dispatchEvent("click");
+  await expect(page.getByTestId("journey-info")).toContainText("3 من 8");
+  await page.keyboard.press("Escape");
   await expect(journey).toContainText("أسبوع كامل");
   await expect(journey.locator("input, textarea, select")).toHaveCount(0);
   await fits(page);

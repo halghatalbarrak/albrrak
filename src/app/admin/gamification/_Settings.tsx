@@ -1,5 +1,6 @@
 "use client";
 
+import { BadgeIcon } from "@/components/BadgeIcon";
 import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 
@@ -67,7 +68,7 @@ export function GamificationSettings() {
         return (
           <Card key={b.id} style={card}>
             <div style={line}>
-              <span style={{ fontSize: ui.text.lg }}>{b.emoji ?? "🏅"}</span>
+              <BadgeIcon badge={b} size={64} alt={td(b.nameAr)} />
               <strong>{td(b.nameAr)}</strong>
               {state(b.active)}
               {toggle(b.active, { action: "badge", id: b.id })}

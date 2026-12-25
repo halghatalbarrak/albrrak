@@ -1,11 +1,11 @@
 /* بطاقة الباب. خلفيّتها فاتحةٌ في الوضعين: الصور رُسمت عليها، فألوانها ثابتة. */
-.hero { display:flex; align-items:center; gap:12px; min-height:92px; box-sizing:border-box; margin-bottom:16px; padding:10px 16px; overflow:hidden; border:1px solid #E6D9C3; border-radius:18px; background:linear-gradient(to left, #FBF8F2, #F5EDE0, #F3E9D8); }
-.hero:dir(ltr) { background:linear-gradient(to right, #FBF8F2, #F5EDE0, #F3E9D8); }
+.hero { display:flex; align-items:center; gap:12px; min-height:92px; box-sizing:border-box; margin-bottom:16px; padding:10px 16px; overflow:hidden; border:1px solid #E6D9C3; border-radius:18px; background:#F5EDE0 linear-gradient(to left, #FBF8F2, #F5EDE0, #F3E9D8); }
+.hero:dir(ltr) { background-image:linear-gradient(to right, #FBF8F2, #F5EDE0, #F3E9D8); }
 .text { flex:1; min-width:0; }
 .title { font-size:17px; font-weight:700; color:#3B312A; }
 .desc { margin:2px 0 0; font-size:14px; line-height:1.7; color:#6E6357; }
-.art { flex:none; width:clamp(110px,18vw,210px); height:auto; aspect-ratio:16/9; object-fit:cover; -webkit-mask-image:linear-gradient(to right, #000 70%, transparent); mask-image:linear-gradient(to right, #000 70%, transparent); }
-.hero:dir(ltr) .art { -webkit-mask-image:linear-gradient(to left, #000 70%, transparent); mask-image:linear-gradient(to left, #000 70%, transparent); }
+.art { flex:none; width:clamp(110px,18vw,210px); height:auto; aspect-ratio:16/9; object-fit:cover; margin-inline-end:-16px; --side:to right; mask-image:linear-gradient(var(--side), #000 60%, transparent), linear-gradient(transparent, #000 18%, #000 82%, transparent); mask-composite:intersect; }
+.hero:dir(ltr) .art { --side:to left; }
 /* الشاشة الموحّدة على الجوال للعمل السريع: لا بطاقة تدفع الطلاب إلى أسفل. */
 @media (max-width:640px) { .desc { font-size:13.5px; } .hero[data-door="unified"] { display:none; } }
 @media print { .hero { display:none; } }

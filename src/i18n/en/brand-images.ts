@@ -7,7 +7,7 @@ export const brandImagesEn: Record<BrandImagesKey, string> = {
   crumbAdmin: "Administration",
   intro: "Replace any image here and it appears in its place. webp, png and jpg up to 2 MB are accepted.",
   living: "Reminder: no pictures of people or animals, and no writing inside the image.",
-  size: "Required size: {w}×{h}",
+  size: "Required size: \u2066{w}×{h}\u2069",
   replace: "Replace",
   restore: "Restore original",
   busy: "Uploading…",

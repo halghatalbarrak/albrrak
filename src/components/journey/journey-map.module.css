@@ -1,0 +1,32 @@
+/* خريطة «رحلتي»: المحطّات فوق صورة الطريق بالنسبة المئويّة. ألوانها ثابتةٌ في الوضعين لأنّها على الصورة. */
+.fold { display:grid; gap:12px; justify-items:start; margin:12px 0; }
+.fold > section, .fold > p { width:100%; }
+.wrap { display:grid; gap:10px; margin:14px 0; }
+.title { margin:0; font-size:16px; font-weight:700; }
+.note { margin:0; color:var(--color-success); font-weight:700; }
+.map { position:relative; width:100%; max-width:520px; margin-inline:auto; aspect-ratio:9/16; border-radius:22px; overflow:hidden; background:#cfe3b0; box-shadow:0 10px 30px rgba(40,30,15,.25); container-type:inline-size; }
+.map::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 3px #fff; pointer-events:none; }
+.bg { object-fit:cover; }
+.spot { display:contents; }
+.gate { position:absolute; left:49%; top:7.5%; transform:translate(-50%,-50%); padding:4px 12px; border-radius:999px; background:rgba(59,42,30,.85); color:#F7E3B5; font-size:clamp(11px,3cqw,15px); font-weight:700; white-space:nowrap; }
+.station { position:absolute; width:9%; aspect-ratio:1; padding:0; border:0; border-radius:50%; transform:translate(-50%,-50%); font:800 clamp(11px,2.9cqw,15px)/1 var(--font-sans); cursor:pointer; }
+.station:focus-visible, .chest:focus-visible { outline:3px solid #3B2A1E; outline-offset:2px; }
+.DONE { background:radial-gradient(circle at 35% 30%, #FFE7A8, #E0A93B 55%, #A8731D); color:#4A2E06; box-shadow:0 3px 0 #7D5310, 0 6px 10px rgba(0,0,0,.35); }
+.CURRENT { background:radial-gradient(circle at 35% 30%, #B8F0C9, #38A160 55%, #1F6B3B); color:#fff; box-shadow:0 3px 0 #164E2B, 0 0 0 6px rgba(255,255,255,.55), 0 0 24px 8px rgba(255,236,150,.8); animation:pulse 1.6s ease-in-out infinite; }
+.LOCKED { background:radial-gradient(circle at 35% 30%, #F2EEE8, #B9B1A5 60%, #8A8276); color:#4A443B; box-shadow:0 3px 0 #6A6358; }
+.stars { position:absolute; transform:translate(-50%,-50%); color:#FFD54A; font-size:clamp(9px,2.6cqw,13px); line-height:1; letter-spacing:-1px; text-shadow:0 1px 2px #3B2A1E, 0 0 2px #3B2A1E; pointer-events:none; }
+/* ثلث الصورة هامشٌ شفّاف: العلامة الظاهرة 7%. */
+.pin { position:absolute; width:14%; height:auto; transform:translate(-50%,-100%); transform-origin:50% 100%; filter:drop-shadow(0 4px 6px rgba(0,0,0,.4)); pointer-events:none; animation:sway 2s ease-in-out infinite; z-index:1; }
+.chest { position:absolute; width:12%; padding:0; border:0; background:none; transform:translate(-50%,-50%); cursor:pointer; }
+.chest img { display:block; width:100%; height:auto; }
+.shut { filter:grayscale(.85) brightness(.9); }
+.won { animation:wiggle 2.2s ease-in-out infinite; }
+.parts { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; font-size:14px; }
+.info { display:grid; gap:8px; font-size:15px; line-height:1.8; }
+.info p { margin:0; }
+.gold { color:#A8731D; }
+@keyframes pulse { 50% { transform:translate(-50%,-50%) scale(1.13); } }
+@keyframes sway { 0%,100% { transform:translate(-50%,-100%) rotate(-3deg); } 50% { transform:translate(-50%,-106%) rotate(3deg); } }
+@keyframes wiggle { 0%,100% { transform:translate(-50%,-50%) rotate(-4deg); } 50% { transform:translate(-50%,-50%) rotate(4deg); } }
+@media (prefers-reduced-motion:reduce) { .CURRENT, .pin, .won { animation:none; } }
+@media print { .map { max-width:300px; } }

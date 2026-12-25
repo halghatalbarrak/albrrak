@@ -30,7 +30,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
   });
 
   it("الإعدادات: المستخدمون للمشرف العام والتقنيّ، والقوائم والأرشيف للمشرف والمدير", () => {
-    expect(tabsOf(L.adminSettings, ["SUPER_ADMIN"])).toEqual(["/admin/users", "/admin/login-links", "/admin/lists", "/admin/holidays", "/admin/trash"]);
+    expect(tabsOf(L.adminSettings, ["SUPER_ADMIN"])).toEqual(["/admin/users", "/admin/login-links", "/admin/lists", "/admin/holidays", "/admin/brand-images", "/admin/trash"]);
     expect(tabsOf(L.adminSettings, ["CIRCLE_MANAGER"])).toEqual(["/admin/lists", "/admin/holidays", "/admin/trash"]);
     expect(tabsOf(L.adminSettings, ["TECH_ADMIN"])).toEqual(["/admin/users", "/admin/login-links"]);
     expect(keys(["TECH_ADMIN"])).toEqual(["home", "bidder", "adminSettings"]);

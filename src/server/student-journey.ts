@@ -61,7 +61,7 @@ export interface JourneyProfile {
   lesson: string | null;
   points: number;
   notes: { id: string; on: string; category: NoteCategory; body: string; author: string }[];
-  badges: { id: string; nameAr: string; emoji: string | null; on: string }[];
+  badges: { id: string; nameAr: string; emoji: string | null; kind?: string; on: string }[];
   hasad: { id: string; on: string; label: string; result: HasadResult | null; decision: string | null; errors: number | null }[];
   khatm: KhatmResult;
   followUps: FollowUpEntry[];
@@ -124,7 +124,7 @@ export async function getJourneyProfile(actor: JourneyActor, studentId: string, 
     lesson: qaidah?.current?.lessonName ?? null,
     points: points._sum.amount ?? 0,
     notes: notes.map((n) => ({ id: n.id, on: makkahDayDate(n.createdAt), category: n.category, body: n.body, author: n.author.nameAsInId })),
-    badges: badges.map((b) => ({ id: b.badgeDefId, nameAr: b.nameAr, emoji: b.emoji, on: makkahDayDate(b.earnedAt) })),
+    badges: badges.map((b) => ({ id: b.badgeDefId, nameAr: b.nameAr, emoji: b.emoji, kind: b.kind, on: makkahDayDate(b.earnedAt) })),
     hasad: [
       ...hasads.map((h) => ({ id: h.id, on: makkahDayDate(h.conductedAt!), label: label.get(h.stageId) ?? "—", result: h.result, decision: h.decision, errors: h._count.pageErrors })),
       ...exams.map((e) => ({ id: e.id, on: iso(e.startedOn), label: label.get(e.mainStageId) ?? "—", result: e.finalRank, decision: null, errors: null })),

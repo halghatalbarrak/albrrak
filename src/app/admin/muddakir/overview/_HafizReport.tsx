@@ -11,6 +11,7 @@ import { useLoad } from "@/lib/useLoad";
 import j from "../../report/journey.module.css";
 import h from "../../_home/home.module.css";
 import s from "./hafiz.module.css";
+import { JourneyMapFold } from "@/components/journey/JourneyMap";
 import { KhatmCard } from "@/components/Khatm";
 import { newestFirst } from "@/lib/date-order";
 
@@ -59,6 +60,7 @@ export function HafizReportView({ id }: { id: string }) {
   return (
     <div className={`${j.file} ${s.report}`} data-testid="hafiz-report">
       <div style={{ marginTop: 12 }}><KhatmCard studentId={id} /></div>
+      <JourneyMapFold studentId={id} />
       <section>
         <p className={s.period}>{r.enrolledOn ? f("period", { from: day(r.enrolledOn), to: day(r.today) }) : t("missing")}</p>
         <dl className={j.facts}>

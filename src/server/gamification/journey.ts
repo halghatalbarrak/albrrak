@@ -17,7 +17,7 @@ import { activeTemplatesMap } from "./admin";
 // يُقيّم الأوسمة بكسلٍ عند العرض (idempotent)، ثمّ يجمع: السلسلة، النقاط (الحصاد القائم)، خرائط
 // البرامج، الأوسمة (المكتسبة والقادمة)، ورسائل التحفيز. null إن لم يكن صاحب الحساب طالباً.
 
-export interface UpcomingBadge { code: string; nameAr: string; descAr: string; emoji: string | null; category: string }
+export interface UpcomingBadge { code: string; nameAr: string; descAr: string; emoji: string | null; category: string; kind: string }
 export interface JourneyView {
   streak: { current: number; longest: number };
   points: { balance: number; week: number; last: { itemName: string; amount: number; at: string } | null };
@@ -28,13 +28,13 @@ export interface JourneyView {
 }
 
 /** ملخّصٌ خفيفٌ للتلعيب (للـPWA في المدّكر): يدخل ردّ /today فيُخزَّن ويظهر بلا إنترنت. */
-export interface GamiSummary { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null } | null }
+export interface GamiSummary { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null; kind?: string } | null }
 export async function gamiSummary(studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<GamiSummary> {
   const [streak, earned] = await Promise.all([
     computeStreak(await studentDayMarks(studentId, db, now)),
     listStudentBadges(studentId, db),
   ]);
-  return { streakCurrent: streak.current, streakLongest: streak.longest, badgeCount: earned.length, latestBadge: earned[0] ? { nameAr: earned[0].nameAr, emoji: earned[0].emoji } : null };
+  return { streakCurrent: streak.current, streakLongest: streak.longest, badgeCount: earned.length, latestBadge: earned[0] ? { nameAr: earned[0].nameAr, emoji: earned[0].emoji, kind: earned[0].kind } : null };
 }
 
 export async function getMyJourney(userId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyView | null> {
@@ -78,7 +78,7 @@ export async function journeyOf(studentId: string, db: PrismaClient = prisma, no
   const defs = await listBadgeDefinitions(db, { activeOnly: true });
   const upcoming: UpcomingBadge[] = defs
     .filter((d) => !earnedCodes.has(d.code))
-    .map((d) => ({ code: d.code, nameAr: d.nameAr, descAr: d.descAr, emoji: d.emoji, category: d.category }));
+    .map((d) => ({ code: d.code, nameAr: d.nameAr, descAr: d.descAr, emoji: d.emoji, category: d.category, kind: d.kind }));
 
   // رسائل التحفيز: أقرب وسام سلسلةٍ قادم + تقدّم المحطّة الحاليّة لأبرز برنامج.
   const td = await serverDataText();

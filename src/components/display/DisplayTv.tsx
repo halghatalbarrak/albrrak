@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 
 import { ui } from "@/components/ui/tokens";
 import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة عربيّةٌ دائماً: جمهورها أهل المسجد
+import { BadgeIcon } from "@/components/BadgeIcon";
 import { buildFrames, type Frame } from "@/lib/display-seasons";
 import type { HomeTop, Payload, Slide, Son } from "@/lib/display-payload";
 import { pickBackground, stepAt, stepsOf } from "@/lib/display-tv";
@@ -149,7 +150,12 @@ function HomeSlide({ title, son, top }: { title: string; son: Son; top: HomeTop[
           {son.rank != null && <span>{t.rankWord}: {arNum(son.rank)}</span>}
           {son.streak > 0 && <span>🔥 {arNum(son.streak)}</span>}
         </div>
-        {son.badges.length > 0 && <div style={{ marginTop: u(1), fontSize: u(3.4) }}>{son.badges.map((b) => b.emoji ?? "🏅").join(" ")}</div>}
+        {(son.badges.length > 0 || son.nextBadge) && (
+          <div style={{ marginTop: u(1), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: w(0.6), fontSize: u(2.6) }}>
+            {son.badges.map((b, i) => <BadgeIcon key={i} badge={b} size={u(4.4)} />)}
+            {son.nextBadge && <span data-testid="home-next-badge" style={{ display: "inline-flex", alignItems: "center", gap: w(0.6) }}><BadgeIcon badge={son.nextBadge} size={u(4.4)} dim />{son.nextBadge.descAr}</span>}
+          </div>
+        )}
         {son.motivation && <div style={{ marginTop: u(1), fontSize: u(2.8) }}>{son.motivation}</div>}
       </div>
       <CalmList rows={top.map((r) => ({ rank: r.rank, name: r.name, points: r.points, hl: r.isSon }))} />

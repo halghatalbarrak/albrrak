@@ -33,6 +33,13 @@ export const BRAND_ASSETS = {
   "display.lantern": square("display/lan.webp"),
 } as const satisfies Record<string, Asset>;
 
+/** زخارف ثابتة لا تُستبدل من الإدارة. (و`pattern-tile` في globals.css.) */
+export const DECOR = {
+  sidebarMosque: "/brand/sidebar-mosque.webp",
+  homeRehal: "/brand/hero-rehal.webp",
+  homeScreen: "/brand/display-home-bg.webp",
+} as const;
+
 export type BrandAssetKey = keyof typeof BRAND_ASSETS;
 export const BRAND_ASSET_KEYS = Object.keys(BRAND_ASSETS) as BrandAssetKey[];
 export const isBrandAssetKey = (x: unknown): x is BrandAssetKey => typeof x === "string" && Object.hasOwn(BRAND_ASSETS, x);
