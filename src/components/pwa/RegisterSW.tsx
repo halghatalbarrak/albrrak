@@ -17,6 +17,8 @@ export function RegisterSW() {
         await navigator.serviceWorker.register(`/sw.js?v=${v}`, { scope: "/" });
         const reg = await navigator.serviceWorker.ready;
         const { data: { session } } = await supabaseBrowser().auth.getSession();
+        // يطلب من المتصفّح ألّا يمسح تخزين الموقع (وفيه الجلسة) حين تضيق مساحة الجهاز.
+        if (session) void navigator.storage?.persist?.();
         reg.active?.postMessage({ type: "setUser", userId: session?.user?.id ?? "anon" });
       } catch {
         /* التسجيل غير حرج — تجاهل */

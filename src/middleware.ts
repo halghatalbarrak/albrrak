@@ -10,4 +10,4 @@ export function middleware(req: NextRequest) {
 }
 
 // كلّ شيءٍ إلّا ملفّات الموقع الثابتة.
-export const config = { matcher: ["/((?!_next/|fonts/|png/|brand/|mushaf/v4/|sw\\.js|muddakir-sw\\.js|app\\.webmanifest|offline\\.html|icon\\.svg|favicon\\.ico).*)"] };
+export const config = { matcher: ["/((?!_next/|fonts/|png/|icons/|brand/|mushaf/v4/|sw\\.js|muddakir-sw\\.js|app\\.webmanifest|manifest\\.webmanifest|offline\\.html|favicon\\.ico).*)"] };

@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { homeFor, landingAfterLogin } from "@/lib/home-for";
 import { savedModeHome } from "@/lib/admin-mode";
+import { hasSession } from "@/lib/browser-session";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
 import { tHome } from "@/i18n/ar/home";
 
@@ -31,17 +32,24 @@ export default function Home() {
 
   useEffect(() => {
     void (async () => {
+      // من له جلسةٌ محفوظة لا يرى واجهة الزائر، ولو تأخّرت الشبكة: صفحة الدخول تنتظر معه ثمّ تفتح صفحته.
+      const signedIn = hasSession(false);
+      if (signedIn) setRedirecting(true);
+      const wait = () => { if (signedIn) router.replace("/login"); };
       try {
         const { data: { session } } = await supabaseBrowser().auth.getSession();
-        if (session) {
+        if (!session) { if (hasSession(false)) return wait(); }
+        else {
           const auth = { authorization: `Bearer ${session.access_token}` };
-          const meRes = await fetch("/api/me", { headers: auth });
+          const meRes = await fetch("/api/me", { headers: auth }).catch(() => null);
+          if (!meRes || meRes.status >= 500) return wait();
           if (meRes.ok) {
             const meJson = (await meRes.json()) as Me;
             setMe(meJson);
             // كلّ دورٍ يفتح على صفحته. و«/» تبقى لمن تتوقّف وجهته على حلقاته، ولمن لا صفحة لدوره.
             const landing = savedModeHome(meJson) ?? landingAfterLogin(meJson);
             if (landing !== "/") { setRedirecting(true); router.replace(landing); return; }
+            setRedirecting(false);
             const sumRes = await fetch("/api/summary", { headers: auth });
             if (sumRes.ok) {
               const sumJson = (await sumRes.json()) as Summary;
@@ -51,7 +59,9 @@ export default function Home() {
             }
           }
         }
+        setRedirecting(false);
       } catch {
+        setRedirecting(false);
         /* اللوحة إضافةٌ لا تُعطّل الصفحة إن فشلت */
       } finally {
         setReady(true);
@@ -60,7 +70,7 @@ export default function Home() {
   }, [router]);
 
   // ── الزائر: واجهةٌ ترحيبيّة بلمسةٍ نبويّة (صفحة الزائر فقط — لا حالة المستخدم الداخل) ──
-  if (!me) {
+  if (!me && !redirecting) {
     return (
       <main dir="rtl" style={{ background: "linear-gradient(160deg, var(--login-bg-from), var(--login-bg-to))", minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text,
         position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(4), padding: sp(6) }}>
@@ -80,7 +90,7 @@ export default function Home() {
   }
 
   // ── شاشة تحويلٍ ريثما تُفتح صفحة دوره ──
-  if (redirecting) {
+  if (!me || redirecting) {
     return (
       <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.muted, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p>{tHome("redirecting")}</p>

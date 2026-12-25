@@ -7,6 +7,7 @@ import { SignJWT } from "jose";
 
 const SECRET = new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET ?? "placeholder-for-e2e");
 const users = new Map<string, { email: string; password?: string }>();
+const refresh = new Map<string, string>(); // رمز التجديد ⟵ صاحبه، ولمرّةٍ واحدة كما في الخدمة الفعليّة
 let n = 0;
 
 export const mint = (sub: string): Promise<string> =>
@@ -21,7 +22,7 @@ export async function startFakeAuth(): Promise<Server> {
     if (req.method === "OPTIONS") return reply(200, {});
     let raw = "";
     for await (const chunk of req) raw += chunk;
-    const body = (raw ? JSON.parse(raw) : {}) as { email?: string; password?: string };
+    const body = (raw ? JSON.parse(raw) : {}) as { email?: string; password?: string; refresh_token?: string };
     const path = new URL(req.url!, "http://x").pathname.replace("/auth/v1/", "");
     const byEmail = () => [...users].find(([, u]) => u.email === body.email);
 
@@ -38,9 +39,19 @@ export async function startFakeAuth(): Promise<Server> {
       return reply(200, {});
     }
     if (path === "token") {
+      const signIn = async (id: string) => {
+        const next = `r-${++n}`;
+        refresh.set(next, id);
+        return reply(200, { access_token: await mint(id), refresh_token: next, token_type: "bearer", expires_in: 3600, user: { id, email: users.get(id)?.email, aud: "authenticated", role: "authenticated" } });
+      };
+      if (body.refresh_token) {
+        const owner = refresh.get(body.refresh_token);
+        refresh.delete(body.refresh_token);
+        return owner ? signIn(owner) : reply(400, { error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" });
+      }
       const hit = byEmail();
       if (!hit || !hit[1].password || hit[1].password !== body.password) return reply(400, { error_code: "invalid_credentials", msg: "Invalid login credentials" });
-      return reply(200, { access_token: await mint(hit[0]), refresh_token: "r", token_type: "bearer", expires_in: 3600, user: { id: hit[0], email: body.email, aud: "authenticated", role: "authenticated" } });
+      return signIn(hit[0]);
     }
     return reply(404, {});
   });

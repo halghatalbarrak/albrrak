@@ -4,12 +4,14 @@ import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import "./globals.css";
 import "./legacy.css";
+import "./intro.css";
 import { LatinDigits } from "@/components/LatinDigits";
 import { ImpersonationBar } from "@/components/ImpersonationBar";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { SessionGuard } from "@/components/kid/SessionGuard";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { INTRO_SCRIPT, startupImage } from "@/lib/app-open";
 import { LOCALE_COOKIE, resolveLocale, dirFor } from "@/lib/locale";
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
@@ -33,8 +35,8 @@ export const metadata: Metadata = {
   title: "منصة حلقات البراك",
   description: "منصة إدارة حلقات التحفيظ",
   manifest: "/app.webmanifest",
-  appleWebApp: { capable: true, title: "حلقات البراك", statusBarStyle: "default" },
-  icons: { icon: "/icon.svg", apple: "/png/logo.png" },
+  appleWebApp: { capable: true, title: "حلقات البراك", statusBarStyle: "default", startupImage },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-180.png" },
 };
 
 export const viewport: Viewport = {
@@ -53,6 +55,7 @@ export default async function RootLayout({
     <html lang={locale} dir={dirFor(locale)} className={`${ibmPlexArabic.variable} ${ibmPlexCyrillic.variable}`}>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         <RegisterSW />
         <SessionGuard />
         <LatinDigits />
