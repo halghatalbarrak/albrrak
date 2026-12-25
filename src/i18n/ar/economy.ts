@@ -98,6 +98,32 @@ export const economyAr = {
   saveEdit: "حفظ التعديل",
   add: "إضافة",
   cancel: "إلغاء",
+
+  // «واقع النقاط»
+  realTitle: "واقع النقاط",
+  realFailed: "تعذّر تحميل التقرير.",
+  realDay: "نقاط الطالب في يوم الحلقة",
+  realRecent: "آخر 30 يوماً",
+  realAll: "منذ البداية",
+  realAverage: "المتوسّط",
+  realMedian: "الوسيط",
+  realBest: "أعلى يوم",
+  realReached: "طلابٌ بلغوا {n} في يوم",
+  realTimes: "عدد مرّات بلوغ {n}",
+  realDays: "أيّام الطلاب المحسوبة",
+  realDayNote: "يُحسب كلّ يوم حلقةٍ حضره الطالب أو نال فيه نقاطاً، بعد الخصم. ومن حضر بلا نقاطٍ فيومه صفر.",
+  realTop: "أعلى 10 أرصدة",
+  realStudent: "الطالب",
+  realSince: "بدأ يجمع",
+  realBalance: "الرصيد",
+  realMonths: "الممنوح كلّ شهر",
+  realMonth: "الشهر",
+  realGranted: "مُنح",
+  realLeft: "لم يُصرف",
+  realMonthsNote: "الأقدم يُصرف أوّلاً: «لم يُصرف» هو ما بقي في أرصدة الطلاب من نقاط ذلك الشهر.",
+  realItems: "كلّ بندٍ خلال آخر 30 يوماً",
+  realGrantedTimes: "مرّات المنح",
+  realNone: "لا نقاط بعد.",
 } as const;
 
 /** مفاتيح قاموس اقتصاد النقاط (للتحقّق الثابت عند الاستدعاء). */
