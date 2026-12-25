@@ -26,7 +26,7 @@ export function PreviewStage({ load, home, note }: { load: () => Promise<Respons
   return (
     <div style={{ minHeight: "100dvh", background: "#000", color: "#fff", fontFamily: ui.font, display: "flex", flexDirection: "column" }}>
       <div style={{ height: BAR, flex: "none", display: "flex", alignItems: "center", gap: 12, padding: "0 12px" }}>
-        <button type="button" onClick={back} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,.4)", background: "transparent", color: "#fff", font: "inherit", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}><Arrow back /> {t("previewBack")}</button>
+        <button type="button" onClick={back} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid currentColor", background: "transparent", color: "#fff", font: "inherit", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}><Arrow back /> {t("previewBack")}</button>
         <span style={{ fontSize: ui.text.xs }}>{note}</span>
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>{size && <DisplayTv load={load} live={false} stage={size} />}</div>

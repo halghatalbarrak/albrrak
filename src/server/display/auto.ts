@@ -1,8 +1,7 @@
-import { Gender, type PrismaClient } from "@prisma/client";
+import { Gender, ProgramKey, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { programName } from "@/i18n/ar/gamification";
-import { muddakirProgramId } from "@/server/muddakir-profile";
 import { AD_SLOT, hijriOf, pickImages, type FrameAd, type FrameImage } from "@/lib/display-seasons";
 import { SHOWS, segments, showWindows, type Segment, type Show } from "@/lib/display-auto";
 import { addDays } from "@/lib/hijri-month";
@@ -34,7 +33,9 @@ async function circlesShow(show: "ASR" | "MAGHRIB", db: PrismaClient): Promise<u
 
 async function showSlides(show: Show, db: PrismaClient): Promise<unknown[]> {
   if (show !== "MUDDAKIR") return circlesShow(show, db);
-  const s = (await programRankingSlide(await muddakirProgramId(db), db)) as { ranking: unknown[] } | null;
+  const program = await db.program.findUnique({ where: { key: ProgramKey.MUDDAKIR }, select: { id: true } });
+  if (!program) return [];
+  const s = (await programRankingSlide(program.id, db)) as { ranking: unknown[] } | null;
   return s?.ranking.length ? [s] : [];
 }
 

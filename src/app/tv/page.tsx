@@ -56,7 +56,7 @@ export default function HomeTvPage() {
   if (mode === "show") return <DisplayTv load={load} />;
 
   return (
-    <main style={{ minHeight: "100vh", boxSizing: "border-box", padding: "4vh 5vw", background: "var(--color-sidebar, #1d1138)", color: ui.color.sidebarText, fontFamily: ui.font, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "5vw" }}>
+    <main style={{ minHeight: "100vh", boxSizing: "border-box", padding: "4vh 5vw", background: "var(--color-sidebar)", color: ui.color.sidebarText, fontFamily: ui.font, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "5vw" }}>
       <div style={{ width: "min(56vh, 80vw)", height: "min(56vh, 80vw)", background: "#fff", borderRadius: 24, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
         {qr ? <img src={qr} alt={t("tvQr")} data-testid="tv-qr" style={{ width: "100%", height: "100%" }} /> : <span role="status" style={{ color: "#333" }}>{t("tvWait")}</span>}
       </div>
