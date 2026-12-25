@@ -30,6 +30,7 @@ export const displayAr = {
   rankWord: "الترتيب",
   loadingTv: "…جارٍ التحميل",
   unavailable: "الشاشة غير متاحة.",
+  pageOf: "صفحة {p0} من {p1}",
   averageNote: "متوسّط نقاط الطالب في كلّ حلقة",
 
   // الجدول التلقائيّ والصور والمواسم (بند ١٠)
@@ -41,6 +42,9 @@ export const displayAr = {
   nowBadge: "الآن",
   preview: "استعراض",
   previewBack: "رجوع",
+  previewPrev: "السابق",
+  previewNext: "التالي",
+  previewAt: "الشاشة {p0} من {p1}",
   previewNote: "استعراضٌ فقط، ولا يغيّر المعروض في المسجد.",
   showASR: "حلقات العصر",
   showMAGHRIB: "حلقات المغرب",

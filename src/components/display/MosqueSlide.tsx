@@ -4,20 +4,23 @@ import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة ع�
 import type { CircleRow, RankItem, Slide } from "@/lib/display-payload";
 import { hhmmMakkah } from "@/lib/display-schedule";
 import type { Frame } from "@/lib/display-seasons";
-import { partitionRanking } from "@/lib/display-tv";
+import { PAGE_SEC, racePage, rankingPage } from "@/lib/display-tv";
 import { arNum } from "@/lib/format";
 import { addDays } from "@/lib/hijri-month";
 import { makkahDayDate } from "@/lib/makkah-day";
-import { hijriDayMonth, weekday } from "@/lib/ui-format";
+import { fill, hijriDayMonth, weekday } from "@/lib/ui-format";
 import m from "./mosque.module.css";
 
 // شاشات المسجد الأربع: ترويسةٌ واحدة (الشعار، والعنوان، والساعة) وتحتها المعروض. الألوان في mosque.module.css.
 
-interface Props { cur: Slide | Frame | null; nameAr: string; nowMs: number; hijriAdjust: number }
+interface Props {
+  cur: Slide | Frame | null; page: number; /** ما مضى من الصفحة، وnull للصورة المصغّرة: لا يتحرّك شريطها */ pageInMs: number | null;
+  nameAr: string; nowMs: number; hijriAdjust: number;
+}
 
-export function MosqueSlide({ cur, nameAr, nowMs, hijriAdjust }: Props) {
+export function MosqueSlide({ cur, page, pageInMs, nameAr, nowMs, hijriAdjust }: Props) {
   const day = makkahDayDate(new Date(nowMs)); // اسم اليوم من اليوم نفسه، والتاريخ بعد تعديل الرؤية
-  const [title, body] = content(cur);
+  const [title, body] = content(cur, page, pageInMs);
   return (
     <>
       <header className={m.head}>
@@ -34,10 +37,10 @@ export function MosqueSlide({ cur, nameAr, nowMs, hijriAdjust }: Props) {
 }
 
 /** عنوان الشريحة وجسمها. العنوان الغائب ⟵ اسم المسجد. */
-function content(cur: Slide | Frame | null): [string | null, ReactNode] {
+function content(cur: Slide | Frame | null, page: number, inMs: number | null): [string | null, ReactNode] {
   switch (cur?.type) {
-    case "program": return [cur.programNameAr, <Ranking key="b" ranking={cur.ranking} />];
-    case "circles": return [cur.titleAr, <Race key="b" rows={cur.circles} />];
+    case "program": return [cur.programNameAr, <Ranking key="b" ranking={cur.ranking} page={page} inMs={inMs} />];
+    case "circles": return [cur.titleAr, <Race key="b" circles={cur.circles} page={page} inMs={inMs} />];
     case "images": return [null, <Photos key="b" urls={cur.urls} />];
     case "image": return [null, <Photos key="b" urls={[cur.imageUrl]} />];
     case "ad": return [null, cur.url ? <Photos key="b" urls={[cur.url]} /> : <AdText key="b" text={cur.text ?? ""} />];
@@ -56,16 +59,12 @@ const Row = ({ r }: { r: RankItem }) => (
   </div>
 );
 
-/** الصفحة الأولى: يميناً منصّة الثلاثة الأوائل، ويساراً صفوف 4–10 تملأ الارتفاع. وما بعدها عمودان. */
-function Ranking({ ranking }: { ranking: RankItem[] }) {
-  if ((ranking[0]?.rank ?? 1) > 1) {
-    const half = Math.max(5, Math.ceil(ranking.length / 2));
-    return <div className={m.body}>{[ranking.slice(0, half), ranking.slice(half)].map((col, i) => col.length > 0 && <div key={i} className={`${m.rows} ${m.top}`}>{col.map((r) => <Row key={r.rank} r={r} />)}</div>)}</div>;
-  }
-  const { podium, rows } = partitionRanking(ranking);
+/** يميناً منصّة الأوائل ثابتة، ويساراً صفحةٌ من البقيّة. */
+function Ranking({ ranking, page, inMs }: { ranking: RankItem[]; page: number; inMs: number | null }) {
+  const { podium, rows, pages } = rankingPage(ranking, page);
   return (
     <div className={m.body}>
-      <div className={m.podium}>
+      <div className={m.podium} data-testid="tv-podium">
         {podium.map((r) => (
           <div key={r.rank} className={`${m.card} ${m[`p${r.rank}`]}`}>
             <span className={m.medal}>{arNum(r.rank)}</span>
@@ -76,28 +75,45 @@ function Ranking({ ranking }: { ranking: RankItem[] }) {
           </div>
         ))}
       </div>
-      {rows.length > 0 && <div className={m.rows}>{rows.map((r) => <Row key={r.rank} r={r} />)}</div>}
+      {rows.length > 0 && (
+        <div className={m.side}>
+          <div key={page} className={`${m.rows} ${pages > 1 ? m.paged : ""}`}>{rows.map((r) => <Row key={r.rank} r={r} />)}</div>
+          <Pager page={page} pages={pages} inMs={inMs} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** «صفحة 1 من 3»، وشريطٌ يمتلئ حتى تتبدّل الصفحة. */
+function Pager({ page, pages, inMs }: { page: number; pages: number; inMs: number | null }) {
+  if (pages < 2) return null;
+  return (
+    <div className={m.pager} data-testid="tv-pager">
+      <span>{fill(t.pageOf, { p0: arNum(page + 1), p1: arNum(pages) })}</span>
+      <span className={m.progress}><i key={page} style={inMs === null ? { animation: "none" } : { animationDuration: `${PAGE_SEC}s`, animationDelay: `-${inMs}ms` }} /></span>
     </div>
   );
 }
 
 /** منافسة الحلقات: شريطٌ لكلّ حلقةٍ بقدر متوسّط نقاط طالبها. */
-function Race({ rows }: { rows: CircleRow[] }) {
-  const shown = rows.slice(0, 10);
-  const max = Math.max(1, ...shown.map((r) => r.average));
+function Race({ circles, page, inMs }: { circles: CircleRow[]; page: number; inMs: number | null }) {
+  const { rows, pages } = racePage(circles, page);
+  const max = Math.max(1, ...circles.map((r) => r.average));
   return (
     <div className={`${m.body} ${m.race}`}>
       <p className={m.note}>{t.averageNote}</p>
-      <div className={m.rows}>
-        {shown.map((r) => (
+      <div key={page} className={`${m.rows} ${pages > 1 ? m.paged : ""}`}>
+        {rows.map((r) => (
           <div key={r.rank} className={m.row}>
             <span className={m.no}>{arNum(r.rank)}</span>
             <b className={m.team}>{r.name}</b>
-            <span className={m.bar}><i style={{ width: `${Math.max(0, (r.average / max) * 100)}%` }} /></span>
+            <span className={m.bar}><i style={{ width: `${(r.average / max) * 100}%` }} /></span>
             <b className={m.points}>{arNum(r.average)}</b>
           </div>
         ))}
       </div>
+      <Pager page={page} pages={pages} inMs={inMs} />
     </div>
   );
 }

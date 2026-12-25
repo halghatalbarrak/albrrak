@@ -22,6 +22,7 @@ export const displayEn: Record<keyof typeof displayAr, string> = {
   rankWord: "Rank",
   loadingTv: "Loading…",
   unavailable: "The screen is not available.",
+  pageOf: "Page {p0} of {p1}",
   averageNote: "Average points per student in each circle",
 
   // الجدول التلقائيّ والصور والمواسم (بند ١٠)
@@ -33,6 +34,9 @@ export const displayEn: Record<keyof typeof displayAr, string> = {
   nowBadge: "Now",
   preview: "Preview",
   previewBack: "Back",
+  previewPrev: "Previous",
+  previewNext: "Next",
+  previewAt: "Screen {p0} of {p1}",
   previewNote: "Preview only. It does not change what the mosque sees.",
   showASR: "Asr circles",
   showMAGHRIB: "Maghrib circles",

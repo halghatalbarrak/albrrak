@@ -17,7 +17,8 @@
 
 .head{position:absolute;inset:calc(var(--u)*2.5) calc(var(--w)*2.5) auto;height:calc(var(--u)*14);display:grid;grid-template-columns:calc(var(--w)*17) 1fr calc(var(--w)*17);align-items:center;gap:var(--w)}
 .logo{height:calc(var(--u)*13);width:auto;max-width:100%;object-fit:contain;justify-self:start}
-.maghrib .logo,.muddakir .logo,.night .logo,.night .bigLogo{filter:brightness(1.75) drop-shadow(0 0 calc(var(--u)*.2) rgba(255,255,255,.35))}
+/* الشعار بلونيه الأصليّين: على الداكن لوحةٌ فاتحة تحته. */
+.maghrib .logo,.muddakir .logo,.night .logo,.night .bigLogo{box-sizing:border-box;padding:calc(var(--u)*1);border-radius:calc(var(--u)*2);background:#fffaf0}
 .title{margin:0;text-align:center;font-size:calc(var(--u)*8);font-weight:800;line-height:1.15;color:var(--ink)}
 .title[data-long]{font-size:calc(var(--u)*6)}
 .when{justify-self:end;display:flex;flex-direction:column;align-items:center;font-size:calc(var(--u)*3);font-weight:700;color:var(--soft);white-space:nowrap}
@@ -41,9 +42,16 @@
 .score b{display:block;font-size:calc(var(--u)*8);font-weight:800;line-height:1.1;color:var(--gold)}
 .p1 .score b{font-size:calc(var(--u)*10)}
 
-.rows{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.1)}
-.top{justify-content:flex-start}
-.top .row{max-height:calc(var(--u)*14.7)}
+.side{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--u)*1.4)}
+.rows{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*1.1)}
+/* الصفحة الأخيرة أقلّ صفوفاً: تبدأ من الأعلى بارتفاع أخواتها. */
+.paged{justify-content:flex-start;animation:in .5s ease both}
+.paged .row{max-height:calc(var(--u)*9.1)}
+.pager{flex:none;display:flex;align-items:center;gap:calc(var(--w)*1.2);font-size:calc(var(--u)*2.8);font-weight:700;color:var(--soft);white-space:nowrap}
+.maghrib .pager{--soft:#41130a;--gold:#41130a;--line:rgba(65,19,10,.28)} /* أسفل الغروب فاتح */
+.progress{flex:1;height:calc(var(--u)*1);border-radius:999px;background:var(--line);overflow:hidden}
+.progress i{display:block;height:100%;border-radius:999px;background:var(--gold);transform-origin:right;animation:fill linear both}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .row{flex:1 1 0;min-height:0;max-height:calc(var(--u)*17);display:flex;align-items:center;gap:calc(var(--w)*1.1);padding:0 calc(var(--w)*1.2);border-radius:calc(var(--u)*2);background:var(--card);border:calc(var(--u)*.2) solid var(--line);box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.2) var(--shadow)}
 .no{flex:none;width:calc(var(--u)*7);text-align:center;font-size:calc(var(--u)*5.2);font-weight:800;color:var(--gold)}
 .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}

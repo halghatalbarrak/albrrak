@@ -203,10 +203,6 @@ body { overflow-x: clip; } /* clip لا hidden: وإلّا لم تلصق الت�
   .appshell-searchbtn-icon { display:inline; }
 }
 
-/* الشاشة التحفيزيّة (ش٤): تمريرٌ آليٌّ رأسيٌّ لقائمة البقيّة (حلقةٌ سلسة بتكرار المحتوى مرّتين). */
-@keyframes tv-scroll-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
-.tv-marquee { animation: tv-scroll-up linear infinite; }
-@media (prefers-reduced-motion: reduce) { .tv-marquee { animation: none; } }
 
 /* نبضةُ التحميل (Skeleton) */
 @keyframes albrrak-shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
