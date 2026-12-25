@@ -1,12 +1,15 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 import { useListPlace } from "@/lib/useListPlace";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { arNum, formatAyah } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { ui, sp, Button, Card, Modal, Input, Badge, AppShell } from "@/components/ui";
-import { tMuddakir as t, faceSpan, stageLabel } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { MeetingMushaf } from "./MeetingMushaf";
@@ -39,9 +42,13 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const errSource = (s: string) => t(s === "SUPERVISOR" ? "errorSourceSupervisor" : s === "REVIEW" ? "errorSourceReview" : "errorSourceRibat");
+const errSourceKey = (s: string) => (s === "SUPERVISOR" ? "errorSourceSupervisor" : s === "REVIEW" ? "errorSourceReview" : "errorSourceRibat");
 
 export default function MuddakirSupervisorPage() {
+  const { comma } = useFormat();
+  const { formatAyah } = useFormat();
+  const t = useT("muddakir");
+  const { faceSpan, stageLabel } = useMuddakirText();
   const { me } = useMe();
   const [list, setList] = useState<Indicators[] | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -75,7 +82,7 @@ export default function MuddakirSupervisorPage() {
       const d = (await res.json()) as Detail;
       setDetail(d); setCycle(String(d.reviewCycleDays));
     } catch { setMsg(t("loadFailed")); }
-  }, []);
+  }, [t]);
 
   useEffect(() => { void loadList(); }, [loadList]);
 
@@ -89,7 +96,7 @@ export default function MuddakirSupervisorPage() {
     });
     if (res.ok) { setMsg(okMsg); if (detail) await loadDetail(detail.studentId); else await loadList(); }
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? t("genericError")); }
-  }, [detail, loadDetail, loadList]);
+  }, [detail, loadDetail, loadList, t]);
 
   if (status === "unauth")
     return <Center><p>{t("supervisorTitle")} — {t("roleSupervisor")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
@@ -129,7 +136,7 @@ export default function MuddakirSupervisorPage() {
       ) : (
         // hafiz detail + weekly session
         <>
-          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => void loadList()}>← {t("backToList")}</Button>
+          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => void loadList()}><Arrow back /> {t("backToList")}</Button>
           <KhatmCard key={`khatm-${detail.studentId}`} studentId={detail.studentId} />
           <Card style={{ padding: sp(3) }}>
             <strong style={{ fontSize: ui.text.base }}>{detail.name}</strong>
@@ -145,7 +152,7 @@ export default function MuddakirSupervisorPage() {
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(2), flexWrap: "wrap" }}>
                 <span style={{ fontSize: ui.text.xs }}>
                   {stageLabel(detail.stageProgress.stage)} — {t("memorizedOf")} {arNum(detail.stageProgress.memorized)}/{arNum(detail.stageProgress.total)}
-                  {!!detail.stageProgress.left?.length && <span style={{ display: "block", color: ui.color.muted }}>{t("stageLeftLabel")}: {detail.stageProgress.left.map(([a, b]) => faceSpan(a, b)).join("، ")}</span>}
+                  {!!detail.stageProgress.left?.length && <span style={{ display: "block", color: ui.color.muted }}>{t("stageLeftLabel")}: {detail.stageProgress.left.map(([a, b]) => faceSpan(a, b)).join(comma)}</span>}
                 </span>
                 {detail.stageProgress.graduated ? <Badge tone="success">{t("graduatedLabel")}</Badge>
                   : detail.stageProgress.awaitingFinal ? <Badge tone="bronze">{t("awaitingFinal")}</Badge>
@@ -201,7 +208,7 @@ export default function MuddakirSupervisorPage() {
                 <Button size="sm" onClick={() => void act({ action: "markHeard", studentId: detail.studentId, page: f.page }, t("heardBtn"))}>{t("heardBtn")}</Button>
               </Row>
             ))}
-            {detail.heardThisWeek.length > 0 && <Muted>{t("heardLabel")}: {detail.heardThisWeek.map(arNum).join("، ")}</Muted>}
+            {detail.heardThisWeek.length > 0 && <Muted>{t("heardLabel")}: {detail.heardThisWeek.map(arNum).join(comma)}</Muted>}
           </Section>
 
           {/* تسجيل موضع خطأ (مصدره المشرف) */}
@@ -214,7 +221,7 @@ export default function MuddakirSupervisorPage() {
           <Section title={t("openTreatmentsTitle")}>
             {detail.openTreatments.length === 0 ? <Muted>—</Muted> : detail.openTreatments.map((o) => (
               <Row key={`${o.page}-${o.lineNo}`} label={<span>{t("pageWord")} {arNum(o.page)} · {t("lineWord")} {arNum(o.lineNo)}</span>}>
-                <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{errSource(o.source)}</span>
+                <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t(errSourceKey(o.source))}</span>
               </Row>
             ))}
           </Section>
@@ -263,7 +270,7 @@ export default function MuddakirSupervisorPage() {
 
 // ───────────────── مكوّناتٌ صغيرة ─────────────────
 function Center({ children }: { children: React.ReactNode }) {
-  return <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
+  return <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
 }
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return <div><h2 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` }}>{title}</h2>{children}</div>;

@@ -26,5 +26,19 @@
     <h1>لا يوجد اتصال بالإنترنت</h1>
     <p>تعذّر تحميل الصفحة لانقطاع الشبكة. تحقّق من اتّصالك ثمّ أعد المحاولة. الصفحات التي زرتها سابقًا قد تظل متاحة.</p>
     <button onclick="location.reload()">إعادة المحاولة</button>
+    <script>
+      // بلغة القارئ كما في الموقع.
+      var L = {
+        en: ["No connection — Al-Barrak Circles", "No internet connection", "The page could not load because the network is down. Check your connection, then try again. Pages you opened before may still be available.", "Try again"],
+        ru: ["Нет связи — кружки аль-Баррака", "Нет подключения к интернету", "Страница не загрузилась: нет сети. Проверьте подключение и повторите. Открытые ранее страницы могут быть доступны.", "Повторить"]
+      };
+      var m = document.cookie.match(/(?:^|; )albrrak\.locale=(en|ru)/);
+      if (m) {
+        var x = L[m[1]], d = document;
+        d.documentElement.lang = m[1]; d.documentElement.dir = "ltr"; d.title = x[0];
+        d.querySelector("img").alt = ""; d.querySelector("h1").textContent = x[1];
+        d.querySelector("p").textContent = x[2]; d.querySelector("button").textContent = x[3];
+      }
+    </script>
   </body>
 </html>

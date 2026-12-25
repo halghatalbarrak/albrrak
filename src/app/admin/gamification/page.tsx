@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useEffect, useMemo, useState } from "react";
 import type { JourneyView } from "@/server/gamification/journey";
 import type { GamiStudent } from "@/server/gamification/students";
@@ -18,6 +19,7 @@ import { GamificationSettings } from "./_Settings";
 
 /** «التلعيب»: الطلاب ومرحلة كلٍّ منهم، والضغط على الاسم يفتح شاشة رحلته نفسها للعرض. والإعدادات لمن يملكها خلف زرّها. */
 export default function GamificationPage() {
+  const td = useDataText();
   const { me, loading } = useMe();
   const t = useT("gamification");
   const locale = useLocale();
@@ -45,7 +47,7 @@ export default function GamificationPage() {
   const circles = useMemo(() => [...new Map((rows ?? []).flatMap((r) => (r.circleId ? [[r.circleId, r.circleName!] as const] : [])))].sort((a, b) => a[1].localeCompare(b[1], "ar")), [rows]);
   const q = normalizeArabic(search);
   const shown = (rows ?? []).filter((r) => (!circle || r.circleId === circle) && (!q || normalizeArabic(r.name).includes(q)));
-  const stage = ({ stage: x }: GamiStudent) => (!x ? t("noStage") : x.kind === "NAME" ? x.name : fill(t(`st${x.kind}`), { n: "n" in x ? num(x.n, locale) : "" }));
+  const stage = ({ stage: x }: GamiStudent) => (!x ? t("noStage") : x.kind === "NAME" ? td(x.name) : fill(t(`st${x.kind}`), { n: "n" in x ? num(x.n, locale) : "" }));
 
   const student = rows?.find((r) => r.id === openId) ?? null;
   const showSettings = canSet && !!settings;

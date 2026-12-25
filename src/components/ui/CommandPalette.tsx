@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tAppshell } from "@/i18n/ar/appshell";
+import { useT } from "@/i18n/useT";
 import { ui, sp } from "./tokens";
 
 interface Hit { label: string; sub?: string; href: string }
@@ -13,6 +13,8 @@ interface Results { students: Hit[]; circles: Hit[]; mushaf: Hit[] }
 // البحث الموحّد (الفكرة ٨): يُفتح بـCtrl/⌘+K أو بحدث «albrrak:search». طلاب/حلقات/مصحف،
 // وينقل مباشرةً للصفحة المقصودة. أداةُ كادرٍ (تُعرض حسب الدور في AppShell).
 export function CommandPalette() {
+  const tp = useT("pages");
+  const tAppshell = useT("appshell");
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -59,14 +61,14 @@ export function CommandPalette() {
   if (!open) return null;
 
   const groups: { title: string; items: Hit[] }[] = res ? [
-    { title: "الطلاب", items: res.students },
-    { title: "الحلقات", items: res.circles },
-    { title: "المصحف", items: res.mushaf },
+    { title: tp("students"), items: res.students },
+    { title: tp("circles"), items: res.circles },
+    { title: tp("mushaf"), items: res.mushaf },
   ].filter((g) => g.items.length > 0) : [];
 
   let idx = -1;
   return (
-    <div dir="rtl" onClick={() => setOpen(false)}
+    <div onClick={() => setOpen(false)}
       style={{ position: "fixed", inset: 0, zIndex: 120, background: ui.color.overlay, display: "flex", alignItems: "flex-start", justifyContent: "center", paddingTop: "12vh", fontFamily: ui.font }}>
       <div onClick={(e) => e.stopPropagation()}
         style={{ background: ui.color.surface, borderRadius: ui.radius.lg, boxShadow: ui.shadowCard, width: "100%", maxWidth: 560, maxHeight: "70vh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -78,7 +80,7 @@ export function CommandPalette() {
             else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
             else if (e.key === "Enter" && flat[active]) { e.preventDefault(); go(flat[active]); }
           }}
-          placeholder="ابحث: اسم طالب · حلقة · «حزب 5» · «112:1»…"
+          placeholder={tp("searchHint")}
           style={{ border: "none", borderBottom: `1px solid ${ui.color.border}`, padding: `${sp(4)} ${sp(5)}`, fontSize: ui.text.lg, fontFamily: ui.font, color: ui.color.text, outline: "none" }}
         />
         <div style={{ overflowY: "auto" }}>

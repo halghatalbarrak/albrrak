@@ -1,5 +1,7 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
+import { useFormat } from "@/i18n/useFormat";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -7,7 +9,8 @@ import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { IMPORT_COLUMNS } from "@/lib/student-import-columns";
 import { AppShell, Button, Select, Table, ui, sp, type Column } from "@/components/ui";
-import { tStudentImport as t, type StudentImportKey } from "@/i18n/ar/student-import";
+import type { StudentImportKey } from "@/i18n/ar/student-import";
+import { useLocale, useT } from "@/i18n/useT";
 
 interface Ref { id: string; nameAr: string }
 interface Circle { id: string; nameAr: string; programKey: string }
@@ -52,10 +55,14 @@ const REASON_KEY: Record<string, StudentImportKey> = {
   studentAlreadyInThisCircle: "reasonStudentAlreadyInThisCircle",
   studentThirteenNeedsPhone: "reasonStudentThirteenNeedsPhone",
 };
-const issueText = (c: string): string => (ISSUE_KEY[c] ? t(ISSUE_KEY[c]) : c);
-const reasonText = (k?: string): string => (k && REASON_KEY[k] ? t(REASON_KEY[k]) : t("reasonImportRowFailed"));
+const issueKey = (c: string): string => ISSUE_KEY[c] ?? c;
+const reasonKeyOf = (k?: string): string => (k && REASON_KEY[k]) || "reasonImportRowFailed";
 
 export default function StudentImportPage() {
+  const td = useDataText();
+  const { comma } = useFormat();
+  const t = useT("studentImport");
+  const locale = useLocale();
   const { me } = useMe();
   const isSuper = (me?.roles ?? []).includes("SUPER_ADMIN");
 
@@ -80,7 +87,7 @@ export default function StudentImportPage() {
     const data = (await res.json().catch(() => null)) as { circles?: Circle[]; programs?: Ref[] } | null;
     setCircles(data?.circles ?? []); // كلّ الحلقات (الحلقة لا تتبع برنامجاً)
     setPrograms(data?.programs ?? []);
-  }, []);
+  }, [t]);
 
   useEffect(() => { if (isSuper) void loadCircles(); }, [isSuper, loadCircles]);
 
@@ -107,10 +114,10 @@ export default function StudentImportPage() {
         | { ok: true; results: PreviewRow[]; references: { nationalities: Ref[]; guardianRelations: Ref[] } }
         | { ok: false; missingColumns: string[] } | null;
       if (!data) { setErr(t("errParse")); return; }
-      if (!data.ok) { setErr(`${t("errMissingColumns")} ${data.missingColumns.join("، ")}`); setRows(null); return; }
+      if (!data.ok) { setErr(`${t("errMissingColumns")} ${data.missingColumns.join(comma)}`); setRows(null); return; }
       setRows(data.results); setRefs(data.references);
     } finally { setBusy(""); }
-  }, [csv, defaultProgramId]);
+  }, [comma, csv, defaultProgramId, t]);
 
   function setOverride(index: number, patch: Override) {
     const next = { ...overrides, [index]: { ...overrides[index], ...patch } };
@@ -140,7 +147,7 @@ export default function StudentImportPage() {
   }
 
   function downloadTemplate() {
-    const header = IMPORT_COLUMNS.map((c) => c.ar).join(",");
+    const header = IMPORT_COLUMNS.map((c) => c[locale]).join(",");
     const blob = new Blob(["﻿" + header + "\n"], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -169,11 +176,11 @@ export default function StudentImportPage() {
         const needRel = r.issues.some((i) => i.code === "relationUnmatched" || i.code === "missingGuardianRelation");
         return (
           <div style={{ display: "flex", flexDirection: "column", gap: sp(1) }}>
-            {r.issues.map((i, k) => <span key={k} style={{ color: toneColor(i.level), fontSize: ui.text.xs }}>{issueText(i.code)}</span>)}
+            {r.issues.map((i, k) => <span key={k} style={{ color: toneColor(i.level), fontSize: ui.text.xs }}>{t(issueKey(i.code))}</span>)}
             {needNat && (
               <Select value={overrides[r.index]?.nationalityId ?? ""} onChange={(e) => setOverride(r.index, { nationalityId: e.target.value })} aria-label={t("fixNationality")}>
                 <option value="">{t("fixPick")}</option>
-                {refs.nationalities.map((n) => <option key={n.id} value={n.id}>{n.nameAr}</option>)}
+                {refs.nationalities.map((n) => <option key={n.id} value={n.id}>{td(n.nameAr)}</option>)}
               </Select>
             )}
             {needRel && (
@@ -193,7 +200,7 @@ export default function StudentImportPage() {
     { key: "name", header: t("colName"), cell: (o) => o.name || "—" },
     { key: "id", header: t("colId"), cell: (o) => (o.maskedId ? arNum(o.maskedId) : "—") },
     { key: "res", header: t("colStatus"), cell: (o) => <span style={{ color: o.ok ? ui.color.success : ui.color.danger, fontWeight: 600 }}>{o.ok ? t("outcomeOk") : t("outcomeFail")}</span> },
-    { key: "reason", header: t("colReason"), cell: (o) => (o.ok ? "—" : reasonText(o.reasonKey)) },
+    { key: "reason", header: t("colReason"), cell: (o) => (o.ok ? "—" : t(reasonKeyOf(o.reasonKey))) },
   ];
 
   const committable = (rows ?? []).filter((r) => r.level === "valid" || r.level === "warning").length;
@@ -214,7 +221,7 @@ export default function StudentImportPage() {
               <span style={{ fontSize: ui.text.xs, fontWeight: 600 }}>{t("fieldDefaultProgram")}</span>
               <Select value={defaultProgramId} onChange={(e) => { setDefaultProgramId(e.target.value); if (csv) void runPreview(overrides); }}>
                 <option value="">{t("selectProgram")}</option>
-                {programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+                {programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
               </Select>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: sp(1), minWidth: 220 }}>

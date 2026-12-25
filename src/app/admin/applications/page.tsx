@@ -1,10 +1,12 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { formatPhoneForDisplay } from "@/lib/phone";
 import { useMe } from "@/lib/useMe";
-import { tApplications as t } from "@/i18n/ar/applications";
+import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, Badge, EmptyState, ListToolbar, Skeleton, Table, ui, sp, type Column } from "@/components/ui";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 
@@ -33,6 +35,9 @@ async function token(): Promise<string | null> {
 }
 
 export default function AdminApplicationsPage() {
+  const td = useDataText();
+  const tp = useT("pages");
+  const t = useT("applications");
   const { me } = useMe();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
@@ -77,14 +82,14 @@ export default function AdminApplicationsPage() {
       return a.createdAt.localeCompare(b.createdAt);
     });
     setRows(sorted);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
   async function del(id: string, name: string) {
-    if (!window.confirm(`حذف طلب «${name}»؟`)) return;
+    if (!window.confirm(fill(tp("deleteApplicationQ"), { p0: name }))) return;
     const tok = await token();
     if (!tok) return;
     const res = await fetch(`/api/admin/applications/${encodeURIComponent(id)}`, {
@@ -204,7 +209,7 @@ export default function AdminApplicationsPage() {
   const cols: Column<Row>[] = [
     { key: "name", header: t("colName"), cell: (r) => <strong>{r.name}</strong> },
     { key: "status", header: t("colStatus"), cell: (r) => (r.status === "WAITLISTED" ? <Badge tone="bronze">{t("statusWaitlisted")}</Badge> : <Badge tone="neutral">{t("statusNew")}</Badge>) },
-    { key: "info", header: t("colInfo"), cell: (r) => `${r.age} ${t("infoYearsUnit")} · ${r.gender === "MALE" ? t("genderMale") : t("genderFemale")} · ${r.nationality}` },
+    { key: "info", header: t("colInfo"), cell: (r) => `${r.age} ${t("infoYearsUnit")} · ${r.gender === "MALE" ? t("genderMale") : t("genderFemale")} · ${td(r.nationality)}` },
     { key: "guardian", header: t("colGuardian"), cell: (r) => <span style={{ direction: "ltr" }}>{formatPhoneForDisplay(r.guardianPhone)}</span> },
     { key: "hifz", header: t("colHifz"), cell: (r) => (r.priorHifzJuz != null ? `${r.priorHifzJuz} ${t("hifzJuzUnit")}` : "—") },
     {

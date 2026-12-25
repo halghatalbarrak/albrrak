@@ -1,3 +1,4 @@
+import { verr } from "@/server/errors";
 import { Role } from "@prisma/client";
 
 import { listConsentsForEvent, busList, eventStats, listGuardiansForEventV2 } from "@/server/event-consent";
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
     const actor = await requireRoles(req, [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER]);
     const url = new URL(req.url);
     const eventMetaId = url.searchParams.get("eventMetaId") ?? "";
-    if (!eventMetaId) return Response.json({ error: "eventMetaId مطلوب" }, { status: 400 });
+    if (!eventMetaId) throw verr("invalidInput");
 
     if (url.searchParams.get("invites") === "1") {
       const rows = await listGuardiansForEventV2(actor.id, eventMetaId);

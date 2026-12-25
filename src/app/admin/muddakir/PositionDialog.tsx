@@ -1,5 +1,7 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
+import { useFormat } from "@/i18n/useFormat";
 import { useEffect, useState } from "react";
 
 import type { HafizPosition } from "@/server/muddakir-position";
@@ -8,11 +10,16 @@ import { arNum } from "@/lib/format";
 import { fullDate } from "@/lib/ui-format";
 import { isWhole, makkahDayDate, pagesOf, stageSequence } from "@/lib/muddakir";
 import { Button, Modal, ui, sp } from "@/components/ui";
-import { faceCount, positionMoved, stageLabel, tMuddakir as t } from "@/i18n/ar/muddakir";
-import { describeSpan, directionLabel, muted, newDraft, PositionEditor, PositionSummary, resolveDraft, stageOf, type PositionDraft } from "./PositionEditor";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
+import { directionKey, muted, newDraft, PositionEditor, PositionSummary, resolveDraft, stageOf, useDescribeSpan, type PositionDraft } from "./PositionEditor";
 
 /** «تعديل موضع الحافظ»: المحفوظ والاتجاه وبداية الجديد، ثمّ خلاصةٌ قبل الحفظ. */
 export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId: string; name: string }; onClose: () => void; onSaved: (msg: string) => void }) {
+  const { comma } = useFormat();
+  const describeSpan = useDescribeSpan();
+  const t = useT("muddakir");
+  const { faceCount, positionMoved, stageLabel } = useMuddakirText();
   const [pos, setPos] = useState<HafizPosition | null>(null);
   const [draft, setDraft] = useState<PositionDraft | null>(null);
   const [certify, setCertify] = useState(false);
@@ -31,7 +38,7 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
       setDraft(newDraft(j.memorized, j.fromNas, j.page > 604 ? null : j.page, j));
     })();
     return () => { live = false; };
-  }, [hafiz.studentId]);
+  }, [hafiz.studentId, t]);
 
   const describe = (p: number) => (p > 604 || !pos ? t("positionAllDone") : `${describeSpan(pos, p, p)} · ${stageLabel(stageOf(pos, p))}`);
   const choice = pos && draft ? resolveDraft(pos, draft) : null;
@@ -68,13 +75,13 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
         {!pos && !error && <p style={muted}>{t("loading")}</p>}
         {pos && draft && !confirming && (
           <>
-            {box(t("positionNow"), `${describe(pos.page)} · ${directionLabel(pos.fromNas)}`)}
-            {pos.last && <p style={muted}>{t("positionLast")}: {arNum(pos.last.from)} ← {arNum(pos.last.to)} · {pos.last.by} · {fullDate(makkahDayDate(new Date(pos.last.at)), "ar").hijri}</p>}
+            {box(t("positionNow"), `${describe(pos.page)} · ${t(directionKey(pos.fromNas))}`)}
+            {pos.last && <p style={muted}>{t("positionLast")}: {arNum(pos.last.from)} <Arrow /> {arNum(pos.last.to)} · {pos.last.by} · {fullDate(makkahDayDate(new Date(pos.last.at)), "ar").hijri}</p>}
             <PositionEditor map={pos} draft={draft} onChange={setDraft} />
             {toCertify.length > 0 && (
               <label style={{ display: "flex", gap: sp(2), alignItems: "center", minHeight: 44, cursor: "pointer" }}>
                 <input type="checkbox" checked={certify} onChange={(e) => setCertify(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0 }} />
-                <span>{t("positionCertify")} ({toCertify.map((s) => arNum(s)).join("، ")})</span>
+                <span>{t("positionCertify")} ({toCertify.map((s) => arNum(s)).join(comma)})</span>
               </label>
             )}
             <Button type="button" disabled={!!choice?.problem || unchanged} onClick={() => setConfirming(true)}>{t("positionNext")}</Button>
@@ -82,13 +89,13 @@ export function PositionDialog({ hafiz, onClose, onSaved }: { hafiz: { studentId
         )}
         {pos && choice && confirming && (
           <>
-            {box(t("positionOld"), `${describe(pos.page)} · ${directionLabel(pos.fromNas)}`)}
-            {box(t("positionNew"), `${describe(page)} · ${directionLabel(fromNas)}`, true)}
+            {box(t("positionOld"), `${describe(pos.page)} · ${t(directionKey(pos.fromNas))}`)}
+            {box(t("positionNew"), `${describe(page)} · ${t(directionKey(fromNas))}`, true)}
             <PositionSummary map={pos} choice={choice} />
             <p style={muted}>
               {gained > 0 && <>{t("positionForward")}: {faceCount(gained)}. </>}
               {returned > 0 && <>{t("positionBack")}: {faceCount(returned)}. {t("positionKept")}</>}
-              {certifying && <><br />{t("positionCertify")}: {toCertify.map((s) => arNum(s)).join("، ")}.</>}
+              {certifying && <><br />{t("positionCertify")}: {toCertify.map((s) => arNum(s)).join(comma)}.</>}
             </p>
             <Button type="button" disabled={busy} onClick={() => void save()}>{busy ? t("loading") : t("positionConfirm")}</Button>
             <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>{t("positionBackBtn")}</Button>

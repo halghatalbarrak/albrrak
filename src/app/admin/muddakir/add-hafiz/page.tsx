@@ -1,5 +1,7 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
+import { hafizLinkMessage } from "@/i18n/ar/outgoing";
 import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -7,7 +9,7 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, ui, sp } from "@/components/ui";
 import type { HafizLogin } from "@/server/muddakir-add-hafiz";
 import { fill } from "@/lib/ui-format";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import { newDraft, PositionEditor, PositionSummary, resolveDraft, useMushafMap, type PositionDraft } from "../PositionEditor";
 
 // صفحة إضافة حافظ جديد مباشرةً (ج-١٧ب) — المدير فقط. ثلاث مراحل: نموذج → معاينة → نجاح.
@@ -32,6 +34,8 @@ const inputStyle: React.CSSProperties = {
 
 
 export default function AddHafizPage() {
+  const tp = useT("pages");
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
 
@@ -67,9 +71,9 @@ export default function AddHafizPage() {
   }, []);
 
   function validate(): string | null {
-    if (!name.trim()) return `${tMuddakir("addHafizName")} مطلوب`;
-    if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return "صيغة الجوال غير صحيحة (966 + 9 أرقام)";
-    if (isLegacy) return choice ? choice.problem : tMuddakir(failed ? "loadFailed" : "loading");
+    if (!name.trim()) return fill(tp("isRequired"), { p0: tMuddakir("addHafizName") });
+    if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return tp("phoneFormat");
+    if (isLegacy) return choice ? choice.problem && tMuddakir(choice.problem) : tMuddakir(failed ? "loadFailed" : "loading");
     return null;
   }
 
@@ -128,7 +132,7 @@ export default function AddHafizPage() {
       crumbs={[
         { label: tMuddakir("crumbHome"), href: "/" },
         { label: tMuddakir("crumbAdmin") },
-        { label: "مُدَّكِر", href: "/admin/muddakir" },
+        { label: tp("muddakir"), href: "/admin/muddakir" },
         { label: tMuddakir("addHafizTitle") },
       ]}
     >
@@ -209,7 +213,7 @@ export default function AddHafizPage() {
           {error && <p style={{ color: ui.color.danger, margin: 0, fontSize: ui.text.xs }}>{error}</p>}
 
           <Button type="button" size="sm" onClick={goPreview}>
-            {tMuddakir("addHafizPreviewTitle")} ←
+            {tMuddakir("addHafizPreviewTitle")} <Arrow />
           </Button>
         </Card>
       )}
@@ -259,7 +263,7 @@ export default function AddHafizPage() {
               <bdi dir="ltr" style={{ overflowWrap: "anywhere", fontSize: ui.text.xs }}>{login.url}</bdi>
               <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir("hafizLinkHint")}</span>
               <div style={{ display: "flex", gap: sp(2) }}>
-                <a target="_blank" rel="noreferrer" href={`https://wa.me/${login.phone.replace(/\D/g, "")}?text=${encodeURIComponent(fill(tMuddakir("hafizLinkMessage"), { name: login.name, phone: login.phone, url: login.url }))}`}>
+                <a target="_blank" rel="noreferrer" href={`https://wa.me/${login.phone.replace(/\D/g, "")}?text=${encodeURIComponent(fill(hafizLinkMessage, { name: login.name, phone: login.phone, url: login.url }))}`}>
                   <Button type="button" size="sm">{tMuddakir("hafizLinkWhatsapp")}</Button>
                 </a>
                 <Button type="button" size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(login.url).then(() => setCopied(true))}>
@@ -271,10 +275,10 @@ export default function AddHafizPage() {
           {login && login.state !== "CREATED" && <p style={{ margin: 0, color: ui.color.danger, fontSize: ui.text.xs }}>{tMuddakir(`hafizLink${login.state}`)}</p>}
           <div style={{ display: "flex", gap: sp(2) }}>
             <Button type="button" size="sm" onClick={resetForm}>
-              {tMuddakir("addHafizTitle")} آخر
+              {tMuddakir("addHafizTitle")}{" "}{tp("other")}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => window.location.assign("/admin/muddakir")}>
-              {tMuddakir("colHafiz")} ←
+              {tMuddakir("colHafiz")} <Arrow />
             </Button>
           </div>
         </Card>

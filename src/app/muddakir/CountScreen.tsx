@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { arNum } from "@/lib/format";
-import { tMuddakir as t } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import { BackIcon, Ring } from "./parts";
 import css from "./hafiz.module.css";
 
@@ -24,6 +24,7 @@ interface Props {
 
 /** شاشة التكرار فوق الصفحة. كلّ ضغطةٍ تُحفظ على الجهاز، فتعمل بلا اتّصال. زرّ رجوع الجوال يغلقها. */
 export function CountScreen({ title, range, value, total, hint, linking, mistakes, onTap, onClose, children }: Props) {
+  const t = useT("muddakir");
   const close = useRef(onClose);
   close.current = onClose;
   const circle = useRef<HTMLButtonElement>(null);
@@ -50,7 +51,7 @@ export function CountScreen({ title, range, value, total, hint, linking, mistake
   const back = () => window.history.back();
   const complete = value >= total;
   return createPortal(
-    <div className={`${css.theme} ${css.count}`} role="dialog" aria-modal="true" aria-label={title} dir="rtl">
+    <div className={`${css.theme} ${css.count}`} role="dialog" aria-modal="true" aria-label={title}>
       <div className={css.countIn}>
         <div className={css.countHead}>
           <button type="button" className={css.back} onClick={back} aria-label={t("countBack")}><BackIcon /></button>

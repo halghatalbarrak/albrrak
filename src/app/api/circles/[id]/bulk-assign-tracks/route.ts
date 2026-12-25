@@ -1,6 +1,6 @@
 import { assignMaraqiTrack, getCircleStudentIds } from "@/server/track-assignment";
 import { requireAuth } from "@/server/auth";
-import { errorResponse } from "@/server/http";
+import { errorResponse, errorText } from "@/server/http";
 import { verr } from "@/server/errors";
 
 interface BulkItem {
@@ -34,7 +34,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         await assignMaraqiTrack({ studentId: item.studentId, trackId: item.trackId, source: "BULK", actorId: actor.id, note: item.note });
         results.push({ studentId: item.studentId, ok: true });
       } catch (e) {
-        results.push({ studentId: item.studentId, ok: false, error: e instanceof Error ? e.message : "خطأ غير معروف" });
+        results.push({ studentId: item.studentId, ok: false, error: await errorText(e) });
       }
     }
 

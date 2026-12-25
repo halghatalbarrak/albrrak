@@ -36,4 +36,6 @@ export const attendanceLockEn: Record<AttendanceLockKey, string> = {
   needLoginAdmin: "Sign in as management.",
   loadErr: "Could not load.",
   retry: "Retry",
+  crumbHome: "Home",
+  crumbAdmin: "Administration",
 };

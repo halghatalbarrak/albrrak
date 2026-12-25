@@ -1,9 +1,10 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, Skeleton, ui } from "@/components/ui";
 import { arNum } from "@/lib/format";
 
@@ -21,6 +22,7 @@ interface BidderItem {
 interface Category { id: string; nameAr: string }
 
 export default function MarketPage() {
+  const tMarket = useT("market");
   const router = useRouter();
   const [items, setItems] = useState<BidderItem[] | null>(null);
   const [balance, setBalance] = useState<number | null>(null);
@@ -60,7 +62,7 @@ export default function MarketPage() {
         setErr(tMarket("storeLoadError"));
       }
     })();
-  }, [router]);
+  }, [router, tMarket]);
 
   if (err) return (
     <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: ui.font, color: ui.color.danger }}>
@@ -138,7 +140,7 @@ export default function MarketPage() {
         )}
         <div style={{ marginTop: "1.5rem" }}>
           <Button variant="ghost" onClick={() => router.push("/market/orders")}>
-            {tMarket("ordersTitle")} ←
+            {tMarket("ordersTitle")} <Arrow />
           </Button>
         </div>
       </div>

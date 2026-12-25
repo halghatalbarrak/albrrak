@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { t, type Domain } from "./index";
+import { clientText } from "./client";
+import type { Domain } from "./index";
 import { useLocale } from "./LocaleProvider";
 
 export { useLocale } from "./LocaleProvider";
@@ -12,5 +13,5 @@ export { useLocale } from "./LocaleProvider";
  */
 export function useT(domain: Domain): (key: string) => string {
   const locale = useLocale();
-  return useMemo(() => (key: string) => t(locale, domain, key), [locale, domain]);
+  return useMemo(() => (key: string) => clientText(locale, domain, key), [locale, domain]);
 }

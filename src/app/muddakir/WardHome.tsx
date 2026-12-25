@@ -1,8 +1,9 @@
 "use client";
 
-import { arNum, formatAyah } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { Badge } from "@/components/ui";
-import { tMuddakir as t } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import { MushafButton } from "@/components/mushaf/MushafButton";
 import { Hero, Steps, type Gami } from "./parts";
 import css from "./hafiz.module.css";
@@ -16,6 +17,8 @@ export interface WardView {
 
 /** شاشة ورد التثبيت والورد الدائم (§١٢) بأسلوب شاشة اليوم نفسه. */
 export function WardHome({ ward, doneToday, gami, onComplete }: { ward: WardView; doneToday: number; gami?: Gami | null; onComplete: () => void }) {
+  const { formatAyah } = useFormat();
+  const t = useT("muddakir");
   const tathbit = ward.phase === "TATHBIT";
   const total = ward.wards.length;
   const done = Math.min(doneToday, total);

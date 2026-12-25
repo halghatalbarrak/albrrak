@@ -7,7 +7,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { Button, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
-import { tMuddakir as t } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import { findLineForAyah } from "@/lib/muddakir/tilawa-line-lookup";
 import type { TilawaLineMap } from "@/lib/muddakir/tilawa-line-lookup";
 import type { Microphone, Tilawa, TilawaSession } from "@tilawa/core";
@@ -29,6 +29,7 @@ interface Props {
 }
 
 export function TilawaLocator({ lineMap, modelSize, onLocatedError }: Props) {
+  const t = useT("muddakir");
   const [state, setState] = useState<LocatorState>("idle");
   const [errors, setErrors] = useState<LocatedError[]>([]);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -65,7 +66,7 @@ export function TilawaLocator({ lineMap, modelSize, onLocatedError }: Props) {
       setErrMsg(t("tilawaStartError"));
       setState("idle");
     }
-  }, [modelSize, handleEvent]);
+  }, [modelSize, handleEvent, t]);
 
   const stop = useCallback(async () => {
     if (unsubRef.current) { unsubRef.current(); unsubRef.current = null; }

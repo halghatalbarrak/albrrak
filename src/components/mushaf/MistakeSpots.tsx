@@ -6,13 +6,14 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { player } from "@/lib/mushaf/player";
 import { posKey, type PastSpot } from "@/lib/mushaf/marks";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { bothCalendars, fill, num } from "@/lib/ui-format";
 import { MushafButton } from "./MushafButton";
 import s from "./spots.module.css";
 
 /** «مواضع أخطائي»: كلّ موضعٍ بتاريخه، يُفتح مظلَّلاً، ويُعلَّم أنّه رُوجع. `fold`: تُجلب عند فتحها. */
 export function MistakeSpots({ studentId, fold = false, mine = studentId === "me" }: { studentId: string; fold?: boolean; mine?: boolean }) {
+  const { surahName } = useFormat();
   const t = useT("mushaf");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);

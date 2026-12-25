@@ -1,10 +1,12 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
+import { INTL } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Badge, Button, Table, ui, sp, type Column } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT, useLocale } from "@/i18n/useT";
 import { arNum } from "@/lib/format";
 import { LIST } from "../shared";
 
@@ -23,14 +25,16 @@ async function tok(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-function fmtDate(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", {
+function fmtDate(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleString(INTL[locale], {
     timeZone: "Asia/Riyadh", day: "numeric", month: "numeric", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
 }
 
 export default function AdminMarketOrdersPage() {
+  const locale = useLocale();
+  const t = useT("market");
   const { me } = useMe();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -44,7 +48,7 @@ export default function AdminMarketOrdersPage() {
     if (!res.ok) { setErr(t("adminOrdersLoadError")); return; }
     const data = (await res.json()) as { orders: Order[] };
     setOrders(data.orders);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -71,7 +75,7 @@ export default function AdminMarketOrdersPage() {
       </span>
     ) },
     { key: "price", header: t("adminOrdersColPaid"), cell: (o) => <>{arNum(o.pricePaid)} {t("storePoints")}</> },
-    { key: "date", header: t("adminOrdersColDate"), cell: (o) => fmtDate(o.createdAt) },
+    { key: "date", header: t("adminOrdersColDate"), cell: (o) => fmtDate(o.createdAt, locale) },
     { key: "status", header: t("adminOrdersColStatus"), cell: (o) => o.deliveredAt
       ? <Badge tone="success">{t("adminOrdersDelivered")}</Badge>
       : <Badge tone="neutral">{t("adminOrdersPending")}</Badge>

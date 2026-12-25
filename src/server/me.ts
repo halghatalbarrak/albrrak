@@ -1,3 +1,4 @@
+import { serverText } from "@/i18n/server";
 import { ProgramKey, type Locale, type MuddakirStaffRole, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -114,6 +115,7 @@ export async function getMyStudentSession(
   const student = user?.student;
   if (!student) return empty;
 
+  const t = await serverText();
   let position;
   try {
     position = await getStudentPosition(student.id, db);
@@ -126,7 +128,7 @@ export async function getMyStudentSession(
     return {
       ...empty, hasStudent: true, program: position.program, state: student.state, started: position.started,
       positionLabel: position.current?.label ?? null,
-      suggestions: { memorize: "تابِع القاعدة المدنية مع معلّمك", review: "—" },
+      suggestions: { memorize: t("meQaidah"), review: "—" },
     };
   }
 
@@ -137,12 +139,12 @@ export async function getMyStudentSession(
     getHifzGate(student.id, today, db),
     todayTarget(student.id, today, db),
   ]);
-  const memorize = off ? "لا حلقة اليوم" : gate.mustRepeat && gate.range
-    ? `أعِد مقطع أمس مع معلّمك (${rangeStr(gate.range)})`
-    : "حفظٌ جديد مع معلّمك";
+  const memorize = off ? t("meNoCircle") : gate.mustRepeat && gate.range
+    ? t("meRepeat", { range: rangeStr(gate.range) })
+    : t("meNew");
   const review = off ? "—" : cons.review.khums > 0
-    ? `راجِع خُمس محفوظك اليوم (≈ ${cons.review.khums} مقاطع)`
-    : "لا مراجعة اليوم";
+    ? t("meReview", { n: cons.review.khums })
+    : t("meNoReview");
 
   return {
     hasStudent: true, program: position.program, state: student.state, started: position.started,

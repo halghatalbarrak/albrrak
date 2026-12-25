@@ -1,5 +1,8 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
+import { useFormat } from "@/i18n/useFormat";
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useOpenedInView } from "@/lib/useListPlace";
 
@@ -7,7 +10,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Input, Select, Badge, SectionTitle, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
-import { tDisplay as t } from "@/i18n/ar/display";
+import { useT } from "@/i18n/useT";
 
 type CopyStatus = "ready" | "legacy" | "keyMissing" | "none";
 interface ScreenRow { id: string; kind: "MOSQUE" | "HOME"; nameAr: string; studentId: string | null; active: boolean; hasActiveToken: boolean; copy: CopyStatus }
@@ -28,6 +31,9 @@ async function token(): Promise<string | null> {
 }
 
 export default function DisplayAdminPage() {
+  const td = useDataText();
+  const tp = useT("pages");
+  const t = useT("display");
   const { me } = useMe();
   const [screens, setScreens] = useState<ScreenRow[]>([]);
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -78,7 +84,7 @@ export default function DisplayAdminPage() {
     const res = await api("/api/admin/display", { method: "POST", body: JSON.stringify(body) });
     if (!res) return null;
     if (res.ok) { setMsg(ok); await load(); if (detail) await openDetail(detail.id); return res; }
-    setMsg(((await res.json()) as { error?: string }).error ?? "تعذّر."); return null;
+    setMsg(((await res.json()) as { error?: string }).error ?? tp("failed")); return null;
   };
 
   const searchSon = async (q: string) => {
@@ -89,7 +95,7 @@ export default function DisplayAdminPage() {
   };
 
   const create = async () => {
-    if (!nameAr.trim() || (kind === "HOME" && !sonId)) { setMsg("أكمل البيانات."); return; }
+    if (!nameAr.trim() || (kind === "HOME" && !sonId)) { setMsg(tp("fillAll")); return; }
     const res = await act({ action: "createScreen", kind, nameAr, studentId: kind === "HOME" ? sonId : null }, t("saved"));
     if (res) { setNameAr(""); setSonId(null); setSonQuery(""); setSonResults([]); }
   };
@@ -117,15 +123,15 @@ export default function DisplayAdminPage() {
     const fd = new FormData(); fd.append("file", file); for (const [k, v] of Object.entries(extra)) fd.append(k, v);
     const res = await api("/api/admin/display/upload", { method: "POST", body: fd });
     if (res?.ok) { setMsg(t("saved")); await load(); if (detail) await openDetail(detail.id); }
-    else if (res) setMsg(((await res.json()) as { error?: string }).error ?? "تعذّر الرفع.");
+    else if (res) setMsg(((await res.json()) as { error?: string }).error ?? tp("uploadFailed"));
   };
 
   if (status === "unauth")
-    return <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}><p>{t("needLogin")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("loginLink")}</a></main>;
+    return <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}><p>{t("needLogin")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("loginLink")}</a></main>;
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} userName={me?.name} activeHref="/admin/display"
-      title={t("adminTitle")} crumbs={[{ label: "الرئيسة", href: "/" }, { label: "الإدارة" }, { label: t("adminTitle") }]}>
+      title={t("adminTitle")} crumbs={[{ label: tp("home"), href: "/" }, { label: tp("administration") }, { label: t("adminTitle") }]}>
 
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
@@ -167,7 +173,7 @@ export default function DisplayAdminPage() {
             {s.copy === "legacy" && <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("renewForCopy")}</span>}
             {s.copy === "keyMissing" && <Button size="sm" variant="ghost" disabled title={t("copyKeyMissing")}>{t("copyLink")}</Button>}
             {s.hasActiveToken && <Button size="sm" variant="ghost" onClick={() => void act({ action: "revokeToken", screenId: s.id })}>{t("revokeLink")}</Button>}
-            <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(`${t("delete")} «${s.nameAr}»؟`)) void act({ action: "deleteScreen", screenId: s.id }); }}>{t("delete")}</Button>
+            <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(fill(tp("actionNameQ"), { p0: t("delete"), p1: s.nameAr }))) void act({ action: "deleteScreen", screenId: s.id }); }}>{t("delete")}</Button>
             <label style={{ fontSize: ui.text.xs, color: ui.color.muted, display: "flex", alignItems: "center", gap: 4 }}>
               {s.kind === "MOSQUE" ? t("uploadMosqueBg") : t("uploadHomeBg")}
               <input type="file" accept="image/*,video/mp4" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f, { target: "background", screenKind: s.kind }); }} />
@@ -188,7 +194,7 @@ export default function DisplayAdminPage() {
               <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" }}>
                 <Select value={addProg} onChange={(e) => setAddProg(e.target.value)} style={{ width: "auto" }} aria-label={t("selectProgram")}>
                   <option value="">— {t("selectProgram")} —</option>
-                  {programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+                  {programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
                 </Select>
                 <Button size="sm" disabled={!addProg} onClick={() => { void act({ action: "addProgramSlide", screenId: s.id, programId: addProg }); setAddProg(""); }}>{t("addProgramSlide")}</Button>
                 <label style={{ fontSize: ui.text.xs, color: ui.color.primary, cursor: "pointer", fontWeight: 600 }}>
@@ -210,7 +216,7 @@ export default function DisplayAdminPage() {
                 <div key={sl.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", fontSize: ui.text.xs }}>
                   <span>{arNum(i + 1)}.</span>
                   <Badge tone="neutral">{sl.kind === "PROGRAM" ? t("programSlide") : sl.kind === "GROUP" ? t("groupSlide") : t("imageSlide")}</Badge>
-                  <span>{sl.programNameAr ?? sl.groupNameAr ?? (sl.imageUrl ? "🖼" : "")}</span>
+                  <span>{td(sl.programNameAr) ?? sl.groupNameAr ?? (sl.imageUrl ? "🖼" : "")}</span>
                   <Input type="number" defaultValue={sl.durationSec} style={{ width: 72 }} onBlur={(e) => { const v = Number(e.target.value); if (v && v !== sl.durationSec) void act({ action: "setSlide", slideId: sl.id, durationSec: v }); }} aria-label={t("durationSec")} />
                   <Badge tone={sl.active ? "success" : "neutral"}>{sl.active ? t("activeLabel") : "—"}</Badge>
                   <Button size="sm" variant="ghost" onClick={() => void act({ action: "setSlide", slideId: sl.id, active: !sl.active })}>{sl.active ? t("disable") : t("enable")}</Button>
@@ -232,6 +238,8 @@ export default function DisplayAdminPage() {
 // ───────────── قسم المجموعات لكل شاشة (ج-١٤) ─────────────
 function GroupsSection({ detail, circles, act, newGroupName, setNewGroupName, newGroupCircles, setNewGroupCircles, newGroupMin, setNewGroupMin }:
   { detail: Detail; circles: CircleItem[]; act: (body: Record<string, unknown>) => Promise<Response | null>; newGroupName: string; setNewGroupName: (v: string) => void; newGroupCircles: string[]; setNewGroupCircles: (v: string[]) => void; newGroupMin: string; setNewGroupMin: (v: string) => void }) {
+  const tp = useT("pages");
+  const t = useT("display");
   const toggleCircle = (id: string) => setNewGroupCircles(newGroupCircles.includes(id) ? newGroupCircles.filter((x) => x !== id) : [...newGroupCircles, id]);
   const create = () => {
     if (!newGroupName.trim() || newGroupCircles.length === 0) return;
@@ -244,8 +252,8 @@ function GroupsSection({ detail, circles, act, newGroupName, setNewGroupName, ne
       {detail.groups.length === 0 ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t("noGroups")}</p> : detail.groups.map((g) => (
         <div key={g.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", fontSize: ui.text.xs }}>
           <strong>{g.nameAr}</strong>
-          <span style={{ color: ui.color.muted }}>({g.circleIds.length} حلقة · الحدّ {arNum(g.minStudents)})</span>
-          <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(`${t("deleteGroup")} «${g.nameAr}»؟`)) void act({ action: "deleteGroup", groupId: g.id }); }}>{t("deleteGroup")}</Button>
+          <span style={{ color: ui.color.muted }}>({g.circleIds.length}{" "}{tp("circlesMax")}{" "}{arNum(g.minStudents)})</span>
+          <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(fill(tp("actionNameQ"), { p0: t("deleteGroup"), p1: g.nameAr }))) void act({ action: "deleteGroup", groupId: g.id }); }}>{t("deleteGroup")}</Button>
         </div>
       ))}
       <Card style={{ padding: sp(2), display: "flex", flexDirection: "column", gap: sp(2), background: ui.color.soft }}>
@@ -277,6 +285,7 @@ const PRAYER_ORDER: Prayer[] = ["FAJR", "DHUHR", "ASR", "MAGHRIB", "ISHA"];
 
 // تعديلٌ يدويّ بالدقائق لكل صلاة فوق حساب أمّ القرى (§١٠)، افتراضيّه ٠.
 function PrayerAdjustForm({ adjust, screenId, act }: { adjust: Record<Prayer, number>; screenId: string; act: (body: Record<string, unknown>) => Promise<Response | null> }) {
+  const t = useT("display");
   const [vals, setVals] = useState<Record<Prayer, string>>({ FAJR: String(adjust.FAJR), DHUHR: String(adjust.DHUHR), ASR: String(adjust.ASR), MAGHRIB: String(adjust.MAGHRIB), ISHA: String(adjust.ISHA) });
   const save = () => {
     const out = {} as Record<Prayer, number>;
@@ -298,6 +307,10 @@ function PrayerAdjustForm({ adjust, screenId, act }: { adjust: Record<Prayer, nu
 }
 
 function Schedules({ detail, programs, act }: { detail: Detail; programs: Program[]; act: (body: Record<string, unknown>) => Promise<Response | null> }) {
+  const td = useDataText();
+  const { comma } = useFormat();
+  const tp = useT("pages");
+  const t = useT("display");
   const [editId, setEditId] = useState<string | null>(null);
   const [startMode, setStartMode] = useState<StartMode>("PRAYER");
   const [prayer, setPrayer] = useState<Prayer>("ASR");
@@ -332,9 +345,9 @@ function Schedules({ detail, programs, act }: { detail: Detail; programs: Progra
   const toggleDay = (bit: number) => setDaysMask((m) => (m & (1 << bit) ? m & ~(1 << bit) : m | (1 << bit)));
   const move = (i: number, dir: -1 | 1) => { const ids = detail.schedules.map((x) => x.id); const j = i + dir; if (j < 0 || j >= ids.length) return; [ids[j], ids[i]] = [ids[i], ids[j]]; void act({ action: "reorderSchedules", screenId: detail.id, orderedIds: ids }); };
 
-  const startLabel = (sc: ScheduleRow) => sc.startMode === "PRAYER" && sc.prayer && sc.rel ? `${t(sc.rel === "AFTER" ? "relAfter" : "relBefore")} ${t(PRAYER_LABEL[sc.prayer])} ${arNum(sc.offsetMin)}د` : (sc.fixedTime ?? "");
+  const startLabel = (sc: ScheduleRow) => sc.startMode === "PRAYER" && sc.prayer && sc.rel ? fill(tp("relOffset"), { p0: t(sc.rel === "AFTER" ? "relAfter" : "relBefore"), p1: t(PRAYER_LABEL[sc.prayer]), p2: arNum(sc.offsetMin) }) : (sc.fixedTime ?? "");
   const contentLabel = (sc: ScheduleRow) => sc.contentMode === "PROGRAM" ? (sc.programNameAr ?? t("contentProgram")) : `${t("contentSlides")} (${arNum(sc.slideIds.length)})`;
-  const daysLabel = (mask: number) => mask === 127 ? t("allDays") : DAY_LABEL.filter((_, bit) => mask & (1 << bit)).map((k) => t(k)).join("\u060C ");
+  const daysLabel = (mask: number) => mask === 127 ? t("allDays") : DAY_LABEL.filter((_, bit) => mask & (1 << bit)).map((k) => t(k)).join(comma);
 
   return (
     <div style={{ borderTop: `1px solid ${ui.color.border}`, paddingTop: sp(2), marginTop: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
@@ -358,7 +371,7 @@ function Schedules({ detail, programs, act }: { detail: Detail; programs: Progra
       {detail.schedules.length === 0 ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t("noSchedules")}</p> : detail.schedules.map((sc, i) => (
         <div key={sc.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", fontSize: ui.text.xs }}>
           <span>{arNum(i + 1)}.</span>
-          <span style={{ fontWeight: 600 }}>{startLabel(sc)} · {arNum(sc.durationMin)}د · {contentLabel(sc)}</span>
+          <span style={{ fontWeight: 600 }}>{startLabel(sc)} · {arNum(sc.durationMin)}{tp("minDot")}{" "}{contentLabel(sc)}</span>
           <Badge tone="neutral">{daysLabel(sc.daysMask)}</Badge>
           <Badge tone={sc.active ? "success" : "neutral"}>{sc.active ? t("activeLabel") : "—"}</Badge>
           <Button size="sm" variant="ghost" onClick={() => loadForEdit(sc)}>{t("editSchedule")}</Button>
@@ -401,14 +414,14 @@ function Schedules({ detail, programs, act }: { detail: Detail; programs: Progra
           {contentMode === "PROGRAM" ? (
             <Select value={programId} onChange={(e) => setProgramId(e.target.value)} style={{ width: "auto" }} aria-label={t("contentProgram")}>
               <option value="">— {t("selectProgram")} —</option>
-              {programs.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+              {programs.map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
             </Select>
           ) : (
             <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap" }}>
               {detail.slides.length === 0 ? <span style={{ color: ui.color.muted }}>{t("noScreens")}</span> : detail.slides.map((sl) => (
                 <label key={sl.id} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                   <input type="checkbox" checked={slideSel.includes(sl.id)} onChange={() => toggleSlide(sl.id)} />
-                  {sl.programNameAr ?? (sl.imageUrl ? "🖼" : "—")}
+                  {td(sl.programNameAr) ?? (sl.imageUrl ? "🖼" : "—")}
                 </label>
               ))}
             </div>

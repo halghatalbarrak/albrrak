@@ -28,10 +28,10 @@ export async function findStudentIdByPhone(phone: string, db: PrismaClient = pri
   return (students.find((s) => s.user.authId) ?? students[0])?.id ?? null;
 }
 
-/** يتحقّق من أنّ للمشرف سعةٌ لحافظٍ إضافيّ (< maxHafizPerSupervisor). يُرجع null إن كانت السعة كافية، ورسالةً إن امتلأت. */
+/** يتحقّق من أنّ للمشرف سعةٌ لحافظٍ إضافيّ (< maxHafizPerSupervisor). يُرجع null إن كانت السعة كافية، ومفتاح الرسالة إن امتلأت. */
 export async function checkSupervisorCapacity(supervisorId: string, db: PrismaClient = prisma): Promise<string | null> {
   const count = await db.muddakirSupervision.count({ where: { supervisorId, endedAt: null } });
-  if (count >= 4) return "المشرف بلغ الحدّ الأقصى (4 حفّاظ)";
+  if (count >= 4) return "importSupervisorFull";
   return null;
 }
 

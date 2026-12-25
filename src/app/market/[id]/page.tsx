@@ -1,9 +1,10 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { AppShell, Button, ui } from "@/components/ui";
 import { arNum } from "@/lib/format";
 
@@ -19,6 +20,7 @@ interface ItemDetail {
 }
 
 export default function MarketItemPage() {
+  const tMarket = useT("market");
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<ItemDetail | null>(null);
@@ -56,7 +58,7 @@ export default function MarketItemPage() {
         setErr(tMarket("storeLoadError"));
       }
     })();
-  }, [id, router]);
+  }, [id, router, tMarket]);
 
   async function handleBuy() {
     if (!token || !item) return;
@@ -93,7 +95,7 @@ export default function MarketItemPage() {
     <AppShell roles={roles} title={item?.nameAr ?? tMarket("storeTitle")} activeHref="/market">
       <div style={{ maxWidth: 600, margin: "0 auto", padding: "1rem", fontFamily: ui.font }}>
         <Button variant="ghost" onClick={() => router.push("/market")} style={{ marginBottom: "1rem" }}>
-          ← {tMarket("storeBack")}
+          <Arrow back /> {tMarket("storeBack")}
         </Button>
         {err && <p style={{ color: ui.color.danger, marginBottom: "0.75rem" }}>{err}</p>}
         {item === null ? (

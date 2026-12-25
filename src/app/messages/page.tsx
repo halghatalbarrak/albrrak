@@ -6,8 +6,8 @@ import { useOpenedInView } from "@/lib/useListPlace";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Badge, EmptyState, Skeleton, ui, sp } from "@/components/ui";
-import { tMessages } from "@/i18n/ar/messages";
-import { hijri } from "@/lib/format";
+import { useT } from "@/i18n/useT";
+import { useFormat } from "@/i18n/useFormat";
 
 interface Msg { id: string; studentName: string; kind: string; subject: string; body: string; createdAt: string; read: boolean }
 
@@ -17,6 +17,9 @@ async function token(): Promise<string | null> {
 }
 
 export default function MessagesPage() {
+  const tp = useT("pages");
+  const { hijri } = useFormat();
+  const tMessages = useT("messages");
   const { me } = useMe();
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -41,10 +44,10 @@ export default function MessagesPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/messages"
-      title="الرسائل" crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التعلّم" }, { label: "الرسائل" }]}>
+      title={tp("messages")} crumbs={[{ label: tp("home"), href: "/" }, { label: tp("learning") }, { label: tp("messages") }]}>
 
       {!msgs && <div style={{ display: "flex", flexDirection: "column", gap: sp(2) }}>{[0, 1].map((i) => <Skeleton key={i} height={64} />)}</div>}
-      {msgs && msgs.length === 0 && <EmptyState title="لا رسائل بعد" description="تصلكم تقارير الأسبوع وتنبيهات الغياب هنا بإذن الله." />}
+      {msgs && msgs.length === 0 && <EmptyState title={tp("noMessages")} description={tp("noMessagesHint")} />}
 
       {msgs && msgs.map((m) => (
         <Card key={m.id} style={{ marginBottom: sp(3), padding: 0, overflow: "hidden" }}>

@@ -1,7 +1,7 @@
 import { Gender } from "@prisma/client";
 import { type ApplicationInput } from "./application";
 import { computeAge } from "./age-policy";
-import { ValidationError, verr } from "./errors";
+import { verr } from "./errors";
 
 function str(v: unknown, field: string): string {
   if (typeof v !== "string" || v.trim() === "") {
@@ -65,23 +65,17 @@ export function parseApplicationInput(
 
   // جوال الطالب: اختياري لمن دون ١٣، إلزامي لمن بلغها (فهو شرط الحساب — §٤/م٤).
   if (age >= 13 && !studentPhone) {
-    throw new ValidationError(
-      "الطالب بلغ الثالثة عشرة: رقم جواله إلزامي (فهو شرط حسابه). يُترك فارغًا لمن دونها فقط.",
-    );
+    throw verr("teenPhoneMandatory");
   }
 
   // جوال الطالب ≠ جوال الولي — وإلا اصطدم بحساب الولي (بريدٌ اصطناعيّ واحد) فسقط القبول.
   if (studentPhone && digits(studentPhone) === digits(guardianPhone)) {
-    throw new ValidationError(
-      "جوال الطالب لا يكون نفس جوال ولي الأمر. اتركه فارغًا إن لم يكن له جوال.",
-    );
+    throw verr("studentPhoneNotGuardian");
   }
 
   // جوال الطوارئ ≠ جوال الولي — فلا نفع لجهةٍ تُطلَب حين لا يردّ الولي وهي جواله نفسه.
   if (digits(emergencyPhone) === digits(guardianPhone)) {
-    throw new ValidationError(
-      "جوال الطوارئ لا يكون نفس جوال ولي الأمر — فما نفعه حين لا يردّ الولي؟",
-    );
+    throw verr("emergencyPhoneNotGuardian");
   }
 
   return {

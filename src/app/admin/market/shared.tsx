@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Input, Field, ui, sp, Select } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 
 export interface Item {
   id: string;
@@ -45,6 +45,7 @@ export function itemToForm(item: Item): typeof EMPTY {
 }
 
 export function MarketForm({ initial }: { initial: Item | null }) {
+  const t = useT("market");
   const router = useRouter();
   const [form, setForm] = useState<typeof EMPTY>(initial ? itemToForm(initial) : EMPTY);
   const [err, setErr] = useState<string | null>(null);

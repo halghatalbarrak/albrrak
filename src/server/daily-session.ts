@@ -1,3 +1,4 @@
+import { serverText, type ServerText } from "@/i18n/server";
 import {
   AutoEventType,
   ProgramKey,
@@ -806,15 +807,15 @@ export interface CircleSessionBoard {
 }
 
 /** الخطوة التالية المقترحة لطالب — أولويّةٌ واحدةٌ واضحة (قاعدة: النظام يوجّه). */
-function suggestNextStep(v: SessionView): string {
-  if (v.program !== ProgramKey.MARAQI) return "في القاعدة المدنية — تابِع سلّمه";
-  if (!v.position.started) return "لم يبدأ بعد";
-  if (v.hifzGate?.mustRepeat) return "يعيد مقطع أمس (لم يُتقن) — لا حفظ جديد";
+function suggestNextStep(v: SessionView, t: ServerText): string {
+  if (v.program !== ProgramKey.MARAQI) return t("stepQaidah");
+  if (!v.position.started) return t("stepNotStarted");
+  if (v.hifzGate?.mustRepeat) return t("stepRepeat");
   const memorizedToday = v.session?.hifzFromSurah != null;
-  if (!memorizedToday) return "حفظٌ جديد اليوم";
-  if (v.session?.tarseekhDone !== true) return "سمِّع الترسيخ";
-  if (v.weeklyReview && !v.weeklyReview.complete) return "أكمِل خُمس المراجعة";
-  return "اكتملت جلسته اليوم ✓";
+  if (!memorizedToday) return t("stepNew");
+  if (v.session?.tarseekhDone !== true) return t("stepTarseekh");
+  if (v.weeklyReview && !v.weeklyReview.complete) return t("stepReview");
+  return t("stepDone");
 }
 
 /**
@@ -842,6 +843,7 @@ export async function getCircleSessionBoard(
   const d = toDateOnly(date);
   const studentIds = roster.map((s) => s.id);
 
+  const t = await serverText();
   // ٢. استعلامان مجمَّعان (بدلاً من 2N استعلاماً مستقلاً)
   const [todaySessions, deferredToday, yesterdaySessions] = await Promise.all([
     db.dailySession.findMany({
@@ -926,7 +928,7 @@ export async function getCircleSessionBoard(
           : null,
         weeklyComplete: weeklyReview?.complete ?? false,
         mustRepeat: hifzGate?.mustRepeat ?? false,
-        nextStep: suggestNextStep(v),
+        nextStep: suggestNextStep(v, t),
       };
     }),
   );

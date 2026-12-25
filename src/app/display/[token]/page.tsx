@@ -8,7 +8,7 @@ import { ui } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { partitionRanking, pickBackground } from "@/lib/display-tv";
 import { pickActiveWindow } from "@/lib/display-schedule";
-import { tDisplay as t } from "@/i18n/ar/display";
+import { useT } from "@/i18n/useT";
 
 // صفحة العرض بملء الشاشة (وضع التلفاز، ش٤) — عامّةٌ بلا دخول. تتابعُ شرائح، تحديثٌ آليّ وإعادة
 // اتّصالٍ بإبقاء آخر بياناتٍ سليمة، بلا تسرّب ذاكرة (مؤقّتاتٌ مرجعيّةٌ تُنظَّف). الهوية الجديدة.
@@ -27,6 +27,7 @@ const FRAME = ["/brand/badge-frame-gold.webp", "/brand/badge-frame-silver.webp",
 const MIN_REFRESH = 60, MAX_BACKOFF = 300;
 
 export default function DisplayTvPage() {
+  const t = useT("display");
   const token = String((useParams() as { token?: string }).token ?? "");
   const [data, setData] = useState<Payload | null>(null);
   const [failed, setFailed] = useState(false);
@@ -185,6 +186,7 @@ function Medallion({ rank }: { rank: number }) {
 
 // البيت: بطاقة الابن (مُبرَزة) + العشرة الأوائل مع إبراز الابن أينما كان.
 function HomeSlide({ slide }: { slide: { programNameAr: string; son: Son; top: HomeTop[] } }) {
+  const t = useT("display");
   const { son } = slide;
   return (
     <>

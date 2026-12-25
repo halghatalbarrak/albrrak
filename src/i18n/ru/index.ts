@@ -1,44 +1,40 @@
-// Русские словари интерфейса — заглушка, реэкспортирующая арабские словари до PR-3
-// (реальные переводы). Справочник: docs/I18N_GLOSSARY.md.
-// Стражи CI (glossary-guards.test.ts): без транслитерации названия азбуки и без торговых терминов в экономике.
-export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
+// Russian dictionaries: every key of ../ar (translated.test.ts). Reference: docs/I18N_GLOSSARY.md.
+// CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
+export { muddakirRu as muddakir } from "./muddakir";
 export { gamificationRu as gamification } from "./gamification";
 export { attendanceLockRu as attendanceLock } from "./attendance-lock";
-export { displayAr as display } from "@/i18n/ar/display";
-export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";
-// домены admin (PR-1b) — откат к арабскому до перевода.
-export { applicationsAr as applications } from "@/i18n/ar/applications";
-export { approvalsAr as approvals } from "@/i18n/ar/approvals";
-export { arifsAr as arifs } from "@/i18n/ar/arifs";
-export { circlesAr as circles } from "@/i18n/ar/circles";
+export { displayRu as display } from "./display";
+export { maraqiRu as maraqi } from "./maraqi";
+export { applicationsRu as applications } from "./applications";
+export { approvalsRu as approvals } from "./approvals";
+export { arifsRu as arifs } from "./arifs";
+export { circlesRu as circles } from "./circles";
 export { economyRu as economy } from "./economy";
-export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
-export { grantPointsAr as grantPoints } from "@/i18n/ar/grant-points";
+export { enrollmentRu as enrollment } from "./enrollment";
+export { grantPointsRu as grantPoints } from "./grant-points";
 export { hasadRu as hasad } from "./hasad";
-export { marketAr as market } from "@/i18n/ar/market";
-export { programsAr as programs } from "@/i18n/ar/programs";
-export { sessionAr as session } from "@/i18n/ar/session";
-export { studentsAr as students } from "@/i18n/ar/students";
-export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
-export { pwaAr as pwa } from "@/i18n/ar/pwa";
+export { marketRu as market } from "./market";
+export { programsRu as programs } from "./programs";
+export { sessionRu as session } from "./session";
+export { studentsRu as students } from "./students";
+export { studentImportRu as studentImport } from "./student-import";
+export { pwaRu as pwa } from "./pwa";
 export { navRu as nav } from "./nav";
 export { unifiedRu as unified } from "./unified";
-export { meAr as me } from "@/i18n/ar/me";
-export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview";
-export { programsPageAr as programsPage } from "@/i18n/ar/programs-page";
-export { sellAr as sell } from "@/i18n/ar/sell";
-export { verifyAr as verify } from "@/i18n/ar/verify";
-export { usersAr as users } from "@/i18n/ar/users";
-// публичные страницы (PR-1d) — откат к арабскому до перевода.
-export { loginAr as login } from "@/i18n/ar/login";
-export { applyAr as apply } from "@/i18n/ar/apply";
-export { activateAr as activate } from "@/i18n/ar/activate";
-// сообщения об ошибках сервера (PR-1e) — откат к арабскому до перевода.
-export { errorsAr as errors } from "@/i18n/ar/errors";
+export { meRu as me } from "./me";
+export { appshellPreviewRu as appshellPreview } from "./appshell-preview";
+export { programsPageRu as programsPage } from "./programs-page";
+export { sellRu as sell } from "./sell";
+export { verifyRu as verify } from "./verify";
+export { usersRu as users } from "./users";
+export { loginRu as login } from "./login";
+export { applyRu as apply } from "./apply";
+export { activateRu as activate } from "./activate";
+export { errorsRu as errors } from "./errors";
 export { appshellRu as appshell } from "./appshell";
-export { messagesAr as messages } from "@/i18n/ar/messages";
-export { setupAr as setup } from "@/i18n/ar/setup";
-export { eventsAr as events } from "@/i18n/ar/events";
+export { messagesRu as messages } from "./messages";
+export { setupRu as setup } from "./setup";
+export { eventsRu as events } from "./events";
 export { adminHomeRu as adminHome } from "./admin-home";
 export { attendanceRu as attendance } from "./attendance";
 export { studentNewRu as studentNew } from "./student-new";
@@ -62,3 +58,13 @@ export { followUpRu as followUp } from "./follow-up";
 export { guardianMessageRu as guardianMessage } from "./guardian-message";
 export { mushafRu as mushaf } from "./mushaf";
 export { circlePeriodRu as circlePeriod } from "./circle-period";
+export { guardianRu as guardian } from "./guardian";
+export { donorRu as donor } from "./donor";
+export { dashboardRu as dashboard } from "./dashboard";
+export { trashRu as trash } from "./trash";
+export { dailyRecorderRu as dailyRecorder } from "./daily-recorder";
+export { homeRu as home } from "./home";
+export { pagesRu as pages } from "./pages";
+export { analyticsRu as analytics } from "./analytics";
+export { serverRu as server } from "./server";
+export { dataRu as data } from "./data";

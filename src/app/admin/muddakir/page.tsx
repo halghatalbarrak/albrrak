@@ -1,12 +1,14 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { KhatmLine } from "@/components/Khatm";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Table, EmptyState, ui, sp, type Column } from "@/components/ui";
-import { tMuddakir, stageLabel, supervisorLoadLabel } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { EnrollSearch } from "./EnrollSearch";
 import { PositionDialog } from "./PositionDialog";
 import { newDraft, PositionEditor, PositionSummary, resolveDraft, useMushafMap, type PositionDraft } from "./PositionEditor";
@@ -33,10 +35,12 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const deliveryLabel = (m: "IN_PERSON" | "REMOTE") => tMuddakir(m === "REMOTE" ? "deliveryRemote" : "deliveryInPerson");
+const deliveryKey = (m: "IN_PERSON" | "REMOTE") => (m === "REMOTE" ? "deliveryRemote" : "deliveryInPerson");
 const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `${sp(4)} 0 ${sp(2)}` };
 
 export default function MuddakirAdminPage() {
+  const tMuddakir = useT("muddakir");
+  const { stageLabel, supervisorLoadLabel } = useMuddakirText();
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
@@ -97,7 +101,7 @@ export default function MuddakirAdminPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
         <p>{tMuddakir("needLogin")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tMuddakir("login")}</a>
       </main>
@@ -138,7 +142,7 @@ export default function MuddakirAdminPage() {
         </div>
       ),
     },
-    { key: "delivery", header: tMuddakir("colDelivery"), cell: (h) => deliveryLabel(h.deliveryMode) },
+    { key: "delivery", header: tMuddakir("colDelivery"), cell: (h) => tMuddakir(deliveryKey(h.deliveryMode)) },
     { key: "track", header: tMuddakir("track"), cell: (h) => tMuddakir(h.track === 1 ? "track1" : h.track === 2 ? "track2" : "track3") },
     { key: "mode", header: tMuddakir("modeLabel"), cell: (h) => (
       <Button type="button" size="sm" variant="ghost"
@@ -158,7 +162,7 @@ export default function MuddakirAdminPage() {
   const readColumns: Column<Hafiz>[] = [
     { key: "name", header: tMuddakir("colHafiz"), cell: (h) => <div style={{ minWidth: 180 }}><strong>{h.name}</strong><KhatmLine studentId={h.studentId} /></div> },
     { key: "stage", header: tMuddakir("colStage"), cell: (h) => stageLabel(h.stage) },
-    { key: "delivery", header: tMuddakir("colDelivery"), cell: (h) => deliveryLabel(h.deliveryMode) },
+    { key: "delivery", header: tMuddakir("colDelivery"), cell: (h) => tMuddakir(deliveryKey(h.deliveryMode)) },
     { key: "track", header: tMuddakir("track"), cell: (h) => tMuddakir(h.track === 1 ? "track1" : h.track === 2 ? "track2" : "track3") },
   ];
 
@@ -170,7 +174,7 @@ export default function MuddakirAdminPage() {
       {canManage && (
         <div style={{ display: "flex", justifyContent: "flex-end", margin: `${sp(1)} 0` }}>
           <a href="/admin/muddakir/import" style={{ color: ui.color.primary, fontSize: ui.text.xs, fontWeight: 600 }}>
-            ← {tMuddakir("importLink")}
+            {tMuddakir("importLink")} <Arrow />
           </a>
         </div>
       )}

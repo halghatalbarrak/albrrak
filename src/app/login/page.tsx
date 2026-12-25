@@ -8,11 +8,11 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { resumeSession } from "@/lib/resume-session";
 import { emailVariants } from "@/lib/phone";
 import { Button, Card, Field, inputStyle, NabawiBackdrop, PasswordInput, ui, sp } from "@/components/ui";
-import { tLogin as t } from "@/i18n/ar/login";
+import { useT } from "@/i18n/useT";
 
-const BRAND = t("brand");
 
 export default function LoginPage() {
+  const t = useT("login");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -61,11 +61,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main dir="rtl" style={{ background: "linear-gradient(160deg, var(--login-bg-from), var(--login-bg-to))", minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text,
+    <main style={{ background: "linear-gradient(160deg, var(--login-bg-from), var(--login-bg-to))", minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text,
       position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(4), padding: sp(4) }}>
       <NabawiBackdrop />
       {/* المحتوى فوق الطبقة الزخرفيّة */}
-      <Link href="/" aria-label={BRAND} style={{ position: "relative", zIndex: 1 }}><img src="/png/logo.png" alt={BRAND} style={{ height: 140, width: "auto" }} /></Link>
+      <Link href="/" aria-label={t("brand")} style={{ position: "relative", zIndex: 1 }}><img src="/png/logo.png" alt={t("brand")} style={{ height: 140, width: "auto" }} /></Link>
       {state !== "form" && (
         <div role="status" style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
           <p>{t(state)}</p>

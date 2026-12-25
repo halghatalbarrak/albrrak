@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- شعارٌ من public/ بأبعادٍ ثابتة؛ لا يحتاج next/image. */
 
+import { fill } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,12 +11,11 @@ import { homeFor, landingAfterLogin } from "@/lib/home-for";
 import { savedModeHome } from "@/lib/admin-mode";
 import { hasSession } from "@/lib/browser-session";
 import { AppShell, Button, Card, NabawiBackdrop, Stat, Skeleton, BrandStar, ui, sp } from "@/components/ui";
-import { tHome } from "@/i18n/ar/home";
+import { useT } from "@/i18n/useT";
 
 // الصفحة الرئيسة: للزائر واجهةٌ ترحيبيّة، وللداخل ملخّصٌ حسب دوره داخل اللوحة (الشريط الجانبيّ).
 // المنطق (جلب الجلسة و/api/me و/api/summary) بلا مساسٍ بأي قاعدة عمل — قراءةٌ فقط.
 
-const BRAND = "حلقات الشيخ محمد البراك";
 
 type Tone = "primary" | "bronze" | "success" | "danger";
 interface Me { name: string; roles: string[]; muddakirStaff?: string[]; isMuddakirHafiz?: boolean; student?: unknown }
@@ -24,6 +24,8 @@ interface NextStep { title: string; cta: string; href: string; tone: "primary" |
 interface Summary { scope: string; greeting: string; nextStep: NextStep; cards: Card[]; meta?: { teacherCircleCount?: number } }
 
 export default function Home() {
+  const tp = useT("pages");
+  const tHome = useT("home");
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
@@ -72,13 +74,13 @@ export default function Home() {
   // ── الزائر: واجهةٌ ترحيبيّة بلمسةٍ نبويّة (صفحة الزائر فقط — لا حالة المستخدم الداخل) ──
   if (!me && !redirecting) {
     return (
-      <main dir="rtl" style={{ background: "linear-gradient(160deg, var(--login-bg-from), var(--login-bg-to))", minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text,
+      <main style={{ background: "linear-gradient(160deg, var(--login-bg-from), var(--login-bg-to))", minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text,
         position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(4), padding: sp(6) }}>
         <NabawiBackdrop />
-        <img src="/png/logo.png" alt={BRAND} style={{ position: "relative", zIndex: 1, height: 96, width: "auto" }} />
+        <img src="/png/logo.png" alt={tp("brand")} style={{ position: "relative", zIndex: 1, height: 96, width: "auto" }} />
         <Card style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: 440, textAlign: "center",
           border: `1px solid ${ui.color.goldLine}`, boxShadow: ui.shadowGold }}>
-          <h1 style={{ fontSize: ui.text.xxl, fontWeight: 700, margin: 0 }}>منصّة {BRAND}</h1>
+          <h1 style={{ fontSize: ui.text.xxl, fontWeight: 700, margin: 0 }}>{tp("platform")}{" "}{tp("brand")}</h1>
           <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", justifyContent: "center", marginTop: sp(5) }}>
             <Link href="/apply"><Button variant="primary">{tHome("applyBtn")}</Button></Link>
             <Link href="/login"><Button variant="ghost">{tHome("loginBtn")}</Button></Link>
@@ -92,7 +94,7 @@ export default function Home() {
   // ── شاشة تحويلٍ ريثما تُفتح صفحة دوره ──
   if (!me || redirecting) {
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.muted, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.muted, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <p>{tHome("redirecting")}</p>
       </main>
     );
@@ -100,8 +102,8 @@ export default function Home() {
 
   // ── الداخل: اللوحة بالشريط الجانبيّ + الملخّص ──
   return (
-    <AppShell roles={me.roles} muddakirStaff={me.muddakirStaff} userName={me.name} activeHref="/" title={`مرحبًا، ${me.name}`}
-      crumbs={[{ label: "الرئيسة" }]}>
+    <AppShell roles={me.roles} muddakirStaff={me.muddakirStaff} userName={me.name} activeHref="/" title={fill(tp("hello"), { p0: me.name })}
+      crumbs={[{ label: tp("home") }]}>
       {!summary ? (
         // لا شاشة فارغة: نبضةُ تحميلٍ ريثما يصل الملخّص.
         <div style={{ display: "flex", flexDirection: "column", gap: sp(4) }}>
@@ -133,6 +135,7 @@ export default function Home() {
 
 // بطاقة الترحيب — hero «رحل» مع تحيّةٍ وخطوةٍ بصريّة بالهوية الجديدة. الصورة كسولةٌ وتتلاشى إن غابت.
 function WelcomeCard({ name, greeting }: { name: string; greeting: string }) {
+  const tHome = useT("home");
   return (
     <Card style={{ overflow: "hidden", padding: 0, display: "flex", alignItems: "stretch", border: `1px solid ${ui.color.goldLine}`, marginBottom: sp(4) }}>
       <div style={{ flex: 1, padding: sp(5), display: "flex", flexDirection: "column", justifyContent: "center", gap: sp(2), minWidth: 0 }}>
@@ -151,6 +154,7 @@ function WelcomeCard({ name, greeting }: { name: string; greeting: string }) {
 
 // شريط «الخطوة التالية» — دعوةٌ واحدةٌ للإجراء (لا قائمة اختياراتٍ يحتار فيها).
 function NextStepBanner({ step }: { step: NextStep }) {
+  const tHome = useT("home");
   const accent = { primary: ui.color.primary, bronze: ui.color.bronze, success: ui.color.success }[step.tone];
   return (
     <Card style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(4), flexWrap: "wrap", borderInlineStart: `4px solid ${accent}` }}>

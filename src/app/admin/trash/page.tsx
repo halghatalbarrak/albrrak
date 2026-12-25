@@ -1,10 +1,13 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
+import { INTL } from "@/lib/ui-format";
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Badge, Button, EmptyState, Select, Skeleton, Table, type Column, sp, ui } from "@/components/ui";
-import { tTrash as t } from "@/i18n/ar/trash";
+import { useT, useLocale } from "@/i18n/useT";
 
 type TrashKind = "user" | "circle" | "student";
 
@@ -16,10 +19,10 @@ interface TrashItem {
   deletedByName: string | null;
 }
 
-const KIND_AR: Record<TrashKind, string> = {
-  user: t("kindUser"),
-  circle: t("kindCircle"),
-  student: t("kindStudent"),
+const KIND_KEY: Record<TrashKind, string> = {
+  user: "kindUser",
+  circle: "kindCircle",
+  student: "kindStudent",
 };
 
 async function token(): Promise<string | null> {
@@ -27,11 +30,14 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("ar-SA-u-nu-latn", { year: "numeric", month: "short", day: "numeric" });
+function formatDate(iso: string, locale: Locale): string {
+  return new Date(iso).toLocaleDateString(INTL[locale], { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function TrashPage() {
+  const locale = useLocale();
+  const td = useDataText();
+  const t = useT("trash");
   const { me } = useMe();
   const [items, setItems] = useState<TrashItem[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -50,7 +56,7 @@ export default function TrashPage() {
     if (!res.ok) { setErr(t("fetchFailed")); return; }
     const data = (await res.json()) as { items?: TrashItem[] };
     setItems(Array.isArray(data.items) ? data.items : []);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -86,10 +92,10 @@ export default function TrashPage() {
   const cols: Column<TrashItem>[] = [
     {
       key: "kind", header: t("colKind"),
-      cell: (r) => <Badge tone="neutral">{KIND_AR[r.kind]}</Badge>,
+      cell: (r) => <Badge tone="neutral">{t(KIND_KEY[r.kind])}</Badge>,
     },
-    { key: "label", header: t("colLabel"), cell: (r) => <strong>{r.label}</strong> },
-    { key: "deletedAt", header: t("colDeletedAt"), cell: (r) => formatDate(r.deletedAt) },
+    { key: "label", header: t("colLabel"), cell: (r) => <strong>{td(r.label)}</strong> },
+    { key: "deletedAt", header: t("colDeletedAt"), cell: (r) => formatDate(r.deletedAt, locale) },
     { key: "deletedBy", header: t("colDeletedBy"), cell: (r) => r.deletedByName ?? "—" },
     {
       key: "actions", header: t("colActions"),

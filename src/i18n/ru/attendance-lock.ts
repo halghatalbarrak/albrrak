@@ -36,4 +36,6 @@ export const attendanceLockRu: Record<AttendanceLockKey, string> = {
   needLoginAdmin: "Войдите как администратор.",
   loadErr: "Не удалось загрузить.",
   retry: "Повторить",
+  crumbHome: "Главная",
+  crumbAdmin: "Управление",
 };

@@ -6,14 +6,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { shellText } from "@/i18n/shell";
-import type { AppshellKey } from "@/i18n/ar/appshell";
+import { AppshellKey } from "@/i18n/ar/appshell";
 import { hasStudentPage, roleHomes } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
 import { modeHome, saveMode } from "@/lib/admin-mode";
 import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
 import { useNavCounts } from "@/lib/useNavCounts";
-import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
+import { useLocale } from "@/i18n/useT";
+import { dirFor } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { Skeleton } from "./Skeleton";
@@ -23,7 +24,6 @@ import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NameCompletionPrompt } from "./NameCompletionPrompt";
 
-const BRAND = "حلقات الشيخ محمد البراك";
 const STAFF_ROLES = ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN", "RECITER", "REGISTRAR"];
 
 // أيقونات خطّية لأقسام القائمة (§١٣)
@@ -66,7 +66,6 @@ export interface AppShellProps {
 /**
  * هيكل اللوحة — إعادة التصميم ٢٠٢٦ (§١٣):
  * شريط جانبيّ بأقسام + أيقونات + تبويبات أعلى الصفحة.
- * لغة الواجهة تُقرأ بعد التركيب من lang الصفحة، فلا يختلف رسم الخادم عن المتصفّح.
  * ارتفاع الترويسة يتغيّر بالمفتاح والعرض، فيُكتب في --shell-top ليقرأه ما يلصق تحتها.
  * من له أكثر من دورٍ يجد في كلّ صفحةٍ رئيسيّةٍ لدورٍ روابطَ صفحات أدواره الأخرى.
  */
@@ -75,8 +74,7 @@ export function AppShell({
   title, crumbs, headerExtra, children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const [locale, setLocale] = useState<Locale>("ar");
-  useEffect(() => { setLocale(coerceLocale(document.documentElement.lang)); }, []);
+  const locale = useLocale();
   const tAppshell = (key: AppshellKey) => shellText(locale, key);
   const { me, loading } = useMe();
   // إلى أن يُعرف سجلّ الطالب لا تظهر «صفحتي»: ظهورُها ثمّ اختفاؤها أسوأ من تأخّرها.
@@ -126,8 +124,8 @@ export function AppShell({
     <aside className={`appshell-aside${drawer ? " open" : ""}`}>
       {/* شعار */}
       <div style={{ padding: `${sp(2)} ${sp(3)}`, borderBottom: `1px solid ${ui.color.sidebarDivider}`, display: "flex", alignItems: "center", gap: sp(2) }}>
-        <Link href="/" aria-label={BRAND} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
-          <Image src="/png/logo.png" alt={BRAND} height={28} width={39} style={{ width: "auto", height: 28 }} priority />
+        <Link href="/" aria-label={tAppshell("brand")} onClick={() => setDrawer(false)} style={{ display: "flex", alignItems: "center", gap: sp(2), textDecoration: "none" }}>
+          <Image src="/png/logo.png" alt={tAppshell("brand")} height={28} width={39} style={{ width: "auto", height: 28 }} priority />
           <span style={{ fontWeight: 700, fontSize: "13px", color: ui.color.sidebarText, lineHeight: 1.25 }}>
             {tAppshell("brandLine1")}<br />{tAppshell("brandLine2")}
           </span>

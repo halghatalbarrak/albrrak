@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import type { AllLists, ListItem, ListKind } from "@/server/list-values";
 import { AppShell, Skeleton } from "@/components/ui";
@@ -50,6 +51,7 @@ export default function AdminListsPage() {
 }
 
 function ListCard({ kind, items, count, onChanged }: { kind: ListKind; items: ListItem[]; count: string; onChanged: () => void }) {
+  const td = useDataText();
   const t = useT("lists");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -82,7 +84,7 @@ function ListCard({ kind, items, count, onChanged }: { kind: ListKind; items: Li
         <ul className={c.values}>
           {items.map((i) => (
             <li key={i.id}>
-              <span className={i.isActive ? undefined : c.off}>{i.nameAr} {!i.isActive && <span className={c.badge}>{t("off")}</span>}</span>
+              <span className={i.isActive ? undefined : c.off}>{td(i.nameAr)} {!i.isActive && <span className={c.badge}>{t("off")}</span>}</span>
               <button type="button" className={c.link} disabled={busy} onClick={() => void send("PATCH", { id: i.id, isActive: !i.isActive })}>{t(i.isActive ? "disable" : "enable")}</button>
             </li>
           ))}

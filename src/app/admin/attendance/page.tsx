@@ -6,7 +6,6 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Badge, Input, EmptyState, Skeleton, ui, sp } from "@/components/ui";
 import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
-import { attendanceLockAr as tLock } from "@/i18n/ar/attendance-lock";
 import { useT, useLocale } from "@/i18n/useT";
 import { fill, num } from "@/lib/ui-format";
 import { NoClassNotice } from "@/components/NoClassNotice";
@@ -60,6 +59,7 @@ const isLockError = (key?: string) => key === "attendanceDayLocked";
 const isExcused = (s: string) => s === "ABSENT_EXCUSED" || s === "PRE_EXCUSED";
 
 export default function AttendancePage() {
+  const tLock = useT("attendanceLock");
   const { me } = useMe();
   const t = useT("attendance");
   const tHome = useT("adminHome");
@@ -200,14 +200,14 @@ export default function AttendancePage() {
   }
 
   async function requestUnlock(cid: string, d: string) {
-    const reason = window.prompt(tLock.unlockReasonPrompt);
+    const reason = window.prompt(tLock("unlockReasonPrompt"));
     if (!reason?.trim()) return;
     const token = await tok(); if (!token) return;
     const res = await fetch(`/api/circles/${cid}/attendance/unlock-request`, {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
       body: JSON.stringify({ date: d, reason }),
     });
-    if (res.ok) setPendingMsg(tLock.unlockRequested);
+    if (res.ok) setPendingMsg(tLock("unlockRequested"));
     else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setPendingMsg(j.error ?? t("requestFailed")); }
   }
 
@@ -241,10 +241,10 @@ export default function AttendancePage() {
       {lockedDays.map((l) => (
         <Card key={`${l.circleId}:${l.date}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: sp(3), padding: `${sp(2)} ${sp(4)}`, marginBottom: sp(2), borderColor: ui.color.danger }}>
           <span style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
-            <Badge tone="danger">{tLock.offlineLockedBadge}</Badge>
-            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tLock.offlineLockedHint} ({l.date})</span>
+            <Badge tone="danger">{tLock("offlineLockedBadge")}</Badge>
+            <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tLock("offlineLockedHint")} ({l.date})</span>
           </span>
-          <Button size="sm" variant="bronze" type="button" onClick={() => void requestUnlock(l.circleId, l.date)}>{tLock.requestUnlock}</Button>
+          <Button size="sm" variant="bronze" type="button" onClick={() => void requestUnlock(l.circleId, l.date)}>{tLock("requestUnlock")}</Button>
         </Card>
       ))}
 

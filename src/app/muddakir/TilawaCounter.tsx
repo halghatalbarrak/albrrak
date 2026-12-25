@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, ui, sp } from "@/components/ui";
-import { tMuddakir as t } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import type { Tilawa, TilawaSession, Microphone } from "@tilawa/core";
 
 type TierName = "full" | "lite";
@@ -27,6 +27,7 @@ interface Props {
 }
 
 export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Props) {
+  const t = useT("muddakir");
   const [widgetState, setWidgetState] = useState<WidgetState>("idle");
   const [errMsg, setErrMsg] = useState<string | null>(null);
   const tilawaRef = useRef<Tilawa | null>(null);
@@ -62,7 +63,7 @@ export function TilawaCounter({ passage, modelSize, onCleanPass, onError }: Prop
       setErrMsg(t("tilawaStartError"));
       setWidgetState("idle");
     }
-  }, [passage, modelSize]);
+  }, [passage.fromSurah, passage.toSurah, passage.fromAyah, passage.toAyah, modelSize, t]);
 
   const stop = useCallback(async () => {
     if (!micRef.current || !sessionRef.current) return;

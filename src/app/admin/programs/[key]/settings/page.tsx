@@ -1,11 +1,12 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { use, useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Field, ui, sp } from "@/components/ui";
-import { tPrograms } from "@/i18n/ar/programs";
+import { useT } from "@/i18n/useT";
 
 interface Data {
   program: { id: string; key: string; nameAr: string; nextProgramId: string | null; defaultTrackForIncomingId: string | null };
@@ -19,6 +20,8 @@ async function token(): Promise<string | null> {
 
 // إعدادات انتقال البرنامج (ق٤/ق٥): البرنامج التالي + المسار الافتراضيّ للمنتقلين إليه.
 export default function ProgramSettingsPage({ params }: { params: Promise<{ key: string }> }) {
+  const td = useDataText();
+  const tPrograms = useT("programs");
   const { key } = use(params);
   const { me } = useMe();
   const [d, setD] = useState<Data | null>(null);
@@ -34,7 +37,7 @@ export default function ProgramSettingsPage({ params }: { params: Promise<{ key:
     if (!res.ok) { setErr(tPrograms("errLoadSettings")); return; }
     const data = (await res.json()) as Data;
     setD(data); setNextId(data.program.nextProgramId ?? ""); setTrackId(data.program.defaultTrackForIncomingId ?? ""); setErr(null);
-  }, [key]);
+  }, [key, tPrograms]);
   useEffect(() => { void load(); }, [load]);
 
   async function save() {
@@ -50,7 +53,7 @@ export default function ProgramSettingsPage({ params }: { params: Promise<{ key:
 
   const Shell = ({ children }: { children: React.ReactNode }) => (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/programs"
-      title={`${tPrograms("titlePrefix")}${d?.program.nameAr ?? ""}`}
+      title={`${tPrograms("titlePrefix")}${td(d?.program.nameAr ?? "")}`}
       crumbs={[{ label: tPrograms("crumbHome"), href: "/" }, { label: tPrograms("crumbAdmin") }, { label: tPrograms("crumbProgramSettings") }]}>{children}</AppShell>
   );
 
@@ -70,7 +73,7 @@ export default function ProgramSettingsPage({ params }: { params: Promise<{ key:
         <Field label={tPrograms("fieldNextProgram")}>
           <Select value={nextId} onChange={(e) => { setNextId(e.target.value); setTrackId(""); }}>
             <option value="">{tPrograms("optionNoTransition")}</option>
-            {d.programs.filter((p) => p.id !== d.program.id).map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+            {d.programs.filter((p) => p.id !== d.program.id).map((p) => <option key={p.id} value={p.id}>{td(p.nameAr)}</option>)}
           </Select>
         </Field>
         <Field label={tPrograms("fieldDefaultTrack")}>
@@ -79,7 +82,7 @@ export default function ProgramSettingsPage({ params }: { params: Promise<{ key:
           ) : (
             <Select value={trackId} onChange={(e) => setTrackId(e.target.value)} disabled={!nextId}>
               <option value="">{tPrograms("optionNoTrack")}</option>
-              {d.tracks.map((tr) => <option key={tr.id} value={tr.id}>{tr.nameAr}</option>)}
+              {d.tracks.map((tr) => <option key={tr.id} value={tr.id}>{td(tr.nameAr)}</option>)}
             </Select>
           )}
         </Field>

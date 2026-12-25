@@ -5,11 +5,12 @@ import { useEffect, useId, useState } from "react";
 import type { MushafMap } from "@/server/muddakir-position";
 import { apiFetch } from "@/lib/api-fetch";
 import { toLatinDigits } from "@/lib/digits";
-import { arNum, formatAyah } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { isWhole, memorizationOrder, pagesOf, remainingFaces, sharedFaces, toRanges, type FaceRange } from "@/lib/muddakir";
-import { surahName } from "@/lib/surah-names";
 import { Button, Input, Select, ui, sp } from "@/components/ui";
-import { faceCount, faceSpan, juzLabel, stageLabel, tMuddakir as t } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 
 // اختيار محفوظ الحافظ وبداية جديده — مشتركٌ بين «تعديل موضع الحافظ» والإضافة والإلحاق.
 
@@ -49,6 +50,7 @@ export interface PositionChoice {
   page: number | null;
   /** الأوجه المشتركة التي يقرّرها المدير. */
   shared: number[];
+  /** مفتاح نصّه في قاموس المُدَّكِر. */
   problem: string | null;
 }
 
@@ -61,10 +63,10 @@ export function resolveDraft(map: MushafMap, d: PositionDraft): PositionChoice {
   const done = new Set(base);
   for (const p of shared) { if (d.shared[p]) done.add(p); else done.delete(p); }
   const page = typed ?? remainingFaces(map.stages, d.fromNas, new Set(), null).find((p) => !done.has(p)) ?? null;
-  const problem = badRow ? t("rangeInvalid")
-    : shared.some((p) => d.shared[p] === undefined) ? t("sharedPick")
-      : page === null || !isFace(page) ? t("positionRange")
-        : done.has(page) ? t("startTaken") : null;
+  const problem = badRow ? "rangeInvalid"
+    : shared.some((p) => d.shared[p] === undefined) ? "sharedPick"
+      : page === null || !isFace(page) ? "positionRange"
+        : done.has(page) ? "startTaken" : null;
   const ranges = toRanges([...done].sort((a, b) => a - b));
   return { done, ranges, left: page !== null && isFace(page) ? remainingFaces(map.stages, d.fromNas, done, page) : [], page, shared, problem };
 }
@@ -73,13 +75,18 @@ const rowRange = (r: Row): FaceRange | null => {
   return isFace(a) && isFace(b) && a <= b ? [a, b] : null;
 };
 
-/** «الأوجه ٥٠٩–٥١٧ · محمد ٢٠ – الحجرات ١٨». */
-export function describeSpan(map: MushafMap, from: number, to: number): string {
-  const a = map.faces.find((f) => f.page === from), b = map.faces.find((f) => f.page === to);
-  return a && b ? `${faceSpan(from, to)} · ${formatAyah(a.fromSurah, a.fromAyah, b.toSurah, b.toAyah)}` : faceSpan(from, to);
-}
 export const stageOf = (map: MushafMap, p: number): number => map.stages.find((s) => p >= s.startPage && p <= s.endPage)?.stage ?? 1;
-export const directionLabel = (nas: boolean) => t(nas ? "fromNas" : "fromBaqarah");
+export const directionKey = (nas: boolean) => (nas ? "fromNas" : "fromBaqarah");
+
+/** «الأوجه 509–517 · محمد 20 – الحجرات 18». */
+export function useDescribeSpan(): (map: MushafMap, from: number, to: number) => string {
+  const { faceSpan } = useMuddakirText();
+  const { formatAyah } = useFormat();
+  return (map, from, to) => {
+    const a = map.faces.find((f) => f.page === from), b = map.faces.find((f) => f.page === to);
+    return a && b ? `${faceSpan(from, to)} · ${formatAyah(a.fromSurah, a.fromAyah, b.toSurah, b.toAyah)}` : faceSpan(from, to);
+  };
+}
 
 /** المصحف وحده، للشاشات التي لا حافظ فيها بعد. */
 export function useMushafMap(enabled: boolean): { map: MushafMap | null; failed: boolean } {
@@ -103,6 +110,8 @@ const heading: React.CSSProperties = { margin: 0, fontWeight: 700 };
 
 /** سورةٌ أو رقم وجه. اختيار السورة يملأ وجهها: أوّلَه في «من» وآخرَه في «إلى». */
 function EndPicker({ map, label, value, edge, onChange }: { map: MushafMap; label: string; value: End; edge: "from" | "to"; onChange: (e: End) => void }) {
+  const { surahName } = useFormat();
+  const t = useT("muddakir");
   const pick = (surah: number) => {
     const f = edge === "from" ? map.faces.find((x) => x.toSurah >= surah) : map.faces.findLast((x) => x.fromSurah <= surah);
     if (!f) return;
@@ -124,6 +133,9 @@ function EndPicker({ map, label, value, edge, onChange }: { map: MushafMap; labe
 }
 
 export function PositionEditor({ map, draft, onChange }: { map: MushafMap; draft: PositionDraft; onChange: (d: PositionDraft) => void }) {
+  const describeSpan = useDescribeSpan();
+  const t = useT("muddakir");
+  const { juzLabel, stageLabel } = useMuddakirText();
   const id = useId();
   const choice = resolveDraft(map, draft);
   const set = (p: Partial<PositionDraft>) => onChange({ ...draft, ...p });
@@ -155,7 +167,7 @@ export function PositionEditor({ map, draft, onChange }: { map: MushafMap; draft
           {[false, true].map((nas) => (
             <label key={String(nas)} style={{ display: "flex", gap: sp(2), alignItems: "center", minHeight: 48, padding: sp(2), borderRadius: ui.radius.md, cursor: "pointer", border: `1px solid ${draft.fromNas === nas ? ui.color.primary : ui.color.border}` }}>
               <input type="radio" name={`${id}-direction`} checked={draft.fromNas === nas} onChange={() => set({ fromNas: nas, start: null })} style={{ width: 20, height: 20, flexShrink: 0 }} />
-              <span>{directionLabel(nas)}</span>
+              <span>{t(directionKey(nas))}</span>
             </label>
           ))}
         </div>
@@ -214,13 +226,17 @@ export function PositionEditor({ map, draft, onChange }: { map: MushafMap; draft
         {choice.page !== null && isFace(choice.page) && <p data-testid="position-new" aria-live="polite" style={{ ...muted, color: ui.color.text }}>{describeSpan(map, choice.page, choice.page)} · {stageLabel(stageOf(map, choice.page))}</p>}
         <Button type="button" size="sm" variant="ghost" disabled={!isFace(Number(startText))} onClick={fillBefore} style={{ minHeight: 44 }}>{t("rangeBefore")}</Button>
       </section>
-      {choice.problem && <p role="status" style={{ ...muted, color: ui.color.danger }}>{choice.problem}</p>}
+      {choice.problem && <p role="status" style={{ ...muted, color: ui.color.danger }}>{t(choice.problem)}</p>}
     </>
   );
 }
 
 /** الخلاصة قبل الحفظ: المحفوظ، ثمّ الباقي مرتّباً كما سيأتي الحافظ. */
 export function PositionSummary({ map, choice }: { map: MushafMap; choice: PositionChoice }) {
+  const { comma } = useFormat();
+  const describeSpan = useDescribeSpan();
+  const t = useT("muddakir");
+  const { faceCount, stageLabel } = useMuddakirText();
   // الباقي نطاقاتٌ، تُقطع عند حدّ المرحلة ليظهر الانتقال.
   const left = toRanges(choice.left).flatMap(([a, b]) => map.stages.filter((s) => s.endPage >= a && s.startPage <= b).map((s) => ({ stage: s, from: Math.max(a, s.startPage), to: Math.min(b, s.endPage) })));
   const whole = map.stages.filter((s) => isWhole(s, choice.done));
@@ -233,7 +249,7 @@ export function PositionSummary({ map, choice }: { map: MushafMap; choice: Posit
           {!choice.ranges.length && <li style={line}>{t("positionNothing")}</li>}
           {choice.ranges.map(([a, b]) => <li key={a} style={line}>{describeSpan(map, a, b)}</li>)}
         </ul>
-        {whole.length > 0 && <p style={muted}>{whole.map((s) => `${stageLabel(s.stage)} ${t("positionWhole")}`).join("، ")}</p>}
+        {whole.length > 0 && <p style={muted}>{whole.map((s) => `${stageLabel(s.stage)} ${t("positionWhole")}`).join(comma)}</p>}
       </div>
       <div data-testid="position-left">
         <p style={heading}>{t("positionLeft")} ({faceCount(choice.left.length)})</p>

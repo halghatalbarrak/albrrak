@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import type { AccountLink, NewStudentForm, NewStudentResult } from "@/server/new-student";
@@ -45,6 +46,7 @@ function ageOf(birth: string, today: string): number | null {
 }
 
 export default function NewStudentPage() {
+  const td = useDataText();
   const { me } = useMe();
   const t = useT("studentNew");
   const tn = useT("nav");
@@ -130,7 +132,7 @@ export default function NewStudentPage() {
     <label className={s.f}>{label}
       <select data-testid={`f-${key}`} required value={String(v[key])} onChange={(e) => set(key, e.target.value)} {...props}>
         <option value="" disabled>{t("choose")}</option>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map((o) => <option key={o.value} value={o.value}>{td(o.label)}</option>)}
       </select>
     </label>
   );
@@ -139,7 +141,7 @@ export default function NewStudentPage() {
   const segment = (key: "gender" | "programId", label: string, options: { value: string; label: string }[]) => (
     <div className={s.f}>{label}
       <div className={s.seg} role="radiogroup" aria-label={label}>
-        {options.map((o) => <button key={o.value} type="button" role="radio" aria-checked={v[key] === o.value} data-testid={`f-${key}-${o.value}`} onClick={() => set(key, o.value)}>{o.label}</button>)}
+        {options.map((o) => <button key={o.value} type="button" role="radio" aria-checked={v[key] === o.value} data-testid={`f-${key}-${o.value}`} onClick={() => set(key, o.value)}>{td(o.label)}</button>)}
       </div>
     </div>
   );
@@ -196,7 +198,7 @@ export default function NewStudentPage() {
               <label className={s.f}>{t("ayah")}<AyahSelect surah={v.reachedSurah} value={v.reachedAyah} onChange={(n) => set("reachedAyah", n)} /></label>
             </div>
           )}
-          {program === "QAIDAH_MADANIYYAH" && select("currentLessonId", t("lesson"), form.lessons.map((l) => ({ value: l.id, label: l.chapterName ? `${l.chapterName} — ${l.nameAr}` : l.nameAr })))}
+          {program === "QAIDAH_MADANIYYAH" && select("currentLessonId", t("lesson"), form.lessons.map((l) => ({ value: l.id, label: l.chapterName ? `${td(l.chapterName)} — ${td(l.nameAr)}` : l.nameAr })))}
           {program === "MUDDAKIR" && select("muddakirTrack", t("muddakirTrack"), ["1", "2", "3"].map((x) => ({ value: x, label: t(`track${x}`) })))}
         </section>
       )}

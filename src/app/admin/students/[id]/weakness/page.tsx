@@ -8,7 +8,7 @@ import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { useMe } from "@/lib/useMe";
 import { KhatmCard } from "@/components/Khatm";
 import { AppShell, Card, Badge, EmptyState, Skeleton, FaceHeatmap, ui, sp } from "@/components/ui";
-import { tStudents as t } from "@/i18n/ar/students";
+import { useT } from "@/i18n/useT";
 
 interface WAyah { surah: number; ayah: number; count: number; level: number }
 interface WFace { pageNo: number; imageUrl: string; polygonsUrl: string; viewBox: { width: number; height: number }; ayahs: WAyah[] }
@@ -26,6 +26,7 @@ function Dot({ level }: { level: number }) {
 }
 
 export default function StudentWeaknessPage() {
+  const t = useT("students");
   const { me } = useMe();
   const params = useParams<{ id: string }>();
   const id = params.id;
@@ -39,7 +40,7 @@ export default function StudentWeaknessPage() {
     if (res.status === 403) { setErr(t("weaknessNoPermission")); return; }
     if (!res.ok) { setErr(t("fetchMapFailed")); return; }
     setMap((await res.json()) as WMap);
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => { void load(); }, [load]);
 

@@ -19,8 +19,8 @@ export interface KidScreenData {
 }
 const NO_STORE = { "Cache-Control": "private, no-store" };
 /** ما انتهى تُمسح كوكيه، فلا يبقى المتصفّح محبوساً في جهازٍ مفصول. */
-const failed = (e: unknown) => {
-  const res = errorResponse(e);
+const failed = async (e: unknown) => {
+  const res = await errorResponse(e);
   if (e instanceof AuthenticationError && e.key === "kidDeviceEnded") res.headers.append("Set-Cookie", clearKidCookie());
   return res;
 };

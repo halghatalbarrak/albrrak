@@ -1,11 +1,13 @@
 "use client";
 
+import type { Locale } from "@/lib/locale";
+import { fill, HIJRI, INTL } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Badge, Button, ui, sp } from "@/components/ui";
 import { useMe } from "@/lib/useMe";
-import { eventsAr as t } from "@/i18n/ar/events";
+import { useT, useLocale } from "@/i18n/useT";
 import { upcomingFirst } from "@/lib/date-order";
 
 interface EventSummary {
@@ -20,16 +22,16 @@ interface EventSummary {
 
 const TZ = "Asia/Riyadh";
 
-function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+function fmt(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleDateString(INTL[locale], { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+function fmtTime(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleTimeString(INTL[locale], { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 }
 
-function fmtHijri(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+function fmtHijri(iso: string, locale: Locale) {
+  return new Date(iso).toLocaleDateString(HIJRI[locale], { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 async function tok(): Promise<string | null> {
@@ -38,6 +40,9 @@ async function tok(): Promise<string | null> {
 }
 
 export default function GuardianEventsPage() {
+  const locale = useLocale();
+  const tp = useT("pages");
+  const t = useT("events");
   const { me } = useMe();
   const [events, setEvents] = useState<EventSummary[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -46,10 +51,10 @@ export default function GuardianEventsPage() {
     const t = await tok();
     if (!t) { window.location.href = "/login"; return; }
     const res = await fetch("/api/events", { headers: { authorization: `Bearer ${t}` } });
-    if (!res.ok) { setErr("تعذّر جلب الأحداث"); return; }
+    if (!res.ok) { setErr(tp("eventsLoadFailed")); return; }
     const data = (await res.json()) as { events: EventSummary[] };
     setEvents(data.events.filter((e) => e.publishedAt));
-  }, []);
+  }, [tp]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -57,15 +62,15 @@ export default function GuardianEventsPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name}
-      activeHref="/guardian/events" title={t.pageTitle}>
+      activeHref="/guardian/events" title={t("pageTitle")}>
       <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: 0 }}>
-        {t.guardianIntro}
+        {t("guardianIntro")}
       </p>
 
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
-      {events === null && <p style={{ color: ui.color.muted }}>{t.guardianLoading}</p>}
+      {events === null && <p style={{ color: ui.color.muted }}>{t("guardianLoading")}</p>}
       {events?.length === 0 && (
-        <Card><p style={{ color: ui.color.muted, textAlign: "center", margin: 0 }}>{t.guardianEmpty}</p></Card>
+        <Card><p style={{ color: ui.color.muted, textAlign: "center", margin: 0 }}>{t("guardianEmpty")}</p></Card>
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}>
@@ -77,26 +82,26 @@ export default function GuardianEventsPage() {
                 <div>
                   <h3 style={{ margin: 0, fontSize: ui.text.lg, fontWeight: 700 }}>{ev.nameAr}</h3>
                   <p style={{ margin: `${sp(1)} 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                    {ev.place} · {fmt(ev.departureAt)} {fmtTime(ev.departureAt)}
+                    {ev.place} · {fmt(ev.departureAt, locale)} {fmtTime(ev.departureAt, locale)}
                   </p>
                   <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs, opacity: 0.75 }}>
-                    {fmtHijri(ev.departureAt)}
+                    {fmtHijri(ev.departureAt, locale)}
                   </p>
                   <p style={{ margin: `2px 0 0`, color: ui.color.muted, fontSize: ui.text.xs }}>
-                    {t.lblLastDeadline} {fmt(ev.consentDeadline)} · {ev.pricePoints === 0 ? t.free : `${ev.pricePoints} نقطة`}
+                    {t("lblLastDeadline")} {fmt(ev.consentDeadline, locale)} · {ev.pricePoints === 0 ? t("free") : fill(tp("pointsN"), { p0: ev.pricePoints })}
                   </p>
                 </div>
                 <div>
                   {passed
-                    ? <Badge tone="neutral">{t.badgeDeadlinePassed}</Badge>
-                    : <Badge tone="primary">{t.badgeOpen}</Badge>
+                    ? <Badge tone="neutral">{t("badgeDeadlinePassed")}</Badge>
+                    : <Badge tone="primary">{t("badgeOpen")}</Badge>
                   }
                 </div>
               </div>
               {!passed && (
                 <div style={{ marginTop: sp(3) }}>
                   <Link href={`/guardian/consent?event=${ev.eventMetaId}`}>
-                    <Button variant="primary">{t.btnConsent}</Button>
+                    <Button variant="primary">{t("btnConsent")}</Button>
                   </Link>
                 </div>
               )}

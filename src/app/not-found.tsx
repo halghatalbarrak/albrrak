@@ -1,14 +1,18 @@
+"use client";
+
+import { useT } from "@/i18n/useT";
 import Link from "next/link";
 import { ui, sp } from "@/components/ui";
 
 const T = {
   code: "404",
-  title: "الصفحة غير موجودة",
-  body: "تعذّر العثور على هذه الصفحة.",
-  home: "العودة إلى الرئيسة",
+  title: "notFoundTitle",
+  body: "notFoundText",
+  home: "backHome",
 } as const;
 
 export default function NotFound() {
+  const tp = useT("pages");
   return (
     <div
       style={{
@@ -23,12 +27,11 @@ export default function NotFound() {
         color: ui.color.text,
         padding: sp(8),
         textAlign: "center",
-        direction: "rtl",
       }}
     >
       <span style={{ fontSize: "4rem", lineHeight: 1 }}>{T.code}</span>
-      <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, margin: 0 }}>{T.title}</h1>
-      <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>{T.body}</p>
+      <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, margin: 0 }}>{tp(T.title)}</h1>
+      <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: 0 }}>{tp(T.body)}</p>
       <Link
         href="/"
         style={{
@@ -41,7 +44,7 @@ export default function NotFound() {
           borderRadius: ui.radius.md,
         }}
       >
-        {T.home}
+        {tp(T.home)}
       </Link>
     </div>
   );

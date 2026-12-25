@@ -1,3 +1,4 @@
+import { serverText } from "@/i18n/server";
 import { ProgramKey, StageKind, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -24,7 +25,8 @@ const iso = (d: Date): string => d.toISOString().slice(0, 10);
 export async function getStudentForecast(
   studentId: string, db: PrismaClient = prisma, today: string = makkahDayDate(new Date()),
 ): Promise<Forecast> {
-  const note = "تقديرٌ إرشاديّ على وتيرتك — لا موعد يُحاسَب عليه.";
+  const t = await serverText();
+  const note = t("forecastNote");
   const [khatm, holidays] = await Promise.all([estimateKhatmDate(studentId, new Date(`${today}T09:00:00Z`), db), listAnnualHolidays(db)]);
   const none: Forecast = { hasPace: false, pacePerDay: null, hizbDoneDate: null, khatm, note };
 
@@ -46,7 +48,7 @@ export async function getStudentForecast(
   }
   const firstDate = iso(sessions[0].date);
   const days = circleDaysBetween(firstDate, today, holidays);
-  if (days < 3 || memorized.size === 0) return { ...none, note: "بعد جلساتٍ أكثر يظهر تقديرٌ لوتيرتك." };
+  if (days < 3 || memorized.size === 0) return { ...none, note: t("forecastLater") };
   const pace = memorized.size / days; // آية/يوم حلقة
   if (pace <= 0) return none;
 

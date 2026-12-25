@@ -5,7 +5,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { GAPS, RECITERS, REPEATS, type Gap } from "@/lib/mushaf/audio";
 import type { AyahRange } from "@/lib/mushaf/marks";
 import { player } from "@/lib/mushaf/player";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import { SURAH_AYAH_COUNTS } from "@/server/quran-ordinal";
 import c from "./mushaf.module.css";
@@ -20,6 +20,7 @@ export function Listen({ studentId, range, onRange, open, onOpen }: {
   /** الإعدادات مفتوحة. */
   open: boolean; onOpen: (open: boolean) => void;
 }) {
+  const { surahName } = useFormat();
   const t = useT("mushaf");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);

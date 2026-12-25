@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button, Field, PasswordInput, ui, sp } from "@/components/ui";
-import { tActivate as t } from "@/i18n/ar/activate";
+import { useT } from "@/i18n/useT";
 
 // مسار التفعيل العامّ — بلا تسجيل دخول. الرمز في ?token= هو الإثبات.
 // يتحقّق من صلاحيّته، فيعرض حقلَي كلمة السرّ، وعند الحفظ يضبطها ويوجّه للدخول.
@@ -17,6 +17,7 @@ const card: React.CSSProperties = {
 };
 
 export default function ActivatePage() {
+  const t = useT("activate");
   const [token, setToken] = useState<string | null>(null);
   const [phase, setPhase] = useState<"checking" | "ready" | "invalid" | "done">("checking");
   const [msg, setMsg] = useState<string>("");
@@ -39,7 +40,7 @@ export default function ActivatePage() {
         setPhase("invalid"); setMsg(j.error ?? t("invalidLink"));
       }
     })();
-  }, []);
+  }, [t]);
 
   async function submit() {
     setErr(null);
@@ -54,7 +55,7 @@ export default function ActivatePage() {
   }
 
   return (
-    <main dir="rtl" style={centered}>
+    <main style={centered}>
       <div style={card}>
         <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, marginBottom: sp(4) }}>
           {purpose === "RESET" ? t("titleReset") : t("titleActivate")}

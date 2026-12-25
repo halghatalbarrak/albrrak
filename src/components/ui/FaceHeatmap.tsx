@@ -32,7 +32,7 @@ export function FaceHeatmap({ imageUrl, polygonsUrl, viewBox, ayahs, width = "mi
 
   return (
     <div style={{ position: "relative", width, border: `1px solid ${ui.color.border}`, background: ui.color.surface, borderRadius: ui.radius.md, overflow: "hidden" }}>
-      <img src={imageUrl} alt={`وجه ${viewBox.width}×${viewBox.height}`} style={{ width: "100%", display: "block" }} />
+      <img src={imageUrl} alt="" style={{ width: "100%", display: "block" }} />
       <svg viewBox={`0 0 ${viewBox.width} ${viewBox.height}`} preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
         {polys.map((p, i) => {
           const lvl = levelOf.get(`${p.surahNumber}:${p.ayahNumber}`);

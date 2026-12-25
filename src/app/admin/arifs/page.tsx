@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, EmptyState, ui, sp } from "@/components/ui";
-import { tArifs as tr } from "@/i18n/ar/arifs";
+import { useT } from "@/i18n/useT";
 
 // شاشة العرفاء (الحكم ٨): المعلّم يعيّن طالباً من حلقته عريفاً، أو يعزله. العريف يُسمِّع
 // الترسيخ/المراجعة بإسناده، لا الحفظ الجديد ولا الاختبار. حالات صريحة، لا انهيار.
@@ -26,6 +26,7 @@ const row: React.CSSProperties = {
 const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `${sp(4)} 0 ${sp(2)}` };
 
 export default function ArifsPage() {
+  const tr = useT("arifs");
   const { me } = useMe();
   const [circles, setCircles] = useState<Circle[]>([]);
   const [circleId, setCircleId] = useState("");
@@ -79,7 +80,7 @@ export default function ArifsPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
         <p>{tr("needLogin")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tr("login")}</a>
       </main>

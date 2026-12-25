@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { rangeText } from "./_lib";
 import { AyahSelect, maxAyah, SurahSelect } from "./_SurahAyahSelect";
@@ -14,6 +14,7 @@ type Unit = { startSurah: number; startAyah: number; endSurah: number; endAyah: 
 /** تصحيح موضع طالب (للمشرف العام ومدير الحلقات): آخر ما أتقنه، مع معاينة مقرّر اليوم. */
 export function CorrectPosition({ studentId, post }: { studentId: string; post: PostFn }) {
   const t = useT("unified");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ surah: 78, ayah: 10, reason: "INPUT_ERROR" as Reason, note: "" });
   const [preview, setPreview] = useState<Unit | null | "loading">("loading");
@@ -59,7 +60,7 @@ export function CorrectPosition({ studentId, post }: { studentId: string; post: 
       </div>
       <p className={c.notice} data-testid="correction-preview">
         {preview === "loading" ? t("fixPreviewLoading") : preview === null ? t("fixPreviewNone") : (
-          <>{t("fixPreview")} <bdi>{rangeText([{ fromSurah: preview.startSurah, fromAyah: preview.startAyah, toSurah: preview.endSurah, toAyah: preview.endAyah }])}</bdi></>
+          <>{t("fixPreview")} <bdi>{rangeText([{ fromSurah: preview.startSurah, fromAyah: preview.startAyah, toSurah: preview.endSurah, toAyah: preview.endAyah }], locale)}</bdi></>
         )}
       </p>
       <label className={c.tries}>

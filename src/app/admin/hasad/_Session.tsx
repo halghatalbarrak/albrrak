@@ -13,7 +13,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import s from "./hasad.module.css";
 
@@ -226,6 +226,7 @@ export function Session({ kind, studentId, name, scope, faces, settings, restart
 function Face({ page, picking, marked, onPick, onCancel }: {
   page: number; picking: ErrorType | null; marked: { surah: number; ayah: number }[]; onPick: (a: { surah: number; ayah: number }) => void; onCancel: () => void;
 }) {
+  const { surahName } = useFormat();
   const t = useT("hasad");
   const locale = useLocale();
   const [face, setFace] = useState<FaceView | null>(null);

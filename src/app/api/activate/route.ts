@@ -1,3 +1,4 @@
+import { serverText } from "@/i18n/server";
 import { completeActivation, getActivationStatus, checkActivateRateLimit } from "@/server/user-management";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     if (!(await checkActivateRateLimit(clientIp(req)))) {
-      return Response.json({ error: "طلباتٌ كثيرةٌ — انتظر دقيقةً ثمّ أعِد المحاولة." }, { status: 429 });
+      return Response.json({ error: (await serverText("errors"))("tooManyRequests"), key: "tooManyRequests" }, { status: 429 });
     }
     const b = (await req.json()) as Record<string, unknown>;
     if (typeof b.token !== "string") throw verr("activateNoToken");

@@ -4,6 +4,7 @@ import {
   StudentState,
 } from "@prisma/client";
 
+import { serverText } from "@/i18n/server";
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart } from "@/lib/makkah-day";
 import { type Actor } from "./auth";
@@ -46,22 +47,6 @@ export interface Summary {
 const ar = (n: number): string => String(n);
 const frac = (a: number, b: number): string => `${ar(a)}/${ar(b)}`;
 
-// تسميات الحالات — عرضٌ عربيّ لا قاعدة عمل (نسخةٌ خادميّةٌ موجزة).
-const STATE_AR: Record<string, string> = {
-  APPLIED: "مُقدَّم",
-  PENDING_ACCEPTANCE: "بانتظار القبول",
-  WAITLISTED: "قائمة الانتظار",
-  AWAITING_READING_TEST: "بانتظار اختبار القراءة",
-  IN_QAIDAH: "في القاعدة المدنية",
-  AWAITING_PACE_TEST: "بانتظار اختبار المقطع",
-  PACE_RETEST_SCHEDULED: "إعادة اختبار المقطع",
-  IN_MARAQI: "في المراقي",
-  COMPLETED: "أتمّ المراقي",
-  GRADUATED: "متخرّج",
-  WITHDRAWN: "منسحب",
-  REJECTED: "مرفوض",
-};
-
 // الطلاب «الفعّالون» — في مسار التعلّم (لا المقدَّم ولا المرفوض ولا المنسحب).
 const ACTIVE_STUDENT_STATES: StudentState[] = [
   StudentState.AWAITING_READING_TEST,
@@ -86,6 +71,7 @@ export async function getSummary(actor: Pick<Actor, "id" | "roles">, db: PrismaC
 }
 
 async function managerSummary(db: PrismaClient, today: Date, off: boolean): Promise<Summary> {
+  const t = await serverText();
   const [students, circlesTotal, { pending: pendingApps }, pendingApprovals, recordedRows] = await Promise.all([
     db.student.count({ where: { deletedAt: null, state: { in: ACTIVE_STUDENT_STATES } } }),
     db.circle.count({ where: { deletedAt: null } }),
@@ -97,28 +83,29 @@ async function managerSummary(db: PrismaClient, today: Date, off: boolean): Prom
   const missing = off ? 0 : Math.max(0, circlesTotal - recorded);
 
   const cards: SummaryCard[] = [
-    { key: "students", label: "الطلاب", value: ar(students), hint: "في مسار التعلّم", tone: "primary", href: "/admin/students" },
-    { key: "circles", label: "الحلقات", value: ar(circlesTotal), tone: "bronze", href: "/admin/circles" },
-    { key: "apps", label: "طلبات معلّقة", value: ar(pendingApps), hint: pendingApps ? "بانتظار القبول" : "لا جديد", tone: pendingApps ? "danger" : "success", href: "/admin/applications" },
-    { key: "approvals", label: "اعتمادات معلّقة", value: ar(pendingApprovals), hint: pendingApprovals ? "بانتظار قرارك" : "لا جديد", tone: pendingApprovals ? "danger" : "success", href: "/admin/approvals" },
-    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circlesTotal), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
+    { key: "students", label: t("students"), value: ar(students), hint: t("inLearning"), tone: "primary", href: "/admin/students" },
+    { key: "circles", label: t("circles"), value: ar(circlesTotal), tone: "bronze", href: "/admin/circles" },
+    { key: "apps", label: t("pendingApps"), value: ar(pendingApps), hint: pendingApps ? t("statePENDING_ACCEPTANCE") : t("nothingNew"), tone: pendingApps ? "danger" : "success", href: "/admin/applications" },
+    { key: "approvals", label: t("pendingApprovals"), value: ar(pendingApprovals), hint: pendingApprovals ? t("awaitingYou") : t("nothingNew"), tone: pendingApprovals ? "danger" : "success", href: "/admin/approvals" },
+    { key: "attendance", label: t("todayAttendance"), value: off ? "—" : frac(recorded, circlesTotal), hint: off ? t("noCirclesToday") : t("circlesRecorded"), tone: circlesTotal > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
   ];
 
   let nextStep: NextStep;
   if (pendingApps > 0) {
-    nextStep = { title: `لديك ${ar(pendingApps)} طلبَ قيدٍ بانتظار المراجعة`, cta: "راجِع الطلبات", href: "/admin/applications", tone: "primary" };
+    nextStep = { title: t("nextApps", { n: pendingApps }), cta: t("nextAppsCta"), href: "/admin/applications", tone: "primary" };
   } else if (pendingApprovals > 0) {
-    nextStep = { title: `لديك ${ar(pendingApprovals)} اعتمادًا معلّقًا`, cta: "افتح الاعتمادات", href: "/admin/approvals", tone: "primary" };
+    nextStep = { title: t("nextApprovals", { n: pendingApprovals }), cta: t("nextApprovalsCta"), href: "/admin/approvals", tone: "primary" };
   } else if (circlesTotal > 0 && missing > 0) {
-    nextStep = { title: `${ar(missing)} من ${ar(circlesTotal)} حلقةٍ لم يُرصد حضورها اليوم`, cta: "أكمِل رصد الحضور", href: "/admin/attendance", tone: "bronze" };
+    nextStep = { title: t("nextMissing", { n: missing, total: circlesTotal }), cta: t("nextMissingCta"), href: "/admin/attendance", tone: "bronze" };
   } else {
-    nextStep = { title: "لا إجراءَ معلّقًا — كلّ شيءٍ محدَّث", cta: "تصفّح الطلاب", href: "/admin/students", tone: "success" };
+    nextStep = { title: t("nextNothing"), cta: t("nextNothingCta"), href: "/admin/students", tone: "success" };
   }
 
-  return { scope: "manager", greeting: "لوحة الإدارة", nextStep, cards };
+  return { scope: "manager", greeting: t("greetManager"), nextStep, cards };
 }
 
 async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, off: boolean): Promise<Summary> {
+  const t = await serverText();
   const myCircles = await db.circleTeacher.findMany({ where: { teacherId, endedAt: null }, select: { circleId: true } });
   const circleIds = myCircles.map((c) => c.circleId);
 
@@ -131,67 +118,69 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, 
   const missing = off ? 0 : Math.max(0, circleIds.length - recorded);
 
   const cards: SummaryCard[] = [
-    { key: "circles", label: "حلقاتي", value: ar(circleIds.length), tone: "bronze", href: "/admin/circles" },
-    { key: "students", label: "طلاب حلقاتي", value: ar(studentsCount), tone: "primary", href: "/admin/circles" },
-    { key: "attendance", label: "حضور اليوم", value: off ? "—" : frac(recorded, circleIds.length), hint: off ? "لا حلقات اليوم" : "حلقاتٌ رُصدت", tone: circleIds.length > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
-    { key: "session", label: "جلسات اليوم", value: off ? "—" : ar(sessionsToday), hint: "سُجّلت", tone: "bronze", href: "/admin/session" },
+    { key: "circles", label: t("myCircles"), value: ar(circleIds.length), tone: "bronze", href: "/admin/circles" },
+    { key: "students", label: t("myCirclesStudents"), value: ar(studentsCount), tone: "primary", href: "/admin/circles" },
+    { key: "attendance", label: t("todayAttendance"), value: off ? "—" : frac(recorded, circleIds.length), hint: off ? t("noCirclesToday") : t("circlesRecorded"), tone: circleIds.length > 0 && missing > 0 ? "primary" : "success", href: "/admin/attendance" },
+    { key: "session", label: t("todaySessions"), value: off ? "—" : ar(sessionsToday), hint: t("recorded"), tone: "bronze", href: "/admin/session" },
   ];
 
   let nextStep: NextStep;
   if (circleIds.length === 0) {
-    nextStep = { title: "لم تُسنَد إليك حلقةٌ بعد", cta: "راجِع الحلقات", href: "/admin/circles", tone: "primary" };
+    nextStep = { title: t("noCircleYet"), cta: t("noCircleYetCta"), href: "/admin/circles", tone: "primary" };
   } else if (missing > 0) {
-    nextStep = { title: `${ar(missing)} من حلقاتك لم يُرصد حضورها اليوم`, cta: "سجّل الحضور", href: "/admin/attendance", tone: "primary" };
+    nextStep = { title: t("teacherMissing", { n: missing }), cta: t("teacherMissingCta"), href: "/admin/attendance", tone: "primary" };
   } else if (off) {
-    nextStep = { title: "لا حلقات اليوم", cta: "مسيرة الطالب", href: "/admin/report", tone: "success" };
+    nextStep = { title: t("noCirclesToday"), cta: t("studentJourney"), href: "/admin/report", tone: "success" };
   } else {
-    nextStep = { title: "حضور اليوم مكتمل — تابِع الجلسة", cta: "افتح الجلسة اليومية", href: "/admin/session", tone: "bronze" };
+    nextStep = { title: t("attendanceDone"), cta: t("attendanceDoneCta"), href: "/admin/session", tone: "bronze" };
   }
 
-  return { scope: "teacher", greeting: "لوحة المعلّم", nextStep, cards, meta: { teacherCircleCount: circleIds.length } };
+  return { scope: "teacher", greeting: t("greetTeacher"), nextStep, cards, meta: { teacherCircleCount: circleIds.length } };
 }
 
 async function reciterSummary(db: PrismaClient, reciterId: string): Promise<Summary> {
+  const t = await serverText();
   const ready = await listReadyForHasad(reciterId, db);
   const cards: SummaryCard[] = [
-    { key: "ready", label: "جاهزون للحصاد", value: ar(ready.length), hint: "أعلنوا الجاهزيّة", tone: ready.length ? "bronze" : "success", href: "/admin/hasad" },
+    { key: "ready", label: t("readyHasad"), value: ar(ready.length), hint: t("declaredReady"), tone: ready.length ? "bronze" : "success", href: "/admin/hasad" },
   ];
   const nextStep: NextStep = ready.length
-    ? { title: `${ar(ready.length)} طالبٍ بانتظار حصاد حزبه`, cta: "ابدأ الحصاد", href: "/admin/hasad", tone: "bronze" }
-    : { title: "لا أحدَ بانتظار الحصاد الآن", cta: "افتح شاشة الحصاد", href: "/admin/hasad", tone: "success" };
-  return { scope: "reciter", greeting: "لوحة المُسمِّع", nextStep, cards };
+    ? { title: t("nextHasad", { n: ready.length }), cta: t("nextHasadCta"), href: "/admin/hasad", tone: "bronze" }
+    : { title: t("noHasad"), cta: t("noHasadCta"), href: "/admin/hasad", tone: "success" };
+  return { scope: "reciter", greeting: t("greetReciter"), nextStep, cards };
 }
 
 async function studentSummary(db: PrismaClient, userId: string): Promise<Summary> {
+  const t = await serverText();
   const student = await db.student.findUnique({ where: { userId }, select: { state: true } });
 
   // لا دور له ولا سجلّ طالب: لا يُدلّ على «صفحتي»، فهي لصاحب السجلّ وحده.
   if (!student) {
     return {
       scope: "student",
-      greeting: "أهلًا بك",
-      nextStep: { title: "لم تُسنَد إلى حسابك مهمّةٌ بعد. تواصل مع إدارة الحلقات.", cta: "تحديث", href: "/", tone: "primary" },
+      greeting: t("welcome"),
+      nextStep: { title: t("noTask"), cta: t("refresh"), href: "/", tone: "primary" },
       cards: [],
     };
   }
 
   const state = student.state;
   const cards: SummaryCard[] = [
-    { key: "state", label: "حالتي", value: STATE_AR[state] ?? state, tone: "primary", href: "/me" },
-    { key: "civil", label: "السلّم البياني", value: "افتح", hint: "القاعدة المدنية", tone: "bronze", href: "/programs/civil-base" },
-    { key: "maraqi", label: "مراقي", value: "افتح", hint: "مراحل الحفظ", tone: "bronze", href: "/programs/maraqi" },
+    { key: "state", label: t("myState"), value: t(`state${state}`), tone: "primary", href: "/me" },
+    { key: "civil", label: t("ladder"), value: t("open"), hint: t("qaidah"), tone: "bronze", href: "/programs/civil-base" },
+    { key: "maraqi", label: t("maraqi"), value: t("open"), hint: t("hifzStages"), tone: "bronze", href: "/programs/maraqi" },
   ];
 
   let nextStep: NextStep;
   if (state === StudentState.IN_QAIDAH) {
-    nextStep = { title: "تابِع تقدّمك في القاعدة المدنية", cta: "افتح السلّم البياني", href: "/programs/civil-base", tone: "primary" };
+    nextStep = { title: t("nextQaidah"), cta: t("nextQaidahCta"), href: "/programs/civil-base", tone: "primary" };
   } else if (state === StudentState.IN_MARAQI) {
-    nextStep = { title: "تابِع محفوظك في المراقي", cta: "افتح مراقي", href: "/programs/maraqi", tone: "primary" };
+    nextStep = { title: t("nextMaraqi"), cta: t("nextMaraqiCta"), href: "/programs/maraqi", tone: "primary" };
   } else if (state === StudentState.COMPLETED || state === StudentState.GRADUATED) {
-    nextStep = { title: "أتممتَ مسارك — بارك الله فيك", cta: "افتح صفحتي", href: "/me", tone: "success" };
+    nextStep = { title: t("nextDone"), cta: t("openMyPage"), href: "/me", tone: "success" };
   } else {
-    nextStep = { title: `حالتك: ${STATE_AR[state] ?? state}`, cta: "افتح صفحتي", href: "/me", tone: "primary" };
+    nextStep = { title: t("yourState", { state: t(`state${state}`) }), cta: t("openMyPage"), href: "/me", tone: "primary" };
   }
 
-  return { scope: "student", greeting: "أهلًا بك", nextStep, cards };
+  return { scope: "student", greeting: t("welcome"), nextStep, cards };
 }

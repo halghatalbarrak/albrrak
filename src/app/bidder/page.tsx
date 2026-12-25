@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Button, Badge, Card, ui, sp } from "@/components/ui";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 
 interface Guarded { studentId: string; name: string }
 interface BidderItem { id: string; nameAr: string; imageUrl: string | null; pricePoints: number; stock: number | null }
@@ -19,6 +19,8 @@ async function token(): Promise<string | null> {
 // صفحة وليّ الأمر — بيدر أبنائه (م٦ب-٢): تبويباتٌ لأبنائه · عرض بيدر كلّ ابن (نافذة) ·
 // زرّ «+ جديد» ينقل لصفحة إضافة الثمرة. مصطلحات الحصاد: بيدر · ثمرة · جَنْي.
 export default function BidderPage() {
+  const tp = useT("pages");
+  const tMarket = useT("market");
   const { me } = useMe();
   const router = useRouter();
   const [guarded, setGuarded] = useState<Guarded[] | null>(null);
@@ -29,7 +31,7 @@ export default function BidderPage() {
   useEffect(() => {
     // رسالة نجاحٍ بعد العودة من صفحة الإضافة.
     if (typeof window !== "undefined" && window.sessionStorage.getItem("bidderGiftSent")) {
-      setOk("أُرسِلت ثمرتك — بانتظار موافقة الإدارة.");
+      setOk(tp("fruitSent"));
       window.sessionStorage.removeItem("bidderGiftSent");
     }
     (async () => {
@@ -42,7 +44,7 @@ export default function BidderPage() {
         if (list.length > 0) setActive(list[0].studentId);
       } else setGuarded([]);
     })();
-  }, []);
+  }, [tp]);
 
   const loadBidder = useCallback(async (studentId: string) => {
     if (!studentId) return;
@@ -58,7 +60,7 @@ export default function BidderPage() {
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/bidder"
-      title="بيدر أبنائي" crumbs={[{ label: "الرئيسة", href: "/" }, { label: "البيدر" }]}>
+      title={tp("childrenBaydar")} crumbs={[{ label: tp("home"), href: "/" }, { label: tp("baydar") }]}>
 
       {/* بطاقة تسويقيّة دائمة — تحثّ الوليّ على المشاركة. */}
       <Card style={{ marginBottom: sp(6), borderInlineStart: `4px solid ${ui.color.bronze}` }}>
@@ -85,7 +87,7 @@ export default function BidderPage() {
 
           {/* عرض بيدر الابن (نافذة) */}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: sp(3), marginBottom: sp(3) }}>
-            <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, margin: 0 }}>بيدر {activeName}</h2>
+            <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, margin: 0 }}>{tp("baydarOf")}{" "}{activeName}</h2>
             <Button onClick={() => router.push(`/bidder/new?studentId=${encodeURIComponent(active)}`)}>{tMarket("newBtn")}</Button>
           </div>
           <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: sp(3), marginBottom: sp(6) }}>
@@ -96,7 +98,7 @@ export default function BidderPage() {
                   ? <img src={i.imageUrl} alt="" style={{ width: "100%", height: 96, objectFit: "cover", borderRadius: ui.radius.sm }} />
                   : <div style={{ width: "100%", height: 96, background: ui.color.bg, borderRadius: ui.radius.sm }} />}
                 <div style={{ fontWeight: 600 }}>{i.nameAr}</div>
-                <Badge tone="bronze">{arNum(i.pricePoints)} نقطة</Badge>
+                <Badge tone="bronze">{arNum(i.pricePoints)}{" "}{tp("points")}</Badge>
               </div>
             ))}
             {items.length === 0 && <p style={{ color: ui.color.muted }}>{tMarket("bidderNoItems")}</p>}

@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Input, Badge, EmptyState, Skeleton, ui, sp } from "@/components/ui";
-import { attendanceLockAr as t } from "@/i18n/ar/attendance-lock";
+import { useT } from "@/i18n/useT";
 
 // شاشة الإدارة لقفل الحضور (المهمّة ٩): مهلة القفل + طلبات الفتح (بتّ) + أيّامٌ لم يعتمدها المعلّم.
 // النصوص من i18n، الأرقام إنجليزيّة، الاتّجاه RTL. عرضٌ وبتٌّ فقط — لا يمسّ صفوف الحضور مباشرةً.
@@ -16,7 +16,7 @@ interface UnlockRequest { approvalId: string; circleId: string; circleName: stri
 interface UnapprovedDay { circleId: string; circleName: string; date: string; state: LockState }
 
 const LOCK_LABEL: Record<LockState, string> = {
-  OPEN: t.stateOpen, APPROVED: t.stateApproved, AUTO_LOCKED: t.stateAutoLocked, TEMP_OPEN: t.stateTempOpen,
+  OPEN: "stateOpen", APPROVED: "stateApproved", AUTO_LOCKED: "stateAutoLocked", TEMP_OPEN: "stateTempOpen",
 };
 const LOCK_TONE: Record<LockState, "success" | "danger" | "bronze" | "neutral"> = {
   OPEN: "success", APPROVED: "bronze", AUTO_LOCKED: "danger", TEMP_OPEN: "bronze",
@@ -26,9 +26,9 @@ async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
   return session?.access_token ?? null;
 }
-const CRUMBS = [{ label: "الرئيسة", href: "/" }, { label: "الإدارة" }, { label: t.adminTitle }];
-
 export default function AttendanceLockPage() {
+  const tp = useT("pages");
+  const t = useT("attendanceLock");
   const { me } = useMe();
   const [requests, setRequests] = useState<UnlockRequest[]>([]);
   const [days, setDays] = useState<UnapprovedDay[]>([]);
@@ -59,31 +59,31 @@ export default function AttendanceLockPage() {
     const tk = await token(); if (!tk) { setStatus("unauth"); return; }
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tk}` }, body: JSON.stringify(body) });
     if (res.ok) { setMsg(okMsg); await load(); }
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setMsg(j.error ?? "تعذّر الإجراء."); }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setMsg(j.error ?? tp("actionFailed")); }
   }
 
   const decide = (approvalId: string, decision: "APPROVED" | "REJECTED") => {
     if (decision === "REJECTED") {
-      const note = window.prompt(t.rejectReasonPrompt);
+      const note = window.prompt(t("rejectReasonPrompt"));
       if (!note?.trim()) return;
-      void post(`/api/attendance/unlock/${approvalId}/decision`, { decision, note }, t.rejectedOk);
+      void post(`/api/attendance/unlock/${approvalId}/decision`, { decision, note }, t("rejectedOk"));
     } else {
-      void post(`/api/attendance/unlock/${approvalId}/decision`, { decision }, t.unlockedOk);
+      void post(`/api/attendance/unlock/${approvalId}/decision`, { decision }, t("unlockedOk"));
     }
   };
   const saveGrace = () => {
     const n = Number(grace);
-    if (!Number.isInteger(n) || n < 0) { setMsg("مهلة القفل عددٌ صحيحٌ ≥ 0."); return; }
-    void post("/api/attendance/lock-grace", { graceDays: n }, t.graceSaved);
+    if (!Number.isInteger(n) || n < 0) { setMsg(tp("lockWindowInvalid")); return; }
+    void post("/api/attendance/lock-grace", { graceDays: n }, t("graceSaved"));
   };
 
   const Shell = ({ children }: { children: React.ReactNode }) => (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/attendance-lock" title={t.adminTitle} crumbs={CRUMBS}>{children}</AppShell>
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/attendance-lock" title={t("adminTitle")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("adminTitle") }]}>{children}</AppShell>
   );
 
-  if (status === "unauth") return <Shell><p>{t.needLoginAdmin}</p></Shell>;
+  if (status === "unauth") return <Shell><p>{t("needLoginAdmin")}</p></Shell>;
   if (status === "loading") return <Shell><Skeleton height={80} /></Shell>;
-  if (status === "error") return <Shell><p style={{ color: ui.color.danger }}>{t.loadErr} <Button variant="ghost" size="sm" onClick={() => void load()}>{t.retry}</Button></p></Shell>;
+  if (status === "error") return <Shell><p style={{ color: ui.color.danger }}>{t("loadErr")} <Button variant="ghost" size="sm" onClick={() => void load()}>{t("retry")}</Button></p></Shell>;
 
   const th: React.CSSProperties = { textAlign: "start", fontWeight: 700, fontSize: ui.text.xs, color: ui.color.muted, padding: sp(2) };
   const td: React.CSSProperties = { padding: sp(2), fontSize: ui.text.base, borderTop: `1px solid ${ui.color.border}` };
@@ -94,20 +94,20 @@ export default function AttendanceLockPage() {
 
       {/* مهلة القفل التلقائيّ */}
       <Card style={{ marginBottom: sp(4) }}>
-        <h3 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` }}>{t.graceTitle}</h3>
-        <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: `0 0 ${sp(2)}` }}>{t.graceHint}</p>
+        <h3 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(2)}` }}>{t("graceTitle")}</h3>
+        <p style={{ fontSize: ui.text.xs, color: ui.color.muted, margin: `0 0 ${sp(2)}` }}>{t("graceHint")}</p>
         <div style={{ display: "flex", gap: sp(2), alignItems: "center" }}>
           <Input type="number" min={0} value={grace} onChange={(e) => setGrace(e.target.value)} style={{ width: 90 }} />
-          <Button size="sm" variant="primary" onClick={saveGrace}>{t.graceSave}</Button>
+          <Button size="sm" variant="primary" onClick={saveGrace}>{t("graceSave")}</Button>
         </div>
       </Card>
 
       {/* طلبات الفتح */}
       <Card style={{ marginBottom: sp(4) }}>
-        <h3 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(3)}` }}>{t.unlockRequestsTitle} {requests.length ? `(${arNum(requests.length)})` : ""}</h3>
-        {requests.length === 0 ? <EmptyState title={t.noRequests} />
+        <h3 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(3)}` }}>{t("unlockRequestsTitle")} {requests.length ? `(${arNum(requests.length)})` : ""}</h3>
+        {requests.length === 0 ? <EmptyState title={t("noRequests")} />
           : <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead><tr><th style={th}>{t.circle}</th><th style={th}>{t.day}</th><th style={th}>{t.reason}</th><th style={th}></th></tr></thead>
+              <thead><tr><th style={th}>{t("circle")}</th><th style={th}>{t("day")}</th><th style={th}>{t("reason")}</th><th style={th}></th></tr></thead>
               <tbody>
                 {requests.map((r) => (
                   <tr key={r.approvalId}>
@@ -115,8 +115,8 @@ export default function AttendanceLockPage() {
                     <td style={td}>{r.date}</td>
                     <td style={td}>{r.reason}</td>
                     <td style={{ ...td, display: "flex", gap: sp(2) }}>
-                      <Button size="sm" variant="primary" onClick={() => decide(r.approvalId, "APPROVED")}>{t.approve}</Button>
-                      <Button size="sm" variant="danger" onClick={() => decide(r.approvalId, "REJECTED")}>{t.reject}</Button>
+                      <Button size="sm" variant="primary" onClick={() => decide(r.approvalId, "APPROVED")}>{t("approve")}</Button>
+                      <Button size="sm" variant="danger" onClick={() => decide(r.approvalId, "REJECTED")}>{t("reject")}</Button>
                     </td>
                   </tr>
                 ))}
@@ -126,16 +126,16 @@ export default function AttendanceLockPage() {
 
       {/* أيّامٌ لم يعتمدها المعلّم */}
       <Card>
-        <h3 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(3)}` }}>{t.unapprovedTitle} {days.length ? `(${arNum(days.length)})` : ""}</h3>
-        {days.length === 0 ? <EmptyState title={t.noUnapproved} />
+        <h3 style={{ fontSize: ui.text.base, fontWeight: 700, margin: `0 0 ${sp(3)}` }}>{t("unapprovedTitle")} {days.length ? `(${arNum(days.length)})` : ""}</h3>
+        {days.length === 0 ? <EmptyState title={t("noUnapproved")} />
           : <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead><tr><th style={th}>{t.circle}</th><th style={th}>{t.day}</th><th style={th}>{t.state}</th></tr></thead>
+              <thead><tr><th style={th}>{t("circle")}</th><th style={th}>{t("day")}</th><th style={th}>{t("state")}</th></tr></thead>
               <tbody>
                 {days.map((d) => (
                   <tr key={`${d.circleId}:${d.date}`}>
                     <td style={td}>{d.circleName}</td>
                     <td style={td}>{d.date}</td>
-                    <td style={td}><Badge tone={LOCK_TONE[d.state]}>{LOCK_LABEL[d.state]}</Badge></td>
+                    <td style={td}><Badge tone={LOCK_TONE[d.state]}>{t(LOCK_LABEL[d.state])}</Badge></td>
                   </tr>
                 ))}
               </tbody>

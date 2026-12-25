@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import localFont from "next/font/local";
-import { cookies } from "next/headers";
 import "./globals.css";
 import "./legacy.css";
 import "./intro.css";
@@ -12,7 +11,8 @@ import { SessionGuard } from "@/components/kid/SessionGuard";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { INTRO_SCRIPT, startupImage } from "@/lib/app-open";
-import { LOCALE_COOKIE, resolveLocale, dirFor } from "@/lib/locale";
+import { serverLocale, serverText } from "@/i18n/server";
+import { dirFor } from "@/lib/locale";
 
 const ibmPlexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
@@ -31,13 +31,17 @@ const ibmPlexCyrillic = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116" }],
 });
 
-export const metadata: Metadata = {
-  title: "منصة حلقات البراك",
-  description: "منصة إدارة حلقات التحفيظ",
-  manifest: "/app.webmanifest",
-  appleWebApp: { capable: true, title: "حلقات البراك", statusBarStyle: "default", startupImage },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-180.png" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await serverLocale();
+  const t = await serverText("pwa");
+  return {
+    title: t("siteTitle"),
+    description: t("siteDescription"),
+    manifest: locale === "ar" ? "/app.webmanifest" : `/app.${locale}.webmanifest`,
+    appleWebApp: { capable: true, title: t("siteShort"), statusBarStyle: "default", startupImage },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-180.png" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#756A5D",
@@ -50,7 +54,7 @@ export default async function RootLayout({
   // (المغرب/العشاء ⟵ داكن). الفكرة ٦.
   const themeInit = `(function(){try{var p=localStorage.getItem('albrrak.theme')||'auto';var dark=p==='dark'||(p==='auto'&&new Date().getHours()>=17);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}})();`;
   // التوطين (PR-1): اللغة والاتّجاه من cookie اللغة (العربية افتراضيّاً RTL) — خادميّاً بلا وميض.
-  const locale = resolveLocale((await cookies()).get(LOCALE_COOKIE)?.value);
+  const locale = await serverLocale();
   return (
     <html lang={locale} dir={dirFor(locale)} className={`${ibmPlexArabic.variable} ${ibmPlexCyrillic.variable}`}>
       <body>

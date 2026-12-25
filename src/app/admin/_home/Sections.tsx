@@ -1,5 +1,7 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
+import { useFormat } from "@/i18n/useFormat";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { FollowedBefore, useFollowDone } from "@/components/FollowDone";
@@ -154,13 +156,14 @@ export function CirclesToday({ data }: P) {
 }
 
 export function CirclesCompare({ data }: P) {
+  const { comma } = useFormat();
   const { t, locale, n, pc, f } = useHome();
   const [period, setPeriod] = useState<"week" | "month">("week");
   const rows = data.comparison[period];
   const partial = rows.filter((c) => c.uploadedDays < c.classDays);
   const sorted = (m: CompareMetric) => rows.flatMap((c) => (c.pct[m] === null ? [] : [{ id: c.circleId, name: c.name, pct: c.pct[m], change: c.change[m] }]))
     .sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name, "ar"));
-  const names = partial.map((c) => f("xPartial", { name: c.name, n: n(c.uploadedDays), of: n(c.classDays) })).join(locale === "ar" ? "، " : ", ");
+  const names = partial.map((c) => f("xPartial", { name: c.name, n: n(c.uploadedDays), of: n(c.classDays) })).join(locale === "ar" ? comma : ", ");
   return (
     <section className={s.full} data-testid="circles-compare">
       <div className={s.head}><h2>{t("xTitle")}</h2></div>
@@ -355,6 +358,7 @@ function waitingKinds({ kpis: { requests: r } }: AdminHomeData): { kind: Request
 }
 
 export function Requests({ data }: P) {
+  const td = useDataText();
   const { t, n, f, day } = useHome();
   return (
     <Card span={s.s4} title={t("rTitle")} id="requests">
@@ -368,7 +372,7 @@ export function Requests({ data }: P) {
           {data.requests.map((r) => (
             <div className={s.item} key={r.kind + r.id}>
               <div>
-                <b>{r.kind === "approval" ? `${t(`ap${r.sub}`)}: ${r.label ?? "—"}` : f(`r${r.kind}`, { x: r.label ?? "—" })}</b>
+                <b>{r.kind === "approval" ? `${t(`ap${r.sub}`)}: ${td(r.label) ?? "—"}` : f(`r${r.kind}`, { x: td(r.label) ?? "—" })}</b>
                 <span className={s.muted}>
                   {[r.kind === "purchase" ? r.sub : null, r.points !== null ? f("sPoints", { n: n(r.points) }) : null, f("rSince", { date: day(makkahDayDate(new Date(r.at))) })].filter(Boolean).join(" · ")}
                 </span>

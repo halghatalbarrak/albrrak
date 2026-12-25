@@ -1,14 +1,19 @@
+import { useT } from "@/i18n/useT";
 import type { ReactNode } from "react";
 
 import { ui, sp } from "./tokens";
 import { BrandStar } from "./SectionTitle";
+
+function NoCircles() {
+  return useT("pages")("noCircles");
+}
 
 /** null/undefined ⟵ 0؛ و«0/0» ⟵ «لا حلقات بعد». */
 function safeValue(v: ReactNode): ReactNode {
   if (v === null || v === undefined) return "0";
   if (typeof v === "string") {
     if (!v.trim()) return "0";
-    if (v === "0/0") return "لا حلقات بعد";
+    if (v === "0/0") return <NoCircles />;
   }
   return v;
 }

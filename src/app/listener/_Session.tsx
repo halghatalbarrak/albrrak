@@ -10,7 +10,7 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { DOUBT_SECONDS, foldHizb, isClosed, liveMarks, MAX_DOUBTS, MAX_ERRORS, type QuranDayType } from "@/lib/muddakir";
 import { parsePos, posKey, type MarkKind, type MushafMarkAt } from "@/lib/mushaf/marks";
 import { pageOf } from "@/lib/mushaf/pages";
-import { surahName } from "@/lib/surah-names";
+import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import s from "./listener.module.css";
 
@@ -20,6 +20,7 @@ const stateOf = (events: readonly SessionEvent[], hizb: number) => foldHizb(even
 
 /** تسميع حافظٍ في اليوم القرآنيّ: أجزاء محفوظه، وكلّ جزءٍ حزبان، وعدّادا الخطأ والشكّ. */
 export function Session({ studentId, name, hizbs, events, emit, onClose }: { studentId: string; name: string; hizbs: HafizHizb[]; events: SessionEvent[]; emit: Emit; onClose: () => void }) {
+  const { surahName } = useFormat();
   const t = useT("listeners");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);

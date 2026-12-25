@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui";
@@ -47,6 +48,7 @@ export function StudentPanel({ s, khatm, circleId, circleName, date, items, valu
   onPrev?: () => void;
   onNext?: () => void;
 }) {
+  const td = useDataText();
   const t = useT("unified");
   const tn = useT("nav");
   const locale = useLocale();
@@ -199,8 +201,8 @@ export function StudentPanel({ s, khatm, circleId, circleName, date, items, valu
           <h2>{s.name}</h2>
           <div className={c.meta}>
             {programKey && <span className={`${c.pill} ${c.pOk}`}>{tn(programKey)}</span>}
-            {s.trackName && <span className={c.pill}>{fill(t("trackPill"), { name: s.trackName })}</span>}
-            {s.stageLabel && <span className={c.pill}>{fill(t("stagePill"), { name: s.stageLabel })}</span>}
+            {s.trackName && <span className={c.pill}>{fill(t("trackPill"), { name: td(s.trackName) })}</span>}
+            {s.stageLabel && <span className={c.pill}>{fill(t("stagePill"), { name: td(s.stageLabel) })}</span>}
             <span className={c.pill}>{circleName}</span>
             {s.weeklyPercent != null && Number.isFinite(s.weeklyPercent) && <span className={c.pill}>{fill(t("weekPill"), { pct: percent(s.weeklyPercent, locale) })}</span>}
             {s.deferredToday && <span className={`${c.pill} ${c.pWarn}`}>{t("deferredToday")}</span>}

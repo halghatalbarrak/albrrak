@@ -9,6 +9,9 @@ import { enrollStudent } from "./enrollment";
 import { verr } from "./errors";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { decryptNationalId, maskNationalId } from "./national-id";
+import { dataText } from "@/i18n/data-text";
+import { t } from "@/i18n";
+import type { Locale } from "@/lib/locale";
 import { IMPORT_COLUMNS, type ColumnKey } from "@/lib/student-import-columns";
 
 // ═══ استيراد الطلاب دفعةً واحدة (CSV) ═══
@@ -159,6 +162,8 @@ export function matchReference(
   for (const it of items) {
     const itn = normalizeArabic(it.nameAr);
     if (itn === canon || stripAl(itn) === target) return it;
+    // الملفّ المكتوب بالإنجليزية أو الروسية: القيمة كما تظهر لصاحبها.
+    if ((["en", "ru"] as const).some((l) => normalizeArabic(dataText(it.nameAr, l, (k) => t(l, "data", k))) === n)) return it;
   }
   return null;
 }
@@ -167,8 +172,8 @@ export function matchReference(
 export function parseGender(raw: string): Gender | null | undefined {
   const n = normalizeArabic(raw);
   if (!n) return null;
-  if (["ذكر", "ذ", "male", "m", "ولد", "رجل"].includes(n)) return "MALE";
-  if (["انثي", "انثى", "ف", "female", "f", "بنت", "امراه"].includes(n)) return "FEMALE";
+  if (["ذكر", "ذ", "male", "m", "мужской", "м", "ولد", "رجل"].includes(n)) return "MALE";
+  if (["انثي", "انثى", "ف", "female", "f", "женский", "ж", "بنت", "امراه"].includes(n)) return "FEMALE";
   return undefined;
 }
 
@@ -227,16 +232,16 @@ export interface ParseResult {
 }
 
 /** يحوّل نصّ CSV إلى صفوفٍ خامٍّ مفهرسةٍ بمفاتيح الأعمدة، بعد التحقّق من الترويسة. */
-export function parseStudentsCsv(text: string): ParseResult {
+export function parseStudentsCsv(text: string, locale: Locale = "ar"): ParseResult {
   const grid = parseCsv(text);
-  if (grid.length === 0) return { ok: false, missingColumns: IMPORT_COLUMNS.map((c) => c.ar), rows: [] };
+  if (grid.length === 0) return { ok: false, missingColumns: IMPORT_COLUMNS.map((c) => c[locale]), rows: [] };
   const header = grid[0].map((h) => normalizeArabic(h));
   const colIndex = new Map<ColumnKey, number>();
   const missing: string[] = [];
   for (const col of IMPORT_COLUMNS) {
-    const want = normalizeArabic(col.ar);
-    const idx = header.findIndex((h) => h === want || h.startsWith(want));
-    if (idx === -1) missing.push(col.ar);
+    const want = [col.ar, col.en, col.ru].map((x) => normalizeArabic(x));
+    const idx = header.findIndex((h) => want.some((w) => h.startsWith(w)));
+    if (idx === -1) missing.push(col[locale]);
     else colIndex.set(col.key, idx);
   }
   if (missing.length) return { ok: false, missingColumns: missing, rows: [] };

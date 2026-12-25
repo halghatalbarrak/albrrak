@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/useT";
 import { useEffect, useRef, useState } from "react";
 import { ui, sp } from "./tokens";
 
@@ -12,6 +13,7 @@ interface ListToolbarProps {
 
 /** شريط بحث + فلاتر موحَّد للقوائم الإدارية. الـdebounce 300ms داخلي. */
 export function ListToolbar({ value, onChange, placeholder, children }: ListToolbarProps) {
+  const tp = useT("pages");
   const [local, setLocal] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -29,7 +31,7 @@ export function ListToolbar({ value, onChange, placeholder, children }: ListTool
         type="search"
         value={local}
         onChange={(e) => handleChange(e.target.value)}
-        placeholder={placeholder ?? "ابحث…"}
+        placeholder={placeholder ?? tp("search")}
         style={{
           flex: "1 1 180px",
           minWidth: 0,
@@ -40,7 +42,6 @@ export function ListToolbar({ value, onChange, placeholder, children }: ListTool
           color: ui.color.text,
           fontSize: ui.text.xs,
           fontFamily: ui.font,
-          direction: "rtl",
           outline: "none",
         }}
       />

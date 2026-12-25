@@ -1,5 +1,6 @@
 import { Role } from "@prisma/client";
 
+import { serverLocale } from "@/i18n/server";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
     } | null;
     if (!body || typeof body.csv !== "string") throw verr("displayFileRequired");
 
-    const parsed = parseStudentsCsv(body.csv);
+    const parsed = parseStudentsCsv(body.csv, await serverLocale());
     if (!parsed.ok) {
       return Response.json({ ok: false, missingColumns: parsed.missingColumns });
     }

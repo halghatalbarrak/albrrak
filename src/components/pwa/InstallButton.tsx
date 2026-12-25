@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useMe } from "@/lib/useMe";
 import { Button, ui, sp } from "@/components/ui";
-import { tPwa as t } from "@/i18n/ar/pwa";
+import { useT } from "@/i18n/useT";
 
 const DISMISS_KEY = "albrrak.pwa.dismissed";
 
@@ -18,6 +18,7 @@ interface InstallPromptEvent extends Event {
  * أندرويد/كروم: عبر beforeinstallprompt. آيفون: تعليمات «مشاركة ← إضافة إلى الشاشة الرئيسية».
  */
 export function InstallButton() {
+  const t = useT("pwa");
   const { me } = useMe();
   const [deferred, setDeferred] = useState<InstallPromptEvent | null>(null);
   const [isIos, setIsIos] = useState(false);

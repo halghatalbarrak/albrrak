@@ -1,17 +1,18 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 import { percent } from "@/lib/ui-format";
-import { tG } from "@/i18n/ar/guardian";
+import { useT } from "@/i18n/useT";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { KidButtons, KidDevices } from "@/components/kid/KidControls";
 import { useMe } from "@/lib/useMe";
 import { CodeSection } from "@/app/me/CodeSection";
 import { makkahDayDate } from "@/lib/makkah-day";
-import { surahName } from "@/lib/surah-names";
 import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse } from "@/server/guardian-page";
 import type { ChildSummary } from "@/server/guardian-summary";
 import { KhatmCard } from "@/components/Khatm";
@@ -33,18 +34,20 @@ interface GuardianNote {
 // كلّ حالةٍ في القاعدة لها اسمٌ ولون: حالةٌ جديدة بلا اسمٍ لا تُبنى.
 type Status = NonNullable<ChildAttendance["status"]>;
 const ATTENDANCE: Record<Status, { label: string; tone: "success" | "bronze" | "danger" }> = {
-  PRESENT: { label: tG("present"), tone: "success" },
-  LATE: { label: tG("late"), tone: "bronze" },
-  LEFT_EARLY: { label: tG("leftEarly"), tone: "bronze" },
-  PRE_EXCUSED: { label: tG("preExcused"), tone: "bronze" },
-  ABSENT_EXCUSED: { label: tG("absentExcused"), tone: "bronze" },
-  ABSENT_UNEXCUSED: { label: tG("absent"), tone: "danger" },
-  LEFT_NO_PERMISSION: { label: tG("leftNoPermission"), tone: "danger" },
+  PRESENT: { label: "present", tone: "success" },
+  LATE: { label: "late", tone: "bronze" },
+  LEFT_EARLY: { label: "leftEarly", tone: "bronze" },
+  PRE_EXCUSED: { label: "preExcused", tone: "bronze" },
+  ABSENT_EXCUSED: { label: "absentExcused", tone: "bronze" },
+  ABSENT_UNEXCUSED: { label: "absent", tone: "danger" },
+  LEFT_NO_PERMISSION: { label: "leftNoPermission", tone: "danger" },
 };
 
 // ── مكوّنات ──────────────────────────────────────────────────────
 
 function SessionLine({ session }: { session: ChildSession | null }) {
+  const { surahName } = useFormat();
+  const tG = useT("guardian");
   if (!session) return <span style={{ color: ui.color.muted }}>{tG("noSession")}</span>;
   const parts: string[] = [];
   if (session.hifzFromSurah != null && session.hifzToSurah != null) {
@@ -61,14 +64,15 @@ function SessionLine({ session }: { session: ChildSession | null }) {
 }
 
 const NOTE_CAT_LABEL: Record<GuardianNote["category"], string> = {
-  BEHAVIOR: tG("notesCategoryBehavior"),
-  HIFZ: tG("notesCategoryHifz"),
-  ABSENCE: tG("notesCategoryAbsence"),
-  EXCELLENCE: tG("notesCategoryExcellence"),
-  OTHER: tG("notesCategoryOther"),
+  BEHAVIOR: "notesCategoryBehavior",
+  HIFZ: "notesCategoryHifz",
+  ABSENCE: "notesCategoryAbsence",
+  EXCELLENCE: "notesCategoryExcellence",
+  OTHER: "notesCategoryOther",
 };
 
 function GuardianNotesSection({ studentId }: { studentId: string }) {
+  const tG = useT("guardian");
   const [notes, setNotes] = useState<GuardianNote[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -104,7 +108,7 @@ function GuardianNotesSection({ studentId }: { studentId: string }) {
             style={{ padding: `${sp(2)} ${sp(3)}`, background: ui.color.surface, borderRadius: 8, border: `1px solid ${ui.color.border}`, fontSize: ui.text.xs }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: sp(1) }}>
-              <span style={{ color: ui.color.muted }}>{NOTE_CAT_LABEL[n.category]}</span>
+              <span style={{ color: ui.color.muted }}>{tG(NOTE_CAT_LABEL[n.category])}</span>
               {isNewNote(n.createdAt) && (
                 <Badge tone="success">{tG("notesNew")}</Badge>
               )}
@@ -118,6 +122,8 @@ function GuardianNotesSection({ studentId }: { studentId: string }) {
 }
 
 function ChildCard({ child }: { child: ChildData }) {
+  const td = useDataText();
+  const tG = useT("guardian");
   const status = child.attendance.status;
   return (
     <Card style={{ marginBottom: sp(4) }}>
@@ -133,12 +139,12 @@ function ChildCard({ child }: { child: ChildData }) {
           <span style={{ fontWeight: 700, fontSize: ui.text.base }}>{child.name}</span>
           {child.programName && (
             <span style={{ marginInlineStart: sp(2), color: ui.color.muted, fontSize: ui.text.xs }}>
-              {child.programName}
+              {td(child.programName)}
             </span>
           )}
         </div>
         <Badge tone={status ? ATTENDANCE[status].tone : "neutral"} data-testid={`attendance-${child.studentId}`}>
-          {status ? ATTENDANCE[status].label : tG(child.attendance.noClass ? "noClass" : "notRecorded")}
+          {status ? tG(ATTENDANCE[status].label) : tG(child.attendance.noClass ? "noClass" : "notRecorded")}
         </Badge>
       </div>
       {child.khatmEstimate && <KhatmCard khatm={child.khatmEstimate} />}
@@ -165,7 +171,7 @@ function ChildCard({ child }: { child: ChildData }) {
           {arNum(child.weekPoints)} {tG("pointsUnit")}
         </span>
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("nextStation")}</span>
-        <span>{child.nextStationLabel ?? tG("noNextStation")}</span>
+        <span>{child.nextStationLabel ? td(child.nextStationLabel) : tG("noNextStation")}</span>
       </div>
       <KidButtons studentId={child.studentId} name={child.name} />
       <GuardianNotesSection studentId={child.studentId} />
@@ -176,6 +182,7 @@ function ChildCard({ child }: { child: ChildData }) {
 
 /** لوحة ملخّص الابن (تبويب محدَّد): سجلّه اليوميّ، ومتوسّط حلقته. */
 function ChildSummaryPanel({ summary }: { summary: ChildSummary }) {
+  const tG = useT("guardian");
   return (
     <Card style={{ marginBottom: sp(4) }}>
       <StudentRecord key={summary.studentId} src={`/api/guardian/children/${summary.studentId}/record`} />
@@ -211,6 +218,8 @@ function classDay(date: string, step: (d: string) => string, today: string): str
 // ── الصفحة الرئيسيّة ─────────────────────────────────────────────
 
 export default function GuardianPage() {
+  const tp = useT("pages");
+  const tG = useT("guardian");
   const { me } = useMe();
   const todayStr = makkahDayDate(new Date());
   const [date, setDate] = useState<string>(todayStr);
@@ -277,7 +286,7 @@ export default function GuardianPage() {
         setSummaryLoading(false);
       }
     },
-    [summaries, getAuth],
+    [summaries, getAuth, tG],
   );
 
   useEffect(() => { void load(date); }, [date, load]);
@@ -298,8 +307,8 @@ export default function GuardianPage() {
     color: ui.color.text,
   };
 
-  if (err) return <main dir="rtl" style={centered}>{err}</main>;
-  if (!me) return <main dir="rtl" style={centered}><Skeleton /></main>;
+  if (err) return <main style={centered}>{err}</main>;
+  if (!me) return <main style={centered}><Skeleton /></main>;
 
   const selectedChild = children?.find((c) => c.studentId === activeChildId) ?? null;
 
@@ -309,7 +318,7 @@ export default function GuardianPage() {
       userName={me.name ?? ""}
       activeHref="/guardian"
       title={tG("title")}
-      crumbs={[{ label: "الرئيسة", href: "/" }, { label: tG("title") }]}
+      crumbs={[{ label: tp("home"), href: "/" }, { label: tG("title") }]}
     >
       {/* رموز الأبناء لأمين البيدر: من دون ١٣ لا حساب له، فيُظهرها وليّه */}
       <CodeSection hasOwnStudent={false} />

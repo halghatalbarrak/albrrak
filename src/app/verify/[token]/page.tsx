@@ -5,13 +5,16 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 
 import { ui, sp } from "@/components/ui";
-import { hijri } from "@/lib/format";
-import { tVerify as t } from "@/i18n/ar/verify";
+import { useFormat } from "@/i18n/useFormat";
+import { useT } from "@/i18n/useT";
 
 interface Cert { valid: boolean; revoked: boolean; unknown?: boolean; recipientName?: string; type?: string; issuedAt?: string; excellent?: boolean; issuer?: string }
 
 // صفحةٌ عامّةٌ للتحقّق من الشهادة (الفكرة ١٠) — قائمةٌ بذاتها بهوية المنصّة، بلا شريطٍ جانبيّ.
 export default function VerifyPage() {
+  const { hijri } = useFormat();
+  const t = useT("verify");
+  const tb = useT("appshell");
   const { token } = useParams<{ token: string }>();
   const [cert, setCert] = useState<Cert | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,7 +36,7 @@ export default function VerifyPage() {
   const revoked = cert && cert.revoked;
 
   return (
-    <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: sp(6) }}>
+    <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: sp(6) }}>
       <div style={{ display: "flex", alignItems: "center", gap: sp(2), marginBottom: sp(5) }}>
         <img src="/png/logo.png" alt="" style={{ height: 56 }} />
         <span style={{ fontWeight: 700, fontSize: ui.text.lg, color: ui.color.primary }}>{t("brand")}</span>
@@ -70,7 +73,7 @@ export default function VerifyPage() {
             {row(t("rowCert"), cert.type)}
             {row(t("rowIssuedAt"), cert.issuedAt ? hijri(cert.issuedAt) : "—")}
             {cert.excellent && row(t("rowRank"), <span style={{ color: ui.color.bronzeHover }}>{t("excellent")}</span>)}
-            {row(t("rowIssuer"), cert.issuer)}
+            {row(t("rowIssuer"), tb("brand"))}
           </div>
         )}
       </div>

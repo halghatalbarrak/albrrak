@@ -1,5 +1,7 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
+import { useDataText } from "@/i18n/useDataText";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState, useReducer } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -9,7 +11,6 @@ import { KhatmLine } from "@/components/Khatm";
 import { AppShell, Card, Skeleton, ui, sp } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { FollowedBefore, useFollowDone } from "@/components/FollowDone";
-import { tD } from "@/i18n/ar/dashboard";
 import { useT } from "@/i18n/useT";
 import { useListPlace, useOpenInUrl } from "@/lib/useListPlace";
 import { useNarrow } from "@/lib/use-narrow";
@@ -39,24 +40,22 @@ function pct(v: number | null): string {
   return `${arNum(Math.round(v * 100))}%`;
 }
 
-function reasonLabel(code: FollowUpCode): string {
-  const map: Record<FollowUpCode, string> = {
-    ABSENT_CONSECUTIVE: tD("reasonAbsent"),
-    REPEATED_SECTION: tD("reasonRepeated"),
-    NO_HIFZ_PROGRESS: tD("reasonNoProgress"),
-    NO_GUARDIAN: tD("reasonNoGuardian"),
-    NO_TRACK: tD("reasonNoTrack"),
-    AWAITING_PACE: tD("reasonPaceTest"),
-    KHATM_DELAYED: tD("reasonKhatmDelayed"),
-  };
-  return map[code] ?? code;
-}
+const REASON_KEY: Record<FollowUpCode, string> = {
+  ABSENT_CONSECUTIVE: "reasonAbsent",
+  REPEATED_SECTION: "reasonRepeated",
+  NO_HIFZ_PROGRESS: "reasonNoProgress",
+  NO_GUARDIAN: "reasonNoGuardian",
+  NO_TRACK: "reasonNoTrack",
+  AWAITING_PACE: "reasonPaceTest",
+  KHATM_DELAYED: "reasonKhatmDelayed",
+};
 
 // ─── قسم ١: يحتاجون متابعة ────────────────────────────────────────────────────
 
 const URGENT_CODES = new Set<FollowUpCode>(["ABSENT_CONSECUTIVE", "REPEATED_SECTION"]);
 
 function ReasonBadge({ code }: { code: FollowUpCode }) {
+  const tD = useT("dashboard");
   const urgent = URGENT_CODES.has(code);
   return (
     <span data-testid={`reason-${code}`} style={{
@@ -64,12 +63,13 @@ function ReasonBadge({ code }: { code: FollowUpCode }) {
       color: urgent ? ui.color.danger : ui.color.text,
       borderRadius: ui.radius.sm, padding: `0 ${sp(2)}`, fontSize: ui.text.xs,
     }}>
-      {reasonLabel(code)}
+      {tD(REASON_KEY[code])}
     </span>
   );
 }
 
 function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[]; onOpen: (studentId: string) => void; onChanged: () => void }) {
+  const tD = useT("dashboard");
   const { button, undo } = useFollowDone(onChanged);
   const narrow = useNarrow();
   const openButton = (r: FollowUpStudent) => (
@@ -129,7 +129,7 @@ function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[];
                     }}
                   >
                     <span style={{ fontWeight: 700, fontSize: ui.text.base, color: URGENT_CODES.has(code) ? ui.color.danger : ui.color.text }}>
-                      {reasonLabel(code)}
+                      {tD(REASON_KEY[code])}
                     </span>
                     <span style={{ fontSize: ui.text.xs, color: ui.color.muted, background: ui.color.border, borderRadius: 99, padding: `0 ${sp(2)}` }}>
                       {arNum(groupRows.length)}
@@ -184,6 +184,7 @@ function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[];
 // ─── قسم ٢: اليوم في الحلقات ────────────────────────────────────────────────
 
 function TodayCirclesSection({ cards }: { cards: TodayCircleCard[] }) {
+  const tD = useT("dashboard");
   return (
     <section style={{ marginBottom: sp(8) }}>
       <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, marginBottom: sp(4) }}>{tD("s2Title")}</h2>
@@ -209,7 +210,7 @@ function TodayCirclesSection({ cards }: { cards: TodayCircleCard[] }) {
                     </div>
                   )}
                 <a href={`/circles/${c.circleId}`} style={{ marginTop: sp(3), display: "inline-block", color: ui.color.primary, fontSize: ui.text.xs }}>
-                  {tD("btnCircle")} ←
+                  {tD("btnCircle")} <Arrow />
                 </a>
               </Card>
             ))}
@@ -222,6 +223,8 @@ function TodayCirclesSection({ cards }: { cards: TodayCircleCard[] }) {
 // ─── قسم ٣: جدول الطلاب ─────────────────────────────────────────────────────
 
 function StudentsSection({ rows }: { rows: StudentRow[] }) {
+  const td = useDataText();
+  const tD = useT("dashboard");
   const [search, setSearch] = useState("");
   const [circleFilter, setCircleFilter] = useState("__all__");
   const [sortKey, setSortKey] = useState<keyof StudentRow>("name");
@@ -325,7 +328,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
                     ? tr > avg + 0.05 ? " ↑" : tr < avg - 0.05 ? " ↓" : ""
                     : "";
                   const pos = s.currentSurahName
-                    ? `${s.currentSurahName} ${arNum(s.currentAyahNum ?? 1)}`
+                    ? `${td(s.currentSurahName)} ${arNum(s.currentAyahNum ?? 1)}`
                     : tD("noPosition");
                   return (
                     <tr key={s.studentId} style={{ cursor: "pointer" }}
@@ -334,7 +337,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}`, fontWeight: 600 }}>{s.name}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.circleName}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{pos}</td>
-                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.maraqiStage ?? tD("noStage")}</td>
+                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{s.maraqiStage ? td(s.maraqiStage) : tD("noStage")}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>
                         {s.monthlyLines > 0 ? `${arNum(s.monthlyLines)} ${tD("unitLines")}` : "—"}
                       </td>
@@ -358,6 +361,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
 // ─── قسم ٤: مقارنة الحلقات ───────────────────────────────────────────────────
 
 function CircleCompSection({ rows }: { rows: CircleCompRow[] }) {
+  const tD = useT("dashboard");
   return (
     <section style={{ marginBottom: sp(8) }}>
       <h2 style={{ fontSize: ui.text.lg, fontWeight: 700, marginBottom: sp(4) }}>{tD("s4Title")}</h2>
@@ -399,6 +403,7 @@ function CircleCompSection({ rows }: { rows: CircleCompRow[] }) {
 // ─── قسم ٥: الرسوم البيانيّة ─────────────────────────────────────────────────
 
 function ChartsSection({ points }: { points: ChartPoint[] }) {
+  const tD = useT("dashboard");
   if (points.length === 0) {
     return (
       <section style={{ marginBottom: sp(8) }}>
@@ -447,6 +452,8 @@ function ChartsSection({ points }: { points: ChartPoint[] }) {
 // ─── الصفحة الرئيسيّة ────────────────────────────────────────────────────────
 
 export default function AnalyticsPage() {
+  const tp = useT("pages");
+  const tD = useT("dashboard");
   const { me } = useMe();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -468,7 +475,7 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tD]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -492,7 +499,7 @@ export default function AnalyticsPage() {
       userName={me.name ?? ""}
       activeHref="/admin/analytics"
       title={student ? tj("title") : tD("pageTitle")}
-      crumbs={[{ label: "الرئيسة", href: "/" }, { label: tD("pageTitle") }]}
+      crumbs={[{ label: tp("home"), href: "/" }, { label: tD("pageTitle") }]}
     >
       {student && (
         <article data-testid="student-page">

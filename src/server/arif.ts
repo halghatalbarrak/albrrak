@@ -3,7 +3,7 @@ import { Role, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 import { emitEvent } from "./events";
-import { ValidationError, verr, aerr } from "./errors";
+import { verr, aerr } from "./errors";
 import { getConsolidation } from "./tarseekh";
 import { ayahOrdinal } from "./quran-ordinal";
 
@@ -126,9 +126,7 @@ export async function appointArif(args: AppointArifArgs, db: PrismaClient = pris
     throw verr("arifMustBeActiveMember");
   }
   if ((await fullyRasikhHizbCount(student!.id, db)) < MIN_RASIKH_HIZBS) {
-    throw new ValidationError(
-      "لا يُعيَّن عريفًا إلا من رسخ من حفظه حزبٌ كاملٌ فأكثر (الحكم 8). راسخ هذا الطالب لا يبلغ حزبًا كاملًا بعد.",
-    );
+    throw verr("arifNeedsFullHizb");
   }
   if (await isActiveArifForCircle(args.arifUserId, args.circleId, db)) {
     throw verr("arifAlreadyActive");

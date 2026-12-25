@@ -1,5 +1,6 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -11,7 +12,8 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
 import { pageOf } from "@/lib/mushaf/pages";
-import { tMuddakir as t, stageLabel } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
+import { useMuddakirText } from "@/i18n/useMuddakirText";
 
 // شاشة المختبِر (المرحلة ٧، §٧) — للجوّال أوّلاً. المختبِر (RECITER) يرى الحفّاظ الجاهزين للسرد،
 // يسجّل النتيجة (اجتاز/لم يجتز) ومواضع الأخطاء (الصفحة+السطر) فتدخل علاج الأخطاء. محميٌّ في الخادم.
@@ -30,6 +32,8 @@ async function token(): Promise<string | null> {
 }
 
 export default function MuddakirRecitationPage() {
+  const t = useT("muddakir");
+  const { stageLabel } = useMuddakirText();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
   const [msg, setMsg] = useState<string | null>(null);
@@ -67,7 +71,7 @@ export default function MuddakirRecitationPage() {
     });
     if (res.ok) { setMsg(t("resultRecorded")); await load(); }
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? t("genericError")); }
-  }, [sel, errs, marks, load]);
+  }, [sel, errs, marks, t, load]);
 
   if (status === "unauth")
     return <Center><p>{t("examinerTitle")} — {t("roleExaminer")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
@@ -75,7 +79,7 @@ export default function MuddakirRecitationPage() {
   if (status === "error") return <Center><p style={{ color: ui.color.danger }}>{t("loadFailed")}</p><Button size="sm" onClick={() => void load()}>{t("retry")}</Button></Center>;
 
   return (
-    <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, maxWidth: 520, margin: "0 auto", padding: sp(3), display: "flex", flexDirection: "column", gap: sp(3) }}>
+    <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, maxWidth: 520, margin: "0 auto", padding: sp(3), display: "flex", flexDirection: "column", gap: sp(3) }}>
       <h1 style={{ fontSize: ui.text.lg, fontWeight: 800, margin: 0 }}>{t("examinerTitle")}</h1>
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
@@ -94,7 +98,7 @@ export default function MuddakirRecitationPage() {
           ))
       ) : (
         <>
-          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => setSel(null)}>← {t("backToList")}</Button>
+          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => setSel(null)}><Arrow back /> {t("backToList")}</Button>
           <Card style={{ padding: sp(3) }}>
             <strong style={{ fontSize: ui.text.base }}>{sel.name}</strong>
             <div style={{ marginTop: sp(1) }}>
@@ -129,5 +133,5 @@ export default function MuddakirRecitationPage() {
 }
 
 function Center({ children }: { children: React.ReactNode }) {
-  return <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
+  return <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>{children}</main>;
 }

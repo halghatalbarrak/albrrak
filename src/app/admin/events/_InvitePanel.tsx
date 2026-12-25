@@ -1,9 +1,10 @@
 "use client";
 
+import { inviteAccountMessage, invitePhoneMessage } from "@/i18n/ar/outgoing";
 import { useEffect, useState, useCallback } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, ui, sp } from "@/components/ui";
-import { eventsAr as t } from "@/i18n/ar/events";
+import { useT } from "@/i18n/useT";
 
 interface InviteChild { studentId: string; name: string; consentDecision: "APPROVED" | "REJECTED" | null }
 
@@ -67,10 +68,11 @@ const STATUS_COLOR: Record<string, string> = {
 interface Props { eventMetaId: string; eventNameAr: string }
 
 export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
+  const t = useT("events");
   const [rows, setRows] = useState<InviteRowV2[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [msgTpl, setMsgTpl] = useState(t.invitesMsgDefault);
-  const [phoneMsgTpl, setPhoneMsgTpl] = useState(t.inviteMsgPhoneDefault);
+  const [msgTpl, setMsgTpl] = useState(inviteAccountMessage);
+  const [phoneMsgTpl, setPhoneMsgTpl] = useState(invitePhoneMessage);
   const [copied, setCopied] = useState<string | null>(null);
 
   const fetchRows = useCallback(async () => {
@@ -79,10 +81,10 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
     const res = await fetch(`/api/events/admin?eventMetaId=${eventMetaId}&invites=1`, {
       headers: { authorization: `Bearer ${tk}` },
     });
-    if (!res.ok) { setErr(t.invitesLoading); return; }
+    if (!res.ok) { setErr(t("invitesLoading")); return; }
     const d = (await res.json()) as { rows: InviteRowV2[] };
     setRows(d.rows);
-  }, [eventMetaId]);
+  }, [eventMetaId, t]);
 
   useEffect(() => { void fetchRows(); }, [fetchRows]);
 
@@ -94,7 +96,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
       headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" },
       body: JSON.stringify({ guardianUserId, eventMetaId }),
     });
-    if (!r.ok) { setErr(t.inviteErrGenerate); return null; }
+    if (!r.ok) { setErr(t("inviteErrGenerate")); return null; }
     return ((await r.json()) as { token: string }).token;
   }
 
@@ -106,7 +108,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
       headers: { authorization: `Bearer ${tk}`, "content-type": "application/json" },
       body: JSON.stringify({ phone, eventMetaId }),
     });
-    if (!r.ok) { setErr(t.inviteErrGenerate); return null; }
+    if (!r.ok) { setErr(t("inviteErrGenerate")); return null; }
     return ((await r.json()) as { token: string }).token;
   }
 
@@ -209,7 +211,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
   }
 
   if (err) return <p style={{ color: ui.color.danger, fontSize: ui.text.xs, marginTop: sp(2) }}>{err}</p>;
-  if (!rows) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(2) }}>{t.invitesLoading}</p>;
+  if (!rows) return <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(2) }}>{t("invitesLoading")}</p>;
 
   const phoneRows = rows.filter((r): r is PhoneRow => r.kind === "phone");
   const accountRows = rows.filter((r): r is AccountRow => r.kind === "account");
@@ -217,7 +219,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
   const hasRows = phoneRows.length + accountRows.length > 0;
 
   if (!hasRows && !noPhoneRows.length) {
-    return <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(2) }}>{t.invitesEmpty}</p>;
+    return <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(2) }}>{t("invitesEmpty")}</p>;
   }
 
   const colStyle = (w?: string): React.CSSProperties => ({
@@ -240,12 +242,12 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
       {/* ── قسم الجوال (بلا حساب) ── */}
       {phoneRows.length > 0 && (
         <>
-          <SectionHeader title={t.inviteSectionPhone} />
+          <SectionHeader title={t("inviteSectionPhone")} />
           <div style={{ marginBottom: sp(2) }}>
             <label style={{ display: "block", fontSize: ui.text.xs, color: ui.color.muted, marginBottom: sp(1) }}>
-              {t.invitesMsgTemplate}
+              {t("invitesMsgTemplate")}
             </label>
-            <textarea
+            <textarea lang="ar" dir="rtl"
               value={phoneMsgTpl}
               onChange={(e) => setPhoneMsgTpl(e.target.value)}
               rows={2}
@@ -260,7 +262,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ui.text.xs }}>
               <thead>
                 <tr style={{ background: ui.color.surface }}>
-                  {[t.inviteColGuardian, t.inviteColChildren, t.inviteColStatus, t.inviteColActions].map((h) => (
+                  {[t("inviteColGuardian"), t("inviteColChildren"), t("inviteColStatus"), t("inviteColActions")].map((h) => (
                     <th key={h} style={{ ...colStyle(), fontWeight: 700, borderBottom: `2px solid ${ui.color.border}` }}>{h}</th>
                   ))}
                 </tr>
@@ -274,7 +276,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                       <td style={colStyle("20%")}>
                         <div style={{ color: ui.color.muted, direction: "ltr" }}>{row.phone}</div>
                         {row.invite?.visitCount
-                          ? <div style={{ color: ui.color.muted, fontSize: "0.8em" }}>{t.invitePhoneResolved} ({row.invite.visitCount}×)</div>
+                          ? <div style={{ color: ui.color.muted, fontSize: "0.8em" }}>{t("invitePhoneResolved")} ({row.invite.visitCount}×)</div>
                           : null}
                       </td>
                       <td style={colStyle("30%")}>
@@ -291,16 +293,16 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                       </td>
                       <td style={colStyle("12%")}>
                         <span style={{ color: STATUS_COLOR[status] ?? ui.color.muted, fontWeight: 600 }}>
-                          {status === "RESOLVED" ? t.invitePhoneResolved : status === "NOT_SENT" ? t.inviteStatusNotSent : status === "SENT" ? t.inviteStatusSent : status === "APPROVED" ? t.inviteStatusApproved : t.inviteStatusRejected}
+                          {status === "RESOLVED" ? t("invitePhoneResolved") : status === "NOT_SENT" ? t("inviteStatusNotSent") : status === "SENT" ? t("inviteStatusSent") : status === "APPROVED" ? t("inviteStatusApproved") : t("inviteStatusRejected")}
                         </span>
                       </td>
                       <td style={colStyle()}>
                         <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap" }}>
                           <Button size="sm" variant="primary" onClick={() => void handlePhoneWhatsapp(row)}>
-                            {t.inviteBtnWhatsapp}
+                            {t("inviteBtnWhatsapp")}
                           </Button>
                           <Button size="sm" variant="ghost" onClick={() => void handlePhoneCopy(row)}>
-                            {copied === copiedKey ? t.inviteCopied : t.inviteBtnCopy}
+                            {copied === copiedKey ? t("inviteCopied") : t("inviteBtnCopy")}
                           </Button>
                         </div>
                       </td>
@@ -316,12 +318,12 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
       {/* ── قسم الحسابات الموجودة ── */}
       {accountRows.length > 0 && (
         <>
-          <SectionHeader title={t.inviteSectionAccount} />
+          <SectionHeader title={t("inviteSectionAccount")} />
           <div style={{ marginBottom: sp(2) }}>
             <label style={{ display: "block", fontSize: ui.text.xs, color: ui.color.muted, marginBottom: sp(1) }}>
-              {t.invitesMsgTemplate}
+              {t("invitesMsgTemplate")}
             </label>
-            <textarea
+            <textarea lang="ar" dir="rtl"
               value={msgTpl}
               onChange={(e) => setMsgTpl(e.target.value)}
               rows={2}
@@ -336,7 +338,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ui.text.xs }}>
               <thead>
                 <tr style={{ background: ui.color.surface }}>
-                  {[t.inviteColGuardian, t.inviteColChildren, t.inviteColStatus, t.inviteColActions].map((h) => (
+                  {[t("inviteColGuardian"), t("inviteColChildren"), t("inviteColStatus"), t("inviteColActions")].map((h) => (
                     <th key={h} style={{ ...colStyle(), fontWeight: 700, borderBottom: `2px solid ${ui.color.border}` }}>{h}</th>
                   ))}
                 </tr>
@@ -354,7 +356,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                           ? <div style={{ color: ui.color.muted, direction: "ltr", marginTop: 2 }}>{row.guardianPhone}</div>
                           : (
                             <div style={{ color: ui.color.danger, marginTop: 2, display: "flex", alignItems: "center", gap: 4 }}>
-                              {t.inviteNoPhone}
+                              {t("inviteNoPhone")}
                               {row.children[0] && (
                                 <a
                                   href={`/admin/students?search=${encodeURIComponent(row.children[0].name)}`}
@@ -362,7 +364,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
-                                  {t.inviteStudentFile}
+                                  {t("inviteStudentFile")}
                                 </a>
                               )}
                             </div>
@@ -382,22 +384,22 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                       </td>
                       <td style={colStyle("12%")}>
                         <span style={{ color: STATUS_COLOR[status] ?? ui.color.muted, fontWeight: 600 }}>
-                          {status === "NOT_SENT" ? t.inviteStatusNotSent : status === "SENT" ? t.inviteStatusSent : status === "VISITED" ? t.inviteStatusVisited : status === "APPROVED" ? t.inviteStatusApproved : t.inviteStatusRejected}
+                          {status === "NOT_SENT" ? t("inviteStatusNotSent") : status === "SENT" ? t("inviteStatusSent") : status === "VISITED" ? t("inviteStatusVisited") : status === "APPROVED" ? t("inviteStatusApproved") : t("inviteStatusRejected")}
                         </span>
                       </td>
                       <td style={colStyle()}>
                         <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap" }}>
                           {hasPhone && (
                             <Button size="sm" variant="primary" onClick={() => void handleAccountWhatsapp(row)}>
-                              {t.inviteBtnWhatsapp}
+                              {t("inviteBtnWhatsapp")}
                             </Button>
                           )}
                           <Button size="sm" variant="ghost" onClick={() => void handleAccountCopy(row)}>
-                            {copied === row.guardianUserId ? t.inviteCopied : t.inviteBtnCopy}
+                            {copied === row.guardianUserId ? t("inviteCopied") : t("inviteBtnCopy")}
                           </Button>
                           {canRemind && hasPhone && (
                             <Button size="sm" variant="ghost" onClick={() => void handleAccountRemind(row)}>
-                              {t.inviteBtnRemind}
+                              {t("inviteBtnRemind")}
                             </Button>
                           )}
                         </div>
@@ -414,7 +416,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
       {/* ── قسم بلا جوال ── */}
       {noPhoneRows.length > 0 && (
         <>
-          <SectionHeader title={t.inviteSectionNoPhone} />
+          <SectionHeader title={t("inviteSectionNoPhone")} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: sp(2) }}>
             {noPhoneRows.flatMap((r) => r.students).map((s) => (
               <a
@@ -424,7 +426,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {s.name} {t.inviteStudentFile}
+                {s.name} {t("inviteStudentFile")}
               </a>
             ))}
           </div>

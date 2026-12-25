@@ -101,7 +101,6 @@ export const eventsAr = {
   invitesLoading: "جارٍ جلب قائمة الأولياء…",
   invitesEmpty: "لا أولياء أمور مرتبطون بالحلقات المستهدفة.",
   invitesMsgTemplate: "نصّ رسالة واتساب",
-  invitesMsgDefault: "السلام عليكم {الولي}، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
   inviteColGuardian: "وليّ الأمر",
   inviteColChildren: "الأبناء",
   inviteColStatus: "الحالة",
@@ -124,7 +123,6 @@ export const eventsAr = {
   inviteSectionNoPhone: "بلا جوال في طلب القيد",
   invitePhoneResolved: "دخل ✓",
   invitePhonePending: "لم يُفتَح",
-  inviteMsgPhoneDefault: "السلام عليكم، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
 
   // ── برنامج الرحلة ──
   fieldProgram: "برنامج الرحلة والأنشطة (اختياريّ)",
@@ -137,7 +135,7 @@ export const eventsAr = {
   // ── قائمة الحافلة ──
   busListPageTitle: "قائمة الحافلة",
   busListPrint: "طباعة",
-  busListCount: (n: number) => `${n} طالب موافق`,
+  busListCount: "{n} طالب موافق",
   busListColNum: "#",
   busListColStudent: "الطالب",
   busListColPhone: "رقم الطوارئ",
@@ -152,7 +150,7 @@ export const eventsAr = {
   circlesModeAll: "كل الحلقات (افتراضي)",
   circlesModeSpecific: "حلقات محدّدة",
   targetCirclesAll: "لكل الحلقات",
-  targetCirclesSpecific: (names: string) => `لحلقات: ${names}`,
+  targetCirclesSpecific: "لحلقات: {names}",
   circlesLoading: "جارٍ جلب الحلقات…",
   circlesErrSave: "تعذّر حفظ التعديلات",
 

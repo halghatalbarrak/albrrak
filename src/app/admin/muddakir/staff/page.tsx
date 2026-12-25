@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Select, Table, Badge, EmptyState, ui, sp, type Column } from "@/components/ui";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 
 // شاشة طاقم المُدَّكِر (و٤، §٢): مدير البرنامج يُعيّن/يُنهي الإداريّ والمشرف والمختبِر؛ ومدير
 // المنصّة وحده يُعيّن «مدير البرنامج». يُقترح للإشراف من أتمّ نصف القرآن. الصلاحيّة في الخادم.
@@ -22,14 +22,15 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const roleLabel = (r: StaffRole): string =>
-  tMuddakir(r === "MANAGER" ? "staffManager" : r === "ADMIN" ? "staffAdmin" : r === "SUPERVISOR" ? "staffSupervisor" : "staffExaminer");
+const roleKey = (r: StaffRole): string =>
+  r === "MANAGER" ? "staffManager" : r === "ADMIN" ? "staffAdmin" : r === "SUPERVISOR" ? "staffSupervisor" : "staffExaminer";
 const roleTone = (r: StaffRole): "bronze" | "primary" | "success" | "neutral" =>
   r === "MANAGER" ? "bronze" : r === "ADMIN" ? "primary" : r === "SUPERVISOR" ? "success" : "neutral";
 
 const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `${sp(4)} 0 ${sp(2)}` };
 
 export default function MuddakirStaffPage() {
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
@@ -63,7 +64,7 @@ export default function MuddakirStaffPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
         <p>{tMuddakir("needLogin")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tMuddakir("login")}</a>
       </main>
@@ -75,7 +76,7 @@ export default function MuddakirStaffPage() {
 
   const columns: Column<StaffRow>[] = [
     { key: "name", header: tMuddakir("staffMember"), cell: (s) => <strong>{s.name}</strong> },
-    { key: "role", header: tMuddakir("staffRole"), cell: (s) => <Badge tone={roleTone(s.role)}>{roleLabel(s.role)}</Badge> },
+    { key: "role", header: tMuddakir("staffRole"), cell: (s) => <Badge tone={roleTone(s.role)}>{tMuddakir(roleKey(s.role))}</Badge> },
     { key: "end", header: "", cell: (s) => <Button type="button" size="sm" variant="ghost" onClick={() => void act({ action: "end", userId: s.userId, role: s.role }, tMuddakir("staffEnded"))}>{tMuddakir("staffEnd")}</Button> },
   ];
 
@@ -94,10 +95,10 @@ export default function MuddakirStaffPage() {
           <h2 style={sectionTitle}>{tMuddakir("staffAssign")}</h2>
           <Card style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap", padding: sp(3), marginBottom: sp(2) }}>
             <Select value={role} onChange={(e) => { setRole(e.target.value as StaffRole); setUserId(""); }} style={{ width: "auto" }} aria-label={tMuddakir("staffSelectRole")}>
-              {data.canAssignManager && <option value="MANAGER">{roleLabel("MANAGER")}</option>}
-              <option value="ADMIN">{roleLabel("ADMIN")}</option>
-              <option value="SUPERVISOR">{roleLabel("SUPERVISOR")}</option>
-              <option value="EXAMINER">{roleLabel("EXAMINER")}</option>
+              {data.canAssignManager && <option value="MANAGER">{tMuddakir(roleKey("MANAGER"))}</option>}
+              <option value="ADMIN">{tMuddakir(roleKey("ADMIN"))}</option>
+              <option value="SUPERVISOR">{tMuddakir(roleKey("SUPERVISOR"))}</option>
+              <option value="EXAMINER">{tMuddakir(roleKey("EXAMINER"))}</option>
             </Select>
             <Select value={userId} onChange={(e) => setUserId(e.target.value)} style={{ width: "auto", minWidth: 240 }} aria-label={tMuddakir("staffSelectUser")}>
               <option value="">— {isSupervisorRole ? tMuddakir("halfQuranSuggestion") : tMuddakir("staffSelectUser")} —</option>

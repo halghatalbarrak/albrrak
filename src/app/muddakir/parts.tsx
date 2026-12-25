@@ -1,10 +1,11 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useState, type ReactNode } from "react";
 import { useOpenedInView } from "@/lib/useListPlace";
 
 import { arNum } from "@/lib/format";
-import { tMuddakir as t } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 import css from "./hafiz.module.css";
 
 // أجزاء شاشة الحافظ المشتركة بين يوم الحفظ وورد التثبيت. عرضٌ فقط، بلا منطق.
@@ -33,6 +34,7 @@ export const BackIcon = () => <Icon d="M9 5l7 7-7 7" size={22} />;
 
 /** حالة الاتصال في رأس الشاشة. */
 export function OnlineState({ online }: { online: boolean }) {
+  const t = useT("muddakir");
   return <span className={css.online} role="status"><span className={`${css.dot}${online ? ` ${css.dotOn}` : ""}`} />{online ? t("online") : t("offlineSaved")}</span>;
 }
 
@@ -40,6 +42,8 @@ export interface Gami { streakCurrent: number; badgeCount: number; latestBadge: 
 
 /** البطاقة الخضراء: «ورد اليوم» وحلقة الخطوات، ثمّ الأيّام المتتالية والأوسمة و«رحلتي». */
 export function Hero({ title, lines, done, total, note, gami }: { title: string; lines: string[]; done: number; total: number; note?: string | null; gami?: Gami | null }) {
+  const td = useDataText();
+  const t = useT("muddakir");
   return (
     <section className={css.hero} data-testid="hafiz-hero">
       <div className={css.heroTop}>
@@ -56,9 +60,9 @@ export function Hero({ title, lines, done, total, note, gami }: { title: string;
         <a href="/me/journey" className={css.journey}>
           <span>
             {t("streakDays")}: <b>{arNum(gami.streakCurrent)}</b> · {t("badgesWord")}: <b>{arNum(gami.badgeCount)}</b>
-            {gami.latestBadge && <> · {gami.latestBadge.nameAr}</>}
+            {gami.latestBadge && <> · {td(gami.latestBadge.nameAr)}</>}
           </span>
-          <span className={css.journeyGo}>{t("journeyGo")} ‹</span>
+          <span className={css.journeyGo}>{t("journeyGo")} ›</span>
         </a>
       )}
     </section>
@@ -97,5 +101,6 @@ export function Steps({ items, finished }: { items: StepItem[]; finished: boolea
 
 /** الآية الرابطة (§٤٫١): ذيلٌ للحصّة، لا وجهٌ ولا عدّادٌ مستقلّ. */
 export function LinkingAyah({ text }: { text: string }) {
+  const t = useT("muddakir");
   return <p className={css.strip}><strong>{t("linkingAyah")}: {text}</strong><br />{t("linkingAyahDo")}</p>;
 }

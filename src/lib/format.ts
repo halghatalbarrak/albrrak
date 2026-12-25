@@ -1,7 +1,7 @@
 // العرض: أرقامٌ إنجليزيّة (0-9) بكلّ اللغات، وتقويمٌ هجريّ للعربيّة.
 
 import { toLatinDigits } from "./digits";
-import { surahName } from "./surah-names";
+import { surahNameIn } from "./surah-names-i18n";
 import { type Locale } from "./locale";
 
 /** العدد نصّاً للعرض بالأرقام الإنجليزيّة، ولو كان مخزّناً بغيرها. */
@@ -52,7 +52,8 @@ const NDASH = "–"; // شرطةٌ متوسّطة للمدى، محاطةٌ بم
  *   • مدًى عابرٌ للسور:   formatAyah(112, 1, 114, 6) → «الإخلاص ١ – الناس ٦»
  * يُمرَّر (toSurah, toAyah) للمدى؛ وإن ساويا البداية أو غابا فآيةٌ واحدة.
  */
-export function formatAyah(fromSurah: number, fromAyah: number, toSurah?: number, toAyah?: number): string {
+export function formatAyah(fromSurah: number, fromAyah: number, toSurah?: number, toAyah?: number, locale: Locale = "ar"): string {
+  const surahName = (n: number) => surahNameIn(n, locale);
   const start = `${surahName(fromSurah)} ${arNum(fromAyah)}`;
   if (toSurah == null || toAyah == null) return start;
   if (toSurah === fromSurah && toAyah === fromAyah) return start;

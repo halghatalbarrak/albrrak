@@ -1,6 +1,7 @@
 // قاموس نصوص مكوّن AppShell + CommandPalette (العربيّة). يُستدعى عبر tAppshell.
 
 export const appshellAr = {
+  brand: "حلقات الشيخ محمد البراك",
   brandLine1: "حلقات الشيخ",
   brandLine2: "محمد البراك",
   tabPending: "بانتظار القرار",

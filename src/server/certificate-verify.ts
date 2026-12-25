@@ -1,3 +1,4 @@
+import { serverText } from "@/i18n/server";
 import { Role, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -17,12 +18,7 @@ export async function assertCanViewCertificate(actorId: string, roles: string[],
 // تكشف الحدّ الأدنى فقط (قرار محمد): الاسم · النوع · تاريخ الإصدار · المرتبة · الجهة.
 // لا هوية، لا جوّال، لا تفاصيل تعلّم.
 
-const TYPE_AR: Record<string, string> = {
-  KHATM: "شهادة ختم القرآن الكريم",
-  MAIN_STAGE: "شهادة إتمام مرحلة",
-  SUB_STAGE: "شهادة إتمام حزب",
-  QAIDAH: "شهادة القاعدة المدنية",
-};
+const TYPES = new Set(["KHATM", "MAIN_STAGE", "SUB_STAGE", "QAIDAH"]);
 
 export interface PublicCertificate {
   valid: boolean;        // صحيحةٌ وغير مُبطَلة
@@ -42,11 +38,12 @@ export async function getPublicCertificate(token: string, db: PrismaClient = pri
     select: { template: true, isExcellent: true, issuedAt: true, revokedAt: true, student: { select: { user: { select: { nameAsInId: true } } } } },
   });
   if (!c) return null;
+  const t = await serverText();
   return {
     valid: c.revokedAt == null,
     revoked: c.revokedAt != null,
     recipientName: c.student.user.nameAsInId,
-    type: TYPE_AR[c.template] ?? c.template,
+    type: TYPES.has(c.template) ? t(`cert${c.template}`) : c.template,
     issuedAt: c.issuedAt.toISOString().slice(0, 10),
     excellent: c.isExcellent,
     issuer: "حلقات الشيخ محمد البراك",

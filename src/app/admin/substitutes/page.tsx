@@ -1,5 +1,6 @@
 "use client";
 
+import { useFormat } from "@/i18n/useFormat";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SubstitutePage, SubstituteRow } from "@/server/circle-substitute";
 import { AppShell, Skeleton } from "@/components/ui";
@@ -15,6 +16,7 @@ const TONE = { active: c.ok, upcoming: c.warn, ended: "", cancelled: c.no };
 
 /** توكيل معلّم بديل: المعلّم على حلقاته، والإدارة على أيّ حلقة. الصلاحية في الخادم. */
 export default function SubstitutesPage() {
+  const { comma } = useFormat();
   const { me } = useMe();
   const t = useT("substitutes");
   const locale = useLocale();
@@ -83,7 +85,7 @@ export default function SubstitutesPage() {
               <label className={c.field}>{t("substitute")}
                 <select required value={form.substituteId} onChange={set("substituteId")}>
                   <option value="">{t("pick")}</option>
-                  {data.teachers.filter((x) => !own.includes(x.id) && x.id !== me?.userId).map((x) => <option key={x.id} value={x.id}>{x.name} — {x.circles.join(locale === "ar" ? "، " : ", ")}</option>)}
+                  {data.teachers.filter((x) => !own.includes(x.id) && x.id !== me?.userId).map((x) => <option key={x.id} value={x.id}>{x.name} — {x.circles.join(locale === "ar" ? comma : ", ")}</option>)}
                 </select>
               </label>
               <div className={c.two}>

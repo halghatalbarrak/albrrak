@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, ui } from "@/components/ui";
 import { arNum, fmtDate } from "@/lib/format";
 
@@ -17,6 +17,7 @@ interface PendingRequest {
 }
 
 export default function GuardianMarketRequestsPage() {
+  const tMarket = useT("market");
   const router = useRouter();
   const [requests, setRequests] = useState<PendingRequest[] | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
@@ -44,7 +45,7 @@ export default function GuardianMarketRequestsPage() {
         }
       } catch { setErr(tMarket("guardianRequestsLoadError")); }
     })();
-  }, [router]);
+  }, [router, tMarket]);
 
   async function handleAction(id: string, action: "approve" | "reject") {
     if (!token) return;

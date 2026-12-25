@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Input, Badge, EmptyState, ui, sp } from "@/components/ui";
-import { tMuddakir } from "@/i18n/ar/muddakir";
+import { useT } from "@/i18n/useT";
 
 // شاشة طلبات المُدَّكِر (و٤، §٢): المدير يبتّ المعلّقة (موافقةٌ تُنفَّذ، أو رفضٌ بسبب)، والإداريّ
 // يرى طلباته ويلغي المعلّق منها. الصلاحيّة مفروضةٌ في الخادم؛ النصّ من قاموس i18n.
@@ -20,8 +20,8 @@ async function token(): Promise<string | null> {
   return session?.access_token ?? null;
 }
 
-const typeLabel = (t: ReqType): string =>
-  tMuddakir(t === "ENROLL" ? "typeEnroll" : t === "ASSIGN_SUPERVISOR" ? "typeAssignSupervisor" : t === "SET_MODE" ? "typeSetMode" : t === "SET_SETTING" ? "typeSetSetting" : t === "SET_TATHBIT_LADDER" ? "typeSetLadder" : "typeSetPointItem");
+const typeKey = (t: ReqType): string =>
+  t === "ENROLL" ? "typeEnroll" : t === "ASSIGN_SUPERVISOR" ? "typeAssignSupervisor" : t === "SET_MODE" ? "typeSetMode" : t === "SET_SETTING" ? "typeSetSetting" : t === "SET_TATHBIT_LADDER" ? "typeSetLadder" : "typeSetPointItem";
 
 function enrollPrefillHref(r: Req): string {
   const p = (r.payload ?? {}) as { track?: number; supervisorId?: string };
@@ -33,14 +33,15 @@ function enrollPrefillHref(r: Req): string {
 }
 
 const statusView = (s: ReqStatus): { label: string; tone: "neutral" | "success" | "danger" } =>
-  s === "APPROVED" ? { label: tMuddakir("reqApproved"), tone: "success" }
-    : s === "REJECTED" ? { label: tMuddakir("reqRejected"), tone: "danger" }
-    : s === "CANCELLED" ? { label: tMuddakir("reqCancelled"), tone: "neutral" }
-    : { label: tMuddakir("reqPending"), tone: "neutral" };
+  s === "APPROVED" ? { label: "reqApproved", tone: "success" }
+    : s === "REJECTED" ? { label: "reqRejected", tone: "danger" }
+    : s === "CANCELLED" ? { label: "reqCancelled", tone: "neutral" }
+    : { label: "reqPending", tone: "neutral" };
 
 const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 700, margin: `${sp(4)} 0 ${sp(2)}` };
 
 export default function MuddakirRequestsPage() {
+  const tMuddakir = useT("muddakir");
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
@@ -73,7 +74,7 @@ export default function MuddakirRequestsPage() {
 
   if (status === "unauth")
     return (
-      <main dir="rtl" style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
+      <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3) }}>
         <p>{tMuddakir("needLogin")}</p>
         <a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{tMuddakir("login")}</a>
       </main>
@@ -84,8 +85,8 @@ export default function MuddakirRequestsPage() {
     return (
       <Card style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
         <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-          <strong>{typeLabel(r.type)}</strong>
-          <Badge tone={sv.tone}>{sv.label}</Badge>
+          <strong>{tMuddakir(typeKey(r.type))}</strong>
+          <Badge tone={sv.tone}>{tMuddakir(sv.label)}</Badge>
           {!mine && <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir("reqRequestedBy")}: {r.requestedBy.slice(0, 8)}</span>}
           {r.type === "ENROLL" && (
             <a href={enrollPrefillHref(r)} style={{ color: ui.color.primary, fontSize: ui.text.xs }}>

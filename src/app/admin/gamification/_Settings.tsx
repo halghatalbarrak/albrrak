@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 
 import { Badge, Button, Card, Input, Skeleton, sp, ui } from "@/components/ui";
@@ -19,6 +20,7 @@ const line: React.CSSProperties = { display: "flex", alignItems: "center", gap: 
 
 /** إعدادات الأوسمة ورسائل التحفيز، كما كانت. الرمز البرمجيّ لا يُعرض، والمتغيّرات تُكتب بأسمائها. */
 export function GamificationSettings() {
+  const td = useDataText();
   const t = useT("gamification");
   const locale = useLocale();
   const [data, setData] = useState<Payload | null>(null);
@@ -66,7 +68,7 @@ export function GamificationSettings() {
           <Card key={b.id} style={card}>
             <div style={line}>
               <span style={{ fontSize: ui.text.lg }}>{b.emoji ?? "🏅"}</span>
-              <strong>{b.nameAr}</strong>
+              <strong>{td(b.nameAr)}</strong>
               {state(b.active)}
               {toggle(b.active, { action: "badge", id: b.id })}
             </div>

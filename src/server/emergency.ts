@@ -1,6 +1,6 @@
 import { type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { AuthorizationError, verr } from "./errors";
+import { aerr, verr } from "./errors";
 
 // جهة اتصال الطوارئ ليست بياناً إدارياً بل أداةٌ في لحظة اضطرار.
 // يراها معلّم الطالب فقط — لطلابه هو، بضغطة صريحة، وبسطرٍ في سجل الاطّلاع.
@@ -41,9 +41,7 @@ export async function revealEmergencyContact(
   db: PrismaClient = prisma,
 ): Promise<EmergencyContact> {
   if (!(await teachesStudent(db, args.actorId, args.studentId))) {
-    throw new AuthorizationError(
-      "جهة الطوارئ تُكشف لمعلّم الطالب فقط — ولستَ معلّمه.",
-    );
+    throw aerr("emergencyTeacherOnly");
   }
 
   const student = await db.student.findUniqueOrThrow({

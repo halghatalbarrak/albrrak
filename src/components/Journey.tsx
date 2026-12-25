@@ -1,5 +1,6 @@
 "use client";
 
+import { useDataText } from "@/i18n/useDataText";
 import { KhatmCard } from "@/components/Khatm";
 import { Card, Stat, BadgeMedallion, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
@@ -11,6 +12,7 @@ const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 
 
 /** شاشة التلعيب المعتمدة: المرحلة وما أُنجز وما بقي. يراها الطالب في «رحلتي»، والإدارة في «التلعيب». عرضٌ فقط. */
 export function Journey({ data, studentId }: { data: JourneyView; studentId: string }) {
+  const td = useDataText();
   const t = useT("gamification");
   return (
     <>
@@ -21,7 +23,7 @@ export function Journey({ data, studentId }: { data: JourneyView; studentId: str
           <div style={{ fontSize: ui.text.lg, fontWeight: 700, color: ui.color.bronze }}>{t("badgeJustAwarded")}</div>
           <div style={{ marginTop: sp(1) }}>
             {data.badges.earned.filter((b) => data.justAwarded.includes(b.code)).map((b) => (
-              <span key={b.code} style={{ margin: `0 ${sp(1)}`, fontSize: ui.text.lg }}>{b.emoji ?? "🏅"} {b.nameAr}</span>
+              <span key={b.code} style={{ margin: `0 ${sp(1)}`, fontSize: ui.text.lg }}>{b.emoji ?? "🏅"} {td(b.nameAr)}</span>
             ))}
           </div>
         </Card>
@@ -41,7 +43,7 @@ export function Journey({ data, studentId }: { data: JourneyView; studentId: str
       </div>
       {data.points.last && (
         <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginTop: sp(1) }}>
-          {t("lastEarnedLabel")}: {data.points.last.itemName} ({arNum(data.points.last.amount)})
+          {t("lastEarnedLabel")}: {td(data.points.last.itemName)} ({arNum(data.points.last.amount)})
         </p>
       )}
 
@@ -62,7 +64,7 @@ export function Journey({ data, studentId }: { data: JourneyView; studentId: str
           {data.badges.earned.map((b) => (
             <div key={b.code} style={{ width: 92, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: sp(1) }}>
               <BadgeMedallion emoji={b.emoji} category={b.category} size={72} />
-              <div style={{ fontWeight: 700, fontSize: ui.text.xs }}>{b.nameAr}</div>
+              <div style={{ fontWeight: 700, fontSize: ui.text.xs }}>{td(b.nameAr)}</div>
             </div>
           ))}
         </div>
@@ -73,8 +75,8 @@ export function Journey({ data, studentId }: { data: JourneyView; studentId: str
         {data.badges.upcoming.map((b) => (
           <div key={b.code} style={{ width: 150, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: sp(1) }}>
             <BadgeMedallion emoji={b.emoji} category={b.category} size={60} dim />
-            <strong style={{ fontSize: ui.text.xs }}>{b.nameAr}</strong>
-            <div style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{b.descAr}</div>
+            <strong style={{ fontSize: ui.text.xs }}>{td(b.nameAr)}</strong>
+            <div style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{td(b.descAr)}</div>
           </div>
         ))}
       </div>
@@ -83,6 +85,7 @@ export function Journey({ data, studentId }: { data: JourneyView; studentId: str
 }
 
 function StationPill({ s }: { s: Station }) {
+  const td = useDataText();
   const t = useT("gamification");
   // الهوية: المُنجَزة بنفسجيّة (نصّ أبيض)، الحاليّة ذهبيّة (نصّ داكنٌ لحفظ AA)، المقفلة هادئة.
   const bg = s.state === "DONE" ? ui.color.primary : s.state === "CURRENT" ? ui.color.bronze : ui.color.soft;
@@ -91,7 +94,7 @@ function StationPill({ s }: { s: Station }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 84 }}>
       <div style={{ background: bg, color: fg, borderRadius: ui.radius.md, padding: `${sp(1.5)} ${sp(2)}`, fontSize: ui.text.xs, fontWeight: 700, textAlign: "center", width: "100%", boxShadow: s.state === "CURRENT" ? `0 0 0 3px color-mix(in srgb, ${ui.color.bronze} 30%, transparent)` : undefined }}>
-        <span style={{ marginInlineEnd: 4 }}>{icon}</span>{s.label}
+        <span style={{ marginInlineEnd: 4 }}>{icon}</span>{td(s.label)}
       </div>
       {s.state === "CURRENT" && s.progress && (
         <div style={{ width: "100%" }}>

@@ -1,3 +1,4 @@
+import { verr } from "@/server/errors";
 import { Role } from "@prisma/client";
 import { requireRoles } from "@/server/auth";
 import { errorResponse } from "@/server/http";
@@ -12,7 +13,7 @@ export async function GET(req: Request): Promise<Response> {
     const url = new URL(req.url);
     const date = url.searchParams.get("date") ?? undefined;
     if (date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-      return Response.json({ error: "تنسيق التاريخ غير صحيح — YYYY-MM-DD" }, { status: 400 });
+      throw verr("invalidDate");
     }
     const [children, counts] = await Promise.all([
       getGuardianChildrenData(actor.id, date),

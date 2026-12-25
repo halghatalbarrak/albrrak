@@ -48,5 +48,7 @@ export const attendanceLockAr = {
   needLoginAdmin: "تحتاج دخولًا كإدارة.",
   loadErr: "تعذّر التحميل.",
   retry: "إعادة",
+  crumbHome: "الرئيسة",
+  crumbAdmin: "الإدارة",
 } as const;
 export type AttendanceLockKey = keyof typeof attendanceLockAr;

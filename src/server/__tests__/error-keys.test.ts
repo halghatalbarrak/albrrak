@@ -7,7 +7,7 @@ import { errorsAr } from "@/i18n/ar/errors";
 // التوطين (PR-1e): أخطاء الخادم المفتاحيّة — النصّ العربيّ حرفاً بحرف + مفتاحٌ في الاستجابة.
 
 describe("مُنشئات الأخطاء المفتاحيّة", () => {
-  it("verr/aerr/authErr تبني النصّ من القاموس والمفتاح معاً", () => {
+  it("verr/aerr/authErr تبني النصّ من القاموس والمفتاح معاً", async () => {
     const e = verr("invalidDate");
     expect(e).toBeInstanceOf(ValidationError);
     expect(e.message).toBe("تاريخ غير صالح."); // حرفاً بحرف
@@ -20,24 +20,24 @@ describe("مُنشئات الأخطاء المفتاحيّة", () => {
 
 describe("errorResponse يُصدِّر { error, key } بالحالة الصحيحة", () => {
   it("ValidationError ⟵ 400 بنصّه ومفتاحه", async () => {
-    const res = errorResponse(verr("invalidDate"));
+    const res = await errorResponse(verr("invalidDate"));
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "تاريخ غير صالح.", key: "invalidDate" });
   });
 
   it("AuthorizationError ⟵ 403، AuthenticationError ⟵ 401", async () => {
-    expect(errorResponse(aerr("notAuthorized")).status).toBe(403);
-    expect(errorResponse(authErr("noAuthToken")).status).toBe(401);
+    expect((await errorResponse(aerr("notAuthorized"))).status).toBe(403);
+    expect((await errorResponse(authErr("noAuthToken"))).status).toBe(401);
   });
 
   it("قفل اليوم (رسالةٌ مركَّبة) يحمل المفتاح attendanceDayLocked", async () => {
-    const res = errorResponse(new ValidationError("اليوم مقفلٌ (معتمَدٌ من المعلّم) — اطلب فتحه لتعديل الرصد.", "attendanceDayLocked"));
+    const res = await errorResponse(new ValidationError("اليوم مقفلٌ (معتمَدٌ من المعلّم) — اطلب فتحه لتعديل الرصد.", "attendanceDayLocked"));
     expect(res.status).toBe(400);
     expect((await res.json()).key).toBe("attendanceDayLocked");
   });
 
   it("خطأٌ غير متوقّع ⟵ 500 بمفتاح internal ونصٍّ عامّ", async () => {
-    const res = errorResponse(new Error("boom"));
+    const res = await errorResponse(new Error("boom"));
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "خطأ داخلي", key: "internal" });
   });

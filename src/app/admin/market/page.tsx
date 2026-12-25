@@ -1,5 +1,6 @@
 "use client";
 
+import { fill } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -8,7 +9,7 @@ import { arNum } from "@/lib/format";
 import {
   AppShell, Button, Input, Field, Badge, Table, ui, sp, type Column,
 } from "@/components/ui";
-import { tMarket as t } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { type Item } from "./shared";
 
 interface PendingGift {
@@ -26,6 +27,8 @@ async function token(): Promise<string | null> {
 }
 
 export default function AdminMarketPage() {
+  const tp = useT("pages");
+  const t = useT("market");
   const { me } = useMe();
   const router = useRouter();
   const [items, setItems] = useState<Item[] | null>(null);
@@ -44,7 +47,7 @@ export default function AdminMarketPage() {
     // ثمرات الوليّ المعلّقة (م٦ب-٢).
     const gres = await fetch("/api/admin/market/gifts", { headers: { authorization: `Bearer ${tok}` } });
     if (gres.ok) setGifts(((await gres.json()) as { gifts: PendingGift[] }).gifts);
-  }, []);
+  }, [t]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -77,7 +80,7 @@ export default function AdminMarketPage() {
   }
 
   async function del(item: Item) {
-    if (!window.confirm(`حذف ثمرة «${item.nameAr}»؟`)) return;
+    if (!window.confirm(fill(tp("deleteFruitQ"), { p0: item.nameAr }))) return;
     const tok = await token();
     if (!tok) return;
     const res = await fetch(`/api/admin/market?id=${encodeURIComponent(item.id)}`, {
@@ -129,7 +132,7 @@ export default function AdminMarketPage() {
                       <div>
                         <div style={{ fontWeight: 700 }}>{g.nameAr}</div>
                         <div style={{ fontSize: ui.text.xs, color: ui.color.muted }}>
-                          {g.targetStudentName ? `خاصّة بـ ${g.targetStudentName}` : t("giftGeneral")} · {t("giftProposedBy")} {g.proposedByName ?? "—"}
+                          {g.targetStudentName ? fill(tp("onlyFor"), { p0: g.targetStudentName }) : t("giftGeneral")} · {t("giftProposedBy")} {g.proposedByName ?? "—"}
                         </div>
                       </div>
                     </div>

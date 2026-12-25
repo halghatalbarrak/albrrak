@@ -1,11 +1,13 @@
 "use client";
 
+import { Arrow } from "@/components/ui/Arrow";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { tMarket } from "@/i18n/ar/market";
+import { useT } from "@/i18n/useT";
 import { AppShell, Button, ui } from "@/components/ui";
-import { arNum, hijri } from "@/lib/format";
+import { arNum } from "@/lib/format";
+import { useFormat } from "@/i18n/useFormat";
 
 interface Order {
   id: string;
@@ -17,6 +19,8 @@ interface Order {
 }
 
 export default function OrdersPage() {
+  const { hijri } = useFormat();
+  const tMarket = useT("market");
   const router = useRouter();
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [roles, setRoles] = useState<string[]>([]);
@@ -43,13 +47,13 @@ export default function OrdersPage() {
         setErr(tMarket("ordersLoadError"));
       }
     })();
-  }, [router]);
+  }, [router, tMarket]);
 
   return (
     <AppShell roles={roles} title={tMarket("ordersTitle")} activeHref="/market">
       <div style={{ maxWidth: 700, margin: "0 auto", padding: "1rem", fontFamily: ui.font }}>
         <Button variant="ghost" onClick={() => router.push("/market")} style={{ marginBottom: "1rem" }}>
-          ← {tMarket("storeTitle")}
+          <Arrow back /> {tMarket("storeTitle")}
         </Button>
         {err && <p style={{ color: ui.color.danger }}>{err}</p>}
         {orders === null ? (

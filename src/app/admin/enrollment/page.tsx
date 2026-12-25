@@ -1,11 +1,13 @@
 "use client";
 
+import { INTL } from "@/lib/ui-format";
+import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Badge, EmptyState, Modal, Table, ui, sp, type Column } from "@/components/ui";
-import { tEnrollment as tr } from "@/i18n/ar/enrollment";
+import { useT, useLocale } from "@/i18n/useT";
 
 // شاشة الإسناد: المدير يسند الطالب المقبول إلى حلقة، أو ينقله (بسجلٍّ تاريخي).
 
@@ -20,6 +22,9 @@ async function token(): Promise<string | null> {
 }
 
 export default function EnrollmentPage() {
+  const locale = useLocale();
+  const td = useDataText();
+  const tr = useT("enrollment");
   const { me } = useMe();
   const [students, setStudents] = useState<StudentRow[] | null>(null);
   const [circles, setCircles] = useState<CircleRow[]>([]);
@@ -45,7 +50,7 @@ export default function EnrollmentPage() {
       setCircles(cd.circles ?? []);
       setPrograms(cd.programs ?? []);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -86,7 +91,7 @@ export default function EnrollmentPage() {
           </Select>
           <Select value={pickProgram[s.id] ?? ""} onChange={(e) => setPickProgram((p) => ({ ...p, [s.id]: e.target.value }))} style={{ width: "auto", minWidth: 150 }}>
             <option value="">{tr("programDefault")}</option>
-            {programs.map((pr) => <option key={pr.id} value={pr.id}>{pr.nameAr}</option>)}
+            {programs.map((pr) => <option key={pr.id} value={pr.id}>{td(pr.nameAr)}</option>)}
           </Select>
           <Button size="sm" type="button" onClick={() => void assign(s.id)}>{s.circle ? tr("move") : tr("assign")}</Button>
         </div>
@@ -122,8 +127,8 @@ export default function EnrollmentPage() {
             <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: ui.text.base }}>
               {history.map((h) => (
                 <li key={h.id} style={{ marginBottom: sp(1) }}>
-                  {h.circleNameAr} — {tr("from")} {new Date(h.startedAt).toLocaleDateString("ar-u-nu-latn")}
-                  {h.endedAt ? ` ${tr("to")} ${new Date(h.endedAt).toLocaleDateString("ar-u-nu-latn")}` : ` ${tr("activeParen")}`}
+                  {h.circleNameAr} — {tr("from")} {new Date(h.startedAt).toLocaleDateString(INTL[locale])}
+                  {h.endedAt ? ` ${tr("to")} ${new Date(h.endedAt).toLocaleDateString(INTL[locale])}` : ` ${tr("activeParen")}`}
                 </li>
               ))}
             </ul>

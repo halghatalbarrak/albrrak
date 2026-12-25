@@ -3,7 +3,7 @@ import { MuddakirStaffRole, Role } from "@prisma/client";
 import { updateUser, softDeleteUser, setActive, setRoles, setRolesAndStaff } from "@/server/user-management";
 import { setMuddakirStaffRoles } from "@/server/muddakir-requests";
 import { requireRoles } from "@/server/auth";
-import { errorResponse } from "@/server/http";
+import { errorResponse, errorText } from "@/server/http";
 import { verr } from "@/server/errors";
 
 const ADMINS = [Role.SUPER_ADMIN, Role.TECH_ADMIN];
@@ -48,7 +48,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       try {
         out.muddakir = await setMuddakirStaffRoles({ actorUserId: actor.id, targetUserId: userId, desired: b.muddakirRoles as MuddakirStaffRole[] });
       } catch (e) {
-        out.muddakirError = e instanceof Error ? e.message : "تعذّر حفظ أدوار المدّكر.";
+        out.muddakirError = await errorText(e);
       }
     }
 

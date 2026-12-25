@@ -3,18 +3,16 @@
 import { sp, ui } from "@/components/ui";
 import { useLocale } from "@/i18n/useT";
 import { fmtNum } from "@/lib/format";
-import { SURAH_AYAH_COUNTS_TANZIL, SURAH_NAMES } from "@/lib/surah-names";
+import { SURAH_AYAH_COUNTS_TANZIL } from "@/lib/surah-names";
+import { surahNameIn } from "@/lib/surah-names-i18n";
 
 // ═══════════════════════════════════════════════════════════════
 // مكوّنات مشتركة: اختيار السورة والآية — تُستخدم في النموذج الفردي
-// والتصحيح الجماعي. الأرقام بحسب اللغة، وأسماء السور عربيّةٌ دائماً.
+// والتصحيح الجماعي. الأرقام وأسماء السور بحسب اللغة.
 // ═══════════════════════════════════════════════════════════════
 
 const MAX_SURAH = 114;
-const surahOptions = Array.from({ length: MAX_SURAH }, (_, i) => ({
-  num: i + 1,
-  name: SURAH_NAMES[i + 1] ?? "",
-}));
+const SURAHS = Array.from({ length: MAX_SURAH }, (_, i) => i + 1);
 
 export function maxAyah(surah: number): number {
   return SURAH_AYAH_COUNTS_TANZIL[surah] ?? 1;
@@ -49,9 +47,9 @@ export function SurahSelect({
       style={selectStyle({ maxWidth: 150 })}
       data-testid="surah-select"
     >
-      {surahOptions.map((s) => (
-        <option key={s.num} value={s.num}>
-          {fmtNum(s.num, locale)}. {s.name}
+      {SURAHS.map((s) => (
+        <option key={s} value={s}>
+          {fmtNum(s, locale)}. {surahNameIn(s, locale)}
         </option>
       ))}
     </select>
