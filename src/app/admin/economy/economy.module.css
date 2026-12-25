@@ -36,3 +36,4 @@
 .report td, .report th { overflow-wrap:anywhere; }
 .cellName { font-weight:600; background:none !important; white-space:normal !important; }
 .note { margin:8px 0 0; font-size:13px; color:var(--color-muted); }
+.report td b { white-space:nowrap; }
