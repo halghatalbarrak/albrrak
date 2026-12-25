@@ -119,7 +119,7 @@ export const muddakirEn: Record<keyof typeof muddakirAr, string> = {
   completeDay: "Complete the day",
   earlyTitle: "Your steps are not finished",
   earlyRemaining: "Left for you: {steps}:",
-  earlyWarning: "If you complete now, your day is closed and this cannot be undone.",
+  earlyWarning: "If you complete now, your day is closed and this cannot be undone. You lose the points for what is left, and points are taken off.",
   earlyConfirm: "Complete the day anyway",
   dayCompleted: "The day is complete",
   excuseBtn: "I have an excuse",

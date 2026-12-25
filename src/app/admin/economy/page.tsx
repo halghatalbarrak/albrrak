@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { PointsValues } from "@/components/points/PointsValues";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
@@ -91,6 +92,7 @@ export default function AdminEconomyPage() {
             return rows.length > 0 && <section key={g} data-testid={g}><h2 className={s.group}>{t(g)}</h2><ul className={s.list}>{rows.map(row)}</ul></section>;
           })}
           {items.length > 0 && <p className={s.hint}>{t("hint")}</p>}
+          <div style={{ marginTop: 16 }}><PointsValues /></div>
         </>
       )}
       <Modal open={!!open} onClose={() => { setOpenId(null); setErr(null); }} title={open?.nameAr ?? ""} footer={open && <>

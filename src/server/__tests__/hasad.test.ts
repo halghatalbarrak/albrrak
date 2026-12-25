@@ -141,12 +141,12 @@ describe("الجلسة", () => {
 describe("النجاح", () => {
   it("حصاد الحزب يفتح الحفظ تلقائيّاً ويُتمّ الحزب، ويمنح نقاطه مرّةً", async () => {
     const s = await hasadWorld();
-    await createPointItem(s.manager.id, { nameAr: "حصاد", value: 7, grantSource: PointGrantSource.AUTO, eventType: AutoEventType.DAILY_HARVEST });
+    for (const eventType of [AutoEventType.DAILY_HARVEST, AutoEventType.HIZB_EXAM_PASS, AutoEventType.STAGE_EXAM_PASS, AutoEventType.PROMOTION]) await createPointItem(s.manager.id, { nameAr: eventType, value: 7, grantSource: PointGrantSource.AUTO, eventType }); // لا تُضاف فوق نقاط الحصاد
     await s.hifz(5, 87, 114, 6);
     expect(await s.harvest((await s.openCaseOf()).id, 5)).toMatchObject({ rank: "PASS", next: "OPEN", penalty: 0 });
     expect(await isHeld(s.student, prisma)).toBe(false);
     expect(await s.state(s.h60.id)).toBe(ProgressState.COMPLETED);
-    expect(await getBalance(s.student, prisma)).toBe(7);
+    expect(await getBalance(s.student, prisma)).toBe(100);
     await s.hifz(4, 86, 86, 17);
   });
 
@@ -156,7 +156,9 @@ describe("النجاح", () => {
     await s.harvest((await s.openCaseOf()).id);
     await s.hifz(5, 78, 86, 17);
     const c = await s.openCaseOf();
+    expect(await getBalance(s.student, prisma)).toBe(200); // حزبٌ بتقدير مميّز
     expect(await s.harvest(c.id)).toMatchObject({ next: "AWAITING_APPROVAL" });
+    expect(await getBalance(s.student, prisma)).toBe(200); // نقاط المرحلة بعد اعتمادها
     await expect(s.hifz(4, 77, 77, 50)).rejects.toMatchObject({ key: "hifzHeldForHasad" });
     expect((await todayTarget(s.student, daysAgo(0), prisma)).newHifz).toEqual({ kind: "HELD", awaitingApproval: true });
 
@@ -165,6 +167,7 @@ describe("النجاح", () => {
     await s.harvest(c.id);
     const { transitioned } = await decideStageTransition({ approvalId: (await pending()).id, decidedBy: s.manager.id, decision: "APPROVED" }, prisma);
     expect(transitioned).toBe(true);
+    expect(await getBalance(s.student, prisma)).toBe(700); // المرحلة 500 وحدها، بلا نقاط حزبها معها
     expect(await s.state(s.main.id)).toBe(ProgressState.COMPLETED);
     await s.hifz(4, 77, 77, 50);
   });

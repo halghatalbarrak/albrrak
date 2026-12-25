@@ -32,9 +32,12 @@ export function Session({ studentId, name, hizbs, events, emit, onClose, onFinis
   const [said, setSaid] = useState<string | null>(null);
   const [timer, setTimer] = useState<{ id: string; endsAt: number } | null>(null);
   const [left, setLeft] = useState(DOUBT_SECONDS);
+  const [resumed, setResumed] = useState<number | null>(null); // حزبٌ توقّف واختار المسمّع إكماله
 
   const hizb = hizbs.find((h) => h.hizb === cur) ?? hizbs[0]!;
   const state = stateOf(events, hizb.hizb);
+  const going = resumed === hizb.hizb && !state.finished;
+  const closed = isClosed(state.status) && !going;
   const juzs = [...new Set(hizbs.map((h) => h.juz))];
   const last = liveMarks(events).filter((e) => e.mine).at(-1);
   const counting = timer && timer.id === state.pending ? timer : null;
@@ -48,10 +51,11 @@ export function Session({ studentId, name, hizbs, events, emit, onClose, onFinis
   };
   const settle = (next: SessionEvent[]) => {
     const after = stateOf(next, hizb.hizb);
-    if (!isClosed(after.status)) return;
+    if (going ? !after.finished : !isClosed(after.status)) return;
+    setResumed(null);
     const open = hizbs.filter((h) => !isClosed(stateOf(next, h.hizb).status)).map((h) => h.hizb);
     const to = open.find((h) => h > hizb.hizb) ?? open[0];
-    const ended = after.status === "done" ? fill(t("doneMsg"), { n: n(hizb.hizb) }) : fill(t("stoppedMsg"), { n: n(hizb.hizb), e: n(after.errors), d: n(after.doubts) });
+    const ended = after.finished ? fill(t("doneMsg"), { n: n(hizb.hizb) }) : fill(t("stoppedMsg"), { n: n(hizb.hizb), e: n(after.errors), d: n(after.doubts) });
     setSaid(`${ended} ${to ? fill(t("movedMsg"), { n: n(to) }) : t(onFinish ? "segmentDone" : "allDone")}`);
     if (to) setCur(to);
   };
@@ -128,8 +132,10 @@ export function Session({ studentId, name, hizbs, events, emit, onClose, onFinis
           <div data-testid="doubts"><span>{t("doubts")}</span><b>{fill(t("ofMax"), { n: n(state.doubts), max: n(MAX_DOUBTS) })}</b></div>
         </div>
         <MushafButton className={`${c.btn} ${s.full}`} page={pageOf(hizb.surah, hizb.ayah)} studentId={studentId} day={makkahDayDate(new Date())} onOpen={() => setSaid(null)}
-          marking={{ marks: placed satisfies MushafMarkAt[], onTap: mark, closed: said ?? (isClosed(state.status) ? t(status[state.status]) : state.pending ? t("unresolved") : null), note: `${fill(t("hizb"), { n: n(hizb.hizb) })} · ${t("errors")} ${n(state.errors)} · ${t("doubts")} ${n(state.doubts)}` }} />
-        {!isClosed(state.status) && (state.pending ? (
+          marking={{ marks: placed satisfies MushafMarkAt[], onTap: mark, closed: said ?? (closed ? t(status[state.status]) : state.pending ? t("unresolved") : null), note: `${fill(t("hizb"), { n: n(hizb.hizb) })} · ${t("errors")} ${n(state.errors)} · ${t("doubts")} ${n(state.doubts)}` }} />
+        {closed && !state.finished && <button type="button" className={`${c.btnPrimary} ${s.full}`} onClick={() => { setSaid(null); setResumed(hizb.hizb); }}>{t("resumeHizb")}</button>}
+        {state.status === "stopped" && <p className={c.sub}>{t(state.finished ? "heardWhole" : "resumeNote")}</p>}
+        {!closed && (state.pending ? (
           <div className={s.wait}>
             {counting ? <p><output data-testid="countdown">{n(left)}</output> {t("seconds")} · {t("waiting")}</p> : <p>{t("unresolved")}</p>}
             <div className={s.press}>

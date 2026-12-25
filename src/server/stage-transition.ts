@@ -128,8 +128,8 @@ export async function decideStageTransition(
         actorId: args.decidedBy,
         payload: { mainStageId: payload.mainStageId, automatic: false },
       });
-      // منح تلقائيّ للترقية/الانتقال (م٦أ-٢) — المرجع = المرحلة، فلكلّ ترقيةٍ منحٌ واحد.
-      await grantAuto(tx, AutoEventType.PROMOTION, payload.studentId, payload.mainStageId);
+      // منح تلقائيّ للانتقال (م٦أ-٢) لما لم يأتِ من حصاد؛ ونقاط الحصاد من استحقاقه (settleStageCase).
+      if (!payload.caseId) await grantAuto(tx, AutoEventType.PROMOTION, payload.studentId, payload.mainStageId);
       // مراقي ٢ (القرار ب): الانتقال المبوَّب في السلّم عند اعتماد مرحلةٍ تنتهي عند حدّ مسار (الأحقاف/العنكبوت).
       await advanceTrackAfterPhaseExam(tx, { studentId: payload.studentId, mainStageId: payload.mainStageId, actorId: args.decidedBy });
       transitioned = true;

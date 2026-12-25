@@ -1,4 +1,4 @@
-import { AutoEventType, MuddakirFaceState as F, MuddakirStaffRole, PointGrantSource, ProgramKey, Role } from "@prisma/client";
+import { MuddakirFaceState as F, MuddakirStaffRole, ProgramKey, Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { GET as readPosition, POST as savePosition } from "@/app/api/muddakir/position/route";
@@ -157,9 +157,8 @@ describe("اعتماد المراحل السابقة والسجلّ", () => {
     expect((await move(s, 350, next(0, 11), true)).certified).toEqual([3]);
     expect((await prisma.muddakirRecitation.findMany({ orderBy: { stage: "asc" } })).map((r) => [r.stage, r.passed, r.isLegacy])).toEqual([[1, true, true], [2, true, true], [3, true, true]]);
 
-    const item = await prisma.pointItem.create({ data: { nameAr: "بند", value: 50, grantSource: PointGrantSource.AUTO } });
-    await prisma.autoGrantRule.create({ data: { pointItemId: item.id, eventType: AutoEventType.MUDDAKIR_STAGE_COMPLETE, active: true } });
-    expect((await confirmWeekRegularity({ actorUserId: s.manager.id, studentId: s.id }, prisma, next(0, 12))).stageCompletions).toBe(0);
+    await confirmWeekRegularity({ actorUserId: s.manager.id, studentId: s.id }, prisma, next(0, 12));
+    expect(await prisma.pointEntry.count({ where: { rule: "RECITATION" } })).toBe(0);
   });
 
   it("السجلّ: من ومتى ومن أين إلى أين، وكلّ تعديلٍ صفّ", async () => {

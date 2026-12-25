@@ -56,6 +56,9 @@ export const EVENT_KEY: Record<EventType, EconomyKey> = {
   MURAJAAH_EXTRA: "eventMurajaahExtra",
 };
 
+/** حلّت محلّها نقاط الحصاد (PointsValues)، فلا يُربط بها بندٌ جديد. */
+const RETIRED = new Set<EventType>(["HIZB_EXAM_PASS", "DAILY_HARVEST", "PROMOTION"]);
+
 const EMPTY = { id: "", nameAr: "", value: "", grantSource: "TEACHER" as GrantSource, limitPeriod: "NONE" as LimitPeriod, limitCount: "", eventType: "ATTENDANCE" as EventType };
 
 async function token(): Promise<string | null> {
@@ -134,7 +137,7 @@ export function EconomyForm({ initial }: { initial: Item | null }) {
         {form.grantSource === "AUTO" && (
           <Field label={t("fieldEvent")}>
             <Select value={form.eventType} onChange={(e) => setForm((f) => ({ ...f, eventType: e.target.value as EventType }))}>
-              {(Object.keys(EVENT_KEY) as EventType[]).map((k) => (
+              {(Object.keys(EVENT_KEY) as EventType[]).filter((k) => !RETIRED.has(k) || k === form.eventType).map((k) => (
                 <option key={k} value={k}>{t(EVENT_KEY[k])}</option>
               ))}
             </Select>

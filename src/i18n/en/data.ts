@@ -355,4 +355,16 @@ export const dataEn: Record<string, string> = {
   "فيتنام": "Vietnam",
   "زامبيا": "Zambia",
   "زيمبابوي": "Zimbabwe",
+  // بنود نقاط مُدَّكِر والحصاد
+  "ورد اليوم": "Today’s wird",
+  "المراجعة": "Review",
+  "المداومة": "Steadiness",
+  "حصاد الحزب": "Hizb harvest",
+  "حصاد المرحلة": "Stage harvest",
+  "سرد المرحلة": "Stage recitation",
+  "الغياب عن اليوم القرآني": "Missed Qur’an Day",
+  "اليوم القرآني": "Qur’an Day",
+  "التسميع لحافظ": "Listening to a hafiz",
+  "الحصاد": "Harvest",
+  "المحاولة الثالثة في الحصاد": "Third harvest attempt",
 };

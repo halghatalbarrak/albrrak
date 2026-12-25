@@ -18,6 +18,8 @@ const API = "/api/muddakir/quran-day/absence";
 const APOLOGY = { PENDING: ["stPENDING", c.warn], ACCEPTED: ["stACCEPTED", c.ok], REJECTED: ["stREJECTED", c.no] } as const;
 const DECISION = { RESTORED: ["dRESTORED", c.ok], EXPELLED: ["dEXPELLED", c.no], ATTENDED: ["dATTENDED", ""] } as const;
 
+const TITLE = { restore: "restoreTitle", attended: "fixTitle", expel: "expelTitle" } as const;
+
 /** المعتذرون عن اليوم القرآنيّ والموقوفون: إدارة المنصّة تقرأ وتبتّ، ومدير البرنامج يطّلع ويحدّد اليوم التعويضيّ. */
 export default function QuranDayAbsencePage() {
   const { me } = useMe();
@@ -26,7 +28,7 @@ export default function QuranDayAbsencePage() {
   const { data, state, retry } = useLoad<AbsenceView>(API);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [asked, setAsked] = useState<{ action: "restore" | "expel" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
+  const [asked, setAsked] = useState<{ action: "restore" | "attended" | "expel" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
   const [value, setValue] = useState("");
   const [listener, setListener] = useState("");
   const n = (x: number) => num(x, locale);
@@ -41,7 +43,7 @@ export default function QuranDayAbsencePage() {
     if (res?.ok) setAsked(null);
     retry();
   };
-  const ask = (action: "restore" | "expel" | "schedule" | "record", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
+  const ask = (action: "restore" | "attended" | "expel" | "schedule" | "record", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
     setValue(day); setListener(by); setFailed(false); setAsked({ action, id: x.id, studentId: x.studentId, name: x.name });
   };
   const summary = (x: RecordSummary) => <p className={c.sub}>{fill(t("summary"), { attended: n(x.attended), apologised: n(x.apologised), absent: n(x.absent), suspended: n(x.suspended) })}</p>;
@@ -86,6 +88,7 @@ export default function QuranDayAbsencePage() {
               {summary(x.summary)}
               <div className={c.acts}>
                 {data.admin && <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>}
+                {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}
                 {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("expel", x)}>{t("expel")}</button>}
                 {recordButton(x)}
               </div>
@@ -122,7 +125,7 @@ export default function QuranDayAbsencePage() {
               <ul className={`${c.card} ${s.list}`}>
                 {data.decided.map((x) => {
                   const [label, tone] = DECISION[x.decision as keyof typeof DECISION];
-                  return <li key={x.id}><b>{x.name}</b><span className={`${c.badge} ${tone} ${s.wrap}`}>{t(label)}</span><span className={c.sub}>{[date(x.at), x.by && fill(t("decidedBy"), { name: x.by }), x.reason].filter(Boolean).join(" · ")}</span><button type="button" className={c.link} onClick={() => ask("record", x)}>{t("record")}</button></li>;
+                  return <li key={x.id}><b>{x.name}</b><span className={`${c.badge} ${tone} ${s.wrap}`}>{t(label)}</span><span className={c.sub}>{[date(x.at), x.by && fill(t("decidedBy"), { name: x.by }), x.reason].filter(Boolean).join(" · ")}</span><button type="button" className={c.link} onClick={() => ask("record", x)}>{t("record")}</button>{data.admin && x.decision === "RESTORED" && <button type="button" className={c.link} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}</li>;
                 })}
               </ul>
             </>
@@ -131,7 +134,7 @@ export default function QuranDayAbsencePage() {
       )}
       {asked?.action === "record" && <Modal open onClose={() => setAsked(null)} title={fill(t("recordTitle"), { name: asked.name })}><QuranDayRecord studentId={asked.studentId} /></Modal>}
       {asked && asked.action !== "record" && (
-        <Modal open onClose={() => setAsked(null)} title={asked.action === "schedule" ? `${t("dayStateMakeup")}: ${asked.name}` : fill(t(asked.action === "restore" ? "restoreTitle" : "expelTitle"), { name: asked.name })}>
+        <Modal open onClose={() => setAsked(null)} title={asked.action === "schedule" ? `${t("dayStateMakeup")}: ${asked.name}` : fill(t(TITLE[asked.action]), { name: asked.name })}>
           <form className={`${c.form} ${s.page}`} onSubmit={(e) => { e.preventDefault(); void send({ action: asked.action, id: asked.id, ...(asked.action === "schedule" ? { date: value, listenerId: listener } : { reason: value }) }); }}>
             {asked.action === "schedule" ? (
               <>
@@ -144,7 +147,7 @@ export default function QuranDayAbsencePage() {
                   </select>
                 </label>
               </>
-            ) : (
+            ) : asked.action === "attended" ? <p>{t("fixNote")}</p> : (
               <>
                 <QuranDayRecord studentId={asked.studentId} />
                 <p>{t(asked.action === "restore" ? "restoreNote" : "expelNote")}</p>
@@ -153,7 +156,7 @@ export default function QuranDayAbsencePage() {
             )}
             {error}
             <div className={c.acts}>
-              <button type="submit" className={asked.action === "expel" ? c.btnDanger : c.btnPrimary} disabled={busy || (asked.action !== "restore" && !value.trim()) || (asked.action === "schedule" && !listener)}>{asked.action === "schedule" ? t("makeupSave") : t(asked.action)}</button>
+              <button type="submit" className={asked.action === "expel" ? c.btnDanger : c.btnPrimary} disabled={busy || ((asked.action === "expel" || asked.action === "schedule") && !value.trim()) || (asked.action === "schedule" && !listener)}>{asked.action === "schedule" ? t("makeupSave") : t(asked.action === "attended" ? "fixYes" : asked.action)}</button>
               <button type="button" className={c.btn} disabled={busy} onClick={() => setAsked(null)}>{t("cancel")}</button>
             </div>
           </form>

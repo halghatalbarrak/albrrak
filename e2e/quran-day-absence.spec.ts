@@ -75,13 +75,24 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
   await expect.poll(() => sent).toEqual([{ action: "restore", id: "s1", reason: "" }, { action: "expel", id: "s1", reason: "غيابٌ متكرّر" }, { action: "accept", id: "a1" }]);
 });
 
+test("«خطأ في التحضير»: يشرح أثره ويُرسل، ولا يظهر لمدير البرنامج", async ({ page }) => {
+  const sent = await admin(page, true);
+  await page.getByTestId("suspended").first().getByRole("button", { name: "خطأ في التحضير" }).click();
+  const modal = page.getByRole("dialog");
+  await expect(modal).toContainText("ويُردّ ما خُصم من نقاطه");
+  await fits(page);
+  await modal.getByRole("button", { name: "كان حاضراً" }).click();
+  await expect(modal).toHaveCount(0);
+  expect(sent).toEqual([{ action: "attended", id: "s1", reason: "" }]);
+});
+
 test("مدير البرنامج يحدّد الموعد والمسمّع، ويطّلع على السجلّ بلا نصوص الأعذار ولا أزرار القرار", async ({ page }) => {
   const sent = await admin(page, false);
   await expect(page.getByRole("heading", { name: "بانتظار يوم تعويضي (2)" })).toBeVisible();
   await expect(page.getByTestId("owed").nth(1)).toContainText("مضى موعده");
   await expect(page.getByTestId("suspended").first()).toContainText("كتب عذره");
   await expect(page.getByTestId("suspended").nth(1)).toContainText("لم يكتب عذره");
-  for (const name of ["إعادته", "فصله", "قبول", "رفض"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+  for (const name of ["إعادته", "خطأ في التحضير", "فصله", "قبول", "رفض"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   await fits(page);
   const modal = page.getByRole("dialog");
   await page.getByTestId("owed").first().getByRole("button", { name: "تحديد الموعد والمسمّع" }).click();

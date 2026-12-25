@@ -1,7 +1,7 @@
-import { MuddakirFaceState, type Prisma, type PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { foldHizb, type HizbState, liveMarks, MARKS, QURAN_DAY_TYPES, type QuranDayType, toRanges } from "@/lib/muddakir";
+import { foldHizb, type HizbState, liveMarks, MARKS, QURAN_DAY_TYPES, type QuranDayType } from "@/lib/muddakir";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { parsePos } from "@/lib/mushaf/marks";
 import { pageOf } from "@/lib/mushaf/pages";
@@ -9,7 +9,8 @@ import { aerr } from "./errors";
 import { day, validPos } from "./mushaf-mark-store";
 import { activeHafizIds } from "./muddakir-profile";
 import { isListener } from "./muddakir-listeners";
-import { type HizbPages, loadHizb } from "./muddakir-order";
+import { settleQuranDay } from "./points-quran-day";
+import { type HafizHizb, memorizedHizb } from "./quran-day-memorized";
 import { ATTENDED, closingList, type ClosingRow, isDue, liftIfHeard, owedRows, suspendAbsent } from "./quran-day-absence";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ٢): التسميع ═══════════════
@@ -56,37 +57,13 @@ export async function closeQuranDay(actorId: string, confirmed: readonly string[
     const day = await tx.quranDay.update({ where: { id: locked.id }, data: { closedAt: now, closedBy: actorId } });
     await tx.quranDayTurn.updateMany({ where: { dayId: day.id, endedAt: null }, data: { endedAt: now, endedBy: actorId } });
     const count = await suspendAbsent(tx, day, actorId, confirmed, now);
+    await settleQuranDay(tx, day, actorId);
     await tx.auditLog.create({ data: { action: "UPDATE", entity: "QuranDay", entityId: day.id, actorId, label: "QURAN DAY CLOSE" } });
     return count;
-  }, { timeout: 20_000 });
+  }, { timeout: 60_000 });
 }
 
-// ── محفوظ الحفّاظ أحزاباً ──
-
-export interface HafizHizb {
-  hizb: number; juz: number;
-  /** أوّل الحزب. */
-  surah: number; ayah: number;
-  /** المحفوظ منه بالصفحات. */
-  ranges: [number, number][];
-}
-
-export async function memorizedHizb(db: PrismaClient | Prisma.TransactionClient, ids: string[]): Promise<{ all: HizbPages[]; of: (id: string) => HafizHizb[] }> {
-  const [all, faces] = await Promise.all([
-    loadHizb(db),
-    db.muddakirFace.findMany({ where: { studentId: { in: ids }, state: { not: MuddakirFaceState.NEW } }, orderBy: { page: "asc" }, select: { studentId: true, page: true } }),
-  ]);
-  return {
-    all,
-    of: (id) => {
-      const pages = faces.filter((f) => f.studentId === id).map((f) => f.page);
-      return all.flatMap(({ hizb, juz, surah, ayah, startPage, endPage }) => {
-        const mine = pages.filter((p) => p >= startPage && p <= endPage);
-        return mine.length ? [{ hizb, juz, surah, ayah, ranges: toRanges(mine) as [number, number][] }] : [];
-      });
-    },
-  };
-}
+export type { HafizHizb };
 
 // ── المسمّع ──
 
@@ -181,7 +158,9 @@ export async function recordQuranDay(userId: string, raw: unknown[], db: PrismaC
     await tx.quranDayEvent.createMany({ data: accepted.map((e) => ({ ...e, listenerUserId: userId })), skipDuplicates: true });
     await markHeard(tx, accepted, userId);
     await liftIfHeard(tx, dayIds, ids, userId);
-  });
+    // وصل بعد الإغلاق: تُراجَع نقاط أصحابه.
+    for (const day of await tx.quranDay.findMany({ where: { id: { in: dayIds }, closedAt: { not: null } } })) await settleQuranDay(tx, day, userId, ids);
+  }, { timeout: 20_000 });
   return { rejected };
 }
 

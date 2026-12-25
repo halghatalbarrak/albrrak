@@ -8,6 +8,7 @@ import { aerr, verr } from "./errors";
 import { moveToListener } from "./muddakir-listeners";
 import { activeHafizIds, enrolledHafizIds } from "./muddakir-profile";
 import { PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
+import { chargeAbsent, refundAbsent } from "./points-quran-day";
 import { quranDayRecords, type RecordSummary } from "./quran-day-record";
 import { activeSuspension } from "./quran-day-suspension";
 
@@ -100,6 +101,7 @@ export async function suspendAbsent(tx: Prisma.TransactionClient, day: QuranDay,
   await tx.quranDayApology.updateMany({ where: { dayId: null, studentId: day.makeup ? { in: due } : { notIn: waiting } }, data: { dayId: day.id } });
   await tx.quranDaySuspension.createMany({ data: absent.map((studentId) => ({ studentId, dayId: day.id, suspendedBy: actorId, suspendedAt: now })) });
   await tx.auditLog.createMany({ data: absent.map((id) => ({ action: "SUSPEND" as const, entity: "MuddakirProfile", entityId: id, actorId, label: "QURAN DAY ABSENT" })) });
+  await chargeAbsent(tx, day, absent, actorId);
   return absent.length;
 }
 
@@ -110,6 +112,7 @@ export async function liftIfHeard(tx: Prisma.TransactionClient, dayIds: string[]
     if (!(await heardIn(tx, x.dayId, [x.studentId])).size) continue;
     await tx.quranDaySuspension.update({ where: { id: x.id }, data: { decision: "ATTENDED", decidedBy: actorId, decidedAt: new Date() } });
     await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: x.studentId, actorId, label: "QURAN DAY ATTENDED" } });
+    await refundAbsent(tx, x.dayId, x.studentId, actorId);
   }
 }
 
@@ -249,6 +252,24 @@ export async function restoreHafiz(actor: { id: string; roles: Role[] }, id: str
     if (!r.count) throw verr("quranDayDecided");
     const { studentId } = await tx.quranDaySuspension.findUniqueOrThrow({ where: { id } });
     await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: studentId, actorId: actor.id, label: "QURAN DAY RESTORED" } });
+  });
+}
+
+/**
+ * «خطأ في التحضير»: كان حاضراً وحُضِّر غائباً. يُصحَّح تحضيره، ويُرفع إيقافه بلا يومٍ تعويضيّ، ويُردّ ما خُصم.
+ * ويصحّ بعد إعادته ما لم يحضر يومه التعويضيّ. والإعادة وحدها لا تردّ شيئاً.
+ */
+export async function fixAttendanceError(actor: { id: string; roles: Role[] }, id: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
+  assertPlatform(actor.roles);
+  await db.$transaction(async (tx) => {
+    const r = await tx.quranDaySuspension.updateMany({
+      where: { id, makeupDayId: null, OR: [{ decision: null }, { decision: "RESTORED" }] }, data: { decision: "ATTENDED", decidedBy: actor.id, decidedAt: now, makeupDate: null },
+    });
+    if (!r.count) throw verr("quranDayDecided");
+    const { studentId, dayId } = await tx.quranDaySuspension.findUniqueOrThrow({ where: { id } });
+    await tx.quranDayAttendance.updateMany({ where: { dayId, studentId, status: "ABSENT" }, data: { status: "LEFT", markedBy: actor.id, markedAt: now } });
+    await refundAbsent(tx, dayId, studentId, actor.id);
+    await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: studentId, actorId: actor.id, label: "QURAN DAY ATTENDANCE FIXED" } });
   });
 }
 

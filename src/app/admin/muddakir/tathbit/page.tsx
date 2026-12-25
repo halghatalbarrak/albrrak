@@ -7,17 +7,16 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
 import { AppShell, Card, Button, Input, Select, Table, Badge, EmptyState, ui, sp, type Column } from "@/components/ui";
+import { PointsValues } from "@/components/points/PointsValues";
 import type { MuddakirKey } from "@/i18n/ar/muddakir";
 import { useT } from "@/i18n/useT";
 
-// شاشة إعدادات التثبيت (و٤، §٩/§١٢): سلّم التثبيت والإعدادات المحصورة وبنود نقاط المدّكر وسجلّ
+// شاشة إعدادات التثبيت (و٤، §٩/§١٢): سلّم التثبيت والإعدادات المحصورة وقيم نقاط مُدَّكِر وسجلّ
 // الرفع المبكّر. المدير يُعدّل مباشرةً؛ والإداريّ تُصبح إجراءاته طلباً (الخادم يتفرّع). قراءةٌ للجميع.
 
-type Evt = "MUDDAKIR_DAY_COMPLETE" | "MUDDAKIR_FACE_HEARD" | "MUDDAKIR_STAGE_COMPLETE" | "MUDDAKIR_SHORTFALL";
 interface LadderRow { degreeNo: number; dailyJuz: number; khatmaDays: number; khatmaCount: number; active: boolean }
-interface PointRow { id: string; nameAr: string; value: number; active: boolean; eventType: Evt }
 interface RaiseRow { id: string; studentName: string; fromDegree: number; toDegree: number; atKhatma: number; by: string; createdAt: string }
-interface Payload { canManage: boolean; ladder: LadderRow[]; settings: Record<string, unknown>; pointItems: PointRow[]; raises: RaiseRow[] }
+interface Payload { canManage: boolean; ladder: LadderRow[]; settings: Record<string, unknown>; raises: RaiseRow[] }
 
 // ── بيانات وصفيّة للإعدادات §٩: الاسم والخيارات والافتراضيّ ──
 const DAY_OPTS = [
@@ -47,9 +46,6 @@ const SETTINGS_META: SettingMeta[] = [
   { key: "permanentWardJuz",        labelKey: "settingPermanentWardJuz",       kind: "select", opts: [5,7,8,9,10],              defaultVal: 10 },
   { key: "tracks",                  labelKey: "settingTracks",                 kind: "tracks",                                   defaultVal: null },
 ];
-const EVENTS: Evt[] = ["MUDDAKIR_DAY_COMPLETE", "MUDDAKIR_FACE_HEARD", "MUDDAKIR_STAGE_COMPLETE", "MUDDAKIR_SHORTFALL"];
-const evtKey = (e: Evt): string =>
-  e === "MUDDAKIR_DAY_COMPLETE" ? "evtDayComplete" : e === "MUDDAKIR_FACE_HEARD" ? "evtFaceHeard" : e === "MUDDAKIR_STAGE_COMPLETE" ? "evtStageComplete" : "evtShortfall";
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -67,8 +63,6 @@ export default function MuddakirTathbitAdminPage() {
   // local edit drafts (id → value).
   const [ladderDraft, setLadderDraft] = useState<Record<number, Partial<LadderRow>>>({});
   const [settingDraft, setSettingDraft] = useState<Record<string, unknown>>({});
-  const [pointDraft, setPointDraft] = useState<Record<string, number>>({});
-  const [newPoint, setNewPoint] = useState<{ nameAr: string; value: string; eventType: Evt }>({ nameAr: "", value: "", eventType: "MUDDAKIR_DAY_COMPLETE" });
 
   const load = useCallback(async () => {
     setStatus("loading"); setMsg(null);
@@ -79,7 +73,7 @@ export default function MuddakirTathbitAdminPage() {
       if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
       if (!res.ok) { setStatus("error"); return; }
       setData((await res.json()) as Payload);
-      setLadderDraft({}); setSettingDraft({}); setPointDraft({});
+      setLadderDraft({}); setSettingDraft({});
       setStatus("ready");
     } catch { setStatus("error"); }
   }, []);
@@ -213,30 +207,7 @@ export default function MuddakirTathbitAdminPage() {
             })}
           </Card>
 
-          {/* بنود النقاط */}
-          <h2 style={sectionTitle}>{tMuddakir("pointItemsTitle")}</h2>
-          <Card style={{ padding: sp(3), display: "flex", flexDirection: "column", gap: sp(2), marginBottom: sp(2) }}>
-            {data.pointItems.map((it) => (
-              <div key={it.id} style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
-                <span style={{ minWidth: 160 }}><strong>{it.nameAr}</strong> <Badge tone="neutral">{tMuddakir(evtKey(it.eventType))}</Badge></span>
-                <Input type="number" style={{ width: 80 }} defaultValue={it.value} onChange={(e) => setPointDraft((p) => ({ ...p, [it.id]: Number(e.target.value) }))} aria-label={tMuddakir("pointItemValue")} />
-                <Badge tone={it.active ? "success" : "neutral"}>{it.active ? tMuddakir("pointItemActive") : "—"}</Badge>
-                <Button type="button" size="sm" disabled={pointDraft[it.id] === undefined}
-                  onClick={() => void act({ action: "pointItem", id: it.id, nameAr: it.nameAr, value: pointDraft[it.id], eventType: it.eventType, active: it.active })}>{tMuddakir("save")}</Button>
-              </div>
-            ))}
-            {data.pointItems.length === 0 && <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>—</span>}
-          </Card>
-          {/* إضافة بند */}
-          <Card style={{ padding: sp(3), display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
-            <Input placeholder={tMuddakir("pointItemName")} value={newPoint.nameAr} onChange={(e) => setNewPoint((p) => ({ ...p, nameAr: e.target.value }))} style={{ width: "auto", minWidth: 160 }} aria-label={tMuddakir("pointItemName")} />
-            <Input type="number" placeholder={tMuddakir("pointItemValue")} value={newPoint.value} onChange={(e) => setNewPoint((p) => ({ ...p, value: e.target.value }))} style={{ width: 96 }} aria-label={tMuddakir("pointItemValue")} />
-            <Select value={newPoint.eventType} onChange={(e) => setNewPoint((p) => ({ ...p, eventType: e.target.value as Evt }))} style={{ width: "auto" }} aria-label={tMuddakir("pointItemEvent")}>
-              {EVENTS.map((e) => <option key={e} value={e}>{tMuddakir(evtKey(e))}</option>)}
-            </Select>
-            <Button type="button" size="sm" disabled={!newPoint.nameAr.trim() || !newPoint.value}
-              onClick={() => { void act({ action: "pointItem", nameAr: newPoint.nameAr, value: Number(newPoint.value), eventType: newPoint.eventType }); setNewPoint({ nameAr: "", value: "", eventType: "MUDDAKIR_DAY_COMPLETE" }); }}>{tMuddakir("addPointItem")}</Button>
-          </Card>
+          <PointsValues />
 
           {/* سجلّ الرفع المبكّر */}
           <h2 style={sectionTitle}>{tMuddakir("raisesTitle")}</h2>

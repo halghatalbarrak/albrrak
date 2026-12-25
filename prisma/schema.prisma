@@ -1107,6 +1107,28 @@ enum AutoEventType {
 // قاعدةٌ تربط بنداً (PointItem مصدره AUTO) بنوع حدث. الإدارة تنشئها من شاشة النقاط.
 // بندٌ واحدٌ ← قاعدةٌ واحدة (@@unique). ويُضمَن حدَثٌ واحدٌ لبندٍ مفعّلٍ واحدٍ في طبقة الخادم.
 // active يُرافق تفعيل/تعطيل البند (مرآةٌ في economy.ts) ليَسهُل على grantAuto اختيار القاعدة.
+// سبب كلّ حركةٍ من نقاط مُدَّكِر والحصاد، وما لم يُؤخذ ولماذا (صفرٌ بلا حركة). لا يُحذف: يُعكس.
+model PointEntry {
+  id             String    @id @default(cuid())
+  studentId      String
+  rule           String // WARD | REVIEW | STREAK | RECITATION | QURAN_ABSENT | QURAN_DAY | LISTENER | HASAD
+  ref            String // اليوم، أو اليوم القرآنيّ، أو الاستحقاق
+  day            DateTime  @db.Date
+  code           String // السبب
+  amount         Int // ما دخل الرصيد فعلاً
+  facts          Json // أرقام السبب
+  transactionId  String?
+  reversedAt     DateTime?
+  reversedById   String?
+  reversalId     String?
+  reversedAmount Int       @default(0)
+  createdAt      DateTime  @default(now())
+
+  // فريدٌ جزئيّ في الترحيل: (studentId, rule, ref) WHERE "reversedAt" IS NULL.
+  @@index([studentId, day])
+  @@index([rule, ref])
+}
+
 model AutoGrantRule {
   id          String        @id @default(cuid())
   pointItemId String        @unique

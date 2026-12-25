@@ -15,6 +15,8 @@ export interface HizbEvent { id: string; hizb: number; type: QuranDayType; targe
 export type HizbStatus = "new" | "active" | "stopped" | "done";
 export interface HizbState {
   errors: number; doubts: number; status: HizbStatus; note: string;
+  /** أنهاه المسمّع، ولو بعد أن توقّف. به وحده يُعدّ مسموعاً في التقييم. */
+  finished: boolean;
   /** شكٌّ لم يُحسم بعد: لا يُعدّ خطأً ولا شكّاً حتّى يُحسم. */
   pending: string | null;
 }
@@ -40,7 +42,7 @@ export function foldHizb(events: readonly HizbEvent[]): HizbState {
   const errors = marks.filter((e) => e.type === "ERROR").length + doubtsAs("MISSED").length;
   const doubts = doubtsAs("RECOVERED").length;
   const status = errors >= MAX_ERRORS || doubts >= MAX_DOUBTS ? "stopped" : marks.some((e) => e.type === "DONE") ? "done" : marks.length ? "active" : "new";
-  return { errors, doubts, status, note, pending: doubtsAs(undefined).at(-1)?.id ?? null };
+  return { errors, doubts, status, note, finished: marks.some((e) => e.type === "DONE"), pending: doubtsAs(undefined).at(-1)?.id ?? null };
 }
 
 export const isClosed = (s: HizbStatus): boolean => s === "stopped" || s === "done";

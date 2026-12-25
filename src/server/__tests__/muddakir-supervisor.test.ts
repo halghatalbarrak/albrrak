@@ -1,4 +1,4 @@
-import { AutoEventType, PointGrantSource, ProgramKey, Role } from "@prisma/client";
+import { ProgramKey, Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ingestEvents, type DeviceEvent } from "../muddakir-events";
@@ -46,13 +46,6 @@ async function scaffold(settings: Record<string, unknown> = {}) {
   const supUser = await createUser(prisma, { roles: [Role.ARIF] });
   await assignSupervisor({ studentId: student.id, supervisorId: supUser.id, actorId: supUser.id }, prisma);
   return { mud, student, user, supUser };
-}
-
-/** بندٌ تلقائيٌّ (AUTO) مربوطٌ بحدثٍ — تعريف الإدارة لقيمة النقطة. */
-async function autoItem(eventType: AutoEventType, value: number) {
-  const item = await prisma.pointItem.create({ data: { nameAr: `بند-${eventType}`, value, grantSource: PointGrantSource.AUTO } });
-  await prisma.autoGrantRule.create({ data: { pointItemId: item.id, eventType, active: true } });
-  return item;
 }
 
 describe("تسميع الوجه (§4.2/§6)", () => {
@@ -115,70 +108,67 @@ describe("تسجيل موضع الخطأ بمصدر SUPERVISOR (§4.4/§6)", () 
 });
 
 describe("تأكيد انتظام الأسبوع وإصدار النقاط (§6 بند 3، §7)", () => {
-  it("لا منح قبل التأكيد؛ وعنده تُصدَر دفعةً (أوجه مسموعة + أيّام متمّة − تقصير)، والتأكيد مرّتين لا يكرّر", async () => {
-    const { student, supUser } = await scaffold();
-    await autoItem(AutoEventType.MUDDAKIR_FACE_HEARD, 5);
-    await autoItem(AutoEventType.MUDDAKIR_DAY_COMPLETE, 10);
-    await autoItem(AutoEventType.MUDDAKIR_SHORTFALL, -7);
-    // وجهان يُسمَعان هذا الأسبوع.
-    for (const page of [50, 51]) await prisma.muddakirFace.create({ data: { studentId: student.id, page, state: "IN_RIBAT", firstMemorizedOn: dval(weekStart) } });
-    await markHeard({ actorUserId: supUser.id, studentId: student.id, page: 50 }, prisma, NOW);
-    await markHeard({ actorUserId: supUser.id, studentId: student.id, page: 51 }, prisma, NOW);
-    // يومٌ متمٌّ (weekStart)؛ بقيّة الأيّام الماضية تقصير، ويوم اللقاء مفتوح.
-    await ingestEvents({ actorUserId: student.userId, events: [ev("c0", "DAY_COMPLETE", at(weekStart))] }, prisma, NOW);
+  /** التحق أوّل الأسبوع، وأتمّ هذه الأيّام منه. */
+  async function week(...done: number[]) {
+    const x = await scaffold();
+    await prisma.enrollment.updateMany({ where: { studentId: x.student.id }, data: { startedAt: new Date(at(weekStart)) } });
+    const send = (events: DeviceEvent[]) => ingestEvents({ actorUserId: x.student.userId, events }, prisma, NOW);
+    if (done.length) await send(done.map((d) => ev(`c${d}`, "DAY_COMPLETE", at(dayPlus(weekStart, d)))));
+    return { ...x, send, confirm: () => confirmWeekRegularity({ actorUserId: x.supUser.id, studentId: x.student.id }, prisma, NOW), balance: () => getBalance(x.student.id, prisma) };
+  }
+  const codes = async (studentId: string) => (await prisma.pointEntry.findMany({ where: { studentId, rule: "WARD", reversedAt: null }, orderBy: { day: "asc" } })).map((r) => r.code);
 
-    expect(await getBalance(student.id, prisma)).toBe(0); // لا منح يوميّ قبل التأكيد
-
-    // اليوم السابق مباشرةً (ضمن نافذة القضاء الآن) PENDING_MAKEUP لا تقصير؛ فأيّام التقصير أربعة.
-    const r = await confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
-    expect(r).toMatchObject({ heardCount: 2, grantedDays: 1, shortfallDays: 4 });
-    // ٢×٥ (أوجه) + ١×١٠ (يوم) + ٤×(−٧) (تقصير) = −٨
-    expect(await getBalance(student.id, prisma)).toBe(-8);
-
-    // التأكيد ثانيةً لا يكرّر المنح (قيد AutoGrant الفريد على sourceRef = الأسبوع + الحدث).
-    await confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
-    expect(await getBalance(student.id, prisma)).toBe(-8);
-    const week = await prisma.muddakirWeek.findFirstOrThrow({ where: { studentId: student.id } });
-    expect(week.regularityConfirmedAt).not.toBeNull();
-    expect(week.heardCount).toBe(2);
+  it("لا نقاط قبل التأكيد؛ أسبوعٌ كامل = 90، والتأكيد مرّتين لا يكرّر", async () => {
+    const x = await week(0, 1, 2, 3, 4, 5, 6);
+    expect(await x.balance()).toBe(0);
+    await x.confirm();
+    expect(await x.balance()).toBe(90);
+    await x.confirm();
+    expect(await x.balance()).toBe(90);
   });
 
-  it("MADE_UP يُحسب مُتمًّا؛ وبند غير مُعرَّفٍ لا يمنح بلا خطأ", async () => {
-    const { student } = await scaffold();
-    await autoItem(AutoEventType.MUDDAKIR_DAY_COMPLETE, 10); // لا بند تقصيرٍ ولا أوجه
-    const supUser = (await prisma.muddakirSupervision.findFirstOrThrow({ where: { studentId: student.id } })).supervisorId;
-    const dMiss = dayPlus(weekStart, 1);
-    const dMakeup = dayPlus(weekStart, 2);
-    // dMiss لم يُتمّ، وقُضي في غده ضمن نافذته ⟵ MADE_UP.
-    await ingestEvents({ actorUserId: student.userId, events: [ev("r", "NEW_REP", at(dMiss), { page: 1 })] }, prisma, NOW);
-    await ingestEvents({ actorUserId: student.userId, events: [ev("m", "MAKEUP_COMPLETE", at(dMakeup), { makeupForDate: dMiss })] }, prisma, NOW);
-
-    const r = await confirmWeekRegularity({ actorUserId: supUser, studentId: student.id }, prisma, NOW);
-    expect(r.grantedDays).toBe(1); // اليوم المقضيّ وحده مُتمّ
-    expect(await getBalance(student.id, prisma)).toBe(10); // التقصير بلا بندٍ ⟵ لا خصم ولا خطأ
+  it("انقطع يومين ثمّ عاد: يومُ عودته بنصف الدرجة، ولا مداومة", async () => {
+    const x = await week(0, 3, 4, 5, 6);
+    await x.confirm();
+    expect(await codes(x.student.id)).toEqual(["DONE", "MISSED", "MISSED", "HALF", "DONE", "DONE", "DONE"]);
+    expect(await x.balance()).toBe(10 - 5 - 5 + 6 + 30);
   });
 
-  it("بلا بنودٍ أصلاً: التأكيد لا يرمي والرصيد صفر", async () => {
-    const { student, supUser } = await scaffold();
-    await expect(confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW)).resolves.toBeTruthy();
-    expect(await getBalance(student.id, prisma)).toBe(0);
+  it("المعذور لا كسب ولا خصم، والمقضيّ يأخذ درجته", async () => {
+    const x = await week(0, 2, 3);
+    await x.send([ev("x", "EXCUSE", at(dayPlus(weekStart, 1)), { reason: "ILLNESS" }), ev("m", "MAKEUP_COMPLETE", at(dayPlus(weekStart, 5)), { makeupForDate: dayPlus(weekStart, 4) }), ev("c5", "DAY_COMPLETE", at(dayPlus(weekStart, 5), 30))]);
+    await x.confirm();
+    expect(await codes(x.student.id)).toEqual(["DONE", "EXCUSED", "DONE", "DONE", "MADE_UP", "DONE"]);
+    expect(await x.balance()).toBe(50);
   });
 
-  it("الحذف بالقيد المعاكس: reverseWeekGrants يعكس المنح ويُعيد الرصيد ويفكّ التأكيد", async () => {
-    const { student, supUser } = await scaffold();
-    await autoItem(AutoEventType.MUDDAKIR_DAY_COMPLETE, 10);
-    await ingestEvents({ actorUserId: student.userId, events: [ev("c0", "DAY_COMPLETE", at(weekStart))] }, prisma, NOW);
-    await confirmWeekRegularity({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
-    expect(await getBalance(student.id, prisma)).toBe(10);
+  it("ما لم يُحسم حين التأكيد يُقيَّد حين يُحسم، والرصيد لا ينزل تحت الصفر", async () => {
+    const x = await week(0);
+    await x.confirm();
+    expect(await codes(x.student.id)).toEqual(["DONE", "MISSED", "MISSED", "MISSED", "MISSED"]); // أمسُه ما زال يُقضى
+    expect(await x.balance()).toBe(0);
+    await x.send([ev("late", "MAKEUP_COMPLETE", at(dayPlus(weekStart, 6)), { makeupForDate: dayPlus(weekStart, 5) })]);
+    expect((await codes(x.student.id)).at(-1)).toBe("MADE_UP");
+    expect(await x.balance()).toBe(10);
+  });
 
-    const rev = await reverseWeekGrants({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
-    expect(rev.reversed).toBe(1);
-    expect(await getBalance(student.id, prisma)).toBe(0); // قيدٌ معاكسٌ (لا حذف)
-    const grants = await prisma.autoGrant.findMany({ where: { studentId: student.id } });
-    expect(grants.every((g) => g.reversedAt != null)).toBe(true);
-    expect(await prisma.pointTransaction.count({ where: { studentId: student.id } })).toBe(2); // منحٌ + تعويض
-    const week = await prisma.muddakirWeek.findFirstOrThrow({ where: { studentId: student.id } });
-    expect(week.regularityConfirmedAt).toBeNull();
+  it("reverseWeekGrants يعكس بقيدٍ مقابل ويفكّ التأكيد، والتأكيد من جديد يعيدها", async () => {
+    const x = await week(0, 1, 2, 3, 4, 5, 6);
+    await x.confirm();
+    const rows = await prisma.pointTransaction.count();
+    expect((await reverseWeekGrants({ actorUserId: x.supUser.id, studentId: x.student.id }, prisma, NOW)).reversed).toBe(15);
+    expect(await x.balance()).toBe(0);
+    expect(await prisma.pointTransaction.count()).toBe(rows * 2);
+    expect((await prisma.muddakirWeek.findFirstOrThrow({ where: { studentId: x.student.id } })).regularityConfirmedAt).toBeNull();
+    await x.confirm();
+    expect(await x.balance()).toBe(90);
+  });
+
+  it("ما مضى قبل بدء النظام لا يُحسب", async () => {
+    const x = await week(0, 1, 2, 3, 4, 5, 6);
+    await prisma.setting.create({ data: { key: "points.startsOn", value: dayPlus(weekStart, 5) } });
+    await x.confirm();
+    expect(await x.balance()).toBe(20);
   });
 });
 
