@@ -21,7 +21,6 @@ export const circlePeriodEn = {
   presentRow: "Present",
   openDay: "{day}: who attended and who was absent",
   hint: "Tap a day for the names of those present and absent, or a student for their report.",
-  mPRESENT: "",
   mLATE: "L",
   mABSENT: "✕",
   mEXCUSED: "E",

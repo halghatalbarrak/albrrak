@@ -22,7 +22,6 @@ export const circlePeriodAr = {
   openDay: "{day}: من حضر ومن غاب",
   hint: "اضغط على اليوم لأسماء الحاضرين والغائبين، وعلى الطالب لتقريره.",
   // العلامات
-  mPRESENT: "",
   mLATE: "م",
   mABSENT: "✕",
   mEXCUSED: "ع",

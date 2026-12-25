@@ -135,7 +135,7 @@ function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
                 <th className={s.name} scope="row"><Link href={reportOf(x.id)}>{splitDisplayName(x.name).display}</Link></th>
                 {x.marks.map((k, i) => (
                   <td key={days[i]} className={edge(i)} onClick={() => setOpen(i)}>
-                    <i role="img" className={`${s.mark} ${k ? s[MARK[k]] : ""}`} title={`${long(days[i])}: ${t(k ? `s${MARK[k]}` : "sNONE")}`} aria-label={`${long(days[i])}: ${t(k ? `s${MARK[k]}` : "sNONE")}`}>{k ? t(`m${MARK[k]}`) : ""}</i>
+                    <i role="img" className={`${s.mark} ${k ? s[MARK[k]] : ""}`} title={`${long(days[i])}: ${t(k ? `s${MARK[k]}` : "sNONE")}`} aria-label={`${long(days[i])}: ${t(k ? `s${MARK[k]}` : "sNONE")}`}>{k && MARK[k] !== "PRESENT" ? t(`m${MARK[k]}`) : ""}</i>
                   </td>
                 ))}
                 <td className={s.sum}>{num(x.attendance.done, locale)}</td>

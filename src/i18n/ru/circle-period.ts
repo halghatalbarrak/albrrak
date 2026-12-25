@@ -21,7 +21,6 @@ export const circlePeriodRu = {
   presentRow: "Были",
   openDay: "{day}: кто был и кто отсутствовал",
   hint: "Нажмите на день, чтобы увидеть присутствовавших и отсутствовавших, или на ученика, чтобы открыть его отчёт.",
-  mPRESENT: "",
   mLATE: "О",
   mABSENT: "✕",
   mEXCUSED: "У",
