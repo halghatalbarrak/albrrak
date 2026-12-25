@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({ access_token: "a.b.c", refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: "u1", email: "t@t.t", role: "authenticated" } });
 const ASR = Date.parse("2026-12-30T12:24:00Z"); // 15:24 بمكّة
-const PIC = "/brand/display-mosque-bg.webp", PIC2 = "/brand/display-home-bg.webp";
+const PIC = "/brand/hero-rehal.webp", PIC2 = "/brand/display-home-bg.webp";
 const plan = (urls: string[], ads: object[] = [], perView = 1) => ({ images: urls.map((url) => ({ url, durationSec: null })), ads, perView, durationSec: 10, slot: "DEFAULT", year: null });
 const ranking = ["سعد أحمد المثال", "عمر خالد المثال", "فهد ناصر المثال", "بدر سامي المثال", "زيد ماجد المثال", "أنس طارق المثال"].map((name, i) => ({ rank: i + 1, name, points: 900 - i * 70, badges: i < 2 ? ["🏅"] : [] }));
 const payload = (serverNowMs: number, over: object = {}) => ({
@@ -35,6 +35,25 @@ test("التلفاز: صورٌ ثمّ إعلانٌ ثمّ حلقات العصر 
   await expect(tv.getByText("مراقي · حلقات العصر")).toBeVisible();
   await page.clock.runFor(20_500);
   await expect(tv.getByText("منافسة حلقات العصر")).toBeVisible();
+});
+
+test("الترتيب: لا يسقط أحد، ومع كلّ اسمٍ حلقته، والبقيّة في الصفحة التالية", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.clock.install({ time: ASR });
+  const all = Array.from({ length: 13 }, (_, i) => ({ rank: i + 1, name: `طالب ${i + 1}`, circle: `حلقة ${i + 1}`, points: 500 - i * 10, badges: [] }));
+  const slide = (r: object[]) => ({ type: "program", programNameAr: "مراقي · حلقات العصر", durationSec: 20, ranking: r });
+  await page.route("**/api/display/tok", (r) => r.fulfill({ json: payload(ASR, { shows: { ASR: [slide(all.slice(0, 10)), slide(all.slice(10))] } }) }));
+  await page.goto("/display/tok");
+  const tv = page.getByTestId("tv"), rows = page.getByTestId("tv-row");
+  await expect(tv).toHaveAttribute("data-look", "asr");
+  await expect(rows).toHaveCount(7);
+  for (const r of all.slice(0, 10)) {
+    await expect(tv.getByText(r.name, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(tv.getByText(r.circle, { exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await page.clock.runFor(20_500);
+  await expect(tv.getByText("طالب 11", { exact: true })).toBeVisible();
+  await expect(rows).toHaveCount(3);
 });
 
 async function login(page: Page) {

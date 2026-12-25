@@ -9,7 +9,7 @@ import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { DEFAULT_VIEW, hijriAdjust, listImages, seasonDates, type ImageRow } from "./library";
 import { madinahPrayerMs } from "./prayer-times";
 import { circleAverages, rankCircleSlot } from "./ranking";
-import { DEFAULT_SLIDE_SEC, TOP_WITH_BADGES, programRankingSlide, rankItems } from "./render";
+import { DEFAULT_SLIDE_SEC, programRankingSlides, rankingSlides } from "./render";
 
 // ═══════════════ شاشة المسجد: الجدول التلقائيّ (بند ١٠) ═══════════════
 // يُرسَل للشاشة ما يكفيها إلى آخر الغد مقاطعَ متّصلةً، فتتبدّل وحدها ولو انقطع الاتّصال.
@@ -25,7 +25,7 @@ async function circlesShow(show: "ASR" | "MAGHRIB", db: PrismaClient): Promise<u
   const circles = await db.circle.findMany({ where: { timeSlot: show, gender: Gender.MALE, deletedAt: null }, select: { id: true, nameAr: true } });
   const out: unknown[] = [];
   for (const p of await rankCircleSlot(circles.map((c) => c.id), db))
-    out.push({ type: "program", programNameAr: `${programName(p.key)} · ${SHOW_LABEL[show]}`, durationSec: DEFAULT_SLIDE_SEC, ranking: await rankItems(p.rows, db, TOP_WITH_BADGES) });
+    out.push(...(await rankingSlides(`${programName(p.key)} · ${SHOW_LABEL[show]}`, p.rows, db)));
   const race = await circleAverages(circles, db);
   if (race.length > 1) out.push({ type: "circles", titleAr: `منافسة ${SHOW_LABEL[show]}`, durationSec: DEFAULT_SLIDE_SEC, circles: race });
   return out;
@@ -34,9 +34,7 @@ async function circlesShow(show: "ASR" | "MAGHRIB", db: PrismaClient): Promise<u
 async function showSlides(show: Show, db: PrismaClient): Promise<unknown[]> {
   if (show !== "MUDDAKIR") return circlesShow(show, db);
   const program = await db.program.findUnique({ where: { key: ProgramKey.MUDDAKIR }, select: { id: true } });
-  if (!program) return [];
-  const s = (await programRankingSlide(program.id, db)) as { ranking: unknown[] } | null;
-  return s?.ranking.length ? [s] : [];
+  return program ? programRankingSlides(program.id, db) : [];
 }
 
 /** المكتبة كلّها مرّةً واحدة، ومنها خطّة صور أيّ مقطع. */

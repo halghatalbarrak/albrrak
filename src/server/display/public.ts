@@ -1,10 +1,10 @@
-import { DisplayScreenKind, type PrismaClient } from "@prisma/client";
+import { type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { buildTimeline, previewTimeline, type PreviewWhat, type TvSegment } from "./auto";
 import { hijriAdjust } from "./library";
 import { withinRateLimit } from "./rate-limit";
-import { BUILD, background } from "./render";
+import { BUILD } from "./render";
 import { MOSQUE_NAME, isMosqueToken } from "./screens";
 
 // ═══════════════ شاشة المسجد: القراءة العامّة بالرمز ═══════════════
@@ -23,7 +23,7 @@ export async function getPublicScreen(token: string, ip: string, db: PrismaClien
 async function mosqueData(t: { segments: TvSegment[]; shows: Partial<Record<string, unknown[]>> }, db: PrismaClient, now: Date) {
   const cur = t.segments[0]!;
   return {
-    kind: "MOSQUE", nameAr: MOSQUE_NAME, refreshSec: 180, background: await background(DisplayScreenKind.MOSQUE, db), serverNowMs: now.getTime(), build: BUILD, hijriAdjust: await hijriAdjust(db), ...t,
+    kind: "MOSQUE", nameAr: MOSQUE_NAME, refreshSec: 180, background: null, serverNowMs: now.getTime(), build: BUILD, hijriAdjust: await hijriAdjust(db), ...t,
     // المعروض الآن شرائحَ بالصيغة السابقة: لشاشةٍ مفتوحةٍ على الصفحة القديمة حتى تُحدَّث.
     slides: cur.show ? t.shows[cur.show] : cur.plan!.images.map((i) => ({ type: "image", imageUrl: i.url, durationSec: i.durationSec ?? cur.plan!.durationSec })),
   };
