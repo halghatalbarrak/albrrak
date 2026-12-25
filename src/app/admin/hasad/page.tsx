@@ -1,30 +1,31 @@
 "use client";
 
-import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
-import { RESTART_OPTIONS, type HasadKind } from "@/lib/hasad-rating";
-import type { HasadAutoRow, HasadOverview, HasadStageRow } from "@/server/hasad-overview";
-import { AppShell, Skeleton } from "@/components/ui";
+import { CASE_KINDS, MAX_ATTEMPTS, type CaseKind } from "@/lib/hasad-rating";
+import type { AttemptOutcome, AttemptView } from "@/server/hasad-cases";
+import type { HasadCaseRow, HasadOverview, HasadRecentRow } from "@/server/hasad-overview";
+import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
+import { useDataText } from "@/i18n/useDataText";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { fill, hijriDayMonth, num } from "@/lib/ui-format";
 import { useListPlace } from "@/lib/useListPlace";
 import { useMe } from "@/lib/useMe";
-import { AutoEventSelect, SettingsDialog } from "./_Settings";
 import { Draw } from "./_Draw";
-import { Session, type SessionFace, type SessionResult } from "./_Session";
+import { Backlog, EmergencyDialog, Seasons, send } from "./_Manage";
+import { Session, type SessionOutcome, type SessionProps } from "./_Session";
+import { SettingsDialog } from "./_Settings";
 import s from "./hasad.module.css";
 
-const MODES: { key: HasadKind; icon: string }[] = [{ key: "AUTO", icon: "⟳" }, { key: "STAGE", icon: "◆" }, { key: "DRAW", icon: "◎" }];
+const TABS = ["DUE", "APPROVAL", "RESULTS", "SEASONS", "BACKLOG", "DRAW"] as const;
+type Tab = (typeof TABS)[number];
+const MANAGER_TABS: readonly Tab[] = ["APPROVAL", "SEASONS", "BACKLOG"];
+type Filter = CaseKind | "ALL";
+type Ask = { kind: "cancel" | "reject"; row: HasadCaseRow };
 
-interface Open { kind: HasadKind; studentId?: string; name: string; scope: string; faces: SessionFace[]; submit: (r: SessionResult) => Promise<Response> }
-
-const plain = (e: SessionResult["errors"][number]) => ({ pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah, word: e.word });
-const plainHes = (h: SessionResult["hesitations"][number]) => ({ faceNo: h.faceNo, surah: h.surah, ayah: h.ayah, word: h.word });
-
-/** الحصاد (§١٤): ثلاثة أوضاع، وشاشة جلسةٍ واحدة، وقرارٌ إلزاميّ. */
+/** الحصاد (الحكم ١٠): المستحقّون، وجلسة المختبِر، وما تفتحه الإدارة وتعتمده. */
 export default function HasadPage() {
   const td = useDataText();
   const { me } = useMe();
@@ -33,13 +34,17 @@ export default function HasadPage() {
   const n = (x: number) => num(x, locale);
   const [data, setData] = useState<HasadOverview | null>(null);
   const [failed, setFailed] = useState<"auth" | "load" | null>(null);
-  const [mode, setMode] = useState<HasadKind>("AUTO");
-  const [open, setOpen] = useState<Open | null>(null);
-  useListPlace(!!open);
-  const [settings, setSettings] = useState(false);
+  const [tab, setTab] = useState<Tab>("DUE");
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const [verdict, setVerdict] = useState<"ALL" | "PASSED" | "FAILED">("ALL");
+  const [session, setSession] = useState<SessionProps | null>(null);
+  useListPlace(!!session);
+  const [dialog, setDialog] = useState<"settings" | "emergency" | null>(null);
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await apiFetch("/api/hasad/overview").catch(() => null);
@@ -50,153 +55,202 @@ export default function HasadPage() {
   }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    const m = MODES.find((x) => x.key === new URLSearchParams(window.location.search).get("mode"));
-    if (m) setMode(m.key);
+    const want = TABS.find((x) => x === new URLSearchParams(window.location.search).get("tab"));
+    if (want) setTab(want);
   }, []);
 
-  const message = async (res: Response | null) => ((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? t("failed");
-
-  /** يفتح الجلسة بعد جلب أوجهها. */
-  const begin = async (url: string, toFaces: (body: unknown) => SessionFace[], rest: Omit<Open, "faces">) => {
-    setBusy(true); setError(null); setSaved(null);
-    const res = await apiFetch(url).catch(() => null);
+  const close = () => { setSession(null); void load(); };
+  const say = (message: string) => { setNotice(message); setError(null); void load(); };
+  const act = async (url: string, method: string, body: object | undefined, message: string): Promise<boolean> => {
+    setBusy(true); setError(null); setNotice(null);
+    const r = await send(url, method, body, t("failed"));
     setBusy(false);
-    if (!res?.ok) { setError(await message(res)); return; }
-    const faces = toFaces(await res.json());
-    if (faces.length === 0) { setError(t("noFaces")); return; }
-    setOpen({ ...rest, faces });
+    if ("error" in r) { setError(r.error); return false; }
+    say(message);
+    return true;
   };
-  const single = (b: unknown) => (b as { pages: number[] }).pages.map((page) => ({ page, group: 0, label: "" }));
-  const body = (r: SessionResult) => ({ errors: r.errors.map(plain), hesitations: r.hesitations.map(plainHes), decision: r.decision, restartFrom: r.restartFrom });
 
-  const startAuto = (r: HasadAutoRow) => void begin(`/api/hasad/faces/${r.stageId}`, single, {
-    kind: "AUTO", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${td(r.stageLabel)}`,
-    submit: (x) => apiFetch(`/api/students/${r.studentId}/hasad`, { method: "POST", body: { stageId: r.stageId, ...body(x) } }),
-  });
-
-  const startStage = (r: HasadStageRow) => {
-    let ids: string[] = [];
-    void begin(`/api/stage-exams/faces?studentId=${r.studentId}&mainStageId=${r.mainStageId}`, (b) => {
-      const { hizbs } = b as { hizbs: { stageId: string; label: string; pages: number[] }[] };
-      ids = hizbs.map((h) => h.stageId);
-      return hizbs.flatMap((h, group) => h.pages.map((page) => ({ page, group, label: td(h.label) })));
-    }, {
-      kind: "STAGE", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${td(r.label)}`,
-      submit: (x) => apiFetch(`/api/students/${r.studentId}/stage-exam`, {
-        method: "POST",
-        body: {
-          mainStageId: r.mainStageId, startedOn: makkahDayDate(new Date()), decision: x.decision, restartFrom: x.restartFrom,
-          hizbs: ids.map((stageId, g) => ({
-            stageId, errors: x.errors.filter((e) => e.group === g).map(plain),
-            hesitations: x.hesitations.filter((h) => h.group === g).map(plainHes),
-          })),
-        },
-      }),
+  const startCase = async (r: HasadCaseRow) => {
+    setBusy(true); setError(null); setNotice(null);
+    const url = `/api/hasad/cases/${r.id}`;
+    const res = await send<AttemptView>(url, "POST", { action: "open" }, t("failed"));
+    setBusy(false);
+    if ("error" in res) { setError(res.error); return; }
+    const v = res.data;
+    setSession({
+      kind: v.kind, studentId: v.studentId, name: v.name, scope: [v.circle, v.label && td(v.label)].filter(Boolean).join(" · "), attemptNo: v.attemptNo,
+      steps: v.steps, position: v.position, reached: v.reached, findings: v.findings, sessionEnds: v.sessionEnds, sessionNo: v.sessionNo, onClose: close,
+      onSave: async (position, findings) => !!(await apiFetch(url, { method: "POST", body: { action: "save", attemptId: v.attemptId, position, findings } }).catch(() => null))?.ok,
+      onFinish: async (position, findings) => {
+        const done = await send<AttemptOutcome>(url, "POST", { action: "finish", attemptId: v.attemptId, position, findings }, t("failed"));
+        return "error" in done ? done.error : done.data;
+      },
     });
   };
 
-  const startDraw = (lotId: string, studentId: string, name: string, circle: string) => void begin(`/api/hasad/draw/${lotId}`, single, {
-    kind: "DRAW", studentId, name, scope: circle, submit: (x) => apiFetch(`/api/hasad/draw/${lotId}`, { method: "POST", body: body(x) }),
-  });
-
-  const defer = async (r: HasadStageRow) => {
+  const startDraw = async (lotId: string, studentId: string, name: string, circle: string) => {
     setBusy(true); setError(null);
-    const res = await apiFetch("/api/stage-exams/defer", { method: "POST", body: { studentId: r.studentId, mainStageId: r.mainStageId } }).catch(() => null);
+    const url = `/api/hasad/draw/${lotId}`;
+    const res = await send<{ pages: number[] }>(url, "GET", undefined, t("failed"));
     setBusy(false);
-    if (res?.ok) await load(); else setError(await message(res));
+    if ("error" in res) { setError(res.error); return; }
+    if (res.data.pages.length === 0) { setError(t("noFaces")); return; }
+    const steps = res.data.pages.map((page) => ({ page, group: 0, parts: [] }));
+    setSession({
+      kind: "DRAW", studentId, name, scope: circle, steps, position: 0, reached: 0, findings: { errors: [], hesitations: [] }, sessionEnds: [], sessionNo: 1, onClose: close,
+      onFinish: async (_, f) => {
+        const done = await send<Pick<SessionOutcome, "rank">>(url, "POST", {
+          errors: f.errors.map((e) => ({ pageNo: steps[e.step].page, errorType: e.errorType, surah: e.surah, ayah: e.ayah, word: e.word })),
+          hesitations: f.hesitations.map((h) => ({ faceNo: steps[h.step].page, surah: h.surah, ayah: h.ayah, word: h.word })),
+        }, t("failed"));
+        return "error" in done ? done.error : { rank: done.data.rank, next: "DRAW", penalty: 0 };
+      },
+    });
+  };
+
+  const settle = (r: HasadCaseRow, decision: "APPROVED" | "REJECTED", note?: string) =>
+    act(`/api/approvals/stage-transitions/${r.approvalId}`, "POST", { decision, note }, decision === "APPROVED" ? fill(t("approved"), { name: r.name }) : t("done"));
+  const confirmAsk = async () => {
+    const { kind, row } = ask!;
+    const ok = kind === "reject" ? await settle(row, "REJECTED", reason.trim()) : await act(`/api/hasad/cases/${row.id}`, "DELETE", undefined, t("done"));
+    if (ok) setReason("");
+    setAsk(null);
   };
 
   const today = makkahDayDate(new Date());
-  const waited = (iso: string) => Math.round((Date.parse(today) - Date.parse(makkahDayDate(new Date(iso)))) / 86_400_000);
-  const count: Record<HasadKind, number> = { AUTO: data?.auto.length ?? 0, STAGE: data?.stage.filter((r) => r.state === "READY").length ?? 0, DRAW: 0 };
+  const waited = (day: string) => Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+  const due = data?.due.filter((r) => r.approvalId === null) ?? [];
+  const waiting = data?.due.filter((r) => r.approvalId !== null) ?? [];
+  const tabs = TABS.filter((x) => data?.isManager || !MANAGER_TABS.includes(x));
+  const shownTab = tabs.includes(tab) ? tab : "DUE";
+  const count: Partial<Record<Tab, number>> = { DUE: due.length, APPROVAL: waiting.length };
+  const results = (data?.recent ?? []).filter((r) => (filter === "ALL" || r.kind === filter) && (verdict === "ALL" || (r.rank === "FAIL") === (verdict === "FAILED")));
+
+  const kinds = (rows: { kind: string | null }[]) => (
+    <div className={c.chips} role="group" aria-label={t("title")}>
+      {(["ALL", ...CASE_KINDS] as const).map((k) => (
+        <button key={k} type="button" className={`${c.chip} ${s.tall}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{t(`k${k}`)} <b>{n(k === "ALL" ? rows.length : rows.filter((r) => r.kind === k).length)}</b></button>
+      ))}
+    </div>
+  );
+  const head = (r: { name: string; circle: string }, line: string) => <div className={s.grow}><b className={s.who}>{r.name}</b><small className={s.note}>{r.circle}{line && ` · ${line}`}</small></div>;
+  const attempt = (no: number) => <span className={s.pill}>{fill(t("attemptOf"), { a: n(no), b: n(MAX_ATTEMPTS) })}</span>;
 
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/hasad" title={t("title")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("title") }]}>
       {failed === "auth" && <p className={c.error}>{t("noPermission")}</p>}
       {failed === "load" && <p className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {!data && !failed && <Skeleton height={320} />}
-      {data && open && (
-        <Session {...open} settings={data.settings} restartOptions={RESTART_OPTIONS[open.kind]} onClose={() => setOpen(null)}
-          onSaved={() => { setSaved(fill(t("saved"), { name: open.name })); setOpen(null); void load(); }} />
-      )}
-      {data && !open && (
+      {data && session && <Session key={session.name + session.scope} {...session} />}
+      {data && !session && (
         <>
           {error && <p className={c.error} role="alert">{error}</p>}
-          {saved && <p className={c.note} role="status" style={{ marginBottom: 12 }}>{saved}</p>}
-          <div className={s.modes}>
-            {MODES.map((m) => (
-              <button key={m.key} type="button" className={s.mode} aria-pressed={mode === m.key} onClick={() => setMode(m.key)}>
-                <i aria-hidden>{m.icon}</i>
-                <span><b>{t(`mode${m.key}`)}{count[m.key] > 0 && <em>{n(count[m.key])}</em>}</b><small>{t(`mode${m.key}hint`)}</small></span>
-              </button>
-            ))}
+          {notice && <p className={c.note} role="status" style={{ marginBottom: 12 }}>{notice}</p>}
+          <div className={s.tabs} role="tablist" aria-label={t("title")}>
+            {tabs.map((x) => <button key={x} type="button" role="tab" aria-selected={shownTab === x} onClick={() => { setTab(x); setNotice(null); }}>{t(`tab${x}`)}{!!count[x] && <b>{n(count[x]!)}</b>}</button>)}
           </div>
 
-          {mode === "AUTO" && (
-            <section className={s.card}>
-              <div className={s.top}>
-                <h2>{t("autoTitle")}</h2>
-                <div className={s.inline}>
-                  <span className={s.note}>{t("autoWhen")}</span>
-                  <AutoEventSelect settings={data.settings} editable={data.isManager} onSaved={(x) => setData({ ...data, settings: x })} />
-                  {data.isManager && <button type="button" className={c.btn} onClick={() => setSettings(true)}>⚙ {t("settings")}</button>}
+          {shownTab === "DUE" && (
+            <>
+              {(data.canEmergency || data.isManager) && (
+                <div className={s.actions}>
+                  {data.canEmergency && <button type="button" className={c.btnPrimary} onClick={() => setDialog("emergency")}>⚡ {t("emergency")}</button>}
+                  {data.isManager && <button type="button" className={c.btn} onClick={() => setDialog("settings")}>⚙ {t("settings")}</button>}
                 </div>
+              )}
+              {data.letters.map((l) => (
+                <section key={`${l.studentId}-${l.on}`} className={`${s.card} ${s.letter}`} data-testid="letter"><b>{t("lettersTitle")}</b><p>{fill(t("letter"), { name: l.name })}</p><small className={s.note}>{l.circle} · {hijriDayMonth(l.on, locale)}</small></section>
+              ))}
+              {kinds(due)}
+              <p className={s.note} style={{ marginBottom: 10 }}>{t("dueNote")}</p>
+              {due.filter((r) => filter === "ALL" || r.kind === filter).length === 0 && <p className={c.empty}>{t("dueEmpty")}</p>}
+              <div className={s.list}>
+                {due.filter((r) => filter === "ALL" || r.kind === filter).map((r) => {
+                  const days = waited(r.dueOn);
+                  return (
+                    <section key={r.id} className={s.card} data-testid="due">
+                      <div className={s.top}>{head(r, r.label ? td(r.label) : "")}{attempt(r.attemptNo)}</div>
+                      <div className={s.badges}>
+                        <span className={`${s.pill} ${s.kind}`} data-kind={r.kind}>{t(`k${r.kind}`)}</span>
+                        <span className={`${s.pill} ${days > 0 ? s.wait : s.good}`}>{days > 0 ? fill(t("dueSince"), { n: n(days) }) : t("dueToday")}</span>
+                        {r.absentToday ? <span className={`${s.pill} ${s.wait}`}>{t("absentToday")}</span> : r.absences > 0 && <span className={s.pill}>{fill(t("absences"), { n: n(r.absences) })}</span>}
+                      </div>
+                      {r.progress && (
+                        <><div className={s.bar}><i style={{ width: `${(r.progress.done / r.progress.total) * 100}%` }} /></div><p className={s.note}>{fill(t("heardOf"), { a: n(r.progress.done), b: n(r.progress.total) })}</p></>
+                      )}
+                      <div className={s.actions} style={{ margin: 0 }}>
+                        {r.canStart ? (
+                          <>
+                            <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => void startCase(r)}>{t(r.progress ? "resume" : "start")}</button>
+                            {!r.absentToday && <button type="button" className={c.btn} disabled={busy} onClick={() => void act(`/api/hasad/cases/${r.id}`, "POST", { action: "absent" }, t("absentSaved"))}>{t("absent")}</button>}
+                          </>
+                        ) : <span className={s.note}>{t("neutralOnly")}</span>}
+                        {r.canCancel && <button type="button" className={c.btn} disabled={busy} onClick={() => setAsk({ kind: "cancel", row: r })}>{t("cancelCase")}</button>}
+                      </div>
+                    </section>
+                  );
+                })}
               </div>
-              <p className={s.note}>{t("autoNote")}</p>
-              {data.auto.length === 0 && <p className={c.empty}>{t("autoEmpty")}</p>}
-              {data.auto.map((r) => {
-                const days = waited(r.readyAt);
-                return (
-                  <div key={`${r.studentId}-${r.stageId}`} className={s.row}>
-                    <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
-                    <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: td(r.stageLabel) })}</small></div>
-                    <span className={`${s.pill} ${days > 0 ? s.wait : s.good}`}>{days > 0 ? fill(t("dueSince"), { n: n(days) }) : t("dueToday")}</span>
-                    {r.canStart
-                      ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => startAuto(r)}>{t("start")}</button>
-                      : <span className={s.note}>{t("neutralOnly")}</span>}
-                  </div>
-                );
-              })}
-            </section>
+            </>
           )}
 
-          {mode === "STAGE" && (
-            <section className={s.card}>
-              <div className={s.top}><h2>{t("stageTitle")}</h2></div>
-              <p className={s.note}>{t("stageNote")}</p>
-              {data.stage.length === 0 && <p className={c.empty}>{t("stageEmpty")}</p>}
-              {data.stage.map((r) => (
-                <div key={`${r.studentId}-${r.mainStageId}`} className={s.row}>
-                  <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
-                  <div><b>{r.name}</b><small>{r.circle} · {fill(t("completed"), { label: td(r.label) })}</small></div>
-                  <span className={`${s.pill} ${r.state === "READY" ? s.good : s.wait}`}>{fill(t(`state${r.state}`), { date: r.endsOn ? hijriDayMonth(r.endsOn, locale) : "" })}</span>
-                  {r.canStart ? <button type="button" className={`${c.btn} ${s.go}`} disabled={busy} onClick={() => startStage(r)}>{t("startStage")}</button>
-                    : r.canDefer ? <button type="button" className={c.btn} disabled={busy} onClick={() => void defer(r)}>{t("defer")}</button>
-                    : <span className={s.note}>{t("notYet")}</span>}
-                </div>
-              ))}
-            </section>
+          {shownTab === "APPROVAL" && (
+            <>
+              <p className={s.note} style={{ marginBottom: 10 }}>{t("approvalNote")}</p>
+              {waiting.length === 0 && <p className={c.empty}>{t("approvalEmpty")}</p>}
+              <div className={s.list}>
+                {waiting.map((r) => (
+                  <section key={r.id} className={s.card} data-testid="waiting">
+                    <div className={s.top}>{head(r, r.label ? td(r.label) : "")}</div>
+                    <div className={s.actions} style={{ margin: 0 }}>
+                      <button type="button" className={`${c.btn} ${s.go}`} disabled={busy || !r.approvalId} onClick={() => void settle(r, "APPROVED")}>{t("approve")}</button>
+                      <button type="button" className={c.btn} disabled={busy || !r.approvalId} onClick={() => setAsk({ kind: "reject", row: r })}>{t("reject")}</button>
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </>
           )}
 
-          {mode === "DRAW" && <Draw circles={data.circles} isManager={data.isManager} busy={busy} onStart={startDraw} />}
-
-          {mode !== "DRAW" && (
-            <section className={s.card}>
-              <div className={s.top}><h2>{t("recentTitle")}</h2></div>
-              {data.recent.length === 0 && <p className={s.note}>{t("recentEmpty")}</p>}
-              {data.recent.map((r) => (
-                <div key={r.id} className={s.row} data-testid="recent">
-                  <span className={s.av} aria-hidden>{r.name.trim()[0]}</span>
-                  <div><b>{r.name}</b><small>{r.circle} · {td(r.label)} · {hijriDayMonth(makkahDayDate(new Date(r.at)), locale)}</small></div>
-                  <span className={`${s.pill} ${r.rank === "FAIL" ? s.bad : s.good}`}>{t(`g${r.rank}`)}</span>
-                  <span className={s.note}>{r.decision && t(`d${r.decision}`)}</span>
-                </div>
-              ))}
-            </section>
+          {shownTab === "RESULTS" && (
+            <>
+              <div className={c.chips} role="group" aria-label={t("tabRESULTS")}>
+                {([["ALL", "kALL"], ["PASSED", "passed"], ["FAILED", "failedOnes"]] as const).map(([k, label]) => (
+                  <button key={k} type="button" className={`${c.chip} ${s.tall}`} aria-pressed={verdict === k} onClick={() => setVerdict(k)}>{t(label)} <b>{n(data.recent.filter((r) => k === "ALL" || (r.rank === "FAIL") === (k === "FAILED")).length)}</b></button>
+                ))}
+              </div>
+              {kinds(data.recent)}
+              {results.length === 0 && <p className={c.empty}>{t("resultsEmpty")}</p>}
+              <div className={s.list}>{results.map((r) => <ResultCard key={r.id} r={r} head={head(r, `${td(r.label)} · ${hijriDayMonth(r.on, locale)}`)} attempt={r.kind && r.kind !== "DRAW" ? attempt(r.attemptNo) : null} />)}</div>
+            </>
           )}
-          <SettingsDialog open={settings} settings={data.settings} onClose={() => setSettings(false)} onSaved={(x) => { setData({ ...data, settings: x }); setSettings(false); }} />
+
+          {shownTab === "SEASONS" && <Seasons seasons={data.seasons} circles={data.circles} onChanged={say} />}
+          {shownTab === "BACKLOG" && <Backlog onHeld={(k) => say(fill(t("held"), { n: n(k) }))} />}
+          {shownTab === "DRAW" && <><p className={s.note} style={{ marginBottom: 10 }}>{t("drawNote")}</p><Draw circles={data.circles} isManager={data.isManager} busy={busy} onStart={(...a) => void startDraw(...a)} /></>}
+
+          {data.isManager && <SettingsDialog open={dialog === "settings"} settings={data.settings} delegates={data.delegates} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); say(t("done")); }} />}
+          {dialog === "emergency" && <EmergencyDialog onClose={() => setDialog(null)} onStarted={(name) => { setDialog(null); say(fill(t("emergencyDone"), { name })); }} />}
+          <Modal open={ask !== null} onClose={() => setAsk(null)} title={t(ask?.kind === "reject" ? "reject" : "cancelCase")} footer={<>
+            <button type="button" className={c.btnDanger} disabled={busy || (ask?.kind === "reject" && !reason.trim())} onClick={() => void confirmAsk()}>{t(ask?.kind === "reject" ? "reject" : "cancelCase")}</button>
+            <button type="button" className={c.btn} onClick={() => setAsk(null)}>{t("back")}</button>
+          </>}>
+            <label className={c.field}>{fill(t(ask?.kind === "reject" ? "rejectAsk" : "cancelCaseAsk"), { name: ask?.row.name ?? "" })}
+              {ask?.kind === "reject" && <textarea value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />}
+            </label>
+          </Modal>
         </>
       )}
     </AppShell>
+  );
+}
+
+function ResultCard({ r, head, attempt }: { r: HasadRecentRow; head: React.ReactNode; attempt: React.ReactNode }) {
+  const t = useT("hasad");
+  return (
+    <section className={s.card} data-testid="recent">
+      <div className={s.top} style={{ marginBottom: 6 }}>{head}<span className={`${s.pill} ${r.rank === "FAIL" ? s.bad : s.good}`}>{t(r.rank === "FAIL" ? "gFAIL" : r.rank === "PASS" ? "gPASS" : "gEXCELLENT")}</span></div>
+      <div className={s.badges}>{r.kind && <span className={`${s.pill} ${s.kind}`} data-kind={r.kind}>{t(`k${r.kind}`)}</span>}{attempt}</div>
+    </section>
   );
 }

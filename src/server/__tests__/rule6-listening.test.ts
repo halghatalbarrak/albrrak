@@ -2,7 +2,7 @@ import { ProgramKey, Role, StageKind, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { recordMurajaah, recordTarseekh } from "../daily-session";
-import { declareHasadReadiness, recordHasad } from "../hasad";
+import { openAttempt } from "../hasad-cases";
 import { AuthorizationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
 import { createProgram, createStudent, createUser } from "../testing/factories";
@@ -48,10 +48,10 @@ describe("الحكم 6 — التسميع مرن، الاختبار محايد",
 
   it("المعلّم لا يحصد (يختبر) طالبه — ممنوع في الخادم", async () => {
     const { teacher, student, sub } = await scaffold();
-    // حتى مع إعلان الجاهزية، الحصاد على معلّمه مرفوضٌ (assertCanExamine أولًا).
-    await declareHasadReadiness({ studentId: student.id, stageId: sub.id, teacherId: teacher.id }, prisma);
+    // حتى لو كان له دور المُسمِّع، وحتى وطالبه مستحقٌّ للحصاد (assertCanExamine أولًا).
+    const c = await prisma.hasadCase.create({ data: { studentId: student.id, kind: "HIZB", refId: sub.id } });
     await expect(
-      recordHasad({ studentId: student.id, stageId: sub.id, reciterId: teacher.id, errors: [] }, prisma),
+      openAttempt({ id: teacher.id, roles: [Role.TEACHER, Role.RECITER] }, c.id, prisma),
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 });

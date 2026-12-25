@@ -7,7 +7,10 @@ import { useT } from "@/i18n/useT";
 import { sectionDoor, type Door } from "./section-door";
 import s from "./section-hero.module.css";
 
-/** بطاقة الباب أعلى القسم: عنوانٌ وسطر شرحٍ وصورةٌ زخرفيّة تتلاشى نحو النصّ. يضعها AppShell وحده. */
+/** الصورة 16:9 تُقصّ مربّعة، فعرضها المطلوب 16/9 من عرض البطاقة، وإلّا بهتت. */
+const SIZES = "(max-width:470px) 178vw, 782px";
+
+/** بطاقة الباب أعلى القسم: صورةٌ مربّعة، وتحتها العنوان وسطر الشرح. يضعها AppShell وحده. */
 export function SectionHero({ section }: { section?: string }) {
   const door = sectionDoor(usePathname() ?? "", section);
   return door && <Hero door={door} />;
@@ -19,11 +22,11 @@ function Hero({ door }: { door: Door }) {
   return (
     // العنوان ليس h2: عنوان الصفحة في الترويسة، وهذا تعريفٌ بالقسم.
     <section className={s.hero} data-testid="section-hero" data-door={door.text}>
+      <Image className={s.art} src={src} width={width} height={height} sizes={SIZES} loading="lazy" alt="" aria-hidden />
       <div className={s.text}>
         <div className={s.title}>{t(`${door.text}_title`)}</div>
         <p className={s.desc}>{t(`${door.text}_desc`)}</p>
       </div>
-      <Image className={s.art} src={src} width={width} height={height} sizes="(max-width:640px) 110px, 210px" loading="lazy" alt="" aria-hidden />
     </section>
   );
 }

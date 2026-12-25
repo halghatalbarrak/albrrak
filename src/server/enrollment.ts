@@ -1,4 +1,4 @@
-import { StudentState, ProgramHistoryReason, type Prisma, type ProgramKey, type PrismaClient } from "@prisma/client";
+import { StudentState, ProgramHistoryReason, ProgramKey, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 
@@ -6,6 +6,7 @@ import { assertCircleOpen } from "./circle-disable";
 import { emitEvent } from "./events";
 import { recordProgramEntry, closeProgramHistory, resolveStudentProgram } from "./program-placement";
 import { verr } from "./errors";
+import { HAFIZ_RESUMED } from "./quran-day-suspension";
 
 /**
  * إسناد الطلاب للحلقات ونقلهم (م١ — Enrollment موجود، والقيد partial unique:
@@ -198,19 +199,24 @@ export async function resumeEnrollment(
 ): Promise<void> {
   const enrollment = await db.enrollment.findFirst({
     where: { studentId, endedAt: null },
-    select: { id: true, suspendedAt: true },
+    select: { id: true, suspendedAt: true, program: { select: { key: true } } },
   });
   if (!enrollment) throw verr("enrollmentNotFound");
   if (!enrollment.suspendedAt) throw verr("enrollmentNotSuspended");
-  await db.$transaction([
-    db.enrollment.update({
-      where: { id: enrollment.id },
+  const from = enrollment.suspendedAt;
+  await db.$transaction(async (tx) => {
+    const { count } = await tx.enrollment.updateMany({
+      where: { id: enrollment.id, suspendedAt: from },
       data: { suspendedAt: null, suspendedReason: null, suspendReturnAt: null },
-    }),
-    db.auditLog.create({
+    });
+    if (!count) throw verr("enrollmentNotSuspended");
+    await tx.auditLog.create({
       data: { action: "RESUME", entity: "Enrollment", entityId: enrollment.id, actorId, label: null },
-    }),
-  ]);
+    });
+    // أيّام تعليق الحافظ عذرٌ له، والقيد لا يحفظ ما انتهى منها.
+    if (enrollment.program?.key === ProgramKey.MUDDAKIR)
+      await emitEvent(tx, { type: HAFIZ_RESUMED, subjectType: "Student", subjectId: studentId, actorId, payload: { from: from.toISOString(), to: new Date().toISOString() } });
+  });
 }
 
 /** يفصل الطالب: يُنهي انتسابه النشط ويضبط حالته WITHDRAWN. */

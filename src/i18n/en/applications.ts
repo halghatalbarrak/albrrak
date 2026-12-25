@@ -35,8 +35,8 @@ export const applicationsEn: Record<keyof typeof applicationsAr, string> = {
   pendingReviewSuffix: " awaiting review",
   searchPlaceholder: "Search by name…",
   filterAllStatuses: "All statuses",
-  btnEnrollMuddakir: "Enroll in Al-Muddakir",
-  enrollFormTitle: "Al-Muddakir enrollment form",
+  btnEnrollMuddakir: "Enroll in Muddakir",
+  enrollFormTitle: "Muddakir enrollment form",
   enrollFormStudent: "Student",
   enrollFormTrack: "Track",
   enrollFormTrack1: "One page",
@@ -51,6 +51,6 @@ export const applicationsEn: Record<keyof typeof applicationsAr, string> = {
   enrollFormSupervisorPlaceholder: "— No supervisor —",
   enrollFormCancel: "Cancel",
   enrollFormSubmit: "Enroll and accept",
-  errEnroll: "Could not enroll in Al-Muddakir.",
+  errEnroll: "Could not enroll in Muddakir.",
   errLoadForm: "Could not load the form data.",
 };

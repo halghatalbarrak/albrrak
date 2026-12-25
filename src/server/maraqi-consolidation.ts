@@ -3,6 +3,7 @@ import { type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ayahOrdinal } from "./quran-ordinal";
 import { maraqiKey, unitsForTrack, type UnitRow } from "./track-units";
+import { countedSessions } from "./maraqi-phase";
 
 // ═══════════════ منهج الترسيخ والمراجعة بالوحدات لكلّ مسار (مراقي ٢) ═══════════════
 //
@@ -87,8 +88,9 @@ export function partitionByLines(units: readonly UnitRow[], weights: Map<number,
 
 /** مفتاح مراقي لأبعد موضعٍ بلغه الطالب (جلسات الحفظ + التسكين)، أو null. `before` يستثني يومًا فأحدث. */
 export async function memorizedFrontier(studentId: string, db: PrismaClient, before?: Date): Promise<number | null> {
+  const { date: since } = await countedSessions(db, studentId); // من أُعيد فجلساته بعد الإعادة وحدها
   const sessions = await db.dailySession.findMany({
-    where: { studentId, hifzToSurah: { not: null }, ...(before ? { date: { lt: before } } : {}) },
+    where: { studentId, hifzToSurah: { not: null }, date: { ...since, ...(before ? { lt: before } : {}) } },
     select: { hifzToSurah: true, hifzToAyah: true },
   });
   let best: number | null = null;

@@ -12,9 +12,9 @@ import { createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-// و١: تعيين طاقم المدّكر من نافذة الأدوار عبر setMuddakirStaffRoles — التخزين في MuddakirStaff.
+// و١: تعيين طاقم مُدَّكِر من نافذة الأدوار عبر setMuddakirStaffRoles — التخزين في MuddakirStaff.
 
-describe("طاقم المدّكر من نافذة الأدوار (و1)", () => {
+describe("طاقم مُدَّكِر من نافذة الأدوار (و1)", () => {
   it("مدير المنصّة يعيّن مدير برنامج ⟵ يُطبَّق فوراً وتظهر الشارة", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const target = await createUser(prisma, { roles: [] });
@@ -79,7 +79,7 @@ describe("طاقم المدّكر من نافذة الأدوار (و1)", () => {
 });
 
 describe("إفراغ الأدوار العامّة مع وظيفة مدّكر (و1، العطل)", () => {
-  it("يُحفظ مدير برنامج المدّكر بلا أيّ دورٍ عامّ (كانت كلّها تُرفَض)", async () => {
+  it("يُحفظ مدير برنامج مُدَّكِر بلا أيّ دورٍ عامّ (كانت كلّها تُرفَض)", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const target = await createUser(prisma, { roles: [Role.TEACHER] });
     await assignStaff({ actorUserId: platform.id, targetUserId: target.id, role: MuddakirStaffRole.MANAGER }, prisma);
@@ -94,8 +94,8 @@ describe("إفراغ الأدوار العامّة مع وظيفة مدّكر (�
   });
 });
 
-describe("حصر وظائف المدّكر: وظيفةٌ واحدةٌ بلا دورٍ عامّ (و1)", () => {
-  it("مشرف المدّكر لا يُمنح دور معلّم", async () => {
+describe("حصر وظائف مُدَّكِر: وظيفةٌ واحدةٌ بلا دورٍ عامّ (و1)", () => {
+  it("مشرف مُدَّكِر لا يُمنح دور معلّم", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const sup = await createUser(prisma, { roles: [] });
     await assignStaff({ actorUserId: platform.id, targetUserId: sup.id, role: MuddakirStaffRole.SUPERVISOR }, prisma);
@@ -157,7 +157,7 @@ describe("setRolesAndStaff: الحفظ الموحّد الذرّيّ (و1)", () 
     expect(await activeStaffRoles(prisma, u.id)).toEqual([MuddakirStaffRole.MANAGER]);
   });
 
-  it("يعيد موظّف المدّكر إلى دورٍ عامّ (إنهاء الوظيفة + ضبط الدور)", async () => {
+  it("يعيد موظّف مُدَّكِر إلى دورٍ عامّ (إنهاء الوظيفة + ضبط الدور)", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const u = await createUser(prisma, { roles: [] });
     await assignStaff({ actorUserId: platform.id, targetUserId: u.id, role: MuddakirStaffRole.MANAGER }, prisma);
@@ -175,7 +175,7 @@ describe("setRolesAndStaff: الحفظ الموحّد الذرّيّ (و1)", () 
     await expect(setRolesAndStaff(platform.id, u.id, [], [], prisma)).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("يقبل الجمع المُصرَّح به: معلّم + مدير برنامج المدّكر", async () => {
+  it("يقبل الجمع المُصرَّح به: معلّم + مدير برنامج مُدَّكِر", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const u = await createUser(prisma, { roles: [Role.TEACHER] });
     const r = await setRolesAndStaff(platform.id, u.id, [Role.TEACHER], [MuddakirStaffRole.MANAGER], prisma);
@@ -184,8 +184,8 @@ describe("setRolesAndStaff: الحفظ الموحّد الذرّيّ (و1)", () 
   });
 });
 
-describe("عزل الصلاحيّات: معلّم+مدير المدّكر لا يتلوّثان (§2)", () => {
-  it("المعلّم ذو وظيفة MANAGER لا يملك صلاحيّة إدارة المدّكر من دور TEACHER وحده", async () => {
+describe("عزل الصلاحيّات: معلّم+مدير مُدَّكِر لا يتلوّثان (§2)", () => {
+  it("المعلّم ذو وظيفة MANAGER لا يملك صلاحيّة إدارة مُدَّكِر من دور TEACHER وحده", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const u = await createUser(prisma, { roles: [Role.TEACHER] });
     await setRolesAndStaff(platform.id, u.id, [Role.TEACHER], [MuddakirStaffRole.MANAGER], prisma);
@@ -194,7 +194,7 @@ describe("عزل الصلاحيّات: معلّم+مدير المدّكر لا �
     expect(caps.manage).toBe(true);
   });
 
-  it("مدير المدّكر (MANAGER فقط بلا دورٍ عامّ) لا يستطيع التسكين في مراقي", async () => {
+  it("مدير مُدَّكِر (MANAGER فقط بلا دورٍ عامّ) لا يستطيع التسكين في مراقي", async () => {
     const platform = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const mgr = await createUser(prisma, { roles: [] });
     await assignStaff({ actorUserId: platform.id, targetUserId: mgr.id, role: MuddakirStaffRole.MANAGER }, prisma);
@@ -202,7 +202,7 @@ describe("عزل الصلاحيّات: معلّم+مدير المدّكر لا �
     await expect(assertCanPlace(prisma, mgr.id)).rejects.toBeInstanceOf(AuthorizationError);
   });
 
-  it("معلّم (TEACHER فقط) لا يملك صلاحيّة إدارة المدّكر", async () => {
+  it("معلّم (TEACHER فقط) لا يملك صلاحيّة إدارة مُدَّكِر", async () => {
     const teacher = await createUser(prisma, { roles: [Role.TEACHER] });
     const caps = await muddakirCaps(prisma, { id: teacher.id, roles: [Role.TEACHER] });
     expect(caps.manage).toBe(false);

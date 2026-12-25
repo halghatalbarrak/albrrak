@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { MuddakirStaffRole, ProgramKey, ProgressState, Role, StageKind, StudentState } from "@prisma/client";
+import { MuddakirStaffRole, ProgramKey, Role, StageKind, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { GET, POST } from "@/app/api/mushaf/marks/route";
 import { makkahDayDate } from "@/lib/muddakir";
-import { recordHasad } from "../hasad";
+import { finishAttempt, openAttempt } from "../hasad-cases";
+import { stepOfAyah } from "../hasad-scope";
 import { markMeeting, markRecitation, reviewSpot, studentSpots } from "../mushaf-marks";
 import { examinerErrors } from "../mushaf-mark-store";
 import { assignSupervisor, enrollInMuddakir } from "../muddakir-enrollment";
@@ -129,22 +130,28 @@ describe("الحصاد", () => {
   it("ما ظُلِّل يُحفظ بموضعه مع الحصاد، والعدّ على حاله، ولا يتكرّر في الخريطة", async () => {
     const { student, h60 } = await maraqi();
     await seedMushafFaces(prisma);
-    await prisma.stageProgress.create({ data: { studentId: student.id, stageId: h60.id, state: ProgressState.AWAITING_HASAD, readyDeclaredAt: new Date() } });
+    await prisma.maraqiPlacement.create({ data: { studentId: student.id, reachedSurah: 87, reachedAyah: 19 } });
+    const c = await prisma.hasadCase.create({ data: { studentId: student.id, kind: "HIZB", refId: h60.id, hizbIds: [h60.id] } });
     const reciter = await person([Role.RECITER]);
+    const examiner = { id: reciter.id, roles: [Role.RECITER] };
     expect(await see(reciter.headers, student.id)).toBe(200);
-    const r = await recordHasad({
-      studentId: student.id, stageId: h60.id, reciterId: reciter.id, decision: { decision: "CONTINUE" },
-      errors: [{ pageNo: 592, errorType: "WORD", surah: 88, ayah: 2, word: 3 }, { pageNo: 592, errorType: "WORD", surah: 88, ayah: 2 }],
-      hesitations: [{ faceNo: 592 }, { faceNo: 592, surah: 88, ayah: 5, word: 1 }],
-    });
-    expect(r).toMatchObject({ directErrors: 2 });
+    const v = await openAttempt(examiner, c.id, prisma);
+    const step = stepOfAyah(v.steps, 88, 2);
+    const r = await finishAttempt(examiner, c.id, {
+      attemptId: v.attemptId, position: v.steps.length - 1,
+      findings: {
+        errors: [{ step, errorType: "WORD", surah: 88, ayah: 2, word: 3 }, { step, errorType: "WORD", surah: 88, ayah: 2 }],
+        hesitations: [{ step }, { step, surah: 88, ayah: 5, word: 1 }],
+      },
+    }, prisma);
+    expect(r).toMatchObject({ totalErrors: 2, rank: "PASS" });
     const { spots } = await studentSpots(student.id, null);
     expect(spots.map((s) => [s.ayah, s.word, s.kind, s.times]).sort()).toEqual([[2, 0, "ERROR", 1], [2, 3, "ERROR", 1], [5, 1, "HESITATION", 1]]);
     expect(await getStudentErrorTally(student.id)).toMatchObject([{ surah: 88, ayah: 2, count: 2 }]);
   });
 });
 
-describe("المُدَّكِر", () => {
+describe("مُدَّكِر", () => {
   async function hafiz() {
     await createProgram(prisma, ProgramKey.MUDDAKIR);
     const { student } = await createStudent(prisma);

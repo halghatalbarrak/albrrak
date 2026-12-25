@@ -38,7 +38,7 @@ const PROG_KEY: Record<string, string> = { QAIDAH_MADANIYYAH: "progQaidah", MARA
 interface TargetBound { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
 interface TargetPreview {
   status: string;
-  newHifz: { kind: string; bound?: TargetBound } | null;
+  newHifz: { kind: string; bound?: TargetBound; awaitingApproval?: boolean } | null;
   tarseekh: TargetBound[];
   murajaah: { todaySlice: TargetBound[] } | null;
 }
@@ -450,6 +450,7 @@ function TrackSection({ studentId, track, onSaved }: { studentId: string; track:
 
 function TodayPreviewCard({ preview: p }: { preview: TargetPreview }) {
   const { formatAyah } = useFormat();
+  const tm = useT("maraqi");
   const t = useT("students");
   const hifz = p.newHifz?.kind === "NEW" || p.newHifz?.kind === "REPEAT" ? p.newHifz.bound : null;
   const trs = p.tarseekh[0];
@@ -466,6 +467,7 @@ function TodayPreviewCard({ preview: p }: { preview: TargetPreview }) {
         <span style={{ color: ui.color.muted }}>{t("placementPreviewNextHifz")}</span>
         <strong>
           {hifz ? formatAyah(hifz.fromSurah, hifz.fromAyah, hifz.toSurah, hifz.toAyah)
+            : p.newHifz?.kind === "HELD" ? tm(p.newHifz.awaitingApproval ? "heldAwaiting" : "heldForHasad")
             : p.newHifz?.kind === "COMPLETED" ? t("placementPreviewCompleted")
             : t("placementPreviewNoTrack")}
         </strong>

@@ -10,7 +10,7 @@ import { createProgram, createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-// و٣ (§٩/§١٢): إعدادات التثبيت — السلّم، الإعدادات المحصورة، وبنود نقاط المدّكر وحدها.
+// و٣ (§٩/§١٢): إعدادات التثبيت — السلّم، الإعدادات المحصورة، وبنود نقاط مُدَّكِر وحدها.
 
 // resetDb يفرّغ كلّ الجداول (ومنها الدرجات المزروعة بالترحيل)؛ فتزرعها الاختبارات بنفسها (كعادة
 // اختبارات التثبيت الأخرى) بدل المساس بـresetDb المشترك.
@@ -41,13 +41,13 @@ describe("الإعدادات المحصورة", () => {
   });
 });
 
-describe("بنود نقاط المدّكر وحدها", () => {
+describe("بنود نقاط مُدَّكِر وحدها", () => {
   it("يقبل حدث MUDDAKIR_* ويرفض سواه؛ ويظهر في القائمة", async () => {
     const u = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const { id } = await setMuddakirPointItem({ nameAr: "إتمام يومٍ", value: 5, eventType: AutoEventType.MUDDAKIR_DAY_COMPLETE }, u.id, prisma);
     const rows = await listMuddakirPointItems(prisma);
     expect(rows.find((r) => r.id === id)?.value).toBe(5);
-    // حدثٌ خارج المدّكر مرفوض.
+    // حدثٌ خارج مُدَّكِر مرفوض.
     await expect(setMuddakirPointItem({ nameAr: "حضور", value: 1, eventType: AutoEventType.ATTENDANCE_PRESENT }, u.id, prisma)).rejects.toThrow();
     // حدثٌ واحدٌ لبندٍ مفعّلٍ واحد.
     await expect(setMuddakirPointItem({ nameAr: "آخر", value: 3, eventType: AutoEventType.MUDDAKIR_DAY_COMPLETE }, u.id, prisma)).rejects.toThrow();

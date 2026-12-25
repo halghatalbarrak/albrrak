@@ -1,10 +1,9 @@
 import type { Prisma, PrismaClient, QuranDay } from "@prisma/client";
-import { ProgramKey } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { distribute, foldHizb, isClosed, liveMarks, mayVisit, nextSegment, type QuranDayType, type Waiting } from "@/lib/muddakir";
 import { aerr, verr } from "./errors";
-import { enrolledHafizIds } from "./muddakir-profile";
+import { activeHafizIds } from "./muddakir-profile";
 import { memorizedHizb, openQuranDay } from "./quran-day";
 
 // ═══════════════ «اليوم القرآنيّ» الحيّ: التحضير، ثمّ الإطلاق، ثمّ التوزيع ═══════════════
@@ -62,13 +61,12 @@ async function boardOf(tx: Tx, dayId: string, listenerUserId: string) {
 
 /** الحفّاظ الذين يُحضَّرون: الملحقون غير الموقوفين والمعلّقين. */
 async function roster(db: Db): Promise<{ id: string; name: string }[]> {
-  const [enrolled, suspended, frozen] = await Promise.all([
-    enrolledHafizIds(db),
+  const [active, suspended] = await Promise.all([
+    activeHafizIds(db),
     db.quranDaySuspension.findMany({ where: { decision: null }, select: { studentId: true } }),
-    db.enrollment.findMany({ where: { endedAt: null, suspendedAt: { not: null }, program: { key: ProgramKey.MUDDAKIR } }, select: { studentId: true } }),
   ]);
-  const off = new Set([...suspended, ...frozen].map((x) => x.studentId));
-  const students = await db.student.findMany({ where: { id: { in: [...enrolled].filter((id) => !off.has(id)) }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } });
+  const off = new Set(suspended.map((x) => x.studentId));
+  const students = await db.student.findMany({ where: { id: { in: [...active].filter((id) => !off.has(id)) }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } });
   return students.map((s) => ({ id: s.id, name: s.user.nameAsInId })).sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 

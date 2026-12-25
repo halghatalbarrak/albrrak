@@ -3,7 +3,7 @@ export const gamificationRu = {
   journeySummary: "Мой путь и награды",
   badgeJustAwarded: "Новая награда! 🎉",
   comingSoon: "Скоро",
-  programMUDDAKIR: "Аль-Муддакир",
+  programMUDDAKIR: "Муддакир",
   programMARAQI: "Мараки",
   programQAIDAH_MADANIYYAH: "Мединская азбука",
   programWEEKLY: "Еженедельная программа",

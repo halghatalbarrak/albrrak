@@ -18,7 +18,7 @@ import { createCircle, createProgram, createStudent, createUser } from "../testi
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-// resetDb يمسح كلّ الجداول (ومنها Program المبذور)، فيُعاد بناء المُدَّكِر وحلقةٍ وقيدٍ في كل اختبار.
+// resetDb يمسح كلّ الجداول (ومنها Program المبذور)، فيُعاد بناء مُدَّكِر وحلقةٍ وقيدٍ في كل اختبار.
 async function scaffold() {
   const mud = await createProgram(prisma, ProgramKey.MUDDAKIR);
   const other = await createProgram(prisma, ProgramKey.MARAQI);
@@ -78,8 +78,8 @@ describe("enrollInMuddakir — إلحاق idempotent", () => {
   });
 });
 
-describe("الانتقال التلقائيّ من البرنامج السابق (nextProgramId ⟵ المُدَّكِر)", () => {
-  it("دخول الطالب للمُدَّكِر عبر resolveStudentProgram ينشئ الملفّ تلقائيًّا", async () => {
+describe("الانتقال التلقائيّ من البرنامج السابق (nextProgramId ⟵ مُدَّكِر)", () => {
+  it("دخول الطالب لمُدَّكِر عبر resolveStudentProgram ينشئ الملفّ تلقائيًّا", async () => {
     const { mud, other, circle } = await scaffold();
     const s = await enrolledStudent(circle.id, other.id);
     const track = await prisma.track.create({ data: { programId: mud.id, nameAr: "ت", linesPerDay: 1, ordinal: 1 } });

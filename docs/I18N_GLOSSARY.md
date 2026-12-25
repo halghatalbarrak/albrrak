@@ -21,7 +21,7 @@
 | العربي | en | ru | ملاحظة |
 |---|---|---|---|
 | مراقي | Maraqi | Мараки | اسم برنامج (نقحرة) + gloss: memorization program |
-| المدّكر | Al-Muddakir | Аль-Муддакир | اسم برنامج + gloss: Qur’an retention program |
+| المدّكر | Muddakir | Муддакир | اسم برنامج + gloss: Qur’an retention program |
 | القاعدة المدنية | Madinah Reading Primer | Мединская азбука | **لا نقحرة** (انظر القاعدة أعلاه) |
 
 ## الأعمال

@@ -16,7 +16,7 @@ export const appshellRu: Record<AppshellKey, string> = {
   myRoles: "Страницы ваших ролей",
   home_admin: "Управление",
   home_circle: "Мой кружок",
-  home_muddakir: "Аль-Муддакир",
+  home_muddakir: "Муддакир",
   home_reciter: "Жатва",
   home_exam: "Сплошное чтение (сард)",
   home_donor: "Панель спонсора",
@@ -27,5 +27,5 @@ export const appshellRu: Record<AppshellKey, string> = {
   home_student: "Моя страница",
   modes: "Режим управления",
   mode_circles: "Кружки",
-  mode_muddakir: "Аль-Муддакир",
+  mode_muddakir: "Муддакир",
 };

@@ -12,10 +12,10 @@ describe("كلّ دورٍ يفتح على صفحته", () => {
     ["المعلّم", me(["TEACHER"]), "/admin/unified"],
     ["المُسمِّع", me(["RECITER"]), "/admin/hasad"],
     ["العريف", me(["ARIF"]), "/admin/muddakir"],
-    ["مدير المُدَّكِر", me([], { muddakirStaff: ["MANAGER"] }), "/admin/muddakir/overview"],
-    ["إداريّ المُدَّكِر", me([], { muddakirStaff: ["ADMIN"] }), "/admin/muddakir/overview"],
-    ["مشرف المُدَّكِر", me([], { muddakirStaff: ["SUPERVISOR"] }), "/admin/muddakir"],
-    ["مختبِر المُدَّكِر", me([], { muddakirStaff: ["EXAMINER"] }), "/muddakir/recitation"],
+    ["مدير مُدَّكِر", me([], { muddakirStaff: ["MANAGER"] }), "/admin/muddakir/overview"],
+    ["إداريّ مُدَّكِر", me([], { muddakirStaff: ["ADMIN"] }), "/admin/muddakir/overview"],
+    ["مشرف مُدَّكِر", me([], { muddakirStaff: ["SUPERVISOR"] }), "/admin/muddakir"],
+    ["مختبِر مُدَّكِر", me([], { muddakirStaff: ["EXAMINER"] }), "/muddakir/recitation"],
     ["المانح", me(["DONOR"]), "/admin/donor"],
     ["أمين البيدر", me(["SELLER"]), "/sell"],
     ["الحافظ", me(["STUDENT"], { isMuddakirHafiz: true, student: record }), "/muddakir"],
@@ -45,7 +45,7 @@ describe("صاحب أكثر من دور: الأعلى أوّلاً، والبق�
     expect(roleHomes(me(["GUARDIAN", "TEACHER"])).map((h) => h.href)).toEqual(["/admin/unified", "/guardian"]);
   });
 
-  it("معلّمٌ في طاقم المُدَّكِر: بحلقةٍ ⟵ حلقته، وبلا حلقةٍ ⟵ المُدَّكِر، والدخول يمرّ بـ«/» ليُعرف ذلك", () => {
+  it("معلّمٌ في طاقم مُدَّكِر: بحلقةٍ ⟵ حلقته، وبلا حلقةٍ ⟵ مُدَّكِر، والدخول يمرّ بـ«/» ليُعرف ذلك", () => {
     const both = me(["TEACHER"], { muddakirStaff: ["SUPERVISOR"] });
     expect(landingAfterLogin(both)).toBe("/");
     expect(homeFor({ ...both, teacherHasCircles: true })).toBe("/admin/unified");

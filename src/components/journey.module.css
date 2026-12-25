@@ -69,3 +69,5 @@
 .big i[data-off] { color:var(--color-border); text-shadow:none; }
 @media (max-width:980px) { .grid { grid-template-columns:minmax(0,1fr); } .grid > *, .top { width:100%; max-width:560px; margin-inline:auto; } }
 @media (prefers-reduced-motion:reduce) { .CURRENT { animation:none; } }
+
+.hold { margin:0; padding:10px 12px; border-radius:12px; background:var(--color-warn-bg); }

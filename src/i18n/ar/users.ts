@@ -12,7 +12,7 @@ export const usersAr = {
   errReset: "تعذّرت إعادة التعيين.",
   errSaveRoles: "تعذّر حفظ الأدوار.",
   resetLinkTitlePrefix: "رابط إعادة تعيين كلمة سرّ: ", // يليه اسم المستخدم
-  saveRolesPartialPrefix: "حُفظت الأدوار العامّة، وتعذّر حفظ أدوار مدّكر: ", // يليه الخطأ
+  saveRolesPartialPrefix: "حُفظت الأدوار العامّة، وتعذّر حفظ أدوار مُدَّكِر: ", // يليه الخطأ
 
   // أعمدة الجدول (page.tsx)
   colName: "الاسم",
@@ -66,9 +66,9 @@ export const usersAr = {
   guardianCannotRemove: "لا يمكن إزالة دور «وليّ أمر» طالما المستخدم مرتبطٌ بأبناء.",
   studentUnder13: "الحساب دون 13 سنة — لا يُمنح دور «طالب» يدويّاً.",
   studentNoBirthdate: "تاريخ الميلاد مجهول — يُضاف الدور يدويّاً بحذر.",
-  muddakirHafizLabel: "حافظ مُدّكِر",
+  muddakirHafizLabel: "حافظ مُدَّكِر",
   muddakirHafizLink: "فتح ملف الحافظ",
-  muddakirHafizNone: "لم يُسجَّل في مُدّكِر",
+  muddakirHafizNone: "لم يُسجَّل في مُدَّكِر",
 
   // نافذة اكتمال الاسم
   namePromptTitle: "أكمل اسمك",
@@ -102,7 +102,7 @@ export const usersAr = {
 
   // صفحة إضافة كادر (new/page.tsx)
   errCreate: "تعذّر إنشاء الكادر.",
-  createRolesPartialPrefix: "أُنشئ الحساب، وتعذّر تعيين أدوار مدّكر: ", // يليه الخطأ
+  createRolesPartialPrefix: "أُنشئ الحساب، وتعذّر تعيين أدوار مُدَّكِر: ", // يليه الخطأ
   newShellTitle: "إضافة كادر",
   crumbUsersNav: "المستخدمون",
   // admin/under-13

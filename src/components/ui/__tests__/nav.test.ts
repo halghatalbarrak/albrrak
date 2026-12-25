@@ -56,7 +56,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
     for (const role of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [role])).not.toContain("/admin/muddakir/placement");
   });
 
-  it("المُسمِّع ⟵ المتابعة وسرد المُدَّكِر", () => {
+  it("المُسمِّع ⟵ المتابعة وسرد مُدَّكِر", () => {
     expect(keys(["RECITER"])).toEqual(["home", "follow", "muddakirExam", "bidder"]);
     expect(hrefs(["RECITER"])).toContain("/muddakir/recitation");
     expect(hrefs(["RECITER"])).not.toContain("/admin/report");
@@ -108,7 +108,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
   });
 });
 
-describe("navSections — أدوار المدّكر المُحصَّرة", () => {
+describe("navSections — أدوار مُدَّكِر المُحصَّرة", () => {
   it("مدير البرنامج (MANAGER) ⟵ كلّ صفحاته", () => {
     expect(keys([], ["MANAGER"])).toEqual(["muddakirAdmin", "bidder"]);
     for (const h of ["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/staff", "/admin/muddakir/tathbit",
@@ -133,7 +133,7 @@ describe("navSections — أدوار المدّكر المُحصَّرة", () =>
     expect(hrefs([], ["EXAMINER"])).toEqual(["/muddakir/recitation", "/bidder"]);
   });
 
-  it("إرسال بيانات الدخول ⟵ لمدير برنامج المُدَّكِر، لا لبقيّة طاقمه ولا لمدير الحلقات", () => {
+  it("إرسال بيانات الدخول ⟵ لمدير برنامج مُدَّكِر، لا لبقيّة طاقمه ولا لمدير الحلقات", () => {
     expect(tabsOf(L.muddakirAdmin, [], ["MANAGER"])).toContain("/admin/login-links");
     for (const s of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [s])).not.toContain("/admin/login-links");
     expect(hrefs(["CIRCLE_MANAGER"])).not.toContain("/admin/login-links");
@@ -170,7 +170,7 @@ describe("navSections — سلامة الروابط والنشط واللغات"
   });
 });
 
-describe("وضعا الإدارة: «الحلقات» و«المُدَّكِر»", () => {
+describe("وضعا الإدارة: «الحلقات» و«مُدَّكِر»", () => {
   const admin = (mode: "circles" | "muddakir"): Args => [["SUPER_ADMIN"], [], { mode }];
 
   it("كلّ وضعٍ أقسامه وحدها، والإدارة مشتركة", () => {
@@ -180,14 +180,14 @@ describe("وضعا الإدارة: «الحلقات» و«المُدَّكِر»
     expect(keys(["TEACHER"], ["MANAGER"], { mode: "circles" })).toEqual(["home", "operate", "follow", "bidder"]);
   });
 
-  it("المُدَّكِر يفتح على «نظرة عامّة»، وفيه بيانات الحفّاظ والفعاليّات", () => {
+  it("مُدَّكِر يفتح على «نظرة عامّة»، وفيه بيانات الحفّاظ والفعاليّات", () => {
     expect(item(L.muddakirAdmin, ...admin("muddakir"))!.href).toBe("/admin/muddakir/overview");
     for (const h of ["/admin/muddakir/students", "/admin/muddakir/placement", "/admin/muddakir/approvals", "/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey", "/admin/events"]) expect(hrefs(...admin("muddakir"))).toContain(h);
     expect(hrefs(...admin("muddakir"))).not.toContain("/admin/students");
     expect(hrefs(...admin("circles")).filter((h) => h.includes("muddakir"))).toEqual([]);
   });
 
-  it("معلّمٌ في حلقته حفّاظ ⟵ حضورهم وتقاريرهم في «المُدَّكِر»، ولا شيء من إدارته", () => {
+  it("معلّمٌ في حلقته حفّاظ ⟵ حضورهم وتقاريرهم في «مُدَّكِر»، ولا شيء من إدارته", () => {
     const own = ["/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey"];
     expect(hrefs(["TEACHER"], [], { mode: "muddakir", teachesMuddakir: true })).toEqual([...own, "/admin/gamification", "/bidder"]);
     expect(hrefs(["TEACHER"], [], { mode: "circles", teachesMuddakir: true }).filter((h) => own.includes(h))).toEqual([]);

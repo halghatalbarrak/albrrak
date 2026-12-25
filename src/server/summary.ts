@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayStart } from "@/lib/makkah-day";
 import { type Actor } from "./auth";
 import { countPendingApplications } from "./application";
-import { listReadyForHasad } from "./hasad";
+import { countDueFor } from "./hasad-overview";
 import { listPendingApprovals } from "./pending";
 import { classCalendar } from "./class-days";
 
@@ -141,12 +141,12 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, 
 
 async function reciterSummary(db: PrismaClient, reciterId: string): Promise<Summary> {
   const t = await serverText();
-  const ready = await listReadyForHasad(reciterId, db);
+  const ready = await countDueFor(reciterId, db);
   const cards: SummaryCard[] = [
-    { key: "ready", label: t("readyHasad"), value: ar(ready.length), hint: t("declaredReady"), tone: ready.length ? "bronze" : "success", href: "/admin/hasad" },
+    { key: "ready", label: t("readyHasad"), value: ar(ready), hint: t("declaredReady"), tone: ready ? "bronze" : "success", href: "/admin/hasad" },
   ];
-  const nextStep: NextStep = ready.length
-    ? { title: t("nextHasad", { n: ready.length }), cta: t("nextHasadCta"), href: "/admin/hasad", tone: "bronze" }
+  const nextStep: NextStep = ready
+    ? { title: t("nextHasad", { n: ready }), cta: t("nextHasadCta"), href: "/admin/hasad", tone: "bronze" }
     : { title: t("noHasad"), cta: t("noHasadCta"), href: "/admin/hasad", tone: "success" };
   return { scope: "reciter", greeting: t("greetReciter"), nextStep, cards };
 }

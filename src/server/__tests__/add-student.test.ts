@@ -22,8 +22,8 @@ const baseInput = {
   guardianPhone: "0501234567",
 };
 
-describe("quickAddStudent — منع دون 13 في المدّكِر", () => {
-  it("طالبٌ ولد قبل أقلّ من 13 سنة في المدّكِر ← يُرفض", async () => {
+describe("quickAddStudent — منع دون 13 في مُدَّكِر", () => {
+  it("طالبٌ ولد قبل أقلّ من 13 سنة في مُدَّكِر ← يُرفض", async () => {
     const { circle, actor } = await scaffoldCircle(ProgramKey.MUDDAKIR);
     const youngBirthDate = new Date();
     youngBirthDate.setFullYear(youngBirthDate.getFullYear() - 10);
@@ -36,7 +36,7 @@ describe("quickAddStudent — منع دون 13 في المدّكِر", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("طالبٌ عمره 13 فأكثر في المدّكِر ← يُقبَل", async () => {
+  it("طالبٌ عمره 13 فأكثر في مُدَّكِر ← يُقبَل", async () => {
     const { circle, actor } = await scaffoldCircle(ProgramKey.MUDDAKIR);
     const eligibleBirthDate = new Date();
     eligibleBirthDate.setFullYear(eligibleBirthDate.getFullYear() - 14);

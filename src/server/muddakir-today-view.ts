@@ -20,7 +20,7 @@ import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { gamiSummary, type GamiSummary } from "./gamification/journey";
 import { deriveWard, getWardView } from "./muddakir-ward";
 import { aerr } from "./errors";
-import { activeSuspension } from "./quran-day-suspension";
+import { hafizStop } from "./quran-day-suspension";
 
 // عرض يوم الحافظ الكامل (المرحلة ٥): رأسٌ (المرحلة/الأجزاء/موضع الوجه/المسار/التقدّم) + تذكير اللقاء
 // + خطّة اليوم + الحالة + قضاء الأمس + الإعدادات اللازمة للعدّادات. يُقرأ مرّةً ويُخزَّن للعمل بلا إنترنت.
@@ -187,7 +187,8 @@ export async function hafizHomeForUser(actorUserId: string, db: PrismaClient = p
   if (!student) throw aerr("screenForHafiz");
   const profile = await db.muddakirProfile.findUnique({ where: { studentId: student.id }, select: { phase: true } });
   if (!profile) throw aerr("notEnrolledInMuddakir");
-  if (await activeSuspension(db, student.id)) throw aerr("hafizSuspended");
+  const stopped = await hafizStop(db, student.id);
+  if (stopped) throw aerr(stopped.error);
 
   if (profile.phase === "MEMORIZE") {
     return { ...(await getHafizTodayView(student.id, db, now)), phase: "MEMORIZE", ward: null };

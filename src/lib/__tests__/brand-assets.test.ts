@@ -62,7 +62,7 @@ describe("باب كلّ قسم", () => {
     expect(sectionDoor("/admin/display/images")?.text).toBe("mosqueScreen");
     for (const p of ["/", "/admin", "/me/journey", "/display/x", "/tv", "/admin/circlesx"]) expect(sectionDoor(p), p).toBeNull();
   });
-  it("نصّ المُدَّكِر بحسب قسم القارئ، وكلّ بابٍ له نصّ", () => {
+  it("نصّ مُدَّكِر بحسب قسم القارئ، وكلّ بابٍ له نصّ", () => {
     expect(["muddakirAdmin", "muddakir", "muddakirCircle"].map((x) => sectionDoor("/admin/muddakir", x)!.text)).toEqual(["muddakir", "muddakirSupervisor", "muddakirCircle"]);
     expect(sectionDoor("/admin/circles", "muddakir")!.text).toBe("circles");
     for (const p of ["/admin/unified", "/admin/hasad", "/muddakir", "/muddakir/supervisor", "/guardian/screen", "/messages", "/admin/brand-images"]) expect(sectionHeroAr).toHaveProperty(`${sectionDoor(p)!.text}_title`);

@@ -3,7 +3,7 @@
  *
  * ١) معلّم بحلقة → حلقته، والقائمة الجانبية بأقسامه
  * ٢) معلّم بلا حلقة + مدير مُدّكِر → تحويلٌ إلى /admin/muddakir
- * ٣) معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى المُدَّكِر
+ * ٣) معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى مُدَّكِر
  * ٤) لا قيمة «•» في أيّ بطاقة ملخّص (فحص الصفر العربيّ)
  *
  * جميع الطلبات مُزوَّرة (page.route) — لا اتّصال بقاعدة بيانات.
@@ -78,7 +78,7 @@ test("1 — معلّم بحلقة → حلقته، والقائمة بأقسام
   await expect(page.getByTestId("role-switcher")).toHaveCount(0); // دورٌ واحد
 });
 
-test("2 — معلّم بلا حلقة + مدير مُدّكِر → تحويل إلى مركز المدّكر", async ({ page }) => {
+test("2 — معلّم بلا حلقة + مدير مُدّكِر → تحويل إلى مركز مُدَّكِر", async ({ page }) => {
   await setupSession(page);
   await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 0 });
   await page.route("**/admin/muddakir**", (route) => route.fulfill({ status: 200, body: "<html><body>muddakir page</body></html>" }));
@@ -87,17 +87,17 @@ test("2 — معلّم بلا حلقة + مدير مُدّكِر → تحويل 
   await page.waitForURL("**/admin/muddakir/overview", { timeout: 8000 });
 });
 
-test("3 — معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى المُدَّكِر يفتحه", async ({ page }) => {
+test("3 — معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى مُدَّكِر يفتحه", async ({ page }) => {
   await setupSession(page);
   await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
 
   await page.goto("/");
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], unassigned: [], supervisors: [], pendingRequests: 0, week: [], lastWeek: null, follow: [], quranDay: { open: false, next: null } } }));
   await expect(page).toHaveURL(/\/admin\/unified$/, { timeout: 10_000 });
   await expect(page.getByTestId("role-switcher")).toHaveCount(0); // المفتاح يغني عنه
-  await page.getByTestId("mode-switch").getByRole("link", { name: "المدكر" }).click();
+  await page.getByTestId("mode-switch").getByRole("link", { name: "مُدَّكِر" }).click();
   await expect(page).toHaveURL(/\/admin\/muddakir\/overview$/, { timeout: 10_000 });
-  await expect(page.locator(".appshell-aside").getByText("إدارة المُدَّكِر")).toBeVisible();
+  await expect(page.locator(".appshell-aside").getByText("إدارة مُدَّكِر")).toBeVisible();
 });
 
 test("4 — لا قيمة «•» في أيّ بطاقة ملخّص", async ({ page }) => {

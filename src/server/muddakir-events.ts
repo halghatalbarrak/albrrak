@@ -6,7 +6,7 @@ import { makkahDayDate } from "@/lib/muddakir";
 import { verr, aerr } from "./errors";
 import { deriveDay, recomputeTreatmentAndWeak } from "./muddakir-day";
 import { deriveWard } from "./muddakir-ward";
-import { activeSuspension } from "./quran-day-suspension";
+import { hafizStop } from "./quran-day-suspension";
 
 // ═══════════════ استقبال أحداث المُدَّكِر (المرحلة ٤، §٨) ═══════════════
 //
@@ -65,12 +65,12 @@ export async function ingestEvents(
 
   if (!Array.isArray(args.events) || args.events.length === 0) throw verr("noEvents");
   // الموقوف: ما ضغطه قبل إيقافه يُحفظ، وما بعده يبقى في جهازه إلى أن يُعاد.
-  const suspended = await activeSuspension(db, studentId);
+  const suspended = await hafizStop(db, studentId);
   if (suspended) {
-    const before = args.events.filter((e) => new Date(e.occurredAt) <= suspended.suspendedAt);
+    const before = args.events.filter((e) => new Date(e.occurredAt) <= suspended.since);
     if (before.length < args.events.length) {
       if (before.length) await ingestEvents({ ...args, events: before }, db, now);
-      throw aerr("hafizSuspended");
+      throw aerr(suspended.error);
     }
   }
 

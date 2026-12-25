@@ -3,9 +3,12 @@ import { MuddakirDeliveryMode, MuddakirMode, MuddakirRequestType } from "@prisma
 import {
   assignSupervisor,
   enrollInMuddakir,
+  enrollTracks,
   listHafizForSupervisor,
   listMuddakirHafiz,
   listSupervisorsWithLoad,
+  pauseHafiz,
+  returnHafiz,
   setHafizMode,
   setHafizTilawa,
 } from "@/server/muddakir-enrollment";
@@ -24,14 +27,15 @@ export async function GET(req: Request) {
     const actor = await requireMuddakir(req, "view");
     // الإداريّ يأخذ لوحة المدير نفسها باطّلاعٍ كامل (و١/§٢)؛ لكن canManage=false فإجراؤه يصير طلباً.
     if (actor.caps.manage || actor.caps.admin) {
-      const [hafiz, supervisors] = await Promise.all([
+      const [hafiz, supervisors, tracks] = await Promise.all([
         listMuddakirHafiz(),
         listSupervisorsWithLoad(),
+        enrollTracks(),
       ]);
-      return Response.json({ canManage: actor.caps.manage, hafiz, supervisors });
+      return Response.json({ canManage: actor.caps.manage, hafiz, supervisors, tracks });
     }
     const hafiz = await listHafizForSupervisor(actor.id);
-    return Response.json({ canManage: false, hafiz, supervisors: [] });
+    return Response.json({ canManage: false, hafiz, supervisors: [], tracks: [] });
   } catch (e) {
     return errorResponse(e);
   }
@@ -59,6 +63,13 @@ export async function POST(req: Request) {
       const supervisorId = b.supervisorId;
       const r = await performOrRequest(actor, { type: MuddakirRequestType.ASSIGN_SUPERVISOR, payload: { studentId, supervisorId }, studentId, direct: () => assignSupervisor({ studentId, supervisorId, actorId: actor.id }) });
       return Response.json(r, { status: r.executed ? 201 : 202 });
+    }
+    // التعليق والإرجاع لمدير البرنامج وإدارة المنصّة وحدهم، لا بطلبٍ من الإداريّ.
+    if (b.action === "pause" || b.action === "return") {
+      if (!actor.caps.manage) throw aerr("notAuthorizedManageMuddakir");
+      if (b.action === "pause") await pauseHafiz({ actorId: actor.id, studentId, reason: (b as { reason?: unknown }).reason });
+      else await returnHafiz({ actorId: actor.id, studentId });
+      return Response.json({ ok: true });
     }
     if (b.action === "mode") {
       const mode = b.mode === MuddakirMode.REVIEW_ONLY ? MuddakirMode.REVIEW_ONLY : MuddakirMode.ACTIVE;

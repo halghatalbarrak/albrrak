@@ -1,0 +1,23 @@
+/* صفحة الحفّاظ: بطاقةٌ مختصرة تُفتح، وزرّ إلحاقٍ ثابتٌ أسفل الشاشة. */
+.page { padding-bottom:84px; }
+.list { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap:12px; align-items:start; }
+.card { border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); overflow:hidden; }
+.card[data-paused="true"] { background:var(--color-soft); }
+.top { width:100%; box-sizing:border-box; padding:12px 14px; border:0; background:none; color:var(--color-text); font-family:var(--font-sans); text-align:start; cursor:pointer; display:flex; flex-direction:column; gap:8px; }
+.row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.name { font-size:16px; font-weight:700; line-height:1.5; overflow-wrap:anywhere; min-width:0; }
+.arrow { flex:none; width:9px; height:9px; margin-inline-end:4px; border-right:2px solid var(--color-muted); border-bottom:2px solid var(--color-muted); transform:rotate(45deg); }
+.top[aria-expanded="true"] .arrow { transform:rotate(225deg); }
+.bar { height:8px; border-radius:999px; background:var(--color-border); overflow:hidden; display:block; }
+.bar i { display:block; height:100%; border-radius:999px; background:var(--color-success); }
+.pct { font-size:13px; color:var(--color-muted); }
+.open { border-top:1px solid var(--color-border); padding:12px 14px; display:flex; flex-direction:column; gap:12px; }
+.acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.acts button, .acts a { min-height:44px; white-space:normal; line-height:1.4; padding:6px 8px; }
+.chips button, .search input { min-height:44px; }
+.fab { position:fixed; bottom:calc(16px + env(safe-area-inset-bottom)); inset-inline-end:16px; z-index:30; min-height:52px; padding:0 22px; border:0; border-radius:999px; background:var(--color-primary); color:var(--color-on-primary); font:700 16px var(--font-sans); box-shadow:var(--shadow-panel, var(--shadow-card)); cursor:pointer; }
+.pick { display:flex; flex-direction:column; gap:8px; }
+.pick button { min-height:48px; justify-content:space-between; gap:8px; white-space:normal; text-align:start; }
+.link { display:inline-flex; align-items:center; min-height:44px; }
+.form { display:flex; flex-direction:column; gap:12px; }
+.form select, .form input[type="text"], .form textarea { min-height:44px; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_ATTEMPTS } from "@/lib/hasad-rating";
 import { useDataText } from "@/i18n/useDataText";
 import { useState, type ReactNode } from "react";
 import type { JourneyProfile } from "@/server/student-journey";
@@ -92,8 +93,9 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         {p.hasad.length === 0 ? <p className={s.muted} style={{ margin: 0 }}>{t("noHasad")}</p> : (
           <ul className={s.rows}>{p.hasad.map((h) => (
             <li key={h.id}>
-              <b>{td(h.label)}</b>: {h.result ? <span className={RANK_TONE[h.result]}>{th(`g${h.result}`)}</span> : missing}
+              {h.kind && <>{th(`k${h.kind}`)} · </>}<b>{td(h.label)}</b>: {h.result ? <span className={RANK_TONE[h.result]}>{th(`g${h.result}`)}</span> : missing}
               {h.errors !== null && <> · {fill(t("errors"), { n: n(h.errors) })}</>}
+              {h.kind && h.kind !== "DRAW" && <> · {fill(th("attemptOf"), { a: n(h.attemptNo), b: n(MAX_ATTEMPTS) })}</>}
               {h.decision && <> · {th(`d${h.decision}`)}</>}
               <div className={s.muted}>{day(h.on)}</div>
             </li>

@@ -1,284 +1,255 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- صورة الوجه أصلٌ ثابتٌ من CDN (WebP)؛ لا يحتاج تحسين next/image. */
 
-import { useEffect, useMemo, useState } from "react";
-import { HASAD_COUNTERS, rateFace, worstRating, type FaceCounts, type HasadCounter, type HasadDecisionKey, type HasadKind, type HasadSettings, type RestartFrom } from "@/lib/hasad-rating";
-import { aggregateExamRanks, gradeHizbHarvest } from "@/server/hasad-grading";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MAX_ATTEMPTS, type HasadKind } from "@/lib/hasad-rating";
+import { gradeScope, stepOfAyah, type FindingError, type Findings, type ScopeStep } from "@/server/hasad-scope";
 import type { FaceView } from "@/server/mushaf";
-import { Modal } from "@/components/ui";
 import type { MarkTap } from "@/components/mushaf/Mushaf";
 import { MushafButton } from "@/components/mushaf/MushafButton";
+import { Modal } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
+import { useFormat } from "@/i18n/useFormat";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
-import { useFormat } from "@/i18n/useFormat";
 import { fill, num } from "@/lib/ui-format";
 import s from "./hasad.module.css";
 
-/** وجهٌ في الجلسة. group: رقم حزبه في حصاد المرحلة، و٠ في غيره. */
-export interface SessionFace { page: number; group: number; label: string }
-type ErrorType = Exclude<HasadCounter, "HESITATION">;
-interface Err { face: number; group: number; pageNo: number; errorType: ErrorType; surah: number; ayah: number; word?: number }
-interface Hes { face: number; group: number; faceNo: number; surah?: number; ayah?: number; word?: number }
-export interface SessionResult { errors: Err[]; hesitations: Hes[]; decision: HasadDecisionKey; restartFrom?: RestartFrom }
-interface Polygon { surahNumber: number; ayahNumber: number; polygon: string }
+export interface SessionOutcome { rank: "EXCELLENT" | "PASS" | "FAIL"; next: "OPEN" | "AWAITING_APPROVAL" | "RETRY" | "RESTART" | "DRAW"; penalty: number }
+export interface SessionProps {
+  kind: HasadKind; studentId: string; name: string; scope: string;
+  /** المحاولة من ثلاث. وليست للقرعة. */
+  attemptNo?: number;
+  /** الأوجه بترتيب السماع. وما لا أجزاء له (القرعة) يُسمَع كلّه. */
+  steps: ScopeStep[];
+  position: number; reached: number; findings: Findings; sessionEnds: number[]; sessionNo: number;
+  /** يحفظ التقدّم. وليس للقرعة. */
+  onSave?: (position: number, f: Findings) => Promise<boolean>;
+  /** يختم، ويعيد النتيجة أو سبب الرفض. */
+  onFinish: (position: number, f: Findings) => Promise<SessionOutcome | string>;
+  onClose: () => void;
+}
+type ErrorType = FindingError["errorType"];
+const ERROR_TYPES: ErrorType[] = ["WORD", "LETTER", "FORGOTTEN_AYAH"];
+const SAVE_AFTER_MS = 700;
+type Polygon = { surahNumber: number; ayahNumber: number; polygon: string };
 
-const RATING_CLASS = [s.good, s.good, s.wait, s.bad];
-/** القائمة بلا آخر عنصرٍ يطابق. */
-const dropLast = <T,>(list: T[], test: (x: T) => boolean): T[] => { const at = list.map(test).lastIndexOf(true); return list.filter((_, i) => i !== at); };
-
-/** جلسة الحصاد: شريط الأوجه، وأربعة عدّادات، وتقديرٌ لحظيّ، ثمّ النتيجة والقرار الإلزاميّ. */
-export function Session({ kind, studentId, name, scope, faces, settings, restartOptions, submit, onClose, onSaved }: {
-  kind: HasadKind; studentId?: string; name: string; scope: string; faces: SessionFace[]; settings: HasadSettings; restartOptions: readonly RestartFrom[];
-  submit: (r: SessionResult) => Promise<Response>; onClose: () => void; onSaved: () => void;
-}) {
+/** جلسة الحصاد: وجهٌ بعد وجهٍ بترتيب الحفظ، وزرّان: «خطأ» و«تردّد». */
+export function Session(p: SessionProps) {
+  const { steps, onSave } = p;
   const t = useT("hasad");
   const locale = useLocale();
+  const { surahName } = useFormat();
   const n = (x: number) => num(x, locale);
-  const [cur, setCur] = useState(0);
-  const [heard, setHeard] = useState<ReadonlySet<number>>(new Set([0]));
-  const [errors, setErrors] = useState<Err[]>([]);
-  const [hes, setHes] = useState<Hes[]>([]);
+  const [cur, setCur] = useState(p.position);
+  const [reached, setReached] = useState(p.reached);
+  const [found, setFound] = useState<Findings>(p.findings);
+  const [past, setPast] = useState<Findings[]>([]);
   const [picking, setPicking] = useState<ErrorType | null>(null);
-  const [done, setDone] = useState(false);
-  const [decision, setDecision] = useState<HasadDecisionKey | null>(null);
-  const [from, setFrom] = useState<RestartFrom>(restartOptions[0]);
-  const [leaving, setLeaving] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"saving" | "savedLive" | "notSaved" | null>(null);
+  const [outcome, setOutcome] = useState<SessionOutcome | null>(null);
 
-  const counts = useMemo(() => {
-    const all: FaceCounts[] = faces.map(() => ({ WORD: 0, LETTER: 0, FORGOTTEN_AYAH: 0, HESITATION: 0 }));
-    for (const e of errors) all[e.face][e.errorType]++;
-    for (const h of hes) all[h.face].HESITATION++;
-    return all;
-  }, [faces, errors, hes]);
-  const ratings = counts.map((x) => rateFace(x, settings));
-  const worst = worstRating(ratings);
-  const total = (k: HasadCounter) => counts.reduce((sum, x) => sum + x[k], 0);
-  // المرتبة المعتمدة بالحكم ٧: لكلّ حزبٍ مرتبته، والنهائيّة أدناها.
-  const groups = [...new Set(faces.map((f) => f.group))];
-  const official = aggregateExamRanks(groups.map((g) => gradeHizbHarvest({
-    errors: errors.filter((e) => e.group === g).map((e) => ({ faceNo: e.pageNo, errorType: e.errorType })),
-    hesitations: hes.filter((h) => h.group === g),
-  }).rank)).finalRank;
+  // الحفظ متتابع: لا يسبق قديمٌ جديداً، ولا يُرسَل بعد الختم.
+  const latest = useRef({ cur, found });
+  latest.current = { cur, found };
+  const chain = useRef(Promise.resolve(true));
+  const closed = useRef(false);
+  const flush = useCallback(() => {
+    if (!onSave) return Promise.resolve(true);
+    chain.current = chain.current.then(async () => {
+      if (closed.current) return true;
+      setSaveState("saving");
+      const ok = await onSave(latest.current.cur, latest.current.found);
+      setSaveState(ok ? "savedLive" : "notSaved");
+      return ok;
+    });
+    return chain.current;
+  }, [onSave]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const timer = setTimeout(() => void flush(), SAVE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [cur, found, flush]);
 
-  const face = faces[cur];
-  const go = (i: number) => { setCur(i); setHeard((h) => new Set(h).add(i)); setPicking(null); };
-  const canFinish = heard.size === faces.length || official === "FAIL";
-  const add = (k: HasadCounter) => {
-    if (k === "HESITATION") setHes([...hes, { face: cur, group: face.group, faceNo: face.page }]);
-    else setPicking(picking === k ? null : k);
-  };
-  const remove = (k: HasadCounter) => {
-    if (k === "HESITATION") setHes(dropLast(hes, (h) => h.face === cur));
-    else setErrors(dropLast(errors, (e) => e.face === cur && e.errorType === k));
-  };
-  const pick = (a: { surah: number; ayah: number }) => {
-    setErrors([...errors, { face: cur, group: face.group, pageNo: face.page, errorType: picking!, ...a }]);
-    setPicking(null);
-  };
-  // المصحف: الكلمة «خطأ كلمة»، والآية «آية منسيّة»، والتردّد لوجهه. تُحسب في العدّادات نفسها.
+  const step = steps[cur];
+  const last = steps.length - 1;
+  const rank = gradeScope(steps, found).rank;
+  const canFinish = reached >= last || rank === "FAIL";
+  const here = { errors: found.errors.filter((e) => e.step === cur), hesitations: found.hesitations.filter((h) => h.step === cur) };
+  // و`past` ما رُصد قبل كلّ ضغطة، لزرّ «تراجع».
+  const change = (next: Findings) => { setPast([...past, found]); setFound(next); };
+  const go = (i: number) => { setCur(i); setReached(Math.max(reached, i)); setPicking(null); };
+
+  // المصحف: الكلمة «خطأ كلمة»، والآية «آية منسيّة». وتُحسب مع ما يُرصد بالزرّين.
   const marks: MushafMarkAt[] = [
-    ...errors.flatMap((e) => (e.word === undefined ? [] : [{ surah: e.surah, ayah: e.ayah, word: e.word, kind: "ERROR" as const }])),
-    ...hes.flatMap((h) => (h.word === undefined ? [] : [{ surah: h.surah!, ayah: h.ayah!, word: h.word, kind: "HESITATION" as const }])),
+    ...found.errors.flatMap((e) => (e.word === undefined ? [] : [{ surah: e.surah, ayah: e.ayah, word: e.word, kind: "ERROR" as const }])),
+    ...found.hesitations.flatMap((h) => (h.word === undefined ? [] : [{ surah: h.surah!, ayah: h.ayah!, word: h.word, kind: "HESITATION" as const }])),
   ];
-  // صفحةٌ بين حزبين: المفتوح منهما أولى بها.
-  const faceAt = (page: number) => { const here = faces.findIndex((f) => f.page === page && f.group === face.group); return here >= 0 ? here : faces.findIndex((f) => f.page === page); };
+  /** وجه هذه الصفحة في النطاق: الأقرب إلى المفتوح، ولا يُقفَز ما لم يُسمَع. */
+  const stepOfPage = (page: number) => steps.reduce((best, x, i) => (x.page === page && i <= reached + 1 && (best < 0 || Math.abs(i - cur) < Math.abs(best - cur)) ? i : best), -1);
   const mark = ({ pos, page, now }: MarkTap) => {
-    const i = faceAt(page);
+    const i = step.parts.length ? stepOfAyah(steps, pos.surah, pos.ayah) : stepOfPage(page);
     if (i < 0) return;
     const at = (x: { surah?: number; ayah?: number; word?: number }) => x.word !== undefined && posKey(x as typeof pos) === posKey(pos);
-    const f = faces[i];
-    setErrors([...errors.filter((e) => !at(e)), ...(now === "ERROR" ? [{ face: i, group: f.group, pageNo: f.page, errorType: pos.word ? "WORD" as const : "FORGOTTEN_AYAH" as const, ...pos }] : [])]);
-    setHes([...hes.filter((h) => !at(h)), ...(now === "HESITATION" ? [{ face: i, group: f.group, faceNo: f.page, ...pos }] : [])]);
+    change({
+      errors: [...found.errors.filter((e) => !at(e)), ...(now === "ERROR" ? [{ step: i, errorType: pos.word ? "WORD" as const : "FORGOTTEN_AYAH" as const, ...pos }] : [])],
+      hesitations: [...found.hesitations.filter((h) => !at(h)), ...(now === "HESITATION" ? [{ step: i, ...pos }] : [])],
+    });
   };
-  const finish = () => {
-    setPicking(null); setDone(true);
-    if (errors.length === 0 && from === "WORST_HIZB") setFrom(restartOptions.find((o) => o !== "WORST_HIZB")!);
+
+  const leave = async () => {
+    if (!onSave) { p.onClose(); return; }
+    setBusy(true);
+    const ok = await flush();
+    setBusy(false);
+    if (ok) p.onClose();
+  };
+  const finish = async () => {
+    setBusy(true); setError(null);
+    await chain.current;
+    closed.current = true;
+    const r = await p.onFinish(cur, found);
+    setBusy(false); setAsking(false);
+    if (typeof r === "string") { closed.current = false; setError(r); return; }
+    setOutcome(r);
     window.scrollTo({ top: 0 });
   };
-  const save = async () => {
-    if (!decision) return;
-    setBusy(true); setError(null);
-    const res = await submit({ errors, hesitations: hes, decision, restartFrom: decision === "RESTART" ? from : undefined }).catch(() => null);
-    setBusy(false);
-    if (res?.ok) { onSaved(); return; }
-    setError(((await res?.json().catch(() => null)) as { error?: string } | null)?.error ?? t("failed"));
-  };
 
-  const totals = <div className={s.totals}>{HASAD_COUNTERS.map((k) => <div key={k}>{t(`s${k}`)}<b>{n(total(k))}</b></div>)}</div>;
-  const badge = (r: number) => <span className={`${s.pill} ${RATING_CLASS[r]}`}>{t(`r${r}`)}</span>;
-  const officialBadge = <span className={`${s.pill} ${official === "FAIL" ? s.bad : s.good}`} data-testid="official">{t(`g${official}`)}</span>;
+  const attempt = p.attemptNo && <span className={s.pill} data-testid="attempt">{fill(t("attemptOf"), { a: n(p.attemptNo), b: n(MAX_ATTEMPTS) })}</span>;
 
-  if (done) {
-    const suggested: HasadDecisionKey = worst <= 1 && official !== "FAIL" ? "CONTINUE" : "RESTART";
+  if (outcome) {
+    const ok = outcome.rank !== "FAIL";
     return (
       <section className={`${s.card} ${s.result}`}>
-        <div className={s.top}><h2>{fill(t("resultOf"), { name })}</h2>{badge(worst)}</div>
-        <p className={s.note}>{scope} · {t("examinerYou")}</p>
-        <div className={s.between}><span><b>{t("official")}</b> {officialBadge}</span></div>
-        <p className={s.note}>{t("officialNote")}</p>
-        {totals}
-        <div className={s.pages}>
-          {faces.map((f, i) => heard.has(i) && (
-            <div key={i} className={s.row}>
-              <b className={s.pageNo}>{fill(t("page"), { n: n(f.page) })}</b>
-              <small>{HASAD_COUNTERS.map((k) => `${t(`s${k}`)} ${n(counts[i][k])}`).join(" · ")}</small>
-              {badge(ratings[i])}
-            </div>
-          ))}
+        <h2>{fill(t("resultOf"), { name: p.name })}</h2>
+        <p className={s.note}>{t(`k${p.kind}`)} · {p.scope}</p>
+        <strong className={`${s.rank} ${ok ? s.good : s.bad}`} data-testid="official">{t(`g${outcome.rank}`)}</strong>
+        {attempt}
+        <div className={s.totals}>
+          <div>{t("totalErrors")}<b>{n(found.errors.length)}</b></div>
+          <div>{t("totalHes")}<b>{n(found.hesitations.length)}</b></div>
         </div>
-        <p className={s.note} style={{ marginTop: 8 }}>{t("resultNote")}</p>
-        <div className={s.decision}>
-          <b>{t("decisionTitle")}</b> <span className={s.pill}>{t("required")}</span>
-          <p className={s.note}>{fill(t("suggested"), { d: t(`d${suggested}`) })}</p>
-          <div className={s.choices}>
-            <button type="button" className={s.choice} aria-pressed={decision === "CONTINUE"} onClick={() => setDecision("CONTINUE")}><b>✓ {t("dCONTINUE")}</b><span>{t("dCONTINUEhint")}</span></button>
-            <button type="button" className={`${s.choice} ${s.redo}`} aria-pressed={decision === "RESTART"} onClick={() => setDecision("RESTART")}><b>↺ {t("dRESTART")}</b><span>{t("dRESTARThint")}</span></button>
-          </div>
-          {decision === "CONTINUE" && official === "FAIL" && kind !== "DRAW" && <p className={s.note} style={{ marginTop: 8 }}>{t("failContinue")}</p>}
-          {decision === "RESTART" && (
-            <>
-              <label className={s.inline} style={{ marginTop: 10 }}><span className={s.note}>{t("restartFrom")}</span>
-                <select className={s.sel} value={from} onChange={(e) => setFrom(e.target.value as RestartFrom)}>
-                  {restartOptions.map((o) => <option key={o} value={o} disabled={o === "WORST_HIZB" && errors.length === 0}>{t(`from${o}`)}</option>)}
-                </select>
-              </label>
-              <p className={s.note} style={{ marginTop: 6 }}>{t("restartNote")}</p>
-            </>
-          )}
-          {kind === "STAGE" && <p className={s.note} style={{ marginTop: 6 }}>{t("stageDecisionNote")}</p>}
-        </div>
-        {error && <p className={c.error} role="alert" style={{ margin: "12px 0 0" }}>{error}</p>}
-        <div className={s.between}>
-          <button type="button" className={c.btn} disabled={busy} onClick={() => setDone(false)}>{t("edit")}</button>
-          <button type="button" className={`${c.btn} ${s.go}`} disabled={busy || !decision} onClick={() => void save()}>{t("confirm")}</button>
-        </div>
+        <p className={s.next}>{t(`next${outcome.next}`)}{outcome.penalty > 0 && <> {fill(t("penaltyTaken"), { n: n(outcome.penalty) })}</>}</p>
+        <button type="button" className={`${c.btn} ${s.go} ${s.wide}`} onClick={p.onClose}>{t("done")}</button>
       </section>
     );
   }
 
+  const ends = p.sessionEnds.indexOf(cur);
   return (
-    <div className={s.sess}>
-      <section className={s.card}>
-        <div className={s.top}>
-          <div><h2>{fill(t("session"), { name })}</h2><p className={s.note}>{scope}</p></div>
-          <button type="button" className={c.btn} onClick={() => (errors.length + hes.length || heard.size > 1 ? setLeaving(true) : onClose())}>{t("back")}</button>
+    <section className={`${s.card} ${s.sess}`}>
+      <div className={s.top}>
+        <div className={s.grow}><h2>{p.name}</h2><p className={s.note}>{t(`k${p.kind}`)} · {p.scope}</p></div>
+        {attempt}
+      </div>
+      <div className={s.bar} role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={cur + 1} aria-label={fill(t("faceOf"), { a: n(cur + 1), b: n(steps.length) })}><i style={{ width: `${((cur + 1) / steps.length) * 100}%` }} /></div>
+      <div className={s.between} style={{ marginTop: 0 }}>
+        <b>{fill(t("faceOf"), { a: n(cur + 1), b: n(steps.length) })}</b>
+        {p.sessionEnds.length > 1 && <span className={s.note}>{fill(t("sessionOf"), { a: n(p.sessionEnds.findIndex((e) => cur <= e) + 1), b: n(p.sessionEnds.length) })}</span>}
+        <span className={`${s.pill} ${rank === "FAIL" ? s.bad : s.good}`} data-testid="live">{t(`g${rank}`)}</span>
+      </div>
+      <p className={s.where} data-testid="where">
+        {step.parts.map((x) => fill(t("range"), { surah: surahName(x.surah), a: n(x.from), b: n(x.to) })).join(" · ")}{step.parts.length > 0 && " · "}{fill(t("page"), { n: n(step.page) })}
+      </p>
+
+      <Face page={step.page} step={step} picking={picking} setPicking={setPicking} marked={here.errors}
+        onPick={(a) => { change({ ...found, errors: [...found.errors, { step: cur, errorType: picking!, ...a }] }); setPicking(null); }} />
+      <MushafButton page={step.page} studentId={p.studentId} day={makkahDayDate(new Date())} marking={{ marks, onTap: mark }}
+        onPage={(page) => { const i = stepOfPage(page); if (i >= 0 && i !== cur) go(i); }} />
+
+      {ends >= 0 && ends < p.sessionEnds.length - 1 && <p className={c.note} role="status">{fill(t("sessionEnd"), { a: n(ends + 1) })}</p>}
+      {error && <p className={c.error} role="alert" style={{ margin: 0 }}>{error}</p>}
+      {saveState === "notSaved" && <p className={c.error} role="alert" style={{ margin: 0 }}>{t("notSaved")} <button type="button" className={c.btn} onClick={() => void flush()}>{t("retry")}</button></p>}
+
+      <div className={s.dock}>
+        <div className={s.marksRow}>
+          <button type="button" className={s.mistake} aria-expanded={picking !== null} onClick={() => setPicking(picking ? null : "WORD")}>{t("error")}<output>{n(here.errors.length)}</output></button>
+          <button type="button" className={s.pause} onClick={() => change({ ...found, hesitations: [...found.hesitations, { step: cur }] })}>{t("hesitation")}<output>{n(here.hesitations.length)}</output></button>
+          <button type="button" className={c.btn} disabled={past.length === 0} onClick={() => { setFound(past.at(-1)!); setPast(past.slice(0, -1)); }}>{t("undo")}</button>
         </div>
-        {groups.length > 1 && (
-          <label className={s.inline} style={{ marginBottom: 10 }}><span className={s.note}>{t("hizb")}</span>
-            <select className={s.sel} value={face.group} onChange={(e) => go(faces.findIndex((f) => f.group === Number(e.target.value)))}>
-              {groups.map((g) => <option key={g} value={g}>{faces.find((f) => f.group === g)!.label}</option>)}
-            </select>
-          </label>
-        )}
-        <div className={s.faces}>
-          {faces.map((f, i) => {
-            if (f.group !== face.group) return null;
-            const k = HASAD_COUNTERS.reduce((sum, x) => sum + counts[i][x], 0);
-            return <button key={i} type="button" className={s.face} aria-current={i === cur} onClick={() => go(i)}>{fill(t("page"), { n: n(f.page) })}<small>{k ? fill(t("notes"), { n: n(k) }) : heard.has(i) ? "✓" : "—"}</small></button>;
-          })}
-        </div>
-        <div className={s.between}><b>{fill(t("faceOf"), { a: n(cur + 1), b: n(faces.length), p: n(face.page) })}</b>{badge(ratings[cur])}</div>
-        <div className={s.counters}>
-          {HASAD_COUNTERS.map((k) => (
-            <div key={k} className={s.counter} data-testid={`counter-${k}`}>
-              <b>{t(`c${k}`)}</b><output>{n(counts[cur][k])}</output>
-              <div>
-                <button type="button" aria-label={`${t("less")} — ${t(`c${k}`)}`} disabled={!counts[cur][k]} onClick={() => remove(k)}>−</button>
-                <button type="button" className={s.plus} aria-label={`${t("more")} — ${t(`c${k}`)}`} aria-expanded={k === "HESITATION" ? undefined : picking === k} onClick={() => add(k)}>+</button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <MushafButton page={face.page} studentId={studentId} day={makkahDayDate(new Date())} marking={{ marks, onTap: mark }}
-          onPage={(p) => { const i = faceAt(p); if (i >= 0) go(i); }} />
-        <Face key={face.page} page={face.page} picking={picking} onPick={pick} onCancel={() => setPicking(null)} marked={errors.filter((e) => e.pageNo === face.page)} />
-        <div className={s.between}>
+        <div className={s.stepRow}>
           <button type="button" className={c.btn} disabled={cur === 0} onClick={() => go(cur - 1)}>{t("prevFace")}</button>
-          {cur < faces.length - 1
-            ? <button type="button" className={`${c.btn} ${s.go}`} onClick={() => go(cur + 1)}>{t("nextFace")}</button>
-            : <button type="button" className={`${c.btn} ${s.go}`} disabled={!canFinish} onClick={finish}>{t("finish")}</button>}
+          {cur < last && <button type="button" className={`${c.btn} ${s.go}`} onClick={() => go(cur + 1)}>{t("nextFace")}</button>}
+          {(cur === last || rank === "FAIL") && <button type="button" className={cur === last ? `${c.btn} ${s.go}` : c.btnDanger} disabled={!canFinish || busy} onClick={() => setAsking(true)}>{t(cur === last ? "finish" : "finishEarly")}</button>}
         </div>
-      </section>
-      <section className={s.card}>
-        <div className={s.top}><h2>{t("liveTitle")}</h2>{badge(worst)}</div>
-        <p className={s.note}>{t("lowest")}</p>
-        <div className={s.between}><b>{t("official")}</b>{officialBadge}</div>
-        <p className={s.note}>{t("officialNote")}</p>
-        {totals}
-        <p className={s.note} style={{ marginTop: 10 }}>{fill(t("progress"), { a: n(heard.size), b: n(faces.length) })}</p>
-        <button type="button" className={c.btn} style={{ width: "100%", margin: "10px 0 6px", whiteSpace: "normal" }} disabled={!canFinish} onClick={finish}>{t("early")}</button>
-        {!canFinish && <p className={s.note}>{t("earlyNote")}</p>}
-      </section>
-      <Modal open={leaving} onClose={() => setLeaving(false)} title={t("back")} footer={<>
-        <button type="button" className={c.btnDanger} onClick={onClose}>{t("back")}</button>
-        <button type="button" className={c.btn} onClick={() => setLeaving(false)}>{t("cancel")}</button>
-      </>}>{t("leaveAsk")}</Modal>
-    </div>
+      </div>
+      <p className={s.note}>{t("threeRule")}</p>
+      <div className={s.between}>
+        <button type="button" className={c.btn} disabled={busy} onClick={() => void leave()}>{t(onSave ? "later" : "back")}</button>
+        <span className={s.note} aria-live="polite">{saveState && saveState !== "notSaved" ? t(saveState) : ""}</span>
+      </div>
+
+      <Modal open={asking} onClose={() => setAsking(false)} title={t("finish")} footer={<>
+        <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => void finish()}>{t("finish")}</button>
+        <button type="button" className={c.btn} disabled={busy} onClick={() => setAsking(false)}>{t("cancel")}</button>
+      </>}>{fill(t("finishAsk"), { rank: t(`g${rank}`) })}</Modal>
+    </section>
   );
 }
 
 /** صورة الوجه مع تظليل آيات الخطأ، وقائمة آياته حين يُرصد خطأ (الخطأ يُسجَّل عند آيةٍ بعينها). */
-function Face({ page, picking, marked, onPick, onCancel }: {
-  page: number; picking: ErrorType | null; marked: { surah: number; ayah: number }[]; onPick: (a: { surah: number; ayah: number }) => void; onCancel: () => void;
+function Face({ page, step, picking, setPicking, marked, onPick }: {
+  page: number; step: ScopeStep; picking: ErrorType | null; setPicking: (k: ErrorType | null) => void; marked: { surah: number; ayah: number }[]; onPick: (a: { surah: number; ayah: number }) => void;
 }) {
   const { surahName } = useFormat();
   const t = useT("hasad");
   const locale = useLocale();
   const [face, setFace] = useState<FaceView | null>(null);
   const [failed, setFailed] = useState(false);
-  const [noImage, setNoImage] = useState(false);
   const [polygons, setPolygons] = useState<Polygon[]>([]);
-  const [attempt, setAttempt] = useState(0);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let live = true;
-    setFailed(false);
+    setFailed(false); setFace(null); setPolygons([]);
     void (async () => {
       const res = await apiFetch(`/api/mushaf/faces/${page}`).catch(() => null);
+      const f = res?.ok ? ((await res.json()) as FaceView) : null;
       if (!live) return;
-      if (!res?.ok) { setFailed(true); return; }
-      const f = (await res.json()) as FaceView;
-      if (!live) return;
+      if (!f) { setFailed(true); return; }
       setFace(f);
       const list = await fetch(f.polygonsUrl).then((r) => r.json() as Promise<Polygon[]>).catch(() => []);
       if (live) setPolygons(list);
     })();
     return () => { live = false; };
-  }, [page, attempt]);
+  }, [page, tries]);
 
-  const surahs = [...new Set(face?.ayahs.map((a) => a.surah) ?? [])];
+  // آيات ما يُسمَع من هذا الوجه وحدها. ولا تنتظر الصورة.
+  const ayahs = step.parts.length
+    ? step.parts.flatMap((x) => Array.from({ length: x.to - x.from + 1 }, (_, i) => ({ surah: x.surah, ayah: x.from + i })))
+    : face?.ayahs.map(({ surah, ayah }) => ({ surah, ayah })) ?? [];
   const vb = face?.polygonViewBox;
   return (
     <>
-      {picking && (
-        <div className={s.ayahs} role="group" aria-label={t("pickAyah")}>
-          <div className={s.top} style={{ margin: 0 }}><b>{t(`c${picking}`)} — {t("pickAyah")}</b><button type="button" className={c.btn} onClick={onCancel}>{t("cancel")}</button></div>
-          {!face && <p className={s.note}>{t(failed ? "faceFailed" : "faceLoading")}</p>}
-          <div>
-            {surahs.map((x) => [
-              <h3 key={x}>{surahName(x)}</h3>,
-              ...face!.ayahs.filter((a) => a.surah === x).map((a) => <button key={`${x}:${a.ayah}`} type="button" className={s.num} onClick={() => onPick(a)}>{num(a.ayah, locale)}</button>),
-            ])}
-          </div>
-        </div>
-      )}
       <div className={s.mushaf}>
-        {failed ? <p>{t("faceFailed")} <button type="button" className={c.btn} onClick={() => setAttempt(attempt + 1)}>{t("retry")}</button></p>
+        {failed ? <p>{t("faceFailed")} <button type="button" className={c.btn} onClick={() => setTries(tries + 1)}>{t("retry")}</button></p>
           : !face ? <p>{t("faceLoading")}</p>
-          : noImage ? <p>{t("faceFailed")}</p>
-          : <img src={face.imageUrl} alt={t("faceAlt")} onError={() => setNoImage(true)} />}
-        {face && vb && !noImage && (
+          : <img src={face.imageUrl} alt={t("faceAlt")} onError={() => setFailed(true)} />}
+        {!failed && vb && (
           <svg viewBox={`0 0 ${vb.width} ${vb.height}`} preserveAspectRatio="none" aria-hidden>
-            {polygons.filter((p) => marked.some((m) => m.surah === p.surahNumber && m.ayah === p.ayahNumber)).map((p, i) => (
-              <path key={i} d={p.polygon} fill="var(--color-error-fill)" stroke="var(--color-error-stroke)" strokeWidth={0.6} />
+            {polygons.filter((x) => marked.some((m) => m.surah === x.surahNumber && m.ayah === x.ayahNumber)).map((x, i) => (
+              <path key={i} d={x.polygon} fill="var(--color-error-fill)" stroke="var(--color-error-stroke)" strokeWidth={0.6} />
             ))}
           </svg>
         )}
       </div>
+      <Modal open={picking !== null} onClose={() => setPicking(null)} title={t("pickAyah")}>
+        <div className={c.chips}>
+          {ERROR_TYPES.map((k) => <button key={k} type="button" className={c.chip} aria-pressed={picking === k} onClick={() => setPicking(k)}>{t(`c${k}`)}</button>)}
+        </div>
+        {ayahs.length === 0 && <p className={s.note}>{t(failed ? "faceFailed" : "faceLoading")}</p>}
+        {[...new Set(ayahs.map((a) => a.surah))].map((x) => (
+          <div key={x} className={s.ayahs} role="group" aria-label={surahName(x)}>
+            <h3>{surahName(x)}</h3>
+            {ayahs.filter((a) => a.surah === x).map((a) => <button key={a.ayah} type="button" className={s.num} onClick={() => onPick(a)}>{num(a.ayah, locale)}</button>)}
+          </div>
+        ))}
+      </Modal>
     </>
   );
 }

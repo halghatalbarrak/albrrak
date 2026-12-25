@@ -21,7 +21,7 @@ export const eventsRu: Record<keyof typeof eventsAr, string> = {
   fieldCapacityPlaceholder: "Без ограничений",
   fieldScope: "Для кого",
   scopeCircles: "Кружки",
-  scopeMuddakir: "Аль-Муддакир",
+  scopeMuddakir: "Муддакир",
   fieldTerms: "Условия (необязательно)",
   btnCreate: "Создать",
   btnCreating: "Подождите…",

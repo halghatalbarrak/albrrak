@@ -18,10 +18,14 @@ const PREFIX: Record<string, Record<Exclude<Locale, "ar">, string>> = {
   "إعادة حجز (رفض): ": { en: "Returned (declined): ", ru: "Возврат (отказ): " },
   "إعادة حجز (إلغاء): ": { en: "Returned (cancelled): ", ru: "Возврат (отмена): " },
   "عكس تلقائي لتغيير حالة اليوم": { en: "Reversed automatically: the day’s status changed", ru: "Снято автоматически: изменилось состояние дня" },
-  "عكس تأكيد أسبوع المدكر": { en: "Al-Muddakir week confirmation undone", ru: "Подтверждение недели Аль-Муддакир отменено" },
+  "عكس تأكيد أسبوع مدكر": { en: "Muddakir week confirmation undone", ru: "Подтверждение недели Муддакир отменено" },
 };
 
-export function dataText(value: string, locale: Locale, dict: (key: string) => string): string {
+/** اسم البرنامج محفوظٌ في القاعدة بـ«ال»، ويُعرض بلا «ال». */
+const PROGRAM_NAME = /(ال|لل)مُ?دَ?ّ?َ?كِ?ر(?![\u0621-\u064A])/g;
+
+export function dataText(stored: string, locale: Locale, dict: (key: string) => string): string {
+  const value = stored && stored.replace(PROGRAM_NAME, (_, al: string) => `${al === "لل" ? "ل" : ""}مُدَّكِر`);
   if (locale === "ar" || !value) return value;
   const key = plain(value);
   const hit = dict(key);

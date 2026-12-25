@@ -16,7 +16,7 @@ export const placementAr = {
   by: "سكّنه {x} · {d}",
   MARAQI: "مراقي",
   QAIDAH_MADANIYYAH: "القاعدة المدنية",
-  MUDDAKIR: "المدّكر",
+  MUDDAKIR: "مُدَّكِر",
   failed: "لم يتم. حاول مرة أخرى.",
   loadFailed: "تعذّر التحميل، أو لا صلاحية لك في التسكين.",
   retry: "إعادة المحاولة",

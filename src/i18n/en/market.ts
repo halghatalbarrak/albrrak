@@ -146,7 +146,7 @@ export const marketEn: Record<string, string> = {
   formScope: "For",
   scopeAll: "Everyone",
   scopeCircles: "Circles",
-  scopeMuddakir: "Al-Muddakir",
+  scopeMuddakir: "Muddakir",
   storePendingGuardian: "Sent to your guardian for approval",
   storePendingGuardianHint: "Your points are not deducted until your guardian agrees.",
   storeRequestSent: "The request awaits your guardian’s approval ✓",

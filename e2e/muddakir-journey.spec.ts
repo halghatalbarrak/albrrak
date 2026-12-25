@@ -176,6 +176,7 @@ test("المدير يُلحق حافظاً باختيار المسار والم�
   });
 
   await page.goto("/admin/muddakir");
+  await page.getByRole("button", { name: "+ إلحاق حافظ" }).click({ timeout: 15_000 });
   const search = page.getByLabel("إلحاق طالب من الحلقات");
   await expect(search).toBeVisible({ timeout: 15_000 });
 
@@ -196,7 +197,7 @@ test("المدير يُلحق حافظاً باختيار المسار والم�
   await page.getByLabel("المشرف عند الإلحاق (اختياريّ)").selectOption({ value: "sup-1" });
 
   // انقر «إلحاق»
-  await page.getByRole("button", { name: "إلحاق" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "إلحاق", exact: true }).click();
 
   // تحقّق من الجسم المُرسَل
   await page.waitForTimeout(1_000);
@@ -233,7 +234,7 @@ test("المشرف يرى حافظه في جدول القراءة", async ({ pag
 
 // ─── ٣) الحافظ يفتح شاشته ويرى خطّة اليوم ──────────────────────────────────
 
-test("الحافظ يرى خطّة يومه في شاشة المُدَّكِر", async ({ page }) => {
+test("الحافظ يرى خطّة يومه في شاشة مُدَّكِر", async ({ page }) => {
   await injectSession(page, HAFIZ_SESSION);
 
   await page.route("**/api/me", (r) =>
@@ -369,14 +370,10 @@ test("المدير ينقر «نقل» ويُسند الحافظ لمشرفٍ ج
   // انتظر ظهور الجدول
   await expect(page.getByText("الحافظ محمد")).toBeVisible({ timeout: 15_000 });
 
-  // انقر «نقل» لفتح حقل الاختيار
-  await page.getByRole("button", { name: "نقل" }).first().click();
-
-  // اختر المشرف الجديد
-  await page.getByLabel("اختر مشرفًا").selectOption({ value: "sup-2" });
-
-  // أكِّد النقل
-  await page.getByRole("button", { name: "تأكيد النقل" }).click();
+  // افتح بطاقته، ثمّ «تعيين المشرف»، ثمّ المشرف الجديد
+  await page.getByTestId("hafiz-card").getByRole("button").first().click();
+  await page.getByRole("button", { name: "تعيين المشرف" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: new RegExp(SUPERVISOR_ROW_B.name) }).click();
 
   await page.waitForTimeout(500);
   expect(postedBody).not.toBeNull();
@@ -470,9 +467,9 @@ test("زرّ فتح نموذج الإلحاق يملأ الحقول مسبقاً
   await expect(page.getByRole("button", { name: "إلحاق", exact: true })).toBeEnabled();
 });
 
-// ─── ٩) زرّ «إلحاق بمُدّكِر» يفتح نموذجاً inline بلا تغيير حالة الطلب ────────
+// ─── ٩) زرّ «إلحاق بمُدَّكِر» يفتح نموذجاً inline بلا تغيير حالة الطلب ────────
 
-test("إلحاق بمُدّكِر يفتح نموذجاً inline بلا قبول مسبق", async ({ page }) => {
+test("إلحاق بمُدَّكِر يفتح نموذجاً inline بلا قبول مسبق", async ({ page }) => {
   await injectSession(page, MANAGER_SESSION);
 
   await page.route("**/api/me", (r) =>
@@ -499,13 +496,13 @@ test("إلحاق بمُدّكِر يفتح نموذجاً inline بلا قبول
 
   await page.goto("/admin/applications");
 
-  await expect(page.getByRole("button", { name: "إلحاق بمُدّكِر" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "إلحاق بمُدَّكِر" })).toBeVisible({ timeout: 15_000 });
 
   // انقر الزرّ — لا قبول، يظهر النموذج
-  await page.getByRole("button", { name: "إلحاق بمُدّكِر" }).click();
+  await page.getByRole("button", { name: "إلحاق بمُدَّكِر" }).click();
 
   // النموذج ظاهر
-  await expect(page.getByText("نموذج الإلحاق بالمُدّكِر")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText("نموذج الإلحاق بمُدَّكِر")).toBeVisible({ timeout: 5_000 });
 
   // لا طلب قبول أُرسِل
   expect(decisionCalled).toBe(false);
@@ -513,7 +510,7 @@ test("إلحاق بمُدّكِر يفتح نموذجاً inline بلا قبول
 
 // ─── ١٠) فتح نموذج الإلحاق ثم إغلاقه يبقي الطلب «قيد المراجعة» ───────────
 
-test("فتح نموذج الإلحاق بالمُدّكِر ثم إلغاؤه يبقي الطلب في القائمة بلا قبول", async ({ page }) => {
+test("فتح نموذج الإلحاق بمُدَّكِر ثم إلغاؤه يبقي الطلب في القائمة بلا قبول", async ({ page }) => {
   await injectSession(page, MANAGER_SESSION);
 
   await page.route("**/api/me", (r) =>
@@ -542,14 +539,14 @@ test("فتح نموذج الإلحاق بالمُدّكِر ثم إلغاؤه ي
   await expect(page.getByText("فهد الأحمدي")).toBeVisible({ timeout: 15_000 });
 
   // افتح النموذج
-  await page.getByRole("button", { name: "إلحاق بمُدّكِر" }).click();
-  await expect(page.getByText("نموذج الإلحاق بالمُدّكِر")).toBeVisible({ timeout: 5_000 });
+  await page.getByRole("button", { name: "إلحاق بمُدَّكِر" }).click();
+  await expect(page.getByText("نموذج الإلحاق بمُدَّكِر")).toBeVisible({ timeout: 5_000 });
 
   // أغلق النموذج بالإلغاء
   await page.getByRole("button", { name: "إلغاء" }).click();
 
   // النموذج اختفى
-  await expect(page.getByText("نموذج الإلحاق بالمُدّكِر")).not.toBeVisible();
+  await expect(page.getByText("نموذج الإلحاق بمُدَّكِر")).not.toBeVisible();
 
   // الطالب ما زال في القائمة (الطلب لم يُقبَل)
   await expect(page.getByText("فهد الأحمدي")).toBeVisible();
@@ -558,9 +555,9 @@ test("فتح نموذج الإلحاق بالمُدّكِر ثم إلغاؤه ي
   expect(enrollCalled).toBe(false);
 });
 
-// ─── ١١) إلحاق بمُدّكِر بلا حلقة ينجح (الحلقة اختيارية) ────────────────────
+// ─── ١١) إلحاق بمُدَّكِر بلا حلقة ينجح (الحلقة اختيارية) ────────────────────
 
-test("إلحاق بمُدّكِر بلا حلقة ينجح", async ({ page }) => {
+test("إلحاق بمُدَّكِر بلا حلقة ينجح", async ({ page }) => {
   await injectSession(page, MANAGER_SESSION);
 
   await page.route("**/api/me", (r) =>
@@ -595,9 +592,9 @@ test("إلحاق بمُدّكِر بلا حلقة ينجح", async ({ page }) =>
   });
 
   await page.goto("/admin/applications");
-  await expect(page.getByRole("button", { name: "إلحاق بمُدّكِر" })).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "إلحاق بمُدّكِر" }).click();
-  await expect(page.getByText("نموذج الإلحاق بالمُدّكِر")).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByRole("button", { name: "إلحاق بمُدَّكِر" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "إلحاق بمُدَّكِر" }).click();
+  await expect(page.getByText("نموذج الإلحاق بمُدَّكِر")).toBeVisible({ timeout: 5_000 });
 
   // أرسل النموذج بلا حلقة (قائمة الحلقات فارغة — الزرّ يعمل)
   await page.getByRole("button", { name: "إلحاق وقبول" }).click();

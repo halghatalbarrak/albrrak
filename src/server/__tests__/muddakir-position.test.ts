@@ -190,7 +190,7 @@ describe("اعتماد المراحل السابقة والسجلّ", () => {
 });
 
 describe("الصلاحيّة في الخادم", () => {
-  it("مدير المُدَّكِر ومدير المنصّة وحدهما، قراءةً وكتابة، ومباشرةً بعد بدء الأيّام", async () => {
+  it("مدير مُدَّكِر ومدير المنصّة وحدهما، قراءةً وكتابة، ومباشرةً بعد بدء الأيّام", async () => {
     const s = await scaffold();
     await recite(s, 1, new Date(Date.now() - 5 * 86_400_000)); // كان موضعه مقفلاً
     const post = (jwt: string, page = 40) => savePosition(new Request("http://x/api", { method: "POST", headers: { authorization: `Bearer ${jwt}` }, body: JSON.stringify({ studentId: s.id, page }) }));

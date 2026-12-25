@@ -13,6 +13,7 @@ import { todayTarget, type AyahBound, type TodayTarget } from "./today-target";
 import { getUploadTable } from "./upload-log";
 import { assertClassDay, classCalendar, type NoClass } from "./class-days";
 import { approvedLeaves } from "./leave";
+import { assertHifzOpen } from "./hasad-hold";
 
 // ═══════════════ الشاشة الموحّدة (م ج) — لوحةٌ واحدة + الزيادة ═══════════════
 //
@@ -275,6 +276,7 @@ export interface ExtraResult {
 export async function recordExtra(args: ExtraArgs, db: PrismaClient = prisma): Promise<ExtraResult> {
   await assertCanRecordListening(args.actorId, args.studentId, db, args.date);
   await assertClassDay(args.date, db);
+  if (args.kind === "hifz") await assertHifzOpen(args.studentId, db); // الحكم ١٠: موقوفٌ حتى ينجح في الحصاد
   const next = await nextUnitForStudent(args.studentId, db);
   if (!next) return { unit: null };
   const dk = dayKey(toDateOnly(args.date));

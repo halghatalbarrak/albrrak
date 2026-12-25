@@ -22,7 +22,7 @@ export const pagesRu: Record<PagesKey, string> = {
   onlyFor: "Только для: {p0}",
   isRequired: "Обязательное поле: {p0}",
   phoneFormat: "Неверный номер мобильного (966 + 9 цифр)",
-  muddakir: "Аль-Муддакир",
+  muddakir: "Муддакир",
   other: "Другое",
   needLogin: "Нужно войти.",
   noRejectedRows: "Отклонённых строк нет",

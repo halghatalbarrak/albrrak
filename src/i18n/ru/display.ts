@@ -40,7 +40,7 @@ export const displayRu: Record<keyof typeof displayAr, string> = {
   previewNote: "Только просмотр. В мечети ничего не меняется.",
   showASR: "Кружки аср",
   showMAGHRIB: "Кружки магриб",
-  showMUDDAKIR: "Аль-Муддакир",
+  showMUDDAKIR: "Муддакир",
   showIMAGES: "По умолчанию",
   scheduleHint: "По времени Медины. Телевизор переключается сам.",
   tvLinkHint: "Одна постоянная ссылка на все четыре экрана. Откройте её на телевизоре один раз.",

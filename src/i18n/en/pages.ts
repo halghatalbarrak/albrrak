@@ -22,7 +22,7 @@ export const pagesEn: Record<PagesKey, string> = {
   onlyFor: "Only for {p0}",
   isRequired: "{p0} is required",
   phoneFormat: "Invalid mobile number (966 + 9 digits)",
-  muddakir: "Al-Muddakir",
+  muddakir: "Muddakir",
   other: "Other",
   needLogin: "Please sign in.",
   noRejectedRows: "No rejected rows",

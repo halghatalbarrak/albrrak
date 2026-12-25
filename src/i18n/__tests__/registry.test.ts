@@ -12,8 +12,8 @@ describe("سجلّ القواميس — العربية مرجِعٌ وارتدا
   });
 
   it("en وru ⟵ نصّهما المترجَم", () => {
-    expect(t("en", "muddakir", "programName")).toBe("Al-Muddakir");
-    expect(t("ru", "muddakir", "programName")).toBe("Аль-Муддакир");
+    expect(t("en", "muddakir", "programName")).toBe("Muddakir");
+    expect(t("ru", "muddakir", "programName")).toBe("Муддакир");
   });
 
   it("مفتاحٌ مجهول ⟵ يُعاد المفتاح نفسه (لا انهيار)", () => {

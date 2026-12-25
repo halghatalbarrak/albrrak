@@ -1,6 +1,6 @@
 /**
  * [١] الأدوار والصفحة الرئيسية — مبدّل الأدوار + homeFor
- * 1. مستخدم بدورَين (TEACHER + مدير مُدّكِر) يُعاد توجيهه إلى مركز المدّكر.
+ * 1. مستخدم بدورَين (TEACHER + مدير مُدّكِر) يُعاد توجيهه إلى مركز مُدَّكِر.
  * 2. يرى مبدّل الأدوار في الشريط العلويّ.
  * 3. الأدمن يُزيل TEACHER → يُرسَل الطلب بنجاح (يُسجَّل في AuditLog من جهة الخادم).
  * 4. إزالة TEACHER من معلّمٍ له حلقة → رسالة خطأ واضحة باسم الحلقة.
@@ -29,9 +29,9 @@ async function injectSession(page: Page, sessionJson: string) {
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
 }
 
-// — اختبار ١: معلّم + مدير مُدّكِر يفتح على مركز المدّكر ويرى مبدّل الأدوار —
+// — اختبار ١: معلّم + مدير مُدّكِر يفتح على مركز مُدَّكِر ويرى مبدّل الأدوار —
 
-test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز المدّكر ويرى مبدّل الأدوار", async ({ page }) => {
+test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز مُدَّكِر ويرى مبدّل الأدوار", async ({ page }) => {
   await injectSession(page, makeSession("dual-role-user-1"));
 
   await page.route("**/api/me", (r) =>
@@ -46,7 +46,7 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
     }),
   );
 
-  // ملخّص المستخدم — بلا حلقاتٍ للمعلّم → homeFor يُعيد التوجيه لمركز المدّكر
+  // ملخّص المستخدم — بلا حلقاتٍ للمعلّم → homeFor يُعيد التوجيه لمركز مُدَّكِر
   await page.route("**/api/summary**", (r) =>
     r.fulfill({
       json: {
@@ -59,22 +59,22 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز ا
     }),
   );
 
-  // mock بيانات مركز المدّكر — بلا canManage لتجنّب الجدول، ويمنع unauth
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
+  // mock بيانات مركز مُدَّكِر — بلا canManage لتجنّب الجدول، ويمنع unauth
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], unassigned: [], supervisors: [], pendingRequests: 0, week: [], lastWeek: null, follow: [], quranDay: { open: false, next: null } } }));
   await page.goto("/");
 
-  // يجب أن يصل إلى /admin/muddakir (رئيسيّة المدّكر)
+  // يجب أن يصل إلى /admin/muddakir (رئيسيّة مُدَّكِر)
   await expect(page).toHaveURL(/admin\/muddakir/, { timeout: 10_000 });
 
-  // مفتاح «الحلقات/المدكر» مرئيٌّ، ووضعه «المدكر»
+  // مفتاح «الحلقات/مُدَّكِر» مرئيٌّ، ووضعه «مُدَّكِر»
   const modes = page.getByTestId("mode-switch").getByRole("link");
-  await expect(modes).toHaveText(["الحلقات", "المدكر"], { timeout: 5_000 });
+  await expect(modes).toHaveText(["الحلقات", "مُدَّكِر"], { timeout: 5_000 });
   await expect(modes.nth(1)).toHaveAttribute("aria-current", "true");
 });
 
-// — اختبار ٢: مشرف مُدّكِر فقط (بلا دور معلّم) يُعاد توجيهه لمركز المدّكر —
+// — اختبار ٢: مشرف مُدّكِر فقط (بلا دور معلّم) يُعاد توجيهه لمركز مُدَّكِر —
 
-test("مشرف مُدّكِر فقط يُعاد توجيهه لمركز المدّكر", async ({ page }) => {
+test("مشرف مُدّكِر فقط يُعاد توجيهه لمركز مُدَّكِر", async ({ page }) => {
   await injectSession(page, makeSession("supervisor-user-1"));
 
   await page.route("**/api/me", (r) =>
@@ -89,7 +89,7 @@ test("مشرف مُدّكِر فقط يُعاد توجيهه لمركز المد
     }),
   );
 
-  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
+  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], unassigned: [], supervisors: [], pendingRequests: 0, week: [], lastWeek: null, follow: [], quranDay: { open: false, next: null } } }));
   await page.goto("/");
 
   await expect(page).toHaveURL(/admin\/muddakir/, { timeout: 10_000 });

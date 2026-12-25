@@ -21,7 +21,7 @@ import { isExaminerCapable } from "./muddakir-staff";
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
 import { examinerErrors, type RecitationErrorInput } from "./mushaf-mark-store";
 import { verr, aerr } from "./errors";
-import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
+import { activeHafizIds, muddakirProgramId } from "./muddakir-profile";
 import { dateVal } from "./muddakir-day";
 import { latestPositionChange, loadStages } from "./muddakir-order";
 
@@ -231,7 +231,7 @@ export interface RecitationCandidate { studentId: string; name: string; stage: n
 export async function listRecitationCandidates(examinerUserId: string, db: PrismaClient = prisma): Promise<RecitationCandidate[]> {
   const examiner = await db.user.findUnique({ where: { id: examinerUserId }, select: { id: true } });
   if (!examiner || !(await isExaminerCapable(db, examinerUserId))) throw aerr("screenForExaminer");
-  const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...(await enrolledHafizIds(db))] } }, select: { studentId: true, phase: true } });
+  const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...(await activeHafizIds(db))] } }, select: { studentId: true, phase: true } });
   const out: Omit<RecitationCandidate, "name">[] = [];
   for (const p of profiles) {
     let kind: MuddakirRecitationKind | null = null;

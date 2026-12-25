@@ -9,7 +9,7 @@ import { createCircle, createProgram, createStudent, createUser } from "../testi
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-// و١ (§٢): أدوار المدّكر المُحصَّرة — إسنادٌ خاصٌّ لا دورٌ عامّ، وسارّي المشرف/المختبِر يقبلان الخاصّ.
+// و١ (§٢): أدوار مُدَّكِر المُحصَّرة — إسنادٌ خاصٌّ لا دورٌ عامّ، وسارّي المشرف/المختبِر يقبلان الخاصّ.
 
 const caps = (userId: string, roles: Role[] = []) => muddakirCaps(prisma, { id: userId, roles });
 
@@ -54,8 +54,8 @@ describe("التعيين والصلاحيّة (§2)", () => {
   });
 });
 
-describe("الحصر في المدّكر (لا مراقي)", () => {
-  it("دور المدّكر لا يمنح دوراً عامّاً في Role", async () => {
+describe("الحصر في مُدَّكِر (لا مراقي)", () => {
+  it("دور مُدَّكِر لا يمنح دوراً عامّاً في Role", async () => {
     const platform = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const mgr = await createUser(prisma, { roles: [] });
     await assignStaff({ actorUserId: platform.id, targetUserId: mgr.id, role: MuddakirStaffRole.MANAGER }, prisma);
@@ -63,7 +63,7 @@ describe("الحصر في المدّكر (لا مراقي)", () => {
     expect(u.roles).toEqual([]); // لا دورَ عامّ
     // حرّاس مراقي/المنصّة دورِيّة ⟵ تردّه (ليس SUPER_ADMIN ولا CIRCLE_MANAGER).
     expect([Role.SUPER_ADMIN, Role.CIRCLE_MANAGER].some((r) => u.roles.includes(r))).toBe(false);
-    // لكنّه يدير المدّكر.
+    // لكنّه يدير مُدَّكِر.
     expect((await caps(mgr.id, u.roles)).manage).toBe(true);
   });
 });
@@ -75,7 +75,7 @@ describe("سارّي المشرف والمختبِر يقبلان الدور ا�
     const sup = await createUser(prisma, { roles: [] });
     await assignStaff({ actorUserId: platform.id, targetUserId: sup.id, role: MuddakirStaffRole.SUPERVISOR }, prisma);
     const r = await assignSupervisor({ studentId: student.id, supervisorId: sup.id, actorId: platform.id }, prisma);
-    expect(r.supervisionId).toBeTruthy(); // قُبل مشرفُ المدّكر الخاصّ (ليس ARIF)
+    expect(r.supervisionId).toBeTruthy(); // قُبل مشرفُ مُدَّكِر الخاصّ (ليس ARIF)
 
     const exm = await createUser(prisma, { roles: [] });
     await assignStaff({ actorUserId: platform.id, targetUserId: exm.id, role: MuddakirStaffRole.EXAMINER }, prisma);

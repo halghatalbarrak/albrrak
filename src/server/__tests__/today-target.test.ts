@@ -78,14 +78,14 @@ describe("todayTarget — وجهة اليوم (م4)", () => {
     expect(t.newHifz).toEqual({ kind: "REPEAT", bound: { fromSurah: 114, fromAyah: 1, toSurah: 114, toAyah: 6 } });
   });
 
-  it("في إجازة مرحلة ← لا وجهة (ON_LEAVE)", async () => {
-    const { student } = await scaffold();
-    await prisma.stageExamLeave.create({
-      data: { studentId: student.id, mainStageId: "main-x", startedOn: new Date("2026-01-01"), baseEndsOn: new Date("2999-01-01"), effectiveEndsOn: new Date("2999-01-01") },
-    });
+  it("موقوفٌ للحصاد ← لا حفظ جديد، والترسيخ والمراجعة كما هما", async () => {
+    const { student, circle } = await scaffold();
+    await memorizeFirst(student.id, circle.id, 13);
+    await prisma.hasadCase.create({ data: { studentId: student.id, kind: "HIZB" } });
     const t = await todayTarget(student.id, SUNDAY);
-    expect(t.status).toBe("ON_LEAVE");
-    expect(t.newHifz).toBeNull();
+    expect(t).toMatchObject({ status: "ACTIVE", newHifz: { kind: "HELD", awaitingApproval: false } });
+    expect(t.tarseekh).toHaveLength(10);
+    expect(t.murajaah?.totalStock).toBe(3);
   });
 
   it("بلا مسارٍ مُسنَد ← NO_TRACK", async () => {

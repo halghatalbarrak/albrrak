@@ -16,7 +16,7 @@ export const appshellAr = {
   myRoles: "صفحات أدوارك",
   home_admin: "الإدارة",
   home_circle: "حلقتي",
-  home_muddakir: "المُدَّكِر",
+  home_muddakir: "مُدَّكِر",
   home_reciter: "الحصاد",
   home_exam: "السرد",
   home_donor: "لوحة المانح",
@@ -27,7 +27,7 @@ export const appshellAr = {
   home_student: "صفحتي",
   modes: "وضع الإدارة",
   mode_circles: "الحلقات",
-  mode_muddakir: "المدكر",
+  mode_muddakir: "مُدَّكِر",
 } as const;
 
 export type AppshellKey = keyof typeof appshellAr;

@@ -158,7 +158,7 @@ test("صفحة وليّ الأمر بلا اعتذارٍ ولا عذر", async (
   await page.route("**/api/muddakir/quran-day/**", (r) => { asked++; return r.fulfill({ status: 403, json: {} }); });
   await page.route("**/api/guardian/**", (r) => r.fulfill({ status: 500, json: {} }));
   await page.route("**/api/guardian/children", (r) => r.fulfill({ json: { pendingEventsCount: 0, pendingMarketCount: 0, children: [{
-    studentId: "h1", name: "طالب تجريبي", programName: "المُدَّكِر", attendance: { status: null, noClass: false }, session: null, points: 0, nextStationLabel: null, todayPoints: 0, weekPoints: 0, khatmEstimate: null,
+    studentId: "h1", name: "طالب تجريبي", programName: "مُدَّكِر", attendance: { status: null, noClass: false }, session: null, points: 0, nextStationLabel: null, todayPoints: 0, weekPoints: 0, khatmEstimate: null,
   }] } }));
   await page.goto("/guardian");
   await expect(page.getByTestId("attendance-h1")).toBeVisible();

@@ -1,4 +1,4 @@
-/** تسكين الطلاب لمعلّم الحلقة ومدير المدّكر على الجوال، وشارات البالغين في قائمة الطلاب. بياناتٌ وهميّة. */
+/** تسكين الطلاب لمعلّم الحلقة ومدير مُدَّكِر على الجوال، وشارات البالغين في قائمة الطلاب. بياناتٌ وهميّة. */
 import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({
@@ -45,7 +45,7 @@ test("المعلّم: يسكّن في حلقته بضغطة، ويرى من سك
   expect(sent).toEqual([{ studentId: "s1", circleId: "c1" }]);
 });
 
-test("مدير المدّكر: يختار أيّ حلقة لطالب المدّكر", async ({ page }) => {
+test("مدير مُدَّكِر: يختار أيّ حلقة لطالب مُدَّكِر", async ({ page }) => {
   const sent = await open(page, { roles: [], muddakirStaff: ["MANAGER"] }, { waiting: [hafiz], circles: [circle("c1", "حلقة أولى", false), circle("c2", "حلقة ثانية", false)], position: [], recent: [] });
   await expect(page.getByRole("button", { name: "سكّن", exact: true })).toBeDisabled();
   await page.getByLabel("الحلقة").selectOption("c2");

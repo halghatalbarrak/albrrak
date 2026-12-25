@@ -1,7 +1,7 @@
 {
-  "name": "المُدَّكِر",
-  "short_name": "المُدَّكِر",
-  "description": "برنامج المُدَّكِر — حلقات الشيخ محمد البراك",
+  "name": "مُدَّكِر",
+  "short_name": "مُدَّكِر",
+  "description": "برنامج مُدَّكِر — حلقات الشيخ محمد البراك",
   "start_url": "/muddakir",
   "scope": "/muddakir",
   "display": "standalone",

@@ -3,7 +3,7 @@ export const gamificationEn = {
   journeySummary: "My journey and badges",
   badgeJustAwarded: "New badge! 🎉",
   comingSoon: "Coming soon",
-  programMUDDAKIR: "Al-Muddakir",
+  programMUDDAKIR: "Muddakir",
   programMARAQI: "Maraqi",
   programQAIDAH_MADANIYYAH: "Madinah Reading Primer",
   programWEEKLY: "Weekly program",

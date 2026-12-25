@@ -9,9 +9,9 @@ import { Badge } from "./Badge";
 // الجلسة (المعلّم) وصفحة الطالب — عرضٌ فقط، لا يسجّل. المصطلحات: احفظ · رسّخ · راجِع.
 
 export interface TTBound { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }
-export interface TTNewHifz { kind: "NEW" | "REPEAT" | "COMPLETED" | "NO_TRACK"; bound?: TTBound }
+export interface TTNewHifz { kind: "NEW" | "REPEAT" | "COMPLETED" | "NO_TRACK" | "HELD"; bound?: TTBound; awaitingApproval?: boolean }
 export interface TTData {
-  status: "ACTIVE" | "ON_LEAVE" | "NOT_MARAQI" | "INACTIVE";
+  status: "ACTIVE" | "NOT_MARAQI" | "INACTIVE";
   newHifz: TTNewHifz | null;
   tarseekh: TTBound[];
   murajaah: { dayNo: number | null; totalStock: number; todaySlice: TTBound[] } | null;
@@ -35,7 +35,6 @@ export function TodayTargetView({ t, forStudent = false }: { t: TTData; forStude
   const { counted } = useFormat();
   const bound = useBound();
   const tMaraqi = useT("maraqi");
-  if (t.status === "ON_LEAVE") return <p style={{ margin: 0, color: ui.color.muted, fontSize: ui.text.xs }}>{tMaraqi("onLeaveNoTarget")}</p>;
   if (t.status !== "ACTIVE") return <p style={{ margin: 0, color: ui.color.muted, fontSize: ui.text.xs }}>{tMaraqi("noTargetToday")}</p>;
 
   return (
@@ -46,6 +45,7 @@ export function TodayTargetView({ t, forStudent = false }: { t: TTData; forStude
         {t.newHifz?.kind === "NEW" && t.newHifz.bound && <strong style={{ color: ui.color.text }}>{bound(t.newHifz.bound)}</strong>}
         {t.newHifz?.kind === "REPEAT" && t.newHifz.bound && <span style={{ color: ui.color.danger }}>{tMaraqi("repeatYesterdayPrefix")}<strong>{bound(t.newHifz.bound)}</strong></span>}
         {t.newHifz?.kind === "COMPLETED" && <span style={{ color: ui.color.success }}>{tMaraqi(forStudent ? "trackCompletedStudent" : "trackCompletedTeacher")}</span>}
+        {t.newHifz?.kind === "HELD" && <strong data-testid="hasad-hold" style={{ color: ui.color.text }}>{tMaraqi(t.newHifz.awaitingApproval ? "heldAwaiting" : "heldForHasad")}</strong>}
         {t.newHifz?.kind === "NO_TRACK" && <span style={{ color: ui.color.muted }}>{tMaraqi("noTrackYet")}</span>}
         {forStudent && t.newHifz?.bound && <MushafButton ranges={[t.newHifz.bound]} studentId="me" />}
       </div>

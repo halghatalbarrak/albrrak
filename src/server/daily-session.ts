@@ -21,8 +21,8 @@ import { grantAuto, reverseConflictingAutoGrants, HIFZ_EVENT_GROUP, TARSEEKH_EVE
 import { applyDueTransition } from "./program-placement";
 import { displayBoundary } from "./maraqi";
 import { getConsolidation, getWeeklyReview, type ConsolidationView, type WeeklyReview } from "./tarseekh";
-import { maybeStartStageExamLeave } from "./stage-exam-leave";
-import { maybeScheduleHasad } from "./hasad-auto";
+import { lockStudent, openDueHasads } from "./hasad-cases";
+import { assertHifzOpen } from "./hasad-hold";
 import { lastRestart } from "./maraqi-phase";
 import { maybeAutoAdvanceTrack } from "./maraqi-track-ladder";
 import { deferredStudentIdsForDate } from "./session-deferral";
@@ -321,6 +321,15 @@ export async function recordHifz(input: HifzInput, db: PrismaClient = prisma): P
     }
   }
   await db.$transaction(async (tx) => {
+    await lockStudent(tx, input.studentId);
+    // الحكم ١٠: الموقوف للحصاد لا يُسجَّل له حفظ. ولا يُحسب إعادةُ إرسال ما سُجّل كما هو حفظاً جديداً.
+    const saved = await tx.dailySession.findUnique({
+      where: { studentId_date: { studentId: input.studentId, date } },
+      select: { hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true, hifzMastered: true },
+    });
+    const resent = saved?.hifzFromSurah === input.fromSurah && saved.hifzFromAyah === input.fromAyah &&
+      saved.hifzToSurah === input.toSurah && saved.hifzToAyah === input.toAyah && saved.hifzMastered === input.mastered;
+    if (!resent) await assertHifzOpen(input.studentId, tx);
     await upsertSession(tx, input.studentId, sc.circleId, date, {
       studentId: input.studentId, circleId: sc.circleId, date,
       hifzFromSurah: input.fromSurah, hifzFromAyah: input.fromAyah,
@@ -339,10 +348,8 @@ export async function recordHifz(input: HifzInput, db: PrismaClient = prisma): P
     const hifzEvt = input.mastered ? AutoEventType.HIFZ_DONE : AutoEventType.HIFZ_MISSED;
     await reverseConflictingAutoGrants(tx, { studentId: input.studentId, dayKey: dayKey(date), group: HIFZ_EVENT_GROUP, keepEvent: hifzEvt, actorId: input.teacherId });
     await grantAuto(tx, hifzEvt, input.studentId, dayKey(date));
-    // §١٤: إتمام حزبٍ بهذا الحفظ يجدول حصاده تلقائيّاً (الحدث ⚙).
-    if (input.mastered) await maybeScheduleHasad(tx, { studentId: input.studentId, actorId: input.teacherId, range: input });
-    // مراقي ٢ (القرار أ): إن بلغت الجبهة حدَّ سورة مرحلةٍ ببلوغ هذا الحفظ ⟵ تبدأ إجازةُ اختبارها.
-    await maybeStartStageExamLeave(tx, { studentId: input.studentId, actorId: input.teacherId });
+    // الحكم ١٠: إتمام حزبٍ أو مرحلةٍ بهذا الحفظ يستحقّ حصاداً، ويتوقّف الحفظ الجديد حتى ينجح.
+    if (input.mastered && !resent) await openDueHasads(tx, { studentId: input.studentId, actorId: input.teacherId, date, range: input });
     // مراقي ٢ (القرار ب): الانتقال الآليّ في السلّم عند النبأ/المجادلة (الحدود غير المبوَّبة).
     await maybeAutoAdvanceTrack(tx, { studentId: input.studentId, actorId: input.teacherId });
   });

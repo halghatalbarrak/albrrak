@@ -20,26 +20,29 @@ export interface ProposeArgs {
 }
 
 export async function propose(args: ProposeArgs, db: PrismaClient = prisma) {
-  return db.$transaction(async (tx) => {
-    const approval = await tx.approval.create({
-      data: {
-        kind: args.kind,
-        subjectType: args.subjectType,
-        subjectId: args.subjectId,
-        proposedBy: args.proposedBy,
-        status: ApprovalStatus.PENDING,
-        ...(args.payload !== undefined ? { payload: args.payload } : {}),
-      },
-    });
-    await emitEvent(tx, {
-      type: "APPROVAL_PROPOSED",
-      subjectType: "Approval",
-      subjectId: approval.id,
-      actorId: args.proposedBy,
-      payload: { kind: args.kind },
-    });
-    return approval;
+  return db.$transaction((tx) => proposeInTx(tx, args));
+}
+
+/** الاقتراح داخل معاملة المستدعي. */
+export async function proposeInTx(tx: Prisma.TransactionClient, args: ProposeArgs) {
+  const approval = await tx.approval.create({
+    data: {
+      kind: args.kind,
+      subjectType: args.subjectType,
+      subjectId: args.subjectId,
+      proposedBy: args.proposedBy,
+      status: ApprovalStatus.PENDING,
+      ...(args.payload !== undefined ? { payload: args.payload } : {}),
+    },
   });
+  await emitEvent(tx, {
+    type: "APPROVAL_PROPOSED",
+    subjectType: "Approval",
+    subjectId: approval.id,
+    actorId: args.proposedBy,
+    payload: { kind: args.kind },
+  });
+  return approval;
 }
 
 export interface DecideArgs {

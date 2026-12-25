@@ -6,8 +6,9 @@ import { toRanges } from "@/lib/muddakir";
 import { canonicalEmail, emailVariants, normalizeSaudiPhone, phoneVariants } from "@/lib/phone";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { aerr, verr } from "./errors";
-import { enrolledHafizIds } from "./muddakir-profile";
+import { activeHafizIds } from "./muddakir-profile";
 import { type HafizSession, openSessions } from "./quran-day";
+import { pausedHafizIds } from "./quran-day-suspension";
 import { type ListenerLive, listenerTurn } from "./quran-day-live";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ١): المسمّعون ═══════════════
@@ -41,7 +42,7 @@ export async function getListenersAdmin(db: PrismaClient = prisma, now: Date = n
     db.muddakirListenerInvite.findMany({ where: live(now), orderBy: { createdAt: "desc" } }),
     db.muddakirListener.findMany({ orderBy: { joinedAt: "desc" } }),
     db.muddakirListening.findMany({ where: { endedAt: null }, select: { studentId: true, listenerUserId: true } }),
-    enrolledHafizIds(db),
+    activeHafizIds(db),
   ]);
   const [users, students] = await Promise.all([
     db.user.findMany({ where: { id: { in: listeners.map((l) => l.userId) }, deletedAt: null }, select: { id: true, nameAsInId: true, phone: true } }),
@@ -95,14 +96,15 @@ export async function assignToListener(actorId: string, userId: string, studentI
   const listener = await db.muddakirListener.findUnique({ where: { userId } });
   if (!listener) throw verr("listenerNotFound");
   if (listener.stoppedAt) throw verr("listenerIsStopped");
-  const enrolled = await enrolledHafizIds(db);
+  const enrolled = await activeHafizIds(db);
   const students = await db.student.findMany({ where: { id: { in: wanted }, deletedAt: null }, select: { id: true, userId: true } });
   if (students.length !== wanted.length || wanted.some((id) => !enrolled.has(id))) throw verr("hafizNotEnrolledInMuddakir");
   if (students.some((s) => s.userId === userId)) throw verr("listenerSelfAssign");
   await db.$transaction(async (tx) => {
     const active = await tx.muddakirListening.findMany({ where: { endedAt: null, OR: [{ listenerUserId: userId }, { studentId: { in: wanted } }] } });
     const stays = new Set(active.filter((a) => a.listenerUserId === userId && wanted.includes(a.studentId)).map((a) => a.studentId));
-    const ending = active.filter((a) => a.listenerUserId !== userId || (!add && !stays.has(a.studentId)));
+    const paused = await pausedHafizIds(tx); // المعلّق لا يظهر في القائمة، ويبقى إسناده إلى أن يعود
+    const ending = active.filter((a) => a.listenerUserId !== userId || (!add && !stays.has(a.studentId) && !paused.has(a.studentId)));
     const adding = wanted.filter((id) => !stays.has(id));
     if (!ending.length && !adding.length) return;
     await tx.muddakirListening.updateMany({ where: { id: { in: ending.map((a) => a.id) } }, data: { endedAt: new Date() } });
@@ -193,7 +195,7 @@ export async function listenerView(userId: string, db: PrismaClient = prisma): P
   if (!(await isListener(userId, db))) throw aerr("listenerOnly");
   const turn = await listenerTurn(userId, db);
   const mine = turn ? (turn.studentId ? [{ studentId: turn.studentId }] : []) : await db.muddakirListening.findMany({ where: { listenerUserId: userId, endedAt: null }, select: { studentId: true } });
-  const enrolled = mine.length ? await enrolledHafizIds(db) : new Set<string>();
+  const enrolled = mine.length ? await activeHafizIds(db) : new Set<string>();
   // الموقوف لا يُسمَّع له حتّى تعيده الإدارة.
   const suspended = new Set((await db.quranDaySuspension.findMany({ where: { decision: null }, select: { studentId: true } })).map((x) => x.studentId));
   const ids = mine.map((m) => m.studentId).filter((id) => enrolled.has(id) && !suspended.has(id));

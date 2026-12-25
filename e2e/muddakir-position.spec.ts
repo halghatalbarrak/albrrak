@@ -1,4 +1,4 @@
-/** «تعديل موضع الحافظ» في صفحة المُدَّكِر: الاختيار والتأكيد، ولمدير البرنامج وحده. بيانات وهميّة. */
+/** «تعديل موضع الحافظ» في صفحة مُدَّكِر: الاختيار والتأكيد، ولمدير البرنامج وحده. بيانات وهميّة. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -33,7 +33,8 @@ async function open(page: Page, canManage = true): Promise<object[]> {
     return r.fulfill({ json: { from: 24, to: 250, stage: 3, certified: [] } });
   });
   await page.goto("/admin/muddakir");
-  await expect(page.getByText("حافظ تجريبي").first()).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("hafiz-card").getByRole("button").first().click({ timeout: 15_000 });
+  await expect(page.getByTestId("hafiz-open")).toBeVisible();
   return sent;
 }
 
@@ -116,6 +117,7 @@ test("حالةٌ متفرّقة «من الناس»: ق–الناس ثمّ ال
 
 test("الإلحاق: محفوظٌ سابق بخلاصته قبل الحفظ", async ({ page }) => {
   const sent = await open(page);
+  await page.getByRole("button", { name: "+ إلحاق حافظ" }).click();
   await page.getByText("له محفوظٌ سابق").click();
   const box = page.getByTestId("enroll-position");
   await box.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "الجزء 30" });

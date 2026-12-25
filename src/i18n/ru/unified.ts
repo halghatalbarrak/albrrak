@@ -78,7 +78,6 @@ export const unifiedRu: Record<UnifiedKey, string> = {
   targetLocked: "Сначала выберите «Присутствует» или «Опоздал»",
   detailFailed: "Задание не загрузилось.",
   noDailyTasks: "Здесь нет ежедневных заданий для ученика.",
-  onStageLeave: "Отпуск перед экзаменом, заданий сегодня нет.",
   trackCompleted: "Маршрут завершён 🎉",
   hifz: "Заучивание",
   hifzHint: "Норма дня задана маршрутом",

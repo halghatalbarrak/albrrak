@@ -1,4 +1,4 @@
-// قاموس نصوص المُدَّكِر (العربيّة) — المصدر الوحيد لكل نصٍّ يظهر للمستخدم في البرنامج.
+// قاموس نصوص مُدَّكِر (العربيّة) — المصدر الوحيد لكل نصٍّ يظهر للمستخدم في البرنامج.
 // يُستدعى بمفتاحٍ عبر tMuddakir، تمهيداً لإضافة الإنجليزيّة والروسيّة لاحقاً (قواميس موازية
 // بالمفاتيح نفسها). المصطلحات مُلزَمةٌ بـ§٠٫٥: الحافظ/المشرف/المختبِر/المدير — لا «طالب» ولا «عريف».
 // لا تُكتب الأرقام هنا؛ العرض الرقميّ بـarNum في طبقة العرض.
@@ -13,17 +13,17 @@ export const muddakirAr = {
   roleExaminer: "المختبِر",
   roleManager: "المدير",
 
-  // طاقم المدّكر في نافذة الأدوار (و١) — التخزين في MuddakirStaff لا في Role العامّ
-  rolesWinSection: "مدّكر",
-  rolesWinManager: "مدير برنامج مدّكر",
-  rolesWinAdmin: "إداري مدّكر",
-  rolesWinSupervisor: "مشرف مدّكر",
-  rolesWinExaminer: "مختبِر مدّكر",
+  // طاقم مُدَّكِر في نافذة الأدوار (و١) — التخزين في MuddakirStaff لا في Role العامّ
+  rolesWinSection: "مُدَّكِر",
+  rolesWinManager: "مدير برنامج مُدَّكِر",
+  rolesWinAdmin: "إداري مُدَّكِر",
+  rolesWinSupervisor: "مشرف مُدَّكِر",
+  rolesWinExaminer: "مختبِر مُدَّكِر",
   rolesWinNoPerm: "التعيين لمدير المنصّة أو مدير البرنامج",
   rolesWinSentForApproval: "أُرسل للاعتماد — بانتظار اعتماد مدير البرنامج",
-  rolesWinExclusive: "موظّف مدّكر لا يحمل أدواراً أخرى",
+  rolesWinExclusive: "موظّف مُدَّكِر لا يحمل أدواراً أخرى",
   rolesWinNone: "لا شيء",
-  rolesWinExcessWarn: "أزل الزائد — موظّف مدّكر لا يحمل أدواراً أخرى",
+  rolesWinExcessWarn: "أزل الزائد — موظّف مُدَّكِر لا يحمل أدواراً أخرى",
 
   // المرحلة (§١)
   stage: "المرحلة",
@@ -91,6 +91,26 @@ export const muddakirAr = {
   myHafiz: "حفّاظي",
   readOnlyView: "عرضٌ للقراءة فقط",
   noHafizYet: "لا حفّاظ بعد.",
+  hafizReportBtn: "تقرير الحافظ",
+  hafizSearch: "ابحث باسم الحافظ",
+  hafizNoMatch: "لا حافظ يطابق هذا.",
+  fAll: "الكل",
+  fNoSupervisor: "بلا مشرف",
+  fPaused: "معلّق",
+  enrollNew: "إلحاق حافظ",
+  hafizProgress: "{pct} · {n} من 604 وجهاً",
+  reviewOnlyBadge: "متوقّف عند المرحلة",
+  supervisorSet: "تعيين المشرف",
+  supervisorsNoneYet: "لا مشرفين بعد.",
+  supervisorsAdd: "أضف مشرفاً",
+  pausedSince: "معلّق منذ {date}",
+  pauseBtn: "تعليق مؤقت",
+  pauseNote: "يخرج من التوزيع والتحضير والترتيب، وتُحسب أيّام تعليقه عذراً، ويبقى سجلّه كاملاً ومشرفه. وترجعه متى شئت.",
+  pauseReason: "السبب (اختياريّ)",
+  pauseDone: "عُلّق {name} مؤقّتاً.",
+  returnBtn: "إرجاع",
+  returnDone: "رجع {name}.",
+  enrolledDone: "أُلحق الحافظ.",
   noSupervisors: "لا مشرفون متاحون.",
   loadWord: "من", // لِـ«٢ من ٤»
 
@@ -324,7 +344,7 @@ export const muddakirAr = {
   savedAsRequest: "أُرسل كطلبٍ للمدير",
   noRaises: "لا رفعٌ مبكّرٌ بعد.",
 
-  // أحداث نقاط المُدَّكِر (AUTO)
+  // أحداث نقاط مُدَّكِر (AUTO)
   evtDayComplete: "إتمام يومٍ",
   evtFaceHeard: "تسميع وجه",
   evtStageComplete: "إتمام مرحلة",
@@ -396,7 +416,7 @@ export const muddakirAr = {
   enrollStartPage: "الصفحة الابتدائيّة",
   enrollStartPageHint: "الصفحة التي سيبدأ منها الحافظ. ما قبلها في اتجاه حفظه محفوظٌ ويدخل المراجعة. وإن تُركت بدأ من أوّل المرحلة.",
   enrollLegacyCerts: "شهادات المراحل السابقة",
-  enrollLegacyCertsHint: "المراحل التي أتمّها الحافظ قبل المُدّكِر (تُسجَّل «مُعتمدة سابقاً»)",
+  enrollLegacyCertsHint: "المراحل التي أتمّها الحافظ قبل مُدَّكِر (تُسجَّل «مُعتمدة سابقاً»)",
   positionLocked: "موضع البداية مقفل",
   positionLockedHint: "بعد اليوم الأوّل — طلب تعديلٍ يُرسَل للمدير",
   importTitle: "استيراد حفّاظ من Excel",
@@ -515,10 +535,10 @@ export const muddakirAr = {
   juzLabel:             "الجزء {n}",
 } as const;
 
-/** مفاتيح قاموس المُدَّكِر (للتحقّق الثابت عند الاستدعاء). */
+/** مفاتيح قاموس مُدَّكِر (للتحقّق الثابت عند الاستدعاء). */
 export type MuddakirKey = keyof typeof muddakirAr;
 
-/** يُرجع النصّ العربيّ لمفتاحٍ من قاموس المُدَّكِر. */
+/** يُرجع النصّ العربيّ لمفتاحٍ من قاموس مُدَّكِر. */
 export function tMuddakir(key: MuddakirKey): string {
   return muddakirAr[key];
 }

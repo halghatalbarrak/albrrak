@@ -88,7 +88,7 @@ async function linkFromWhatsapp(page: Page, name: string, phone: string): Promis
   return message.match(/https?:\S+\/activate\?token=\w+/)![0];
 }
 
-test("صفحة الإرسال — مدير المُدَّكِر: حفّاظه وحدهم ← واتساب ← كلمة سرّ ← دخول ← يومه", async ({ browser, baseURL }) => {
+test("صفحة الإرسال — مدير مُدَّكِر: حفّاظه وحدهم ← واتساب ← كلمة سرّ ← دخول ← يومه", async ({ browser, baseURL }) => {
   const phone = `53${run}`, name = `حافظ ${run}`;
   await db.user.upsert({ where: { id: "journey-manager" }, update: {}, create: { id: "journey-manager", authId: "journey-manager-auth", nameAsInId: "مدير البرنامج التجريبي", gender: "MALE" } });
   if (!(await db.muddakirStaff.count({ where: { userId: "journey-manager", endedAt: null } }))) await db.muddakirStaff.create({ data: { userId: "journey-manager", role: "MANAGER", assignedBy: "test" } });
@@ -142,7 +142,7 @@ const ROLE_PAGES: { who: string; roles: Role[]; student?: boolean; hafiz?: boole
   { who: "المدير التقنيّ", roles: ["TECH_ADMIN"], path: "/admin" },
   { who: "مدير الحلقات", roles: ["CIRCLE_MANAGER"], path: "/admin" },
   { who: "المعلّم", roles: ["TEACHER"], path: "/admin/unified" },
-  { who: "مشرف المُدَّكِر", roles: [], staff: "SUPERVISOR", path: "/admin/muddakir" },
+  { who: "مشرف مُدَّكِر", roles: [], staff: "SUPERVISOR", path: "/admin/muddakir" },
   { who: "وليّ الأمر", roles: ["GUARDIAN"], path: "/guardian" },
   { who: "الطالب", roles: ["STUDENT"], student: true, path: "/me" },
   { who: "الحافظ", roles: ["STUDENT"], student: true, hafiz: true, path: "/muddakir" },

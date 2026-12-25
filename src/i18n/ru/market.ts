@@ -146,7 +146,7 @@ export const marketRu: Record<string, string> = {
   formScope: "Для кого",
   scopeAll: "Для всех",
   scopeCircles: "Кружки",
-  scopeMuddakir: "Аль-Муддакир",
+  scopeMuddakir: "Муддакир",
   storePendingGuardian: "Отправлено родителю на согласование",
   storePendingGuardianHint: "Баллы не спишутся, пока родитель не согласится.",
   storeRequestSent: "Заявка ждёт согласия родителя ✓",

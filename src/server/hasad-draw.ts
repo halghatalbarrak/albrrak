@@ -2,32 +2,29 @@ import { createHash, randomInt } from "node:crypto";
 
 import { ProgramKey, Role, StudentState, type Prisma, type PrismaClient } from "@prisma/client";
 
-import { maraqiKey, maraqiKeySpan } from "@/lib/maraqi-order";
-import { makkahDayStart } from "@/lib/makkah-day";
+import { maraqiKeySpan } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
-import type { RestartFrom } from "@/lib/hasad-rating";
 import { getDisabledCircles } from "./circle-disable";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
-import { saveHasad, type HasadDecisionInput, type HasadErrorInput, type HasadHesitationInput, type HasadOutcome } from "./hasad";
+import { saveHasad, type HasadErrorInput, type HasadHesitationInput, type HasadOutcome } from "./hasad";
 import { gradeHizbHarvest } from "./hasad-grading";
-import { applyRestart, resolveRestartStart } from "./hasad-restart";
+import { HASAD_EXAMINERS, isHasadManager } from "./hasad-cases";
+import { heldStudents } from "./hasad-hold";
+import { memorizedUpTo } from "./hasad-memorized";
 import { getHasadSettings } from "./hasad-settings";
 import { loadMaraqiPhases, phaseForFrontier } from "./maraqi-phase";
 import { SURAH_AYAH_COUNTS } from "./quran-ordinal";
-import { toUtcDateOnly } from "./stage-exam-leave";
 
-// حصاد القرعة (§١٤): الخادم يختار عشوائيّاً ممّن لم يُسحب في الدورة، والعجلة تقف على اختياره.
+// حصاد القرعة (الحكم ١٠) — للتدريب: لا يوقف ولا يعاقب ولا ينقل. الخادم يختار عشوائيّاً ممّن لم يُسحب في الدورة، والعجلة تقف على اختياره.
 // لا يتكرّر طالبٌ حتى يُسحب الجميع. و«غائب — أعِده» يُرجعه إلى دورته.
 
 type Db = PrismaClient | Prisma.TransactionClient;
 interface Actor { id: string; roles: Role[] }
 const EV_CYCLE = "HASAD_DRAW_CYCLE";
 const DRAW_ALL: readonly Role[] = [Role.RECITER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
-export const HASAD_EXAMINERS: readonly Role[] = [Role.RECITER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
 const has = (a: Actor, roles: readonly Role[]) => a.roles.some((r) => roles.includes(r));
-export const isHasadManager = (a: Actor) => has(a, [Role.CIRCLE_MANAGER, Role.SUPER_ADMIN]);
 
 /** حلقات مراقي التي يسحب منها: المعلّم من حلقاته، والمختبِر والمدير من الجميع. */
 export async function listDrawCircles(actor: Actor, db: PrismaClient = prisma): Promise<{ id: string; name: string }[]> {
@@ -48,26 +45,6 @@ async function assertCircle(actor: Actor, circleId: string, db: PrismaClient): P
   if (!(await listDrawCircles(actor, db)).some((c) => c.id === circleId)) throw aerr("drawCircleNotYours");
 }
 
-/** أبعد موضعٍ أتقنه كلُّ طالب بترتيب الحفظ (مدى الجلسة كلّه لا نهايتها وحدها، وموضع التسكين). بلا محفوظٍ ⟵ لا يُذكر. */
-async function memorizedUpTo(studentIds: string[], db: Db): Promise<Map<string, number>> {
-  const [placements, sessions] = await Promise.all([
-    db.maraqiPlacement.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, reachedSurah: true, reachedAyah: true, updatedAt: true } }),
-    db.dailySession.findMany({ where: { studentId: { in: studentIds }, hifzMastered: true, hifzFromSurah: { not: null }, hifzToSurah: { not: null } }, select: { studentId: true, date: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true } }),
-  ]);
-  const out = new Map<string, number>();
-  const raise = (id: string, k: number) => out.set(id, Math.max(out.get(id) ?? 0, k));
-  const placedOn = new Map(placements.map((p) => [p.studentId, makkahDayStart(p.updatedAt)]));
-  for (const p of placements) if (p.reachedSurah != null) raise(p.studentId, maraqiKey(p.reachedSurah, p.reachedAyah ?? 1));
-  for (const s of sessions) {
-    const from = placedOn.get(s.studentId);
-    if (!from || s.date >= from) {
-      const range = { fromSurah: s.hifzFromSurah!, fromAyah: s.hifzFromAyah ?? 1, toSurah: s.hifzToSurah!, toAyah: s.hifzToAyah ?? 1 };
-      raise(s.studentId, maraqiKeySpan(range, (x) => SURAH_AYAH_COUNTS[x]).last);
-    }
-  }
-  return out;
-}
-
 async function loadFaces(db: Db): Promise<{ page: number; last: number }[]> {
   const rows = await db.mushafFace.findMany({ orderBy: { page: "asc" } });
   return rows.map((f) => ({ page: f.page, last: maraqiKeySpan(f, (s) => SURAH_AYAH_COUNTS[s]).last }));
@@ -75,21 +52,19 @@ async function loadFaces(db: Db): Promise<{ page: number; last: number }[]> {
 
 interface PoolStudent { id: string; name: string }
 
-/** من تدور عليهم القرعة: في مراقي، وله وجهٌ محفوظٌ على الأقلّ، وليس في إجازة المرحلة. */
+/** من تدور عليهم القرعة: في مراقي، وله وجهٌ محفوظٌ على الأقلّ، وليس موقوفاً لحصادٍ مستحَقّ. */
 async function pool(circleId: string, db: Db): Promise<PoolStudent[]> {
   const rows = await db.enrollment.findMany({
     where: { circleId, endedAt: null, program: { key: ProgramKey.MARAQI }, student: { deletedAt: null, state: StudentState.IN_MARAQI } },
     select: { studentId: true, student: { select: { user: { select: { nameAsInId: true } } } } },
   });
   const ids = rows.map((r) => r.studentId);
-  const [reach, faces, leaves] = await Promise.all([
-    memorizedUpTo(ids, db), loadFaces(db),
-    db.stageExamLeave.findMany({ where: { studentId: { in: ids }, effectiveEndsOn: { gt: toUtcDateOnly(new Date()) } }, select: { studentId: true } }),
+  const [reach, faces, held] = await Promise.all([
+    memorizedUpTo(ids, db), loadFaces(db), heldStudents(ids, db),
   ]);
   const least = faces.reduce((m, f) => Math.min(m, f.last), Infinity);
-  const away = new Set(leaves.map((l) => l.studentId));
   return rows
-    .filter((r) => (reach.get(r.studentId) ?? -1) >= least && !away.has(r.studentId))
+    .filter((r) => (reach.get(r.studentId) ?? -1) >= least && !held.has(r.studentId))
     .map((r) => ({ id: r.studentId, name: r.student.user.nameAsInId }))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
@@ -112,7 +87,7 @@ export interface DrawState {
   cycle: number;
   students: (PoolStudent & { drawn: boolean })[];
   /** آخر من وقعت عليه القرعة، ولم يُعَد. */
-  current: { lotId: string; studentId: string; name: string; canStart: boolean; result: { rank: string; decision: string } | null } | null;
+  current: { lotId: string; studentId: string; name: string; canStart: boolean; result: { rank: string } | null } | null;
 }
 
 export async function getDraw(actor: Actor, circleId: string, db: PrismaClient = prisma): Promise<DrawState> {
@@ -123,11 +98,11 @@ export async function getDraw(actor: Actor, circleId: string, db: PrismaClient =
   let current: DrawState["current"] = null;
   if (lot && !lot.returned) {
     const s = await db.student.findUnique({ where: { id: lot.studentId }, select: { user: { select: { nameAsInId: true } } } });
-    const p = (await lotRecord(lot.id, lot.studentId, db))?.payload as { rank: string; decision: string } | undefined;
+    const p = (await lotRecord(lot.id, lot.studentId, db))?.payload as { rank: string } | undefined;
     current = {
       lotId: lot.id, studentId: lot.studentId, name: s?.user.nameAsInId ?? "—",
       canStart: has(actor, HASAD_EXAMINERS) && (await canExamine({ examinerUserId: actor.id, studentId: lot.studentId }, db)),
-      result: p ? { rank: p.rank, decision: p.decision } : null,
+      result: p ? { rank: p.rank } : null,
     };
   }
   return { cycle, students: students.map((s) => ({ ...s, drawn: drawn.has(s.id) })), current };
@@ -195,11 +170,11 @@ export async function getLotFaces(actor: Actor, lotId: string, db: PrismaClient 
 
 /**
  * يسجّل حصاد القرعة على مرحلة الطالب الأصليّة: لا ينقل حزباً ولا يُتمّ مرحلة. أخطاؤه تدخل خريطة
- * الضعف، وقرار «يبدأ من البداية» يُنفَّذ كغيره.
+ * الضعف، ولا أثر لنتيجته على حفظه ولا نقاطه.
  */
 export async function recordDrawHasad(
   actor: Actor,
-  args: { lotId: string; errors: HasadErrorInput[]; hesitations: HasadHesitationInput[]; decision: HasadDecisionInput },
+  args: { lotId: string; errors: HasadErrorInput[]; hesitations: HasadHesitationInput[] },
   db: PrismaClient = prisma,
 ): Promise<HasadOutcome> {
   const lot = await openLot(actor, args.lotId, db);
@@ -215,20 +190,16 @@ export async function recordDrawHasad(
   ]);
   const phase = phaseForFrontier(reach.get(lot.studentId) ?? null, phases);
   if (!phase) throw verr("stageNotFound");
-  const from: RestartFrom | undefined = args.decision.decision === "RESTART" ? args.decision.restartFrom : undefined;
-  const start = from ? await resolveRestartStart({ studentId: lot.studentId, from, stageId: phase.id, errors: args.errors }, db) : null;
   const first = faces[0], last = faces[faces.length - 1];
 
   const saved = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`lot:${lot.id}`}))`;
     if (await lotRecord(lot.id, lot.studentId, tx)) throw verr("drawLotClosed");
-    const s = await saveHasad(tx, {
+    return saveHasad(tx, {
       studentId: lot.studentId, stageId: phase.id, reciterId: actor.id, kind: "DRAW", lotId: lot.id,
       range: { fromSurah: first.fromSurah, fromAyah: first.fromAyah, toSurah: last.toSurah, toAyah: last.toAyah },
-      rank: grade.rank, totalErrors: grade.totalErrors, errors: args.errors, hesitations: args.hesitations, decision: args.decision,
+      rank: grade.rank, totalErrors: grade.totalErrors, errors: args.errors, hesitations: args.hesitations,
     });
-    if (from && start) await applyRestart(tx, { studentId: lot.studentId, actorId: actor.id, from, start });
-    return s;
   });
   return { ...saved, rank: grade.rank, totalErrors: grade.totalErrors, directErrors: grade.directErrors, hesitationErrors: grade.hesitationErrors };
 }

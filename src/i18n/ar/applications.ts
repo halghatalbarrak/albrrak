@@ -53,11 +53,11 @@ export const applicationsAr = {
   searchPlaceholder: "ابحث بالاسم…",
   filterAllStatuses: "كل الحالات",
 
-  // إلحاق بمُدّكِر
-  btnEnrollMuddakir: "إلحاق بمُدّكِر",
+  // إلحاق بمُدَّكِر
+  btnEnrollMuddakir: "إلحاق بمُدَّكِر",
 
-  // نموذج الإلحاق بالمُدّكِر (inline)
-  enrollFormTitle: "نموذج الإلحاق بالمُدّكِر",
+  // نموذج الإلحاق بمُدَّكِر (inline)
+  enrollFormTitle: "نموذج الإلحاق بمُدَّكِر",
   enrollFormStudent: "الطالب",
   enrollFormTrack: "المسار",
   enrollFormTrack1: "وجه واحد",
@@ -72,7 +72,7 @@ export const applicationsAr = {
   enrollFormSupervisorPlaceholder: "— بلا مشرف —",
   enrollFormCancel: "إلغاء",
   enrollFormSubmit: "إلحاق وقبول",
-  errEnroll: "تعذّر الإلحاق بالمُدّكِر.",
+  errEnroll: "تعذّر الإلحاق بمُدَّكِر.",
   errLoadForm: "تعذّر تحميل بيانات النموذج.",
 } as const;
 

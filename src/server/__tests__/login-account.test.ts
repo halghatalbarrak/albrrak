@@ -51,7 +51,7 @@ const guardian = (data: { phone: string | null; email?: string | null; authId?: 
 describe("من الإضافة إلى الدخول", () => {
   it("حافظٌ يُضاف ⟵ رابط ⟵ كلمة سرّ ⟵ يدخل بأيّ صيغةٍ لرقمه", async () => {
     const auth = memoryAuth();
-    await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "المُدَّكِر" } });
+    await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "مُدَّكِر" } });
     const added = await addHafizToMuddakir((await admin()).id, { name: "حافظ تجريبي", phone: "966500000011", birthDate: "2000-01-01" }, prisma, auth.provider);
     if (added.login.state !== "CREATED") throw new Error(added.login.state);
     await completeActivation(tokenOf(added.login.url), "password-1", prisma, auth.provider);
@@ -59,7 +59,7 @@ describe("من الإضافة إلى الدخول", () => {
   });
 
   it("الجوال المسجّل بصيغة ‎+966 يُكشف تكراره، فلا يُنشأ سجلٌّ ثانٍ للشخص نفسه", async () => {
-    await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "المُدَّكِر" } });
+    await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "مُدَّكِر" } });
     const { student, user } = await createStudent(prisma);
     await prisma.user.update({ where: { id: user.id }, data: { phone: "+966500000012" } });
     await expect(addHafizToMuddakir((await admin()).id, { name: "مكرّر", phone: "966500000012" }, prisma, memoryAuth().provider)).rejects.toBeInstanceOf(ValidationError);
@@ -67,7 +67,7 @@ describe("من الإضافة إلى الدخول", () => {
   });
 
   it("بلا جوال أو بلا تاريخ ميلاد ⟵ يُضاف ويُذكر السبب، ولا حساب", async () => {
-    await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "المُدَّكِر" } });
+    await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "مُدَّكِر" } });
     const auth = memoryAuth(), actor = (await admin()).id;
     expect((await addHafizToMuddakir(actor, { name: "أ" }, prisma, auth.provider)).login.state).toBe("NO_PHONE");
     expect((await addHafizToMuddakir(actor, { name: "ب", phone: "966500000013" }, prisma, auth.provider)).login.state).toBe("NO_BIRTHDATE");
