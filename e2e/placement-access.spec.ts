@@ -34,7 +34,7 @@ const TEACHER = { roles: ["TEACHER"], muddakirStaff: [] };
 
 test("المعلّم: يسكّن في حلقته بضغطة، ويرى من سكّن ومتى", async ({ page }) => {
   const sent = await open(page, TEACHER, { waiting: [kid], circles: [circle("c1", "حلقة تجريبية", true)], position: [{ ...kid, studentId: "s3", name: "طالب آخر", circleName: "حلقة تجريبية" }], recent });
-  await expect(page.getByTestId("place-row")).toContainText("٩ سنة · مراقي");
+  await expect(page.getByTestId("place-row")).toContainText("9 سنة · مراقي");
   await expect(page.getByTestId("place-row").getByRole("combobox")).toHaveCount(0); // حلقةٌ واحدة: لا اختيار
   await expect(page.getByTestId("position-row").getByRole("link", { name: "حدّد موضعه" })).toHaveAttribute("href", "/admin/students/s3/placement");
   await expect(page.getByTestId("place-log")).toContainText("سكّنه معلّم تجريبي");

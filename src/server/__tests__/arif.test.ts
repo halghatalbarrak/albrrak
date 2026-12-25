@@ -79,7 +79,7 @@ async function scaffold() {
   return { program, circle, teacher, arif, peer };
 }
 
-describe("تعيين العريف (الحكم ٨)", () => {
+describe("تعيين العريف (الحكم 8)", () => {
   it("المعلّم يعيّن طالباً من حلقته عريفاً", async () => {
     const { circle, teacher, arif } = await scaffold();
     await appointArif({ circleId: circle.id, arifUserId: arif.user.id, teacherId: teacher.id }, prisma);
@@ -104,7 +104,7 @@ describe("تعيين العريف (الحكم ٨)", () => {
   });
 });
 
-describe("أهليّة العريف — راسخه ≥ حزب كامل (الحكم ٨)", () => {
+describe("أهليّة العريف — راسخه ≥ حزب كامل (الحكم 8)", () => {
   it("من راسخه أقلّ من حزبٍ كامل ⟵ يُرفض", async () => {
     const { circle, teacher, program } = await scaffold();
     // طالبٌ منتسبٌ لكن راسخه جزءٌ من حزب ٦٠ فقط (٩٠:١ ← ٩٣:٥) — لا يبلغ حزبًا كاملًا.
@@ -151,7 +151,7 @@ describe("أهليّة العريف — راسخه ≥ حزب كامل (الحك
   });
 });
 
-describe("حدود العريف (الحكم ٨) — يُسمِّع لا يختبر ولا حفظ جديد", () => {
+describe("حدود العريف (الحكم 8) — يُسمِّع لا يختبر ولا حفظ جديد", () => {
   it("يُسمِّع الترسيخ والمراجعة (مسموح)، ويُسجَّل باسمه", async () => {
     const { circle, teacher, arif, peer } = await scaffold();
     await appointArif({ circleId: circle.id, arifUserId: arif.user.id, teacherId: teacher.id }, prisma);

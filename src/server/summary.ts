@@ -43,9 +43,7 @@ export interface Summary {
   meta?: { teacherCircleCount?: number };
 }
 
-// أرقامٌ هنديّةٌ عربيّة — لتوافق بقيّة الواجهة.
-const AR = "٠١٢٣٤٥٦٧٨٩";
-const ar = (n: number): string => String(n).replace(/\d/g, (d) => AR[Number(d)]);
+const ar = (n: number): string => String(n);
 const frac = (a: number, b: number): string => `${ar(a)}/${ar(b)}`;
 
 // تسميات الحالات — عرضٌ عربيّ لا قاعدة عمل (نسخةٌ خادميّةٌ موجزة).

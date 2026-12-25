@@ -38,7 +38,7 @@ function bearer(jwt: string) {
 
 // ─── (أ) إلحاق بالمرحلة ٣ وصفحة ٢٥٠ ← يُسجَّل في القاعدة ──────────────────
 
-test("(أ) إلحاق حافظٍ قديم — المرحلة ٣ والصفحة ٢٥٠ تُطبَّقان", async ({ request }) => {
+test("(أ) إلحاق حافظٍ قديم — المرحلة 3 والصفحة 250 تُطبَّقان", async ({ request }) => {
   const jwt = await makeJwt(MGR_AUTH);
   const h = bearer(jwt);
 
@@ -68,7 +68,7 @@ test("(أ) إلحاق حافظٍ قديم — المرحلة ٣ والصفحة �
 
 // ─── (ب) استيراد xlsx — صفّ عمره ١٢ يُرفَض ─────────────────────────────────
 
-test("(ب) استيراد ٣ صفوف xlsx — صفٌّ بميلاد 2015 يُرفَض بسبب العمر", async ({ request }) => {
+test("(ب) استيراد 3 صفوف xlsx — صفٌّ بميلاد 2015 يُرفَض بسبب العمر", async ({ request }) => {
   const jwt = await makeJwt(MGR_AUTH);
 
   // بناء ملف xlsx بالعناوين العربية (تطابق parseRow)
@@ -93,7 +93,7 @@ test("(ب) استيراد ٣ صفوف xlsx — صفٌّ بميلاد 2015 يُر
   const body = await res.json() as { saved: number; skipped: number; results: { status: string; reason?: string }[] };
   expect(body.skipped).toBe(1);
   const rejected = body.results.find((r) => r.status === "skipped");
-  expect(rejected?.reason).toMatch(/١٣/);
+  expect(rejected?.reason).toMatch(/13/);
 });
 
 // ─── (ج) قفل الموضع: المشرف → 403، المدير → 202 ────────────────────────────

@@ -28,7 +28,7 @@ const ONE_STUDENT = [
     attendanceStatus: "PRESENT",
     todayHifzDone: false,
     tarseekhDone: null,
-    stageLabel: "مراقي ١",
+    stageLabel: "مراقي 1",
     hizb: 5,
     weeklyPercent: 60,
     weeklyComplete: false,
@@ -150,7 +150,7 @@ test("زرّ المحاولة الرابعة غير موجود في البطاق
   await page.locator("[data-testid='student-row']").first().click();
   await expect(page.locator("[data-testid='student-inline-card']")).toBeVisible({ timeout: 10_000 });
 
-  await expect(page.getByText("٤+")).not.toBeVisible();
+  await expect(page.getByText("4+")).not.toBeVisible();
 });
 
 // ═══ ٤) ردّ خطأ من الخادم يظهر رسالة حمراء داخل البطاقة ═══

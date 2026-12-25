@@ -11,7 +11,7 @@ export const leaveAr = {
   from: "من",
   to: "إلى",
   weekdays: "الأيام",
-  max: "أقصى مدة ٤ أشهر.",
+  max: "أقصى مدة 4 أشهر.",
   reason: "السبب",
   send: "إرسال الطلب",
   sending: "جارٍ الإرسال…",

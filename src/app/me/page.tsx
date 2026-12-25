@@ -269,7 +269,7 @@ export default function MePage() {
             <Stat label="موضعك" value={sess.positionLabel ?? "—"} hint="ما تحفظه الآن" />
             <Stat label="ما رسّختَه" value={sess.raasikhCount != null ? `${sess.raasikhCount} مقطعًا` : "—"} tone="bronze" hint="راسخٌ في محفوظك" />
             {sess.today && <Stat label="عليك اليوم" value={`${sess.today.tarseekhCount} ترسيخ · خُمس ${sess.today.khums}`} tone="primary" />}
-            {sess.weekly && <Stat label="دورة المراجعة" value={`${sess.weekly.percent}٪`} tone={sess.weekly.complete ? "success" : "primary"} hint={`أُنجِز ${sess.weekly.done} من ${sess.weekly.required}`} />}
+            {sess.weekly && <Stat label="دورة المراجعة" value={`${sess.weekly.percent}%`} tone={sess.weekly.complete ? "success" : "primary"} hint={`أُنجِز ${sess.weekly.done} من ${sess.weekly.required}`} />}
           </section>
 
           {forecast?.hasPace && (

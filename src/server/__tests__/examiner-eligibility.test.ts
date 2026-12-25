@@ -8,7 +8,7 @@ import { prisma, resetDb } from "../testing/helpers";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("أهلية المُختبِر — ليس معلمه (م١، §٧٫٤)", () => {
+describe("أهلية المُختبِر — ليس معلمه (م1، §7.4)", () => {
   it("معلم الطالب لا يجوز أن يختبره؛ غيره يجوز", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     const circle = await createCircle(prisma, program.id);

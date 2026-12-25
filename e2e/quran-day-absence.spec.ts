@@ -54,13 +54,13 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
   const sent = await admin(page, true);
   const first = page.getByTestId("suspended").first();
   await expect(first).toContainText("كنت مريضاً ذلك اليوم");
-  await expect(first).toContainText("حضر ٣ · اعتذر ١ · غاب ١ · أُوقف ١");
+  await expect(first).toContainText("حضر 3 · اعتذر 1 · غاب 1 · أُوقف 1");
   await expect(page.getByTestId("suspended").nth(1)).toContainText("اعتذاره قبل اليوم: عندي اختبار");
   await fits(page);
   await first.getByRole("button", { name: "إعادته" }).click();
   const modal = page.getByRole("dialog"), record = modal.getByTestId("record");
-  await expect(record).toContainText("حضر ٣ · اعتذر ١ · غاب ١ · أُوقف ١");
-  await expect(record).toContainText("الحزب ٢: أخطاء ٤، شكوك ٠ · توقّف · مسمّع تجريبي أول");
+  await expect(record).toContainText("حضر 3 · اعتذر 1 · غاب 1 · أُوقف 1");
+  await expect(record).toContainText("الحزب 2: أخطاء 4، شكوك 0 · توقّف · مسمّع تجريبي أول");
   await expect(record).toContainText("اعتذاره: سفرٌ مع الأهل · قُبل · بقرار إداريّ تجريبي");
   await expect(modal.locator('input[type="date"]')).toHaveCount(0);
   await modal.getByRole("button", { name: "إعادته" }).click();
@@ -77,7 +77,7 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
 
 test("مدير البرنامج يحدّد الموعد والمسمّع، ويطّلع على السجلّ بلا نصوص الأعذار ولا أزرار القرار", async ({ page }) => {
   const sent = await admin(page, false);
-  await expect(page.getByRole("heading", { name: "بانتظار يوم تعويضي (٢)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "بانتظار يوم تعويضي (2)" })).toBeVisible();
   await expect(page.getByTestId("owed").nth(1)).toContainText("مضى موعده");
   await expect(page.getByTestId("suspended").first()).toContainText("كتب عذره");
   await expect(page.getByTestId("suspended").nth(1)).toContainText("لم يكتب عذره");
@@ -167,13 +167,13 @@ test("صفحة وليّ الأمر بلا اعتذارٍ ولا عذر", async (
 });
 
 for (const locale of ["en", "ru"]) {
-  test(`شاشة الإدارة بلغة ${locale} على ٣٦٠`, async ({ page }) => {
+  test(`شاشة الإدارة بلغة ${locale} على 360`, async ({ page }) => {
     await admin(page, false, locale);
     await expect(page.getByTestId("suspended")).toHaveCount(2);
     await fits(page);
     expect((await page.getByTestId("suspended").first().innerText()).replace("حافظ تجريبي أول", "")).not.toMatch(/[\u0600-\u06FF]/);
   });
-  test(`شاشة الموقوف بلغة ${locale} على ٣٦٠`, async ({ page }) => {
+  test(`شاشة الموقوف بلغة ${locale} على 360`, async ({ page }) => {
     await hafiz(page, locale);
     const box = page.getByTestId("quran-day-suspended");
     await expect(box.getByRole("textbox")).toBeVisible();

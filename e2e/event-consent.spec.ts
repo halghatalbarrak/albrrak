@@ -94,7 +94,7 @@ async function setupGuardianPage(page: Parameters<typeof test>[1] extends (...ar
 }
 
 // ١) صفحة الإدارة
-test("١ — الإدارة ترى قائمة الأحداث وزرّ إنشاء", async ({ page }) => {
+test("1 — الإدارة ترى قائمة الأحداث وزرّ إنشاء", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await setupAdminPage(page);
 
@@ -107,7 +107,7 @@ test("١ — الإدارة ترى قائمة الأحداث وزرّ إنشاء
 });
 
 // ٢) صفحة وليّ الأمر
-test("٢ — وليّ الأمر يرى الأحداث المنشورة", async ({ page }) => {
+test("2 — وليّ الأمر يرى الأحداث المنشورة", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupGuardianPage(page);
 
@@ -121,7 +121,7 @@ test("٢ — وليّ الأمر يرى الأحداث المنشورة", async 
 });
 
 // ٣) صفحة الموافقة
-test("٣ — صفحة الموافقة تعرض تفاصيل الحدث والنموذج", async ({ page }) => {
+test("3 — صفحة الموافقة تعرض تفاصيل الحدث والنموذج", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupGuardianPage(page);
 
@@ -135,7 +135,7 @@ test("٣ — صفحة الموافقة تعرض تفاصيل الحدث والن
 });
 
 // ٥) رابط الدعوة الشخصيّ يُدخل وليّ الأمر لصفحة الموافقة ويوافق
-test("٥ — رابط الدعوة يُدخل وليّ الأمر لصفحة الموافقة ويُحدّث الحالة", async ({ page }) => {
+test("5 — رابط الدعوة يُدخل وليّ الأمر لصفحة الموافقة ويُحدّث الحالة", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupGuardianPage(page);
 
@@ -172,7 +172,7 @@ test("٥ — رابط الدعوة يُدخل وليّ الأمر لصفحة ا�
 });
 
 // ٤) زرّ التأكيد يُرسل الطلب
-test("٤ — وليّ الأمر يوافق ويُرسل الطلب", async ({ page }) => {
+test("4 — وليّ الأمر يوافق ويُرسل الطلب", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupGuardianPage(page);
 

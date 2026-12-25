@@ -42,7 +42,7 @@ const call = async (jwt: string, id: string, query = "") =>
   journey(new Request(`http://x/api${query}`, { headers: { authorization: `Bearer ${jwt}` } }), { params: Promise.resolve({ id }) });
 
 describe("من يرى", () => {
-  it("معلّم حلقته والمدير ٢٠٠، ومعلّم حلقته السابقة وغيره ٤٠٣، للملفّ والشهر", async () => {
+  it("معلّم حلقته والمدير 200، ومعلّم حلقته السابقة وغيره 403، للملفّ والشهر", async () => {
     const s = await scaffold();
     const outsiders = [s.other.jwt, (await actor([Role.STUDENT])).jwt, (await actor([Role.GUARDIAN])).jwt, (await actor([Role.RECITER])).jwt];
     for (const q of ["", "?month="]) {

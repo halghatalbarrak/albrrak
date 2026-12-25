@@ -8,7 +8,7 @@ import { classCalendar } from "./class-days";
 
 // رسائل وليّ الأمر (الفكرة ٩): تقريرٌ أسبوعيّ + تنبيه غياب. القناة الآن داخل المنصّة
 // (صفٌّ في GuardianMessage)، والبريد لاحقًا (emailedAt) بلا إعادة بناء. بالحدود لا برقم
-// الحزب (قاعدة محمد). أرقامٌ هنديّة. الصياغة قرارُ محمد (ثابتة).
+// الحزب (قاعدة محمد). أرقامٌ إنجليزيّة. الصياغة قرارُ محمد (ثابتة).
 
 export const KIND_WEEKLY = "WEEKLY";
 export const KIND_ABSENCE = "ABSENCE_UNEXCUSED";

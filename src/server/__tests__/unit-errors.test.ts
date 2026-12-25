@@ -53,7 +53,7 @@ const TODAY = "2026-01-20";
 const TODAY_DATE = new Date(Date.UTC(2026, 0, 20));
 
 describe("setUnitErrors — ضبط الأخطاء (مطلق/idempotent)", () => {
-  it("٣ ضغطات ثم الرابعة (العودة إلى صفر) ← الخادم ٠ أخطاء لليوم", async () => {
+  it("3 ضغطات ثم الرابعة (العودة إلى صفر) ← الخادم 0 أخطاء لليوم", async () => {
     const { circle, teacher, student } = await maraqiScaffold();
     for (let i = 1; i <= 11; i++) await addMastered(student.id, circle.id, i, i);
     const seg = await prisma.dailySession.findFirstOrThrow({ where: { studentId: student.id } });
@@ -104,7 +104,7 @@ describe("setUnitErrors — ضبط الأخطاء (مطلق/idempotent)", () => 
     expect(saved).toBe(1);
   });
 
-  it("القيمة ٠ تحذف أخطاء اليوم فقط دون مساس الأيام السابقة", async () => {
+  it("القيمة 0 تحذف أخطاء اليوم فقط دون مساس الأيام السابقة", async () => {
     const { circle, teacher, student } = await maraqiScaffold();
     for (let i = 1; i <= 11; i++) await addMastered(student.id, circle.id, i, i);
     const seg = await prisma.dailySession.findFirstOrThrow({ where: { studentId: student.id } });
@@ -122,7 +122,7 @@ describe("setUnitErrors — ضبط الأخطاء (مطلق/idempotent)", () => 
     expect(prevCount).toBe(1);
   });
 
-  it("عدد أخطاء خارج المدى (٤) ← خطأ تحقّق", async () => {
+  it("عدد أخطاء خارج المدى (4) ← خطأ تحقّق", async () => {
     const { circle, teacher, student } = await maraqiScaffold();
     await addMastered(student.id, circle.id, 1, 1);
     const seg = await prisma.dailySession.findFirstOrThrow({ where: { studentId: student.id } });

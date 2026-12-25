@@ -18,7 +18,7 @@ function def(over: Partial<ScheduleDef> = {}): ScheduleDef {
 }
 
 describe("الموعد يُحسب من وقت العصر للمدينة", () => {
-  it("«بعد العصر ١٠د لمدّة ٣٠د» = نافذةٌ من العصر+١٠ إلى +٤٠", () => {
+  it("«بعد العصر 10د لمدّة 30د» = نافذةٌ من العصر+10 إلى +40", () => {
     const w = resolveWindow(def(), D, prayerMs, mid)!;
     expect(w).not.toBeNull();
     expect(w.startMs).toBe(ASR + 10 * 60_000);

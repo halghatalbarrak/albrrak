@@ -52,11 +52,11 @@ async function tok(): Promise<string | null> {
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtHijri(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 /** تحويل datetime-local (YYYY-MM-DDTHH:MM) المُدخَل بتوقيت الرياض (UTC+3) إلى ISO UTC */
@@ -439,7 +439,7 @@ function ConsentPanel({ eventMetaId }: { eventMetaId: string }) {
                 {r.decision === "APPROVED" ? t.decisionApproved : t.decisionRejected}
               </td>
               <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}`, direction: "ltr" }}>{r.emergencyPhone}</td>
-              <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}` }}>{new Date(r.createdAt).toLocaleDateString("ar-SA")}</td>
+              <td style={{ padding: sp(2), borderBottom: `1px solid ${ui.color.border}` }}>{new Date(r.createdAt).toLocaleDateString("ar-SA-u-nu-latn")}</td>
             </tr>
           ))}
         </tbody>

@@ -70,9 +70,9 @@ for (const role of ["TEACHER", "CIRCLE_MANAGER", "SUPER_ADMIN"]) {
     await openToday(page, role);
     const card = page.getByTestId("circle-card");
     await expect(card).toHaveCount(10);
-    await expect(card.first()).toContainText("الحضور٢ من ٣الحفظ١ من ٣الترسيخ٢ من ٣المراجعة١ من ٣");
+    await expect(card.first()).toContainText("الحضور2 من 3الحفظ1 من 3الترسيخ2 من 3المراجعة1 من 3");
     await expect(card.last()).toContainText("لم تُرفع اليوم");
-    await expect(card.last()).not.toContainText("من ٨");
+    await expect(card.last()).not.toContainText("من 8");
     await expect(page.getByText("نسبة الحضور")).toHaveCount(0);
     expect(await fits(page)).toBeLessThanOrEqual(0);
   });
@@ -92,7 +92,7 @@ test("الضغط على الحلقة يفتح طلابها من أعلاها، �
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
 
   await page.getByTestId("circle-card").first().click();
-  await expect(page.getByRole("row", { name: /أحمد/ }).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "١٢"]);
+  await expect(page.getByRole("row", { name: /أحمد/ }).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "12"]);
   await expect(page.getByRole("row", { name: /خالد/ }).getByRole("cell")).toHaveText(["متأخّر", "✗", "✓", "✗"]);
   await expect(page.getByRole("row", { name: /سعد/ }).getByRole("cell")).toHaveText(["غائب", "—", "—", "—"]);
   expect(await fits(page)).toBeLessThanOrEqual(0);
@@ -135,7 +135,7 @@ test("الطالب يرى يومه", async ({ page }) => {
   await page.goto("/admin/report");
   await page.waitForLoadState("networkidle");
 
-  await expect(page.getByText("نقاطي اليوم: ٢٥").first()).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("student-month")).toContainText("ذو القعدة ١٤٤٧"); // سجلّه نفسه الذي في صفحته
+  await expect(page.getByText("نقاطي اليوم: 25").first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("student-month")).toContainText("ذو القعدة 1447"); // سجلّه نفسه الذي في صفحته
   await expect(page).toHaveURL(/report\/today$/); // ليست له المسيرة
 });

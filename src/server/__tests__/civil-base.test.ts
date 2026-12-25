@@ -43,8 +43,8 @@ async function createMilestone(programId: string, ordinal = 1) {
   });
 }
 
-describe("القاعدة المدنية — التقدّم بالوزن لا بالعدد (§٧٫٣)", () => {
-  it("الباب ١٣ (وزن ٣) لا يساوي ٧٫٧٪ = ١÷١٣", async () => {
+describe("القاعدة المدنية — التقدّم بالوزن لا بالعدد (§7.3)", () => {
+  it("الباب 13 (وزن 3) لا يساوي 7.7% = 1÷13", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     const chapters = await seedChapters(program.id);
     const { student } = await createStudent(prisma);
@@ -85,7 +85,7 @@ describe("القاعدة المدنية — الباب بلا بوابة", () =>
   });
 });
 
-describe("القاعدة المدنية — المحطة: المُختبِر ليس معلمه (م١، §٧٫٤)", () => {
+describe("القاعدة المدنية — المحطة: المُختبِر ليس معلمه (م1، §7.4)", () => {
   it("اقتراح المعلم اختبارَ طالبه ← يُرفض في الخادم", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     const milestone = await createMilestone(program.id);
@@ -117,8 +117,8 @@ describe("القاعدة المدنية — المحطة: المُختبِر ل�
   });
 });
 
-describe("القاعدة المدنية — إخفاق المحطة يطبّق إعداد البرنامج (§٧٫٥)", () => {
-  it("RESET_TO_ZERO (الافتراضي): الاعتماد على إخفاق ← الحالة NOT_STARTED وعدّاد الإخفاق +١", async () => {
+describe("القاعدة المدنية — إخفاق المحطة يطبّق إعداد البرنامج (§7.5)", () => {
+  it("RESET_TO_ZERO (الافتراضي): الاعتماد على إخفاق ← الحالة NOT_STARTED وعدّاد الإخفاق +1", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     const milestone = await createMilestone(program.id);
     const { student } = await createStudent(prisma);

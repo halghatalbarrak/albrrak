@@ -63,7 +63,7 @@ test("المدير: ينشئ الرابط ويرسله، ويسند بالبحث
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("searchbox").fill("");
   await dialog.getByRole("checkbox", { name: /ثالث/ }).check();
-  await dialog.getByRole("button", { name: "حفظ (٣)" }).click();
+  await dialog.getByRole("button", { name: "حفظ (3)" }).click();
   await expect(dialog).toHaveCount(0);
   await page.getByTestId("listener").first().getByRole("button", { name: "إيقاف المسمّع" }).click();
   await expect(page.getByTestId("listener").nth(2)).toContainText("موقوف");
@@ -85,7 +85,7 @@ test("مسمّعٌ جديد يسجّل من الرابط، ورقمٌ له حس�
   await page.goto("/listener/join?token=abc");
   await page.getByLabel("الاسم").fill("مسمّع تجريبي");
   await page.getByLabel("رقم الجوال").fill("٠٥٠٠٠٠٠٠٠٩");
-  await page.getByLabel("كلمة المرور (٨ أحرف فأكثر)").fill("12345678");
+  await page.getByLabel("كلمة المرور (8 أحرف فأكثر)").fill("12345678");
   await fits(page);
   await page.getByRole("button", { name: "تسجيل", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "لهذا الرقم حسابٌ في المنصّة" })).toBeVisible();
@@ -94,7 +94,7 @@ test("مسمّعٌ جديد يسجّل من الرابط، ورقمٌ له حس�
 
   await page.getByRole("button", { name: "ليس لي حساب" }).click();
   await page.getByLabel("رقم الجوال").fill("0500000008");
-  await page.getByLabel("كلمة المرور (٨ أحرف فأكثر)").fill("12345678");
+  await page.getByLabel("كلمة المرور (8 أحرف فأكثر)").fill("12345678");
   await page.getByRole("button", { name: "تسجيل", exact: true }).click();
   await expect(page.getByText("تمّ تسجيلك مسمّعاً.")).toBeVisible();
   await expect(page.getByRole("link", { name: "الدخول إلى المنصّة" })).toHaveAttribute("href", "/login");
@@ -123,12 +123,12 @@ test("صاحب الحساب الداخل يضيف الدور إلى حسابه �
 });
 
 for (const locale of ["ar", "en", "ru"])
-  test(`شاشات المسمّعين بلغة ${locale} على ٣٦٠`, async ({ page }) => {
+  test(`شاشات المسمّعين بلغة ${locale} على 360`, async ({ page }) => {
     await setup(page, { isListener: true, muddakirStaff: ["MANAGER"] }, locale);
     await page.route("**/api/listener", (r) => r.fulfill({ json: MINE }));
     await page.route("**/api/muddakir/listeners", (r) => r.fulfill({ json: { ...ADMIN, invites: [LINK] } }));
     await page.goto("/listener");
-    await expect(page.getByTestId("listener-hafiz").first()).toContainText(locale === "ar" ? "الفاتحة – البقرة (ص ١–٤٩)" : "49");
+    await expect(page.getByTestId("listener-hafiz").first()).toContainText(locale === "ar" ? "الفاتحة – البقرة (ص 1–49)" : "49");
     await fits(page);
     await page.goto("/admin/muddakir/listeners");
     const links = page.getByTestId("listener-links");

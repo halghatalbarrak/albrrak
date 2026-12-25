@@ -36,14 +36,14 @@ async function seed(page: number, rows: number[][]) {
 // ═══════════════ linesForPage ═══════════════
 
 describe("linesForPage — أسطر الصفحة بحدودها", () => {
-  it("الفاتحة: ٦ أسطر مرتّبة (١:١ … ١:٧)", async () => {
+  it("الفاتحة: 6 أسطر مرتّبة (1:1 … 1:7)", async () => {
     await seed(1, PAGE_1);
     const lines = await linesForPage(1);
     expect(lines.map((l) => l.lineNo)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(lines[2]).toMatchObject({ lineNo: 3, startSurah: 1, startAyah: 3, endSurah: 1, endAyah: 4 });
   });
 
-  it("صفحة ٣٠٠: ١٥ سطراً متّصلة بلا فجوة", async () => {
+  it("صفحة 300: 15 سطراً متّصلة بلا فجوة", async () => {
     await seed(300, PAGE_300);
     const lines = await linesForPage(300);
     expect(lines.map((l) => l.lineNo)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
@@ -59,7 +59,7 @@ describe("linesForPage — أسطر الصفحة بحدودها", () => {
 // ═══════════════ ayahsInLineRange ═══════════════
 
 describe("ayahsInLineRange — آيات نطاق أسطر", () => {
-  it("صفحة ٣٠٠ الأسطر ١..٣ ← الكهف ٥٤..٥٥", async () => {
+  it("صفحة 300 الأسطر 1..3 ← الكهف 54..55", async () => {
     await seed(300, PAGE_300);
     const r = await ayahsInLineRange(300, 1, 3);
     expect(r).toMatchObject({ fromSurah: 18, fromAyah: 54, toSurah: 18, toAyah: 55 });
@@ -73,14 +73,14 @@ describe("ayahsInLineRange — آيات نطاق أسطر", () => {
 
 // ═══════════════ unitBoundsByLines (أساس الوحدة) ═══════════════
 
-describe("unitBoundsByLines — وحدةٌ بحدود آيات (الحكم ٩ + وجهة اليوم)", () => {
-  it("٣ أسطر من ١٨:٥٤ ← ١٨:٥٤ إلى ١٨:٥٥", async () => {
+describe("unitBoundsByLines — وحدةٌ بحدود آيات (الحكم 9 + وجهة اليوم)", () => {
+  it("3 أسطر من 18:54 ← 18:54 إلى 18:55", async () => {
     await seed(300, PAGE_300);
     const u = await unitBoundsByLines({ surah: 18, ayah: 54 }, 3);
     expect(u).toEqual({ fromSurah: 18, fromAyah: 54, toSurah: 18, toAyah: 55 });
   });
 
-  it("الآية لا تُكسَر: سطران من ١٨:٥٤ يُنهيان بآيةٍ كاملة (١٨:٥٥ وإن امتدّت)", async () => {
+  it("الآية لا تُكسَر: سطران من 18:54 يُنهيان بآيةٍ كاملة (18:55 وإن امتدّت)", async () => {
     await seed(300, PAGE_300);
     const u = await unitBoundsByLines({ surah: 18, ayah: 54 }, 2);
     // السطر ٢ ينتهي عند ١٨:٥٥؛ تُعاد ٥٥ كاملةً وإن امتدّت لأسطرٍ تالية.
@@ -88,12 +88,12 @@ describe("unitBoundsByLines — وحدةٌ بحدود آيات (الحكم ٩ + 
     expect(u.toAyah).toBe(55);
   });
 
-  it("سطرٌ واحد من ١٨:٥٤ ← ١٨:٥٤ وحدها", async () => {
+  it("سطرٌ واحد من 18:54 ← 18:54 وحدها", async () => {
     await seed(300, PAGE_300);
     expect(await unitBoundsByLines({ surah: 18, ayah: 54 }, 1)).toEqual({ fromSurah: 18, fromAyah: 54, toSurah: 18, toAyah: 54 });
   });
 
-  it("حدّ السورة: عددٌ يتجاوز أسطر السورة ← يقف عند آخر آية (الناس ١..٦)", async () => {
+  it("حدّ السورة: عددٌ يتجاوز أسطر السورة ← يقف عند آخر آية (الناس 1..6)", async () => {
     await seed(604, PAGE_604_NAS);
     const u = await unitBoundsByLines({ surah: 114, ayah: 1 }, 99);
     expect(u).toEqual({ fromSurah: 114, fromAyah: 1, toSurah: 114, toAyah: 6 });

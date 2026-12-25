@@ -9,7 +9,7 @@ import { AppShell, Card, Button, Input, Badge, EmptyState, Skeleton, ui, sp } fr
 import { attendanceLockAr as t } from "@/i18n/ar/attendance-lock";
 
 // شاشة الإدارة لقفل الحضور (المهمّة ٩): مهلة القفل + طلبات الفتح (بتّ) + أيّامٌ لم يعتمدها المعلّم.
-// النصوص من i18n، الأرقام مشرقيّة، الاتّجاه RTL. عرضٌ وبتٌّ فقط — لا يمسّ صفوف الحضور مباشرةً.
+// النصوص من i18n، الأرقام إنجليزيّة، الاتّجاه RTL. عرضٌ وبتٌّ فقط — لا يمسّ صفوف الحضور مباشرةً.
 
 type LockState = "OPEN" | "APPROVED" | "AUTO_LOCKED" | "TEMP_OPEN";
 interface UnlockRequest { approvalId: string; circleId: string; circleName: string; date: string; reason: string; proposedAt: string }
@@ -21,8 +21,6 @@ const LOCK_LABEL: Record<LockState, string> = {
 const LOCK_TONE: Record<LockState, "success" | "danger" | "bronze" | "neutral"> = {
   OPEN: "success", APPROVED: "bronze", AUTO_LOCKED: "danger", TEMP_OPEN: "bronze",
 };
-const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-const arDate = (iso: string) => iso.replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -75,7 +73,7 @@ export default function AttendanceLockPage() {
   };
   const saveGrace = () => {
     const n = Number(grace);
-    if (!Number.isInteger(n) || n < 0) { setMsg("مهلة القفل عددٌ صحيحٌ ≥ ٠."); return; }
+    if (!Number.isInteger(n) || n < 0) { setMsg("مهلة القفل عددٌ صحيحٌ ≥ 0."); return; }
     void post("/api/attendance/lock-grace", { graceDays: n }, t.graceSaved);
   };
 
@@ -114,7 +112,7 @@ export default function AttendanceLockPage() {
                 {requests.map((r) => (
                   <tr key={r.approvalId}>
                     <td style={td}>{r.circleName}</td>
-                    <td style={td}>{arDate(r.date)}</td>
+                    <td style={td}>{r.date}</td>
                     <td style={td}>{r.reason}</td>
                     <td style={{ ...td, display: "flex", gap: sp(2) }}>
                       <Button size="sm" variant="primary" onClick={() => decide(r.approvalId, "APPROVED")}>{t.approve}</Button>
@@ -136,7 +134,7 @@ export default function AttendanceLockPage() {
                 {days.map((d) => (
                   <tr key={`${d.circleId}:${d.date}`}>
                     <td style={td}>{d.circleName}</td>
-                    <td style={td}>{arDate(d.date)}</td>
+                    <td style={td}>{d.date}</td>
                     <td style={td}><Badge tone={LOCK_TONE[d.state]}>{LOCK_LABEL[d.state]}</Badge></td>
                   </tr>
                 ))}

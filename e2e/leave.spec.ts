@@ -72,7 +72,7 @@ test("إلغاء ما بقي يطلب تأكيداً ثمّ يظهر ملغى", 
   const sent = await base(page, "/guardian", "GUARDIAN");
   const row = page.getByTestId("leave-row");
   await expect(row).toContainText("كل الاثنين والأربعاء");
-  await expect(row).toContainText("الباقي منها: ١٥");
+  await expect(row).toContainText("الباقي منها: 15");
   await row.getByRole("button", { name: "إلغاء ما بقي" }).click();
   expect(sent).toHaveLength(0);
   await row.getByRole("button", { name: "نعم، ألغِ ما بقي" }).click();
@@ -93,5 +93,5 @@ for (const [locale, add, every] of [["en", "Request leave", "Every Monday, Wedne
 
 test("من يعتمد يرى المدّة وعدد أيّام الحلقات", async ({ page }) => {
   await base(page, "/admin/approvals", "SUPER_ADMIN");
-  await expect(page.getByTestId("leave-span").first()).toContainText("أيام الحلقات: ١٧");
+  await expect(page.getByTestId("leave-span").first()).toContainText("أيام الحلقات: 17");
 });

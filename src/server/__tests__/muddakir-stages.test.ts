@@ -54,7 +54,7 @@ async function autoItem(eventType: AutoEventType, value: number) {
   return item;
 }
 
-describe("اكتمال المرحلة والجاهزيّة (§١/§٧)", () => {
+describe("اكتمال المرحلة والجاهزيّة (§1/§7)", () => {
   it("غير جاهزٍ قبل حفظ كل الأوجه، وجاهزٌ بعده (حدود deriveStages بالصفحات)", async () => {
     const { student } = await scaffold();
     const before = await getStageProgress(student.id, prisma);
@@ -68,7 +68,7 @@ describe("اكتمال المرحلة والجاهزيّة (§١/§٧)", () => {
   });
 });
 
-describe("تسجيل السرد (المختبِر) (§٧)", () => {
+describe("تسجيل السرد (المختبِر) (§7)", () => {
   it("الاجتياز: شهادة مرحلة (MUDDAKIR_STAGE) وانتقال currentStageId للتالية", async () => {
     const { student, examiner } = await scaffold();
     const p = await getStageProgress(student.id, prisma);
@@ -112,7 +112,7 @@ describe("تسجيل السرد (المختبِر) (§٧)", () => {
   });
 });
 
-describe("أهليّة المختبِر (الحكم ٨، إعادة استعمال examiner-eligibility)", () => {
+describe("أهليّة المختبِر (الحكم 8، إعادة استعمال examiner-eligibility)", () => {
   it("غير المختبِر (معلّمٌ فقط) يُرفض؛ ومختبِرٌ هو معلّم الحافظ يُرفض", async () => {
     const { student, circle } = await scaffold();
     const p = await getStageProgress(student.id, prisma);
@@ -127,7 +127,7 @@ describe("أهليّة المختبِر (الحكم ٨، إعادة استعما
   });
 });
 
-describe("نقاط ختام المرحلة في دفعة الأسبوع (§٧)", () => {
+describe("نقاط ختام المرحلة في دفعة الأسبوع (§7)", () => {
   it("لا منح فوريّ عند السرد؛ وتُصدَر MUDDAKIR_STAGE_COMPLETE عند تأكيد الأسبوع (مرّةً لا تتكرّر)", async () => {
     const { student, examiner, supUser } = await scaffold();
     await autoItem(AutoEventType.MUDDAKIR_STAGE_COMPLETE, 20);
@@ -145,7 +145,7 @@ describe("نقاط ختام المرحلة في دفعة الأسبوع (§٧)",
   });
 });
 
-describe("الوقوف عند مرحلة (REVIEW_ONLY) (§١)", () => {
+describe("الوقوف عند مرحلة (REVIEW_ONLY) (§1)", () => {
   it("المشرف يحوّل الوضع ويعيده، والغريب يُرفض", async () => {
     const { student, supUser } = await scaffold();
     expect((await setStageMode({ actorUserId: supUser.id, studentId: student.id, mode: MuddakirMode.REVIEW_ONLY }, prisma)).mode).toBe("REVIEW_ONLY");
@@ -157,7 +157,7 @@ describe("الوقوف عند مرحلة (REVIEW_ONLY) (§١)", () => {
   });
 });
 
-describe("التخرّج: السرد الختاميّ بعد المرحلة السادسة (§١)", () => {
+describe("التخرّج: السرد الختاميّ بعد المرحلة السادسة (§1)", () => {
   it("اجتياز السادسة ⟵ جاهزٌ للختاميّ، والختاميّ ⟵ شهادة البرنامج (MUDDAKIR_KHATM) ومتخرّج", async () => {
     const { student, examiner } = await scaffold();
     // انتقلْ إلى المرحلة السادسة مباشرةً (اختبارٌ أخفّ من حفظ ٦٠٤ وجهًا).

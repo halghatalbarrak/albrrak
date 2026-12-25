@@ -337,7 +337,7 @@ test("بعد الأسبوع المؤكَّد تظهر بطاقة النقاط ف
   await page.goto("/muddakir");
 
   // البطاقة الخضراء تظهر الأيّام المتتالية
-  await expect(page.getByTestId("hafiz-hero")).toContainText("أيام متتالية: ٣", { timeout: 15_000 });
+  await expect(page.getByTestId("hafiz-hero")).toContainText("أيام متتالية: 3", { timeout: 15_000 });
   // الوسام الأخير
   await expect(page.getByText("أوّل أسبوع")).toBeVisible();
 });

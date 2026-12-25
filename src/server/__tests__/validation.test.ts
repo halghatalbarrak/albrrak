@@ -61,13 +61,13 @@ describe("parseApplicationInput — قواعد الإدخال الجديدة", (
     ).toThrow(/جوال الطوارئ/);
   });
 
-  it("بالغ (١٣+) بلا جوال ← يُرفض (الجوال شرط حسابه)", () => {
+  it("بالغ (13+) بلا جوال ← يُرفض (الجوال شرط حسابه)", () => {
     expect(() =>
       parseApplicationInput(body({ studentPhone: "" }), AS_OF),
     ).toThrow(/بلغ الثالثة عشرة/);
   });
 
-  it("دون ١٣ بلا جوال ← يمرّ (اختياري)", () => {
+  it("دون 13 بلا جوال ← يمرّ (اختياري)", () => {
     const out = parseApplicationInput(
       body({ birthDate: "2016-01-01", studentPhone: "" }),
       AS_OF,
@@ -75,7 +75,7 @@ describe("parseApplicationInput — قواعد الإدخال الجديدة", (
     expect(out.studentPhone).toBeNull();
   });
 
-  it("دون ١٣ بجوالٍ خاصّ ← يُسجَّل", () => {
+  it("دون 13 بجوالٍ خاصّ ← يُسجَّل", () => {
     const out = parseApplicationInput(
       body({ birthDate: "2016-01-01", studentPhone: "0556000000" }),
       AS_OF,

@@ -78,8 +78,8 @@ export const muddakirAr = {
   colDelivery: "نمط اللقاء",
   enroll: "إلحاق",
   enrollFromCircles: "إلحاق طالب من الحلقات",
-  enrollSearchHint: "٣ أحرف من الاسم أو رقم الجوال كاملاً",
-  enrollNoMatch: "لا نتائج. اكتب ٣ أحرف من الاسم أو رقم الجوال كاملاً.",
+  enrollSearchHint: "3 أحرف من الاسم أو رقم الجوال كاملاً",
+  enrollNoMatch: "لا نتائج. اكتب 3 أحرف من الاسم أو رقم الجوال كاملاً.",
   enrollMore: "النتائج أكثر من المعروض. أكمل الاسم.",
   enrollChange: "تغيير",
   enrollNameUnknown: "الاسم غير موجود",
@@ -293,7 +293,7 @@ export const muddakirAr = {
   staffEnded: "أُنهي الإسناد",
   staffNone: "لا طاقم بعد.",
   halfQuranSuggestion: "مقترحون (أتمّوا نصف القرآن فأكثر)",
-  halfQuranHint: "يُقترح لإسناد الإشراف من أتمّ نصف القرآن فأكثر (§٢).",
+  halfQuranHint: "يُقترح لإسناد الإشراف من أتمّ نصف القرآن فأكثر (§2).",
   managerOnlyNote: "تعيين «مدير البرنامج» لمدير المنصّة وحده.",
 
   // شاشة إعدادات التثبيت (السلّم والإعدادات وبنود النقاط وسجلّ الرفع)
@@ -342,15 +342,15 @@ export const muddakirAr = {
   repAria: "تكرار",
 
   // مفاتيح مركز إعداد مُدَّكِر — الجزء الثاني (track + تعيين المشرف/المختبِر + تعطيل)
-  track1: "١ وجه/يوم",
+  track1: "1 وجه/يوم",
   track2: "وجهان/يوم",
-  track3: "٣ أوجه/يوم",
+  track3: "3 أوجه/يوم",
   positionEdit: "تعديل موضع الحافظ",
   direction: "اتجاه الحفظ",
   fromBaqarah: "من البقرة",
   fromNas: "من الناس",
-  fromBaqarahHint: "المراحل من ١ إلى ٦",
-  fromNasHint: "المراحل من ٦ إلى ١، وداخل المرحلة من أوّلها",
+  fromBaqarahHint: "المراحل من 1 إلى 6",
+  fromNasHint: "المراحل من 6 إلى 1، وداخل المرحلة من أوّلها",
   positionDone: "المحفوظ",
   positionLeft: "الباقي بترتيب مجيئه",
   positionNothing: "لا شيء",
@@ -381,7 +381,7 @@ export const muddakirAr = {
   positionNow: "موضعه الآن",
   positionOld: "الموضع القديم",
   positionNew: "الموضع الجديد",
-  positionRange: "اكتب رقماً من ١ إلى ٦٠٤.",
+  positionRange: "اكتب رقماً من 1 إلى 604.",
   positionAllDone: "أتمّ حفظ المصحف كاملاً",
   positionLast: "آخر تعديل",
   positionCertify: "اعتماد المراحل المحفوظة كاملةً",
@@ -450,19 +450,19 @@ export const muddakirAr = {
   // §١٣ — مُعين التسميع Tilawa (تجريبيّ)
   tilawaLoading:          "جارٍ التحميل…",
   tilawaTitle:            "مُعين التسميع Tilawa",
-  tilawaDesc:             "أداة تجريبيّة (§١٣) — تتابع التلاوة كلمةً كلمةً وتنبّه على الناقص والزائد والمختلف. الصوت لا يغادر الجهاز ولا يُرسل لأيّ خادم.",
+  tilawaDesc:             "أداة تجريبيّة (§13) — تتابع التلاوة كلمةً كلمةً وتنبّه على الناقص والزائد والمختلف. الصوت لا يغادر الجهاز ولا يُرسل لأيّ خادم.",
   tilawaReadOnly:         "صلاحية القراءة فقط.",
   tilawaSettingsTitle:    "إعدادات البرنامج",
   tilawaStatusLabel:      "حالة الأداة:",
   tilawaModelSizeLabel:   "حجم النموذج:",
   tilawaDownloadTitle:    "تنزيل النموذج",
-  tilawaDownloadHint:     "يُنزَّل النموذج مرّةً واحدة ويُخزَّن في Cache API ليعمل بلا إنترنت (§٨). الحجم ~",
+  tilawaDownloadHint:     "يُنزَّل النموذج مرّةً واحدة ويُخزَّن في Cache API ليعمل بلا إنترنت (§8). الحجم ~",
   tilawaModelReady:       "✓ النموذج جاهز ويعمل بلا إنترنت.",
   tilawaAttributionTitle: "حقوق الملكيّة",
   tilawaModelFull:        "كامل (68 م.ب)",
   tilawaModelLite:        "خفيف (25 م.ب)",
   tilawaSettingsLink:     "إعدادات وتنزيل النموذج ←",
-  tathbitTilawaDesc:      "أداة تجريبيّة تتابع التلاوة على الجهاز (§١٣).",
+  tathbitTilawaDesc:      "أداة تجريبيّة تتابع التلاوة على الجهاز (§13).",
   tilawaSwitchLabel:      "مُعين التسميع",
   tilawaOn:               "مفعَّل",
   tilawaOff:              "معطَّل",
@@ -471,7 +471,7 @@ export const muddakirAr = {
   tilawaStartBtn:         "ابدأ التسميع",
   tilawaRecording:        "جارٍ التسميع…",
   tilawaStopBtn:          "إيقاف",
-  tilawaProposalClean:    "تلاوة كاملة — تأكيد +١؟",
+  tilawaProposalClean:    "تلاوة كاملة — تأكيد +1؟",
   tilawaProposalError:    "خطأ مؤكَّد — تأكيد «أخطأت»؟",
   tilawaConfirm:          "تأكيد",
   tilawaDiscard:          "تجاهُل",
@@ -501,13 +501,13 @@ export const muddakirAr = {
   addHafizSaveBtn:      "حفظ الحافظ",
   addHafizSuccess:      "أُضيف الحافظ بنجاح",
   hafizLinkTitle:       "رابط دخوله",
-  hafizLinkHint:        "يختار به كلمة سرّه. يصلح لمرّةٍ واحدة، وينتهي بعد ٧ أيام.",
+  hafizLinkHint:        "يختار به كلمة سرّه. يصلح لمرّةٍ واحدة، وينتهي بعد 7 أيام.",
   hafizLinkWhatsapp:    "واتساب",
   hafizLinkCopy:        "نسخ الرابط",
   hafizLinkCopied:      "نُسخ",
   hafizLinkMessage:     "السلام عليكم {name}. هذا رابط تفعيل حسابك في المُدَّكِر، تختار به كلمة سرّك، ثم تدخل برقم جوالك {phone}: {url}",
   hafizLinkNO_PHONE:    "لا يستطيع الدخول بعد: لم يُسجَّل جواله.",
-  hafizLinkNO_BIRTHDATE: "لا يستطيع الدخول بعد: لم يُسجَّل تاريخ ميلاده، ولا حساب لمن دون ١٣.",
+  hafizLinkNO_BIRTHDATE: "لا يستطيع الدخول بعد: لم يُسجَّل تاريخ ميلاده، ولا حساب لمن دون 13.",
   hafizLinkFAILED:      "أُضيف الحافظ، وتعذّر إنشاء رابط دخوله. أعِد المحاولة من «المستخدمون» ← إعادة تعيين كلمة السرّ.",
   addHafizBack:         "رجوع",
 } as const;
@@ -520,12 +520,12 @@ export function tMuddakir(key: MuddakirKey): string {
   return muddakirAr[key];
 }
 
-/** تسمية مرحلةٍ بالأرقام الهنديّة: stageLabel(1) → «المرحلة ١». */
+/** تسمية مرحلةٍ بالأرقام الإنجليزيّة: stageLabel(1) → «المرحلة ١». */
 export function stageLabel(stage: number): string {
   return `${tMuddakir("stage")} ${arNum(stage)}`;
 }
 
-/** حِمل المشرف بالأرقام الهنديّة: supervisorLoadLabel(2, 4) → «٢ من ٤». */
+/** حِمل المشرف بالأرقام الإنجليزيّة: supervisorLoadLabel(2, 4) → «٢ من ٤». */
 export function supervisorLoadLabel(load: number, max: number): string {
   return `${arNum(load)} ${tMuddakir("loadWord")} ${arNum(max)}`;
 }

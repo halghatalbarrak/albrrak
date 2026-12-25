@@ -110,7 +110,7 @@ test("لوحة العمل — طالب غائب ومقطع متكرّر يظهر
   await expect(page.getByTestId("reason-REPEATED_SECTION")).toBeVisible();
 });
 
-test("لوحة العمل — ٣٦٠ بكسل: القسم قابل للقراءة على الجوّال", async ({ page }) => {
+test("لوحة العمل — 360 بكسل: القسم قابل للقراءة على الجوّال", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   setupMocks(page);
   await page.goto("/admin/analytics");

@@ -123,7 +123,7 @@ test.describe("بند نقاط «إحضار المصحف»", () => {
     ).toBeDisabled({ timeout: 3_000 });
   });
 
-  test("الزرّ يمنح +٢ ويصير أخضر", async ({ page }) => {
+  test("الزرّ يمنح +2 ويصير أخضر", async ({ page }) => {
     await setupPage(page, [MOCK_STUDENT_PRESENT]);
     await page.route("**/api/students/s1/grant-manual", (r) =>
       r.fulfill({ json: { granted: true } }),
@@ -164,7 +164,7 @@ test.describe("بند نقاط «إحضار المصحف»", () => {
     await expect(btn).not.toHaveAttribute("data-granted", { timeout: 5_000 });
   });
 
-  test("العدّاد يعرض +٢ في تفصيل نقاط اليوم", async ({ page }) => {
+  test("العدّاد يعرض +2 في تفصيل نقاط اليوم", async ({ page }) => {
     await setupPage(page, [MOCK_STUDENT_PRESENT]);
     await page.route("**/api/students/s1/grant-manual", (r) =>
       r.fulfill({ json: { granted: true } }),
@@ -178,6 +178,6 @@ test.describe("بند نقاط «إحضار المصحف»", () => {
       "إحضار المصحف",
       { timeout: 5_000 },
     );
-    await expect(page.locator("[data-testid='today-earned-detail']")).toContainText("+٢");
+    await expect(page.locator("[data-testid='today-earned-detail']")).toContainText("+2");
   });
 });

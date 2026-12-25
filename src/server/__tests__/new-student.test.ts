@@ -44,7 +44,7 @@ describe("parseNewStudent — كلّ حقلٍ إلزاميّ يُفحص في ا�
   });
 
   it.each([
-    ["اسمٌ فارغ", { nameAsInId: " " }], ["هويةٌ ناقصة", { nationalId: "" }], ["هويةٌ وطنيّة لا تبدأ بـ١", { nationalId: "2000000000" }],
+    ["اسمٌ فارغ", { nameAsInId: " " }], ["هويةٌ ناقصة", { nationalId: "" }], ["هويةٌ وطنيّة لا تبدأ بـ1", { nationalId: "2000000000" }],
     ["حالةٌ أسريّة خارج القائمة", { familyStatus: "x" }], ["حلقةٌ ليست له", { circleId: "c9" }], ["تاريخٌ لا وجود له", { birthDate: "2016-02-31" }],
     ["ميلادٌ في المستقبل", { birthDate: "2999-01-01" }], ["جوالٌ ناقص", { guardianPhone: "05000" }], ["جنسٌ غير معروف", { gender: "X" }],
     ["سورةٌ خارج المصحف", { reachedSurah: 115 }],
@@ -72,7 +72,7 @@ describe("createNewStudent", () => {
     return { circle, actor, input };
   }
 
-  it("يشفّر الهوية، ويعطي وليّ الأمر الجديد رابطاً، ولا رابط لمن دون ١٣ ولو كُتب جواله", async () => {
+  it("يشفّر الهوية، ويعطي وليّ الأمر الجديد رابطاً، ولا رابط لمن دون 13 ولو كُتب جواله", async () => {
     const { actor, input } = await scaffold();
     const r = await createNewStudent(actor, input({ studentPhone: "+966500000002" }), prisma, provider());
     expect(r.links).toHaveLength(1);
@@ -87,7 +87,7 @@ describe("createNewStudent", () => {
     expect(link.purpose).toBe(ActivationPurpose.ACTIVATE);
   });
 
-  it("١٣ سنة فأكثر وله جوال: رابطان", async () => {
+  it("13 سنة فأكثر وله جوال: رابطان", async () => {
     const { actor, input } = await scaffold();
     const r = await createNewStudent(actor, input({ birthDate: years(15), studentPhone: "+966500000002" }), prisma, provider());
     expect(r.links.map((l) => [l.who, l.state])).toEqual([["GUARDIAN", "CREATED"], ["STUDENT", "CREATED"]]);

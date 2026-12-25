@@ -47,7 +47,7 @@ describe("computeStreak — الحاليّة والأطول", () => {
   });
 });
 
-describe("mergeProgramDays — جمع البرامج (AND، §٤)", () => {
+describe("mergeProgramDays — جمع البرامج (AND، §4)", () => {
   it("كلاهما إتمام ⟵ إتمام", () => {
     const m = mergeProgramDays([marks([[d(1), "COMPLETE"]]), marks([[d(1), "COMPLETE"]])]);
     expect(m).toEqual([{ date: d(1), status: "COMPLETE" }]);
@@ -76,7 +76,7 @@ describe("mergeProgramDays — جمع البرامج (AND، §٤)", () => {
     expect(one.find((x) => x.date === d(2))?.status).toBe("COMPLETE");
   });
 
-  it("الدمج ثمّ الحساب: برنامجان، يومٌ ثالثٌ جارٍ ⟵ الحاليّة ٢", () => {
+  it("الدمج ثمّ الحساب: برنامجان، يومٌ ثالثٌ جارٍ ⟵ الحاليّة 2", () => {
     const merged = mergeProgramDays([
       marks([[d(1), "COMPLETE"], [d(2), "COMPLETE"], [d(3), "COMPLETE"]]),
       marks([[d(1), "COMPLETE"], [d(2), "COMPLETE"], [d(3), "OPEN"]]),

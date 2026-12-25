@@ -34,7 +34,7 @@ const AnalyticsBar = dynamic(
 
 function pct(v: number | null): string {
   if (v === null) return "—";
-  return `${arNum(Math.round(v * 100))}٪`;
+  return `${arNum(Math.round(v * 100))}%`;
 }
 
 function reasonLabel(code: FollowUpCode): string {

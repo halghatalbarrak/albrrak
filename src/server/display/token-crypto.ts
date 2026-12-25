@@ -16,7 +16,7 @@ function getKey(): Buffer {
   const raw = process.env.DISPLAY_TOKEN_KEY;
   if (!raw) throw new Error("DISPLAY_TOKEN_KEY غير مضبوط — تعذّر نسخ الرابط.");
   const key = Buffer.from(raw, "base64");
-  if (key.length !== 32) throw new Error("DISPLAY_TOKEN_KEY يجب أن يكون ٣٢ بايت (base64) لخوارزمية AES-256.");
+  if (key.length !== 32) throw new Error("DISPLAY_TOKEN_KEY يجب أن يكون 32 بايت (base64) لخوارزمية AES-256.");
   return key;
 }
 

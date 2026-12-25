@@ -10,7 +10,7 @@ describe("ayah-nav — تنقّل الآيات بترتيب مراقي", () => {
     expect(nextInMaraqi(2, 100)).toEqual({ surah: 2, ayah: 101 });
   });
 
-  it("+ آية عند نهاية الفاتحة ينتقل إلى الناس آية ١", () => {
+  it("+ آية عند نهاية الفاتحة ينتقل إلى الناس آية 1", () => {
     expect(AYAH_COUNTS[1]).toBe(7);
     expect(nextInMaraqi(1, 7)).toEqual({ surah: 114, ayah: 1 });
   });

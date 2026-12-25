@@ -20,7 +20,7 @@ async function scaffold() {
   });
   const sub = await prisma.stage.create({
     data: {
-      programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 1, nameAr: "ح٦٠",
+      programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 1, nameAr: "ح60",
       parentId: main.id, hizbNumber: 60, fromSurah: 87, fromAyah: 1, toSurah: 114, toAyah: 6,
     },
   });
@@ -35,7 +35,7 @@ async function scaffold() {
   return { teacher, student, sub };
 }
 
-describe("الحكم ٦ — التسميع مرن، الاختبار محايد", () => {
+describe("الحكم 6 — التسميع مرن، الاختبار محايد", () => {
   it("المعلّم يُسمِّع طالبه (ترسيخ ومراجعة) — مسموح", async () => {
     const { teacher, student } = await scaffold();
     await expect(

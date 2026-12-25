@@ -6,7 +6,7 @@ import { EventQueue, MemoryQueueStore } from "../event-queue";
 
 const fe = (type: string, ms: number, extra: Partial<FoldEvent> = {}): FoldEvent => ({ type, occurredAtMs: ms, page: null, reason: null, makeupForDate: null, ...extra });
 
-describe("day-fold — قاعدة «أخطأت» (§٤٫١)، محايدةٌ لترتيب الوصول", () => {
+describe("day-fold — قاعدة «أخطأت» (§4.1)، محايدةٌ لترتيب الوصول", () => {
   it("خطأٌ ضمن الثلاث الأولى يصفّر؛ بعدها لا يُحسب؛ والتراجع يُنقص واحدًا", () => {
     // reps,reps,error(تصفير),reps,reps,reps ⟵ reps=3 repErrors=1
     const seq: FoldEvent[] = [

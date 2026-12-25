@@ -5,8 +5,8 @@ export const donorAr = {
   // بطاقات المؤشّرات
   cardStudents: "الطلاب النشطون",
   cardCircles: "الحلقات النشطة",
-  cardAttendance30: "الحضور (٣٠ يوماً)",
-  cardMastered30: "جلسات حفظٍ مُتقَنة (٣٠ يوماً)",
+  cardAttendance30: "الحضور (30 يوماً)",
+  cardMastered30: "جلسات حفظٍ مُتقَنة (30 يوماً)",
   cardKhatm: "طلاب أتمّوا حفظ القرآن",
 
   // جدول الاتجاه الشهريّ

@@ -28,7 +28,7 @@ async function token(): Promise<string | null> {
 }
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA-u-nu-latn", { year: "numeric", month: "short", day: "numeric" });
 }
 
 export default function TrashPage() {

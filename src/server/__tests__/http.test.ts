@@ -62,7 +62,7 @@ function bornYearsAgo(years: number): string {
 }
 
 describe("POST /api/applications — عام بلا مصادقة", () => {
-  it("طفل ١٢: 201 بلا مصادقة، ثم القبول (مدير) لا يُنشئ auth", async () => {
+  it("طفل 12: 201 بلا مصادقة، ثم القبول (مدير) لا يُنشئ auth", async () => {
     const nat = await createNationality(prisma);
     const rel = await createGuardianRelation(prisma);
     const manager = await actor([Role.CIRCLE_MANAGER]);
@@ -145,7 +145,7 @@ describe("المصادقة والصلاحية على حدّ HTTP", () => {
     expect(res.status).toBe(401);
   });
 
-  it("دون ١٣ مستحيل انتحاله: لا authId ⟵ JWT بمعرّفه لا يحلّ إلى أحد ← 403/401", async () => {
+  it("دون 13 مستحيل انتحاله: لا authId ⟵ JWT بمعرّفه لا يحلّ إلى أحد ← 403/401", async () => {
     // نقبل طفلًا عمره ١٢ ⟵ سجلّ User بلا authId.
     const registrar = await createUser(prisma);
     const app = await submitApplication(
@@ -353,7 +353,7 @@ describe("GET /api/me — المستخدم عن نفسه", () => {
   });
 });
 
-describe("كشف رقم الهوية — للمُسجِّل فقط، بسطر سجل (م٥)", () => {
+describe("كشف رقم الهوية — للمُسجِّل فقط، بسطر سجل (م5)", () => {
   async function makeApp() {
     return submitApplication(
       await buildApplicationInput(prisma, {

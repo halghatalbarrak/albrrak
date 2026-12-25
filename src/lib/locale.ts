@@ -1,5 +1,5 @@
 // ═══════════════ التوطين — الأساس (PR-1، بلا تغيّرٍ ظاهرٍ للعربية) ═══════════════
-// العربية افتراضية. en وru: LTR وأرقام غربية. ar: RTL وأرقام مشرقية. المرجع: docs/I18N_GLOSSARY.md.
+// العربية افتراضية. en وru: LTR وأرقام إنجليزيّة. ar: RTL وأرقام إنجليزيّة. المرجع: docs/I18N_GLOSSARY.md.
 
 export const LOCALES = ["ar", "en", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];

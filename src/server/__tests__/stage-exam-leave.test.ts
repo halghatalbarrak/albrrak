@@ -27,7 +27,7 @@ describe("حساب مهلة الإجازة (دوالٌّ نقيّة)", () => {
     // الخميس ١ يناير ٢٠٢٦ + ٧ = الخميس ٨ (لا تخطّي للجمعة/السبت).
     expect(toUtcDateOnly(addCalendarDays(new Date("2026-01-01"), 7)).toISOString().slice(0, 10)).toBe("2026-01-08");
   });
-  it("computeEffectiveEndsOn: الأساس + تأجيل المعلّم (٧) + تأجيلات الإدارة (٧ لكلٍّ)", () => {
+  it("computeEffectiveEndsOn: الأساس + تأجيل المعلّم (7) + تأجيلات الإدارة (7 لكلٍّ)", () => {
     const base = new Date("2026-03-08");
     expect(computeEffectiveEndsOn(base, false, 0).toISOString().slice(0, 10)).toBe("2026-03-08");
     expect(computeEffectiveEndsOn(base, true, 0).toISOString().slice(0, 10)).toBe("2026-03-15");
@@ -75,7 +75,7 @@ describe("بدء إجازة اختبار المرحلة ببلوغ الجبهة 
     expect(count).toBe(0);
   });
 
-  it("بلوغ الجبهة نهايةَ سورة الحدّ (النبأ ٧٨:٤٠) يبدأ إجازةً ٧ أيّام", async () => {
+  it("بلوغ الجبهة نهايةَ سورة الحدّ (النبأ 78:40) يبدأ إجازةً 7 أيّام", async () => {
     const { main, teacher, student } = await scaffold();
     await hifz(student.id, teacher.id, 78, 1, 40); // الجبهة بلغت نهاية النبأ = حدّ المرحلة
     const leave = await prisma.stageExamLeave.findUniqueOrThrow({
@@ -110,8 +110,8 @@ async function seedLeave(studentId: string, mainStageId = "main-1") {
   });
 }
 
-describe("تأجيل اختبار المرحلة (البند ١)", () => {
-  it("المعلّم يؤجّل مرّةً (+٧)، والثانية تُرفض", async () => {
+describe("تأجيل اختبار المرحلة (البند 1)", () => {
+  it("المعلّم يؤجّل مرّةً (+7)، والثانية تُرفض", async () => {
     const { student, teacher } = await scaffold();
     await seedLeave(student.id);
 
@@ -125,7 +125,7 @@ describe("تأجيل اختبار المرحلة (البند ١)", () => {
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 
-  it("الإدارة تؤجّل بلا حدّ (+٧ لكلٍّ)", async () => {
+  it("الإدارة تؤجّل بلا حدّ (+7 لكلٍّ)", async () => {
     const { student } = await createStudent(prisma);
     const admin = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     await seedLeave(student.id);
@@ -139,7 +139,7 @@ describe("تأجيل اختبار المرحلة (البند ١)", () => {
     expect(r3.effectiveEndsOn).toBe("2026-03-29");
   });
 
-  it("معلّمٌ ليس معلّمَ الطالب ← ٤٠٣ بلا أثر", async () => {
+  it("معلّمٌ ليس معلّمَ الطالب ← 403 بلا أثر", async () => {
     const { student } = await scaffold();
     const other = await createUser(prisma, { roles: [Role.TEACHER] });
     const leave = await seedLeave(student.id);
@@ -205,7 +205,7 @@ async function seedPendingTransition(studentId: string, examinerId: string) {
   });
 }
 
-describe("البوّابة المطلقة assertReadyForStageExam (البند ١)", () => {
+describe("البوّابة المطلقة assertReadyForStageExam (البند 1)", () => {
   it("قبل انقضاء الإجازة ← يُرفض", async () => {
     const { student, main } = await readyScaffold(FUTURE);
     await expect(assertReadyForStageExam({ studentId: student.id, mainStageId: main.id })).rejects.toBeInstanceOf(ValidationError);
@@ -225,7 +225,7 @@ describe("البوّابة المطلقة assertReadyForStageExam (البند ١
   });
 });
 
-describe("قائمة الجاهزين listReadyForStageExam (البند ١)", () => {
+describe("قائمة الجاهزين listReadyForStageExam (البند 1)", () => {
   it("إجازةٌ انقضت + مختبِرٌ محايد ← يظهر بكامل أحزابه", async () => {
     const { student, reciter } = await readyScaffold(PAST);
     const list = await listReadyForStageExam(reciter.id);
@@ -251,7 +251,7 @@ describe("قائمة الجاهزين listReadyForStageExam (البند ١)", ()
   });
 });
 
-describe("في الإجازة listOnLeaveForStaff (البند ١)", () => {
+describe("في الإجازة listOnLeaveForStaff (البند 1)", () => {
   it("الإدارة ترى الطالب في إجازته مع إمكان التأجيل", async () => {
     const { student, main } = await readyScaffold(FUTURE);
     const admin = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });

@@ -29,7 +29,7 @@ async function coreScaffold() {
     create: { key: ProgramKey.MARAQI, nameAr: "مراقي" },
   });
   const main = await prisma.stage.create({
-    data: { programId: program.id, kind: StageKind.MAIN_STAGE, ordinal: 1, nameAr: "م١" },
+    data: { programId: program.id, kind: StageKind.MAIN_STAGE, ordinal: 1, nameAr: "م1" },
   });
   await prisma.stage.create({
     data: {
@@ -47,7 +47,7 @@ async function coreScaffold() {
 
   // المسار (يمثّل نتيجة اختبار القراءة + تعيين المسار)
   const track = await prisma.track.create({
-    data: { programId: program.id, nameAr: "صفحة ١٥", linesPerDay: 15, ordinal: 1 },
+    data: { programId: program.id, nameAr: "صفحة 15", linesPerDay: 15, ordinal: 1 },
   });
   await prisma.trackUnit.createMany({
     data: [

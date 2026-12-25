@@ -20,7 +20,7 @@ describe("أيّام الحلقة الفعليّة", () => {
 
 describe("fullDate — هجريٌّ وميلاديٌّ كاملان", () => {
   it("اليوم والتاريخ والشهر والسنة بكلّ لغة", () => {
-    expect(fullDate("2026-12-23", "ar")).toEqual({ hijri: "الأربعاء ١٤ رجب ١٤٤٨هـ", gregorian: "٢٣ ديسمبر ٢٠٢٦م" });
+    expect(fullDate("2026-12-23", "ar")).toEqual({ hijri: "الأربعاء 14 رجب 1448هـ", gregorian: "23 ديسمبر 2026م" });
     expect(fullDate("2026-12-23", "en")).toEqual({ hijri: "Wednesday 14 Rajab 1448 AH", gregorian: "23 December 2026" });
     expect(fullDate("2026-12-23", "ru").hijri).toMatch(/^среда 14 раджаб 1448 г\. х\.$/);
   });
@@ -28,6 +28,6 @@ describe("fullDate — هجريٌّ وميلاديٌّ كاملان", () => {
     const next = addCircleDays("2026-06-15", 5);
     expect(hijriParts("2026-06-15").year).toBe(1447);
     expect(hijriParts(next)).toMatchObject({ year: 1448, month: 1 });
-    expect(fullDate(next, "ar").hijri).toContain("محرم ١٤٤٨هـ");
+    expect(fullDate(next, "ar").hijri).toContain("محرم 1448هـ");
   });
 });

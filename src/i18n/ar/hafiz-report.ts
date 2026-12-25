@@ -31,7 +31,7 @@ export const hafizReportAr = {
   dEXCUSED: "معذور",
   dOPEN: "اليوم الجاري",
   pagesTitle: "محفوظه",
-  pagesTotal: "{n} وجه من ٦٠٤",
+  pagesTotal: "{n} وجه من 604",
   prior: "محفوظ سابق",
   priorNote: "{n} وجه حفظها قبل التحاقه، ولا يُعرف تاريخها.",
   learned: "حفظه في البرنامج",

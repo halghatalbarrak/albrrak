@@ -80,8 +80,8 @@ function parseSubStages(): Sub[] {
   return out;
 }
 
-describe("بذر مراقي — ترحيل 11_maraqi_stages_tracks (§٨)", () => {
-  it("HizbBoundary: ٦٠ حزبًا مطابقةٌ لملف الأحزاب الموقَّع حرفيًّا", () => {
+describe("بذر مراقي — ترحيل 11_maraqi_stages_tracks (§8)", () => {
+  it("HizbBoundary: 60 حزبًا مطابقةٌ لملف الأحزاب الموقَّع حرفيًّا", () => {
     const seeded = parseHizbBoundaries().sort((a, b) => a.hizb - b.hizb);
     expect(seeded).toHaveLength(60);
     expect(FILE).toHaveLength(60);
@@ -94,7 +94,7 @@ describe("بذر مراقي — ترحيل 11_maraqi_stages_tracks (§٨)", () =
     }
   });
 
-  it("٦٠ مرحلةً فرعيةً بترتيبٍ تنازليّ (ordinal = 61 − hizb)", () => {
+  it("60 مرحلةً فرعيةً بترتيبٍ تنازليّ (ordinal = 61 − hizb)", () => {
     const subs = parseSubStages();
     expect(subs).toHaveLength(60);
     const ordinals = subs.map((s) => s.ordinal).sort((a, b) => a - b);
@@ -104,7 +104,7 @@ describe("بذر مراقي — ترحيل 11_maraqi_stages_tracks (§٨)", () =
     expect(subs.find((s) => s.hizb === 60)!.ordinal).toBe(1);
   });
 
-  it("الحزب ١ كمرحلةٍ فرعية = البقرة ١–٧٤ (الفاتحة مقتطعة §٨٫٢)", () => {
+  it("الحزب 1 كمرحلةٍ فرعية = البقرة 1–74 (الفاتحة مقتطعة §8.2)", () => {
     const h1 = parseSubStages().find((s) => s.hizb === 1)!;
     expect(h1.id).toBe("mrq_sub_h1");
     expect(h1.ordinal).toBe(60);
@@ -115,16 +115,16 @@ describe("بذر مراقي — ترحيل 11_maraqi_stages_tracks (§٨)", () =
     expect([raw.ss, raw.sa]).toEqual(["الفاتحة", 1]);
   });
 
-  it("الفاتحة تمهيدٌ منفصل (CHAPTER، ordinal ٠) خارج الستين", () => {
+  it("الفاتحة تمهيدٌ منفصل (CHAPTER، ordinal 0) خارج الستين", () => {
     expect(SQL).toMatch(/'mrq_prelude_fatiha',\s*'prog_maraqi',\s*'CHAPTER',\s*0/);
   });
 
-  it("٦ مراحل أصلية", () => {
+  it("6 مراحل أصلية", () => {
     const mains = SQL.match(/'mrq_main_\d+',\s*'prog_maraqi',\s*'MAIN_STAGE'/g) ?? [];
     expect(mains).toHaveLength(6);
   });
 
-  it("٨ مسارات بأسطرٍ يوميّة من §٨٫٥ (٣..٧٥)", () => {
+  it("8 مسارات بأسطرٍ يوميّة من §8.5 (3..75)", () => {
     const re = /'mrq_trk_\d+',\s*'prog_maraqi',\s*'[^']*',\s*([\d.]+),\s*(\d+),\s*true/g;
     const lines: number[] = [];
     let m: RegExpExecArray | null;
@@ -132,7 +132,7 @@ describe("بذر مراقي — ترحيل 11_maraqi_stages_tracks (§٨)", () =
     expect(lines.sort((a, b) => a - b)).toEqual([3, 5, 7.5, 15, 30, 45, 60, 75]);
   });
 
-  it("لا تظهر كلمة «حزب» في اسم أيّ مرحلةٍ فرعية (§٨٫٢: الطالب لا يراها)", () => {
+  it("لا تظهر كلمة «حزب» في اسم أيّ مرحلةٍ فرعية (§8.2: الطالب لا يراها)", () => {
     expect(parseSubStages().some((s) => s.label.includes("حزب"))).toBe(false);
   });
 });

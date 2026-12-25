@@ -21,7 +21,7 @@ async function scaffold() {
   return { program, circle, user, student, guardian };
 }
 
-describe("renderWeeklyReport — بالحدود، بلا رقم حزب، أرقامٌ هنديّة", () => {
+describe("renderWeeklyReport — بالحدود، بلا رقم حزب، أرقامٌ إنجليزيّة", () => {
   it("طالبٌ حاضرٌ وحافظ ⟵ تقريرٌ بالحدود بلا كلمة «حزب»", async () => {
     const { circle, student } = await scaffold();
     for (const d of ["2026-05-03", "2026-05-04", "2026-05-05", "2026-05-06"]) {
@@ -32,7 +32,7 @@ describe("renderWeeklyReport — بالحدود، بلا رقم حزب، أرق�
     const r = await renderWeeklyReport(student.id, SUN, prisma);
     expect(r).not.toBeNull();
     expect(r!.present).toBe(4);
-    expect(r!.body).toContain("حضر ٤ من ٥"); // أرقامٌ هنديّة
+    expect(r!.body).toContain("حضر 4 من 5"); // أرقامٌ إنجليزيّة
     expect(r!.body).not.toContain("حزب"); // §٨٫٢
     expect(r!.subject).toContain("تقرير الأسبوع");
   });

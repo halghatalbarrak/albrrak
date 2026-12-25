@@ -29,7 +29,7 @@ describe("ملفّ الحافظ — افتراضات التثبيت", () => {
 });
 
 describe("سلّم التثبيت (MuddakirTathbitDegree)", () => {
-  it("العشر درجاتٌ بقيم §١٢، مفتاحُها degreeNo فريد", async () => {
+  it("العشر درجاتٌ بقيم §12، مفتاحُها degreeNo فريد", async () => {
     await prisma.muddakirTathbitDegree.createMany({
       data: LADDER.map(([degreeNo, dailyJuz, khatmaDays, khatmaCount]) => ({ degreeNo, dailyJuz, khatmaDays, khatmaCount })),
     });

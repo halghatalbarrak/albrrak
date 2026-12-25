@@ -93,7 +93,7 @@ function setupGuardian(page: Page) {
 // ١) دعوة الجوال — الإدارة ترسل والجلسة تتحدّث
 // ════════════════════════════════════════
 
-test("١ — الإدارة ترسل دعوة جوال وتظهر حالة «أُرسِل»", async ({ page, context }) => {
+test("1 — الإدارة ترسل دعوة جوال وتظهر حالة «أُرسِل»", async ({ page, context }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await setupAdmin(page);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
@@ -145,7 +145,7 @@ test("١ — الإدارة ترسل دعوة جوال وتظهر حالة «أ�
 // ٢) وليّ الأمر يوافق على طفلٍ ويرفض آخر
 // ════════════════════════════════════════
 
-test("٢ — وليّ الأمر يوافق على طفلٍ ويرفض آخر عبر صفحة الموافقة", async ({ page }) => {
+test("2 — وليّ الأمر يوافق على طفلٍ ويرفض آخر عبر صفحة الموافقة", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupGuardian(page);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
@@ -202,7 +202,7 @@ test("٢ — وليّ الأمر يوافق على طفلٍ ويرفض آخر ع
 // ٣) لوحة الدعوات تعكس قرارات الموافقة
 // ════════════════════════════════════════
 
-test("٣ — لوحة الدعوات تعرض حالة APPROVED و REJECTED بعد الموافقة", async ({ page }) => {
+test("3 — لوحة الدعوات تعرض حالة APPROVED و REJECTED بعد الموافقة", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await setupAdmin(page);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
@@ -243,7 +243,7 @@ test("٣ — لوحة الدعوات تعرض حالة APPROVED و REJECTED بع
 // ٤) قائمة الحافلة تعرض الطالب الموافق + البرنامج
 // ════════════════════════════════════════
 
-test("٤ — قائمة الحافلة تعرض الطالب الموافق وبرنامج الرحلة", async ({ page }) => {
+test("4 — قائمة الحافلة تعرض الطالب الموافق وبرنامج الرحلة", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await setupAdmin(page);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));

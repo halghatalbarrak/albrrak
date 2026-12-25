@@ -72,7 +72,7 @@ test("مدير مُدّكِر يرى نموذج الإضافة", async ({ page }
   await expect(page.locator("input").first()).toBeVisible();
 });
 
-test("إضافة حافظ قديم (محفوظه المرحلة ١) → معاينة → نجاح", async ({ page }) => {
+test("إضافة حافظ قديم (محفوظه المرحلة 1) → معاينة → نجاح", async ({ page }) => {
   await setupManagerPage(page);
 
   const capturedBodies: unknown[] = [];
@@ -95,8 +95,8 @@ test("إضافة حافظ قديم (محفوظه المرحلة ١) → معاي
   await page.getByText("قديم (حفظ من قبل)").click();
 
   // المحفوظ السابق: مرحلةٌ كاملة باختصار، والبداية أوّل غير محفوظ
-  await page.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "المرحلة ١" });
-  await expect(page.getByTestId("position-new")).toContainText("الوجه ١٠٢");
+  await page.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "المرحلة 1" });
+  await expect(page.getByTestId("position-new")).toContainText("الوجه 102");
 
   // انقر معاينة
   await page.getByRole("button", { name: /معاينة/ }).click();
@@ -128,10 +128,10 @@ test("«من الناس»: محفوظه جزءٌ، والخلاصة في الم�
   await page.locator("input").first().fill("حافظ تجريبي");
   await page.getByText("قديم (حفظ من قبل)").click();
   await page.getByRole("radio", { name: "من الناس" }).check();
-  await page.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "الجزء ٣٠" });
+  await page.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "الجزء 30" });
   await page.getByRole("button", { name: /معاينة/ }).click();
   await expect(page.getByRole("row", { name: "اتجاه الحفظ من الناس" })).toBeVisible();
-  await expect(page.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة ٦: الأوجه ٥٠٣–٥٨١");
+  await expect(page.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة 6: الأوجه 503–581");
   await page.getByRole("button", { name: /حفظ الحافظ/ }).click();
   await expect(page.getByText("أُضيف الحافظ بنجاح")).toBeVisible();
   expect(sent).toMatchObject([{ fromNas: true, startPage: 503, memorized: [[582, 604]], isLegacy: true }]);

@@ -92,8 +92,8 @@ describe("«طلبات تنتظرك»: كلّ عددٍ يساوي ما تعرض�
     expect(pending).toHaveLength(1);
 
     const cards = (await getSummary({ id: user.id, roles: [role] }, prisma)).cards;
-    expect(cards.find((c) => c.key === "approvals")?.value).toBe("٥");
-    expect(cards.find((c) => c.key === "apps")?.value).toBe("٢");
+    expect(cards.find((c) => c.key === "approvals")?.value).toBe("5");
+    expect(cards.find((c) => c.key === "apps")?.value).toBe("2");
   });
 
   it("من لا يملك صفحات البتّ لا يُعَدّ له ما لا يفتحه", async () => {

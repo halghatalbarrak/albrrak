@@ -139,7 +139,7 @@ export default function CivilBaseLadderPage() {
               <strong>{tpr("yourPositionNow")}</strong>{" "}
               {position.current.chapterName ? <>الباب «{position.current.chapterName}» — </> : null}
               الدرس «{position.current.lessonName}» (الدرس {position.current.lessonIndexInChapter} من {position.current.lessonsInChapter})
-              {" · "}أتممتَ {position.completedLessons} من {position.totalLessons} ({position.percent}٪)
+              {" · "}أتممتَ {position.completedLessons} من {position.totalLessons} ({position.percent}%)
               {position.deferredIsLatest ? <> · <strong style={{ color: ui.color.bronze }}>{tpr("lastSessionDeferred")}</strong></> : null}
             </>
           ) : (
@@ -149,7 +149,7 @@ export default function CivilBaseLadderPage() {
       )}
       {view.ladder.progress && (
         <p style={{ color: ui.color.muted }}>
-          تقدّمك بالوزن: {view.ladder.progress.percent}٪ (
+          تقدّمك بالوزن: {view.ladder.progress.percent}% (
           {view.ladder.progress.completedWeight}/{view.ladder.progress.totalWeight})
         </p>
       )}

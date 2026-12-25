@@ -103,7 +103,7 @@ export const adminHomeAr = {
   fEmpty: "لا أحد يحتاج متابعة اليوم.",
   fABSENT_CONSECUTIVE: "غاب يومين متتاليين أو أكثر",
   fREPEATED_SECTION: "يكرّر المقطع نفسه ولم يُتقنه",
-  fNO_HIFZ_PROGRESS: "لا حفظ جديد منذ ٧ أيّام",
+  fNO_HIFZ_PROGRESS: "لا حفظ جديد منذ 7 أيّام",
   fNO_GUARDIAN: "بلا وليّ أمر مرتبط",
   fNO_TRACK: "بلا مسار حفظ",
   fAWAITING_PACE: "ينتظر اختبار المقطع",

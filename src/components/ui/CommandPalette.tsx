@@ -78,7 +78,7 @@ export function CommandPalette() {
             else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
             else if (e.key === "Enter" && flat[active]) { e.preventDefault(); go(flat[active]); }
           }}
-          placeholder="ابحث: اسم طالب · حلقة · «حزب ٥» · «١١٢:١»…"
+          placeholder="ابحث: اسم طالب · حلقة · «حزب 5» · «112:1»…"
           style={{ border: "none", borderBottom: `1px solid ${ui.color.border}`, padding: `${sp(4)} ${sp(5)}`, fontSize: ui.text.lg, fontFamily: ui.font, color: ui.color.text, outline: "none" }}
         />
         <div style={{ overflowY: "auto" }}>

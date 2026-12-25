@@ -88,7 +88,7 @@ describe("الرمز الملغى وحدّ المعدّل", () => {
     expect(await getPublicScreen(token, "1.2.3.4", prisma, NOW)).toEqual({ ok: false, status: 404 });
   });
 
-  it("withinRateLimit: ٤٠ مسموحة والحادية والأربعون تتجاوز", async () => {
+  it("withinRateLimit: 40 مسموحة والحادية والأربعون تتجاوز", async () => {
     let lastOk = true;
     for (let i = 0; i < 41; i++) lastOk = await withinRateLimit("tok", "9.9.9.9", prisma, NOW);
     expect(lastOk).toBe(false);

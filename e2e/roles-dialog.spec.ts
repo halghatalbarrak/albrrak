@@ -47,7 +47,7 @@ const MOCK_GUARDIAN_USER = {
 // ═══════════════════════════════════════════════════════════════
 // اختبار: SUPER_ADMIN يفتح النافذة ويعدّل الأدوار ويحفظ
 // ═══════════════════════════════════════════════════════════════
-test("ب-٧: SUPER_ADMIN يفتح نافذة الأدوار ويضيف مُسجِّل ويحفظ", async ({ page }) => {
+test("ب-7: SUPER_ADMIN يفتح نافذة الأدوار ويضيف مُسجِّل ويحفظ", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // وضع session مزيّف
@@ -117,7 +117,7 @@ test("ب-٧: SUPER_ADMIN يفتح نافذة الأدوار ويضيف مُسج�
 // ═══════════════════════════════════════════════════════════════
 // اختبار: وليّ أمر مع أبناء — الخانة معطَّلة وتظهر الأسماء
 // ═══════════════════════════════════════════════════════════════
-test("ب-٨: نافذة أدوار وليّ الأمر — الخانة معطَّلة والأبناء مرئيّون", async ({ page }) => {
+test("ب-8: نافذة أدوار وليّ الأمر — الخانة معطَّلة والأبناء مرئيّون", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
 
   await page.addInitScript((session) => {
@@ -171,8 +171,8 @@ for (const width of [390, 1300]) {
     await page.route("**/api/admin/users/*", (r) => { sent.push(r.request().postDataJSON()); return r.fulfill({ json: {} }); });
 
     await page.goto("/admin/users");
-    await expect(page.getByTestId("tabAll")).toHaveText("الكل٣");
-    await expect(page.getByTestId("tabGuardians")).toHaveText("أولياء الأمور٢");
+    await expect(page.getByTestId("tabAll")).toHaveText("الكل3");
+    await expect(page.getByTestId("tabGuardians")).toHaveText("أولياء الأمور2");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     await page.getByTestId("tabNameless").click();

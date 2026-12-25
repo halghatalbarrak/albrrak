@@ -46,7 +46,7 @@ describe("softDeleteScreen", () => {
 
   it("يرفض حذف شاشةٍ محذوفة", async () => {
     const actor = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
-    const { id } = await prisma.displayScreen.create({ data: { kind: DisplayScreenKind.MOSQUE, nameAr: "شاشة ٢" } });
+    const { id } = await prisma.displayScreen.create({ data: { kind: DisplayScreenKind.MOSQUE, nameAr: "شاشة 2" } });
     await softDeleteScreen(actor.id, id, prisma);
     await expect(softDeleteScreen(actor.id, id, prisma)).rejects.toBeInstanceOf(ValidationError);
   });
@@ -75,7 +75,7 @@ describe("softDeleteSchedule", () => {
   it("يرفض حذف موعدٍ محذوف", async () => {
     const actor = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const prog = await createProgram(prisma, ProgramKey.MARAQI);
-    const { id: screenId } = await prisma.displayScreen.create({ data: { kind: DisplayScreenKind.MOSQUE, nameAr: "ش٢" } });
+    const { id: screenId } = await prisma.displayScreen.create({ data: { kind: DisplayScreenKind.MOSQUE, nameAr: "ش2" } });
     const { id: schedId } = await addSchedule(actor.id, screenId, {
       startMode: "PRAYER" as never, prayer: "FAJR" as never, rel: "AFTER" as never, offsetMin: 5,
       durationMin: 20, contentMode: "PROGRAM" as never, programId: prog.id,
@@ -106,7 +106,7 @@ describe("softDeletePointItem", () => {
 
   it("يرفض حذف بندٍ محذوف", async () => {
     const actor = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
-    const item = await createPointItem(actor.id, { nameAr: "بند ٢", value: 10, grantSource: PointGrantSource.ADMIN, limitPeriod: PointLimitPeriod.NONE }, prisma);
+    const item = await createPointItem(actor.id, { nameAr: "بند 2", value: 10, grantSource: PointGrantSource.ADMIN, limitPeriod: PointLimitPeriod.NONE }, prisma);
     await softDeletePointItem(actor.id, item.id, prisma);
     await expect(softDeletePointItem(actor.id, item.id, prisma)).rejects.toBeInstanceOf(ValidationError);
   });
@@ -116,7 +116,7 @@ describe("softDeletePointItem", () => {
 describe("softDeleteMarketItem", () => {
   it("يضع deletedAt ويكتب AuditLog ويحذف من القائمة", async () => {
     const actor = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
-    const item = await createMarketItem(actor.id, { nameAr: "ثمرة ١", pricePoints: 50 }, prisma);
+    const item = await createMarketItem(actor.id, { nameAr: "ثمرة 1", pricePoints: 50 }, prisma);
 
     await softDeleteMarketItem(actor.id, item.id, prisma);
 
@@ -133,7 +133,7 @@ describe("softDeleteMarketItem", () => {
 
   it("يرفض حذف ثمرةٍ محذوفة", async () => {
     const actor = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
-    const item = await createMarketItem(actor.id, { nameAr: "ثمرة ٢", pricePoints: 20 }, prisma);
+    const item = await createMarketItem(actor.id, { nameAr: "ثمرة 2", pricePoints: 20 }, prisma);
     await softDeleteMarketItem(actor.id, item.id, prisma);
     await expect(softDeleteMarketItem(actor.id, item.id, prisma)).rejects.toBeInstanceOf(ValidationError);
   });

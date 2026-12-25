@@ -66,8 +66,8 @@ export function InstallButton() {
       {showIosHelp && (
         <div style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.md, padding: sp(3), maxWidth: 280, boxShadow: ui.shadowCard, fontFamily: ui.font, color: ui.color.text }}>
           <p style={{ margin: 0, fontWeight: 700 }}>{t("iosTitle")}</p>
-          <p style={{ margin: `${sp(2)} 0 0`, fontSize: ui.text.xs }}>١) {t("iosStep1")}</p>
-          <p style={{ margin: `${sp(1)} 0 0`, fontSize: ui.text.xs }}>٢) {t("iosStep2")}</p>
+          <p style={{ margin: `${sp(2)} 0 0`, fontSize: ui.text.xs }}>1) {t("iosStep1")}</p>
+          <p style={{ margin: `${sp(1)} 0 0`, fontSize: ui.text.xs }}>2) {t("iosStep2")}</p>
           <div style={{ marginTop: sp(2), textAlign: "start" }}>
             <Button size="sm" variant="ghost" onClick={() => setShowIosHelp(false)}>{t("iosClose")}</Button>
           </div>

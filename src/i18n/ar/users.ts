@@ -64,7 +64,7 @@ export const usersAr = {
   roleStudent: "طالب",
   guardianLinkedChildren: "الأبناء المرتبطون:",
   guardianCannotRemove: "لا يمكن إزالة دور «وليّ أمر» طالما المستخدم مرتبطٌ بأبناء.",
-  studentUnder13: "الحساب دون ١٣ سنة — لا يُمنح دور «طالب» يدويّاً.",
+  studentUnder13: "الحساب دون 13 سنة — لا يُمنح دور «طالب» يدويّاً.",
   studentNoBirthdate: "تاريخ الميلاد مجهول — يُضاف الدور يدويّاً بحذر.",
   muddakirHafizLabel: "حافظ مُدّكِر",
   muddakirHafizLink: "فتح ملف الحافظ",
@@ -106,9 +106,9 @@ export const usersAr = {
   newShellTitle: "إضافة كادر",
   crumbUsersNav: "المستخدمون",
   // admin/under-13
-  under13Note: "هذه الحسابات مُنشأةٌ قبل تطبيق م٤، ومحجوبٌ دخولها تلقائيًّا. لا حذف — الكشف فقط. تاريخ الميلاد الفارغ لا يمنع الدخول — يظهر هنا للاستكمال.",
+  under13Note: "هذه الحسابات مُنشأةٌ قبل تطبيق م4، ومحجوبٌ دخولها تلقائيًّا. لا حذف — الكشف فقط. تاريخ الميلاد الفارغ لا يمنع الدخول — يظهر هنا للاستكمال.",
   under13ErrLoad: "تعذّر التحميل.",
-  under13EmptyUnder: "لا حسابات دون ١٣ سنة.",
+  under13EmptyUnder: "لا حسابات دون 13 سنة.",
   under13EmptyNoBd: "لا حسابات بتاريخ ميلاد مفقود.",
 
   crumbNewStaff: "كادر جديد",

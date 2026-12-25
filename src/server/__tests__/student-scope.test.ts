@@ -43,7 +43,7 @@ const STUDENT_ROUTES: [string, Route, string][] = [
 ];
 
 describe("مسارات الطالب", () => {
-  it.each(STUDENT_ROUTES)("%s: معلّم غيره وطالبٌ آخر ٤٠٣، ومعلّمه والمدير ٢٠٠", async (_n, route, query) => {
+  it.each(STUDENT_ROUTES)("%s: معلّم غيره وطالبٌ آخر 403، ومعلّمه والمدير 200", async (_n, route, query) => {
     const s = await scaffold();
     const stranger = await actor([Role.STUDENT]);
     expect(await status(route, s.student.id, s.other.jwt, query)).toBe(403);
@@ -52,7 +52,7 @@ describe("مسارات الطالب", () => {
     expect(await status(route, s.student.id, s.manager.jwt, query)).toBe(200);
   });
 
-  it("qaidah-session: معلّم غيره ٤٠٣، ومعلّمه ٢٠٠", async () => {
+  it("qaidah-session: معلّم غيره 403، ومعلّمه 200", async () => {
     const s = await scaffold(ProgramKey.QAIDAH_MADANIYYAH);
     expect(await status(qaidahPosition, s.student.id, s.other.jwt)).toBe(403);
     expect(await status(qaidahPosition, s.student.id, s.own.jwt)).toBe(200);
@@ -64,7 +64,7 @@ describe("مسارات الطالب", () => {
     for (const [, route, query] of STUDENT_ROUTES) expect(await status(route, s.student.id, s.own.jwt, query)).toBe(403);
   });
 
-  it("البديل الموكَّل اليوم يقرأ طلاب الحلقة، وبعد إلغاء توكيله ٤٠٣", async () => {
+  it("البديل الموكَّل اليوم يقرأ طلاب الحلقة، وبعد إلغاء توكيله 403", async () => {
     const s = await scaffold();
     const today = makkahDayDate(new Date());
     const day = new Date(`${today}T00:00:00Z`);
@@ -86,7 +86,7 @@ describe("مسارات الطالب", () => {
 });
 
 describe("مسارات الحلقة والشهادة", () => {
-  it("طلابٌ بلا مسار: معلّم حلقةٍ أخرى وطالبٌ ٤٠٣ قراءةً وتعييناً", async () => {
+  it("طلابٌ بلا مسار: معلّم حلقةٍ أخرى وطالبٌ 403 قراءةً وتعييناً", async () => {
     const s = await scaffold();
     const stranger = await actor([Role.STUDENT]);
     for (const jwt of [s.other.jwt, stranger.jwt]) {

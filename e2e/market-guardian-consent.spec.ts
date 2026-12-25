@@ -56,8 +56,8 @@ const ITEM_CIRCLES_ONLY = {
   active: true,
 };
 
-test.describe("ج-١٢ج: موافقة وليّ الأمر", () => {
-  test("١) طالب دون ١٣ يطلب ثمرة → يظهر رسالة انتظار الموافقة", async ({ page }) => {
+test.describe("ج-12ج: موافقة وليّ الأمر", () => {
+  test("1) طالب دون 13 يطلب ثمرة → يظهر رسالة انتظار الموافقة", async ({ page }) => {
     await page.addInitScript((session) => {
       const orig = Storage.prototype.getItem;
       Storage.prototype.getItem = function (key: string) {
@@ -90,7 +90,7 @@ test.describe("ج-١٢ج: موافقة وليّ الأمر", () => {
     await expect(page.getByTestId("pending-guardian-msg")).toContainText("انتظار موافقة وليّ أمرك");
   });
 
-  test("٢) وليّ الأمر يرى الطلب المعلّق ويوافق عليه", async ({ page }) => {
+  test("2) وليّ الأمر يرى الطلب المعلّق ويوافق عليه", async ({ page }) => {
     await page.addInitScript((session) => {
       const orig = Storage.prototype.getItem;
       Storage.prototype.getItem = function (key: string) {
@@ -131,7 +131,7 @@ test.describe("ج-١٢ج: موافقة وليّ الأمر", () => {
     expect(approveCalled).toBe(true);
   });
 
-  test("٣) طالب مُدّكِر لا يرى ثمرةً نطاقها CIRCLES", async ({ page }) => {
+  test("3) طالب مُدّكِر لا يرى ثمرةً نطاقها CIRCLES", async ({ page }) => {
     await page.addInitScript((session) => {
       const orig = Storage.prototype.getItem;
       Storage.prototype.getItem = function (key: string) {

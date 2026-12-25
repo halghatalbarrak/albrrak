@@ -28,7 +28,7 @@ async function setup(unitCount: number, reached: number, policy?: { tarseekhUnit
   return { student, circle };
 }
 
-describe("نافذة الترسيخ الوحدويّة (مراقي ٢) — `tarseekhUnits` وحدةً سابقة", () => {
+describe("نافذة الترسيخ الوحدويّة (مراقي 2) — `tarseekhUnits` وحدةً سابقة", () => {
   it("أقلّ من النافذة ← كلّ المبلوغ ترسيخ، ولا راسخ", async () => {
     const { student } = await setup(5, 3);
     const c = await getConsolidation(student.id, prisma);
@@ -44,7 +44,7 @@ describe("نافذة الترسيخ الوحدويّة (مراقي ٢) — `tars
     expect(c.review.stockCount).toBe(0);
   });
 
-  it("فوق النافذة ← آخر ١٠ ترسيخ، والأقدم راسخ", async () => {
+  it("فوق النافذة ← آخر 10 ترسيخ، والأقدم راسخ", async () => {
     const { student } = await setup(12, 12);
     const c = await getConsolidation(student.id, prisma);
     expect(c.tarseekh.segments).toHaveLength(10);
@@ -61,7 +61,7 @@ describe("نافذة الترسيخ الوحدويّة (مراقي ٢) — `tars
     expect(c.review.stockCount).toBe(0);
   });
 
-  it("المقادير لكلّ مسار: نافذة ترسيخ ٣ ← الباقي راسخ", async () => {
+  it("المقادير لكلّ مسار: نافذة ترسيخ 3 ← الباقي راسخ", async () => {
     const { student } = await setup(10, 10, { tarseekhUnits: 3 });
     const c = await getConsolidation(student.id, prisma);
     expect(c.tarseekh.segments).toHaveLength(3);
@@ -69,7 +69,7 @@ describe("نافذة الترسيخ الوحدويّة (مراقي ٢) — `tars
   });
 });
 
-describe("المراجعة الوحدويّة (مراقي ٢)", () => {
+describe("المراجعة الوحدويّة (مراقي 2)", () => {
   it("المقدار اليوميّ = ⌈الراسخ ÷ أيّام المراجعة⌉", async () => {
     const { student } = await setup(26, 26); // راسخ ١٦، أيّام ٥ ← ⌈١٦ ÷ ٥⌉ = ٤
     const c = await getConsolidation(student.id, prisma);

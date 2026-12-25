@@ -105,7 +105,7 @@ test("وضع المانح لا يُظهر قائمة المتابعة ويعرض
 });
 
 // ═══ ٣) لقطة شاشة جوال ٣٩٠px ═══
-test("صفحة التحليلات على جوال ٣٩٠px", async ({ page }) => {
+test("صفحة التحليلات على جوال 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setupPage(page, ["CIRCLE_MANAGER"], DASHBOARD_ADMIN);
   await page.goto("/admin/analytics");

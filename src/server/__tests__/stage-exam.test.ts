@@ -19,8 +19,8 @@ const err = (pageNo: number) => ({ pageNo, errorType: "WORD" as const });
 
 // ═══════════════ دوالُّ نقيّة ═══════════════
 
-describe("جلسات الاختبار — عددها بعدد الأحزاب (الحكم ٧)", () => {
-  it("≤٢٠ ← جلسة · ٢١–٤٠ ← جلستان · >٤٠ ← ثلاث", () => {
+describe("جلسات الاختبار — عددها بعدد الأحزاب (الحكم 7)", () => {
+  it("≤20 ← جلسة · 21–40 ← جلستان · >40 ← ثلاث", () => {
     expect(sessionsForHizbCount(1)).toBe(1);
     expect(sessionsForHizbCount(20)).toBe(1);
     expect(sessionsForHizbCount(21)).toBe(2);
@@ -30,8 +30,8 @@ describe("جلسات الاختبار — عددها بعدد الأحزاب (ا
   });
 });
 
-describe("أيام الجلسات — متتالية بالتقويم شاملةً العطلة (استثناء الحكم ٣)", () => {
-  it("ثلاث جلساتٍ من الخميس ١ يناير ٢٠٢٦ ← تضمّ الجمعة والسبت (لا تُخطّى)", () => {
+describe("أيام الجلسات — متتالية بالتقويم شاملةً العطلة (استثناء الحكم 3)", () => {
+  it("ثلاث جلساتٍ من الخميس 1 يناير 2026 ← تضمّ الجمعة والسبت (لا تُخطّى)", () => {
     const dates = examSessionDates("2026-01-01", 3);
     expect(dates).toEqual(["2026-01-01", "2026-01-02", "2026-01-03"]);
     // فروق يومٍ واحدٍ بالضبط (لا إسقاط لأيّ يوم).
@@ -45,7 +45,7 @@ describe("أيام الجلسات — متتالية بالتقويم شاملة
   });
 });
 
-describe("تجميع مراتب الاختبار (الحكم ٧)", () => {
+describe("تجميع مراتب الاختبار (الحكم 7)", () => {
   it("رسوب حزبٍ = رسوب الكلّ", () => {
     expect(aggregateExamRanks(["EXCELLENT", "PASS", "FAIL"])).toEqual({ status: "FAILED", finalRank: "FAIL" });
   });
@@ -97,7 +97,7 @@ const clean = (h60: string, h59: string, h58: string): HizbExamInput[] => [
   { stageId: h58, errors: [] },
 ];
 
-describe("تسجيل اختبار المرحلة (الحكم ٧)", () => {
+describe("تسجيل اختبار المرحلة (الحكم 7)", () => {
   it("ثلاثة أحزاب ← جلسةٌ واحدة، ونجاحٌ بتميّز إن نظُفت", async () => {
     const { student, main, reciter, h60, h59, h58 } = await scaffold();
     const out = await recordStageExam(
@@ -143,7 +143,7 @@ describe("تسجيل اختبار المرحلة (الحكم ٧)", () => {
     expect(out.finalRank).toBe("PASS");
   });
 
-  it("مُختبِرٌ غير محايد (معلّم الطالب) ← يُرفض (الحكم ٦)", async () => {
+  it("مُختبِرٌ غير محايد (معلّم الطالب) ← يُرفض (الحكم 6)", async () => {
     const { student, main, teacher, h60, h59, h58 } = await scaffold();
     await expect(
       recordStageExam(

@@ -34,7 +34,7 @@ function RowCard({ r }: { r: Under13Row }) {
         <div>
           <span style={{ fontWeight: 700, fontSize: ui.text.base }}>{r.name}</span>
           <span style={{ marginInlineStart: sp(2), color: ui.color.muted, fontSize: ui.text.xs }}>
-            {r.birthDate ? new Date(r.birthDate).toLocaleDateString("ar-SA") : "تاريخ ميلاد غير مسجّل"}
+            {r.birthDate ? new Date(r.birthDate).toLocaleDateString("ar-SA-u-nu-latn") : "تاريخ ميلاد غير مسجّل"}
             {r.age !== null ? ` (${r.age} سنوات)` : ""}
           </span>
         </div>
@@ -71,7 +71,7 @@ export default function Under13Page() {
   if (!me) return null;
 
   return (
-    <AppShell roles={me.roles} userName={me.name ?? ""} activeHref="/admin" title="دون ١٣ — حسابات محجوبة" crumbs={CRUMBS}>
+    <AppShell roles={me.roles} userName={me.name ?? ""} activeHref="/admin" title="دون 13 — حسابات محجوبة" crumbs={CRUMBS}>
       <p style={{ color: ui.color.muted, fontSize: ui.text.xs, marginBottom: sp(3) }}>
         {tUsers("under13Note")}
       </p>

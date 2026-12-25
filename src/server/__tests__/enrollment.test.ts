@@ -23,7 +23,7 @@ async function setup() {
   return { c1, c2, student, manager };
 }
 
-describe("إسناد الطلاب للحلقات (م١)", () => {
+describe("إسناد الطلاب للحلقات (م1)", () => {
   it("الإسناد الأول ينشئ انتسابًا نشطًا ويُصدِر حدثًا", async () => {
     const { c1, student, manager } = await setup();
     const e = await enrollStudent({ studentId: student.id, circleId: c1.id, actorId: manager.id });

@@ -58,7 +58,7 @@ function mainProgress(studentId: string, mainId: string) {
   return prisma.stageProgress.findUnique({ where: { studentId_stageId: { studentId, stageId: mainId } } });
 }
 
-describe("اعتماد المدير + الانتقال (الحكم ٧، المرحلة ٧)", () => {
+describe("اعتماد المدير + الانتقال (الحكم 7، المرحلة 7)", () => {
   it("نجاح الاختبار ⟵ اقتراح STAGE_TRANSITION معلَّق تلقائيًّا", async () => {
     const s = await scaffold();
     const out = await passExam(s);
@@ -129,7 +129,7 @@ describe("اعتماد المدير + الانتقال (الحكم ٧، المر
     expect(out.approvalId).toBeNull(); // لا اقتراح للراسب
 
     await decideRetake(
-      { examId: out.examId, decidedBy: s.manager.id, scopeNote: "يعيد حزب ٥٩ خلال أسبوع", deadline: "2026-03-10" },
+      { examId: out.examId, decidedBy: s.manager.id, scopeNote: "يعيد حزب 59 خلال أسبوع", deadline: "2026-03-10" },
       prisma,
     );
     const ev = await prisma.event.findFirstOrThrow({ where: { type: "RETAKE_DECIDED", subjectId: out.examId } });

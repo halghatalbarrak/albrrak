@@ -23,7 +23,7 @@ async function muddakirStudent() {
   return { mud, student };
 }
 
-describe("التعيين والصلاحيّة (§٢)", () => {
+describe("التعيين والصلاحيّة (§2)", () => {
   it("مدير المنصّة يعيّن MANAGER؛ ومدير البرنامج يعيّن الباقي لا MANAGER؛ والعاجز يُرفض", async () => {
     const platform = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const mgr = await createUser(prisma, { roles: [] });

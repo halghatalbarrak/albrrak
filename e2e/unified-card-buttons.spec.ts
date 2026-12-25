@@ -125,7 +125,7 @@ async function openFirstStudent(page: Page) {
 // ═══════════════════════════════════════════════════════════════
 // الاختبارات
 // ═══════════════════════════════════════════════════════════════
-test.describe("الشاشة الموحّدة — أزرار البطاقة بعرض ٣٩٠px", () => {
+test.describe("الشاشة الموحّدة — أزرار البطاقة بعرض 390px", () => {
 
   // ── أزرار الحضور الأربعة المباشرة ──────────────────────────────
   test("أزرار الحضور الأربعة تُرسل الحالة الصحيحة للخادم", async ({ page }) => {
@@ -186,7 +186,7 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
     await openFirstStudent(page);
 
     // الافتراضي = ١؛ نضغط على «٢» ثم «أتقن»
-    const tryBtns = page.locator("button").filter({ hasText: /^[١٢٣]$/ });
+    const tryBtns = page.locator("button").filter({ hasText: /^[123]$/ });
     await tryBtns.nth(1).click(); // «٢»
     await page.locator("[data-testid='hifz-btn-mastered']").click();
     await expect.poll(() => hifzBodies.length, { timeout: 5_000 }).toBeGreaterThan(0);
@@ -342,13 +342,13 @@ test.describe("الشاشة الموحّدة — أزرار البطاقة بع�
   });
 
   // ── لقطات الجوال (البند ٤) ─────────────────────────────────────
-  test("لقطة شاشة جوال ٣٩٠px — البطاقة كاملة", async ({ page }) => {
+  test("لقطة شاشة جوال 390px — البطاقة كاملة", async ({ page }) => {
     await setupPage(page); // 390px
     await openFirstStudent(page);
     await page.screenshot({ path: "e2e/screenshots/mobile-390-card.png", fullPage: false });
   });
 
-  test("لقطة شاشة جوال ٣٦٠px — البطاقة كاملة", async ({ page }) => {
+  test("لقطة شاشة جوال 360px — البطاقة كاملة", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
 
     await page.addInitScript((session) => {

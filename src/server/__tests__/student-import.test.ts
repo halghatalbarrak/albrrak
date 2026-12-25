@@ -1,3 +1,4 @@
+import { toLatinDigits } from "@/lib/digits";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,7 +9,6 @@ import {
   parseGender,
   parseBirthDate,
   nationalIdKey,
-  toWesternDigits,
   validateRows,
   IMPORT_COLUMNS,
   type ReferenceItem,
@@ -36,8 +36,8 @@ function row(o: Partial<Record<string, string>>): string[] {
 }
 
 describe("تطبيع ومطابقة", () => {
-  it("toWesternDigits يحوّل المشرقية", () => {
-    expect(toWesternDigits("٠١٢٣٤٥٦٧٨٩")).toBe("0123456789");
+  it("toLatinDigits يحوّل المشرقية", () => {
+    expect(toLatinDigits("٠١٢٣٤٥٦٧٨٩")).toBe("0123456789");
   });
   it("normalizeArabic يوحّد الهمزة والتاء المربوطة والمسافات", () => {
     expect(normalizeArabic(" الأب  ")).toBe("الاب");
@@ -170,7 +170,7 @@ describe("validateRows", () => {
     expect(r.issues.some((i) => i.code === "alreadyPending")).toBe(true);
   });
 
-  it("طالبٌ ≥١٣ بلا جوال ⟵ خطأ", () => {
+  it("طالبٌ ≥13 بلا جوال ⟵ خطأ", () => {
     const text = csv(row({
       studentName: "مراهق", nationalId: "4444444444", nationality: "سعودي",
       birthDate: "2010-01-01", studentGender: "ذكر", guardianName: "ولي",

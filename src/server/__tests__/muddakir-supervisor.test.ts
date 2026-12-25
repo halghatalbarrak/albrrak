@@ -55,7 +55,7 @@ async function autoItem(eventType: AutoEventType, value: number) {
   return item;
 }
 
-describe("تسميع الوجه (§٤٫٢/§٦)", () => {
+describe("تسميع الوجه (§4.2/§6)", () => {
   it("markHeard: IN_RIBAT → HEARD، وتجاوزُ النافذة بعدها ⟵ IN_REVIEW", async () => {
     const { student, supUser } = await scaffold();
     // وجهٌ قديمٌ (تجاوز نافذة المسار ١ = ٢٠ يومًا) في الربط.
@@ -75,7 +75,7 @@ describe("تسميع الوجه (§٤٫٢/§٦)", () => {
   });
 });
 
-describe("الصلاحيّة (§٦ بند ٦): المشرف لحفّاظه فقط", () => {
+describe("الصلاحيّة (§6 بند 6): المشرف لحفّاظه فقط", () => {
   it("مشرفٌ لا يصل لحافظ غيره: markHeard والتفصيل يُرفضان، واللوحة لا تُظهره", async () => {
     const { student, supUser } = await scaffold();
     const stranger = await createUser(prisma, { roles: [Role.ARIF] }); // مشرفٌ بلا إسناد لهذا الحافظ
@@ -98,7 +98,7 @@ describe("الصلاحيّة (§٦ بند ٦): المشرف لحفّاظه فق�
   });
 });
 
-describe("تسجيل موضع الخطأ بمصدر SUPERVISOR (§٤٫٤/§٦)", () => {
+describe("تسجيل موضع الخطأ بمصدر SUPERVISOR (§4.4/§6)", () => {
   it("يُنشئ موضعًا بمصدر المشرف، يرفض موضعًا خارج المصحف، وidempotent", async () => {
     const { student, supUser } = await scaffold();
     await prisma.mushafLine.create({ data: { page: 5, lineNo: 3, startSurah: 2, startAyah: 1, endSurah: 2, endAyah: 2 } });
@@ -114,7 +114,7 @@ describe("تسجيل موضع الخطأ بمصدر SUPERVISOR (§٤٫٤/§٦)",
   });
 });
 
-describe("تأكيد انتظام الأسبوع وإصدار النقاط (§٦ بند ٣، §٧)", () => {
+describe("تأكيد انتظام الأسبوع وإصدار النقاط (§6 بند 3، §7)", () => {
   it("لا منح قبل التأكيد؛ وعنده تُصدَر دفعةً (أوجه مسموعة + أيّام متمّة − تقصير)، والتأكيد مرّتين لا يكرّر", async () => {
     const { student, supUser } = await scaffold();
     await autoItem(AutoEventType.MUDDAKIR_FACE_HEARD, 5);
@@ -182,7 +182,7 @@ describe("تأكيد انتظام الأسبوع وإصدار النقاط (§٦
   });
 });
 
-describe("علاج الأخطاء — الجلسات المتتالية (§٤٫٤)", () => {
+describe("علاج الأخطاء — الجلسات المتتالية (§4.4)", () => {
   it("جلساتٌ سليمةٌ متتاليةٌ تُغلق الموضع (treatmentCleanSessions=2)", async () => {
     const { student } = await scaffold({ treatmentLineReps: 3, treatmentCleanSessions: 2 });
     const d1 = dayPlus(weekStart, 0), d2 = dayPlus(weekStart, 1), d3 = dayPlus(weekStart, 2);
@@ -212,7 +212,7 @@ describe("علاج الأخطاء — الجلسات المتتالية (§٤٫�
   });
 });
 
-describe("وسم الأوجه الضعيفة (§٤٫٤)", () => {
+describe("وسم الأوجه الضعيفة (§4.4)", () => {
   it("يُوسم الوجه عند بلوغ أخطائه العتبة إن ضُبطت", async () => {
     const { student } = await scaffold({ weakFaceThreshold: 2 });
     await prisma.muddakirFace.create({ data: { studentId: student.id, page: 100, state: "IN_RIBAT", repErrors: 3 } });
@@ -230,7 +230,7 @@ describe("وسم الأوجه الضعيفة (§٤٫٤)", () => {
   });
 });
 
-describe("تغيير المسار ودورة المراجعة (§٤٫١/§٤٫٣/§٦)", () => {
+describe("تغيير المسار ودورة المراجعة (§4.1/§4.3/§6)", () => {
   it("طلب الحافظ يظهر للمشرف، والإقرار يضبط pendingTrack + الغد، ويُطبَّق من يومه", async () => {
     const { student, supUser } = await scaffold();
     // الحافظ يطلب المسار ٢ من صفحته (حدثٌ).

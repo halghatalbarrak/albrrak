@@ -8,7 +8,7 @@ import { gridToPlacement, currentJuzSurahs } from "../maraqi-grid";
 // اختبار المهمّة ٦ (program-placement-m2): reachedSurah=59، reachedAyah=24، outOfOrder=[البقرة].
 
 describe("gridToPlacement", () => {
-  it("مثال أحمد: الجزءان ٣٠ و٢٩ كاملان + الوصول إلى الحشر في الجزء ٢٨ + البقرة خارج الترتيب", () => {
+  it("مثال أحمد: الجزءان 30 و29 كاملان + الوصول إلى الحشر في الجزء 28 + البقرة خارج الترتيب", () => {
     const ahmad = gridToPlacement({
       fullyMemorizedJuz: [30, 29],
       reachedSurah: 59, // الحشر — موضع الوصول في الجزء الجاري (٢٨)
@@ -34,7 +34,7 @@ describe("gridToPlacement", () => {
     expect(manualOnly).toEqual(withGrid);
   });
 
-  it("جزءٌ واحدٌ (٣٠) ⟵ الجبهة عند السورة ٧٨ آخر آية، بلا خارج ترتيب", () => {
+  it("جزءٌ واحدٌ (30) ⟵ الجبهة عند السورة 78 آخر آية، بلا خارج ترتيب", () => {
     expect(gridToPlacement({ fullyMemorizedJuz: [30], singleSurahs: [], preciseRanges: [] })).toEqual({
       reachedSurah: 78,
       reachedAyah: 40,

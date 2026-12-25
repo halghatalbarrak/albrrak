@@ -12,8 +12,8 @@ const KHATMA_DAYS: [number, number][] = [
   [1, 30], [2, 15], [3, 10], [4, 8], [5, 6], [6, 5], [7, 5], [8, 4], [9, 4], [10, 3],
 ];
 
-describe("wardDayLengths / wardsPerKhatma — قِصَر آخر يوم (§١٢)", () => {
-  it("يقسّم ٣٠ جزءاً، وآخر يومٍ أقصر عند عدم القسمة التامّة", () => {
+describe("wardDayLengths / wardsPerKhatma — قِصَر آخر يوم (§12)", () => {
+  it("يقسّم 30 جزءاً، وآخر يومٍ أقصر عند عدم القسمة التامّة", () => {
     expect(wardDayLengths(1)).toEqual(Array(30).fill(1));
     expect(wardDayLengths(2)).toEqual(Array(15).fill(2));
     expect(wardDayLengths(4)).toEqual([4, 4, 4, 4, 4, 4, 4, 2]); // ٧×٤ ثمّ ٢
@@ -21,7 +21,7 @@ describe("wardDayLengths / wardsPerKhatma — قِصَر آخر يوم (§١٢)"
     expect(wardDayLengths(10)).toEqual([10, 10, 10]);
   });
 
-  it("أيّام الختمة تطابق جدول §١٢ لكلّ الدرجات", () => {
+  it("أيّام الختمة تطابق جدول §12 لكلّ الدرجات", () => {
     for (const [daily, days] of KHATMA_DAYS) expect(wardsPerKhatma(daily), `${daily} جزء/يوم`).toBe(days);
   });
 
@@ -33,13 +33,13 @@ describe("wardDayLengths / wardsPerKhatma — قِصَر آخر يوم (§١٢)"
 });
 
 describe("locateWardInDegree — موضع الورد وأجزاؤه (كلّ ختمةٍ من الفاتحة)", () => {
-  it("مقدار ٤: أوّل يومٍ ١..٤، آخر يومٍ ٢٩..٣٠، ثمّ ختمةٌ جديدة من ١", () => {
+  it("مقدار 4: أوّل يومٍ 1..4، آخر يومٍ 29..30، ثمّ ختمةٌ جديدة من 1", () => {
     expect(locateWardInDegree(0, 4)).toMatchObject({ khatmaIndex: 0, dayIndex: 0, fromJuz: 1, toJuz: 4 });
     expect(locateWardInDegree(6, 4)).toMatchObject({ dayIndex: 6, fromJuz: 25, toJuz: 28 });
     expect(locateWardInDegree(7, 4)).toMatchObject({ khatmaIndex: 0, dayIndex: 7, fromJuz: 29, toJuz: 30 }); // اليوم القصير
     expect(locateWardInDegree(8, 4)).toMatchObject({ khatmaIndex: 1, dayIndex: 0, fromJuz: 1, toJuz: 4 }); // ختمةٌ جديدة
   });
-  it("مقدار ١: كلّ يومٍ جزءٌ واحد", () => {
+  it("مقدار 1: كلّ يومٍ جزءٌ واحد", () => {
     expect(locateWardInDegree(0, 1)).toMatchObject({ fromJuz: 1, toJuz: 1 });
     expect(locateWardInDegree(29, 1)).toMatchObject({ khatmaIndex: 0, dayIndex: 29, fromJuz: 30, toJuz: 30 });
     expect(locateWardInDegree(30, 1)).toMatchObject({ khatmaIndex: 1, dayIndex: 0, fromJuz: 1, toJuz: 1 });
@@ -56,7 +56,7 @@ describe("wardAyahBound — حدود الآيات من حدود الأجزاء",
   });
 });
 
-describe("composeDayWards — مؤشّر التعويض (تعديل ١)", () => {
+describe("composeDayWards — مؤشّر التعويض (تعديل 1)", () => {
   it("يومٌ عاديّ: ورد اليوم وحده", () => {
     expect(composeDayWards(5, 6)).toEqual([5]);
   });

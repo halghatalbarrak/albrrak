@@ -82,7 +82,7 @@ async function setupPage(page: Page) {
 // ═══════════════════════════════════════════════════════════════
 test.describe("تصحيح موضع فردي — النموذج المبسَّط", () => {
 
-  test("النبأ:١٠ يعرض المعاينة ثم يُرسل النطاق الصحيح", async ({ page }) => {
+  test("النبأ:10 يعرض المعاينة ثم يُرسل النطاق الصحيح", async ({ page }) => {
     const corrReqs: Record<string, unknown>[] = [];
 
     await setupPage(page);
@@ -118,8 +118,8 @@ test.describe("تصحيح موضع فردي — النموذج المبسَّط"
     await expect(preview).toContainText("النبأ");
     await expect(preview).not.toContainText("undefined");
     // آية بداية (١١) + آية نهاية (٢٠) موجودتان
-    await expect(preview).toContainText("١١");
-    await expect(preview).toContainText("٢٠");
+    await expect(preview).toContainText("11");
+    await expect(preview).toContainText("20");
 
     // تأكيد التصحيح
     await page.locator("[data-testid='btn-correct-position-submit']").click();

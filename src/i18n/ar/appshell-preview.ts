@@ -2,7 +2,7 @@
 
 export const appshellPreviewAr = {
   nextStep: "الخطوة التالية",
-  pendingApps5: "لديك ٥ طلبَ قيدٍ بانتظار المراجعة",
+  pendingApps5: "لديك 5 طلبَ قيدٍ بانتظار المراجعة",
   reviewApps: "راجِع الطلبات",
   unifiedComponentsForm: "نموذجٌ بمكوّنات موحّدة",
   choose: "اختر…",

@@ -33,7 +33,7 @@ interface BusData {
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA", {
+  return new Date(iso).toLocaleString("ar-SA-u-nu-latn", {
     timeZone: TZ, day: "numeric", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });

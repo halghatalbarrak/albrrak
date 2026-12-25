@@ -56,15 +56,15 @@ interface EventDetail {
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtTime(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtHijri(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 async function tok(): Promise<string | null> {

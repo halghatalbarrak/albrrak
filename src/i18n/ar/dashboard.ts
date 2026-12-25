@@ -19,7 +19,7 @@ export const dashboardAr = {
   btnOpen: "فتح",
   reasonAbsent: "غياب متتالٍ",
   reasonRepeated: "مقطع متكرّر",
-  reasonNoProgress: "لا تقدّم ٧ أيام",
+  reasonNoProgress: "لا تقدّم 7 أيام",
   reasonNoGuardian: "بلا وليّ أمر",
   reasonNoTrack: "بلا مسار",
   reasonPaceTest: "ينتظر اختبار الوتيرة",

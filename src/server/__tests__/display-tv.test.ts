@@ -4,10 +4,10 @@ import { partitionRanking, pickBackground } from "@/lib/display-tv";
 
 // ش٤: دوالّ العرض النقيّة — تقسيم المنصّة واختيار الخلفيّة.
 
-describe("partitionRanking — منصّة تتويجٍ ٢·١·٣ ثمّ البقيّة", () => {
+describe("partitionRanking — منصّة تتويجٍ 2·1·3 ثمّ البقيّة", () => {
   const rank = (n: number) => Array.from({ length: n }, (_, i) => ({ rank: i + 1 }));
 
-  it("ثمانية: المنصّة بترتيب العرض ٢·١·٣، ثمّ ٤و٥، ثمّ الباقي", () => {
+  it("ثمانية: المنصّة بترتيب العرض 2·1·3، ثمّ 4و5، ثمّ الباقي", () => {
     const { podium, next2, rest } = partitionRanking(rank(8));
     expect(podium.map((x) => x.rank)).toEqual([2, 1, 3]);
     expect(next2.map((x) => x.rank)).toEqual([4, 5]);

@@ -10,7 +10,7 @@ import { tMuddakir as t, faceSpan, stageLabel } from "@/i18n/ar/muddakir";
 import { useMe } from "@/lib/useMe";
 
 // شاشة المشرف واللقاء الأسبوعيّ (المرحلة ٦، §٦) — للجوّال أوّلاً. المشرف يرى حفّاظه المُسندين
-// فقط (المدير الجميع)؛ كل كتابةٍ محميّةٌ في الخادم. النصوص من القاموس، والأرقام مشرقيّة.
+// فقط (المدير الجميع)؛ كل كتابةٍ محميّةٌ في الخادم. النصوص من القاموس، والأرقام إنجليزيّة.
 
 interface Indicators {
   studentId: string; name: string; stage: number; track: number;

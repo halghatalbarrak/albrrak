@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     const file = form.get("image");
     if (!(file instanceof File)) return Response.json({ error: "الصورة مطلوبة." }, { status: 400 });
     if (!ALLOWED.has(file.type)) return Response.json({ error: "نوع الملف غير مدعوم (jpeg/png/webp فقط)." }, { status: 400 });
-    if (file.size > MAX_BYTES) return Response.json({ error: "الصورة أكبر من ٢ ميغابايت." }, { status: 400 });
+    if (file.size > MAX_BYTES) return Response.json({ error: "الصورة أكبر من 2 ميغابايت." }, { status: 400 });
     const buffer = Buffer.from(await file.arrayBuffer());
     const url = await uploadMarketImage(buffer, file.type);
     return Response.json({ url }, { status: 201 });

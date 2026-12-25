@@ -21,7 +21,7 @@ export function HifzCard({ bound, repeat, active, result, saving, error, values,
   const { fromSurah, fromAyah, toSurah, toAyah } = bound;
   return (
     <TaskCard
-      title={t("hifz")} range={rangeText([bound], locale)} hint={t("hifzHint")} active={active} saving={saving} result={result}
+      title={t("hifz")} range={rangeText([bound])} hint={t("hifzHint")} active={active} saving={saving} result={result}
       answers={{
         yes: t("mastered"), no: t("notMastered"), yesPoints: values.HIFZ_DONE, noPoints: values.HIFZ_MISSED,
         yesId: "hifz-btn-mastered", noId: "hifz-btn-not-mastered",

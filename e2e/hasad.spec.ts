@@ -11,14 +11,14 @@ const SETTINGS = { event: "HIZB", drawFaces: 5, weights: { WORD: 1, LETTER: 0.5,
 const OVERVIEW = {
   settings: SETTINGS, isManager: true, circles: [{ id: "c1", name: "حلقة النور" }, { id: "c2", name: "حلقة الفجر" }],
   auto: [
-    { studentId: "s1", name: "طالب أول", circle: "حلقة النور", stageId: "h59", stageLabel: "الحزب ٥٩", readyAt: now, canStart: true },
-    { studentId: "s2", name: "طالب ثانٍ", circle: "حلقة الفجر", stageId: "h60", stageLabel: "الحزب ٦٠", readyAt: now, canStart: false },
+    { studentId: "s1", name: "طالب أول", circle: "حلقة النور", stageId: "h59", stageLabel: "الحزب 59", readyAt: now, canStart: true },
+    { studentId: "s2", name: "طالب ثانٍ", circle: "حلقة الفجر", stageId: "h60", stageLabel: "الحزب 60", readyAt: now, canStart: false },
   ],
   stage: [
     { studentId: "s3", name: "طالب ثالث", circle: "حلقة النور", mainStageId: "m1", label: "المرحلة الأولى", state: "READY", endsOn: null, canStart: true, canDefer: false },
     { studentId: "s4", name: "طالب رابع", circle: "حلقة النور", mainStageId: "m1", label: "المرحلة الأولى", state: "LEAVE", endsOn: "2026-12-30", canStart: false, canDefer: true },
   ],
-  recent: [{ id: "r1", name: "طالب خامس", circle: "حلقة النور", label: "الحزب ٥٨", at: now, rank: "PASS", decision: "RESTART" }],
+  recent: [{ id: "r1", name: "طالب خامس", circle: "حلقة النور", label: "الحزب 58", at: now, rank: "PASS", decision: "RESTART" }],
 };
 const NAMES = ["أحمد", "بدر", "تميم", "ثامر", "جابر", "حسن", "خالد"].map((name, i) => ({ id: `d${i}`, name: `${name} التجريبي`, drawn: i === 6 }));
 
@@ -42,7 +42,7 @@ async function setup(page: Page, path = "/admin/hasad", overview: object = OVERV
   });
   await page.route("**/api/hasad/overview", (r) => r.fulfill({ json: overview }));
   await page.route("**/api/hasad/faces/*", (r) => r.fulfill({ json: { pages: [582, 583, 584] } }));
-  await page.route("**/api/stage-exams/faces?*", (r) => r.fulfill({ json: { hizbs: [{ stageId: "h60", label: "الحزب ٦٠", pages: [591] }, { stageId: "h59", label: "الحزب ٥٩", pages: [582, 583] }] } }));
+  await page.route("**/api/stage-exams/faces?*", (r) => r.fulfill({ json: { hizbs: [{ stageId: "h60", label: "الحزب 60", pages: [591] }, { stageId: "h59", label: "الحزب 59", pages: [582, 583] }] } }));
   await page.route("**/api/hasad/draw**", (r) => {
     const q = r.request();
     if (q.method() === "GET") {
@@ -76,8 +76,8 @@ for (const width of [390, 1300]) {
     await page.getByRole("button", { name: "ابدأ", exact: true }).click();
 
     await plus(page, "WORD").click();
-    await page.getByRole("group", { name: "في أيّ آية؟" }).getByRole("button", { name: "٢", exact: true }).click();
-    await expect(page.getByTestId("counter-WORD").locator("output")).toHaveText("١");
+    await page.getByRole("group", { name: "في أيّ آية؟" }).getByRole("button", { name: "2", exact: true }).click();
+    await expect(page.getByTestId("counter-WORD").locator("output")).toHaveText("1");
     await expect(page.locator("path[d^='M10 10']")).toHaveCount(1);
     await plus(page, "HESITATION").click();
     await plus(page, "HESITATION").click();
@@ -102,13 +102,13 @@ for (const width of [390, 1300]) {
   test(`القرعة: العجلة تقف على من اختاره الخادم (${width})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     const sent = await setup(page, "/admin/hasad?mode=DRAW");
-    await expect(page.getByText("سُحب ١ من ٧")).toBeVisible();
+    await expect(page.getByText("سُحب 1 من 7")).toBeVisible();
     await fits(page, width);
     await page.getByRole("button", { name: "أدِر القرعة" }).click();
     // «تميم» الثالث من ستّة: وسط قطاعه ١٥٠ درجة، فيقف تحت المؤشّر.
     await expect(page.getByTestId("wheel")).toHaveAttribute("style", new RegExp(`rotate\\(${360 * 6 + 360 - 150}deg\\)`));
     await expect(page.getByTestId("winner")).toHaveText("تميم التجريبي", { timeout: 10_000 });
-    await expect(page.getByText("سُحب ٢ من ٧")).toBeVisible();
+    await expect(page.getByText("سُحب 2 من 7")).toBeVisible();
     await page.getByRole("button", { name: "غائب — أعِده" }).click();
     await expect(page.getByTestId("winner")).toHaveCount(0);
     expect(sent.map((x) => `${x.method} ${x.url}`)).toEqual(["POST /api/hasad/draw", "DELETE /api/hasad/draw/lot1"]);
@@ -124,7 +124,7 @@ test("رابط اختبار المرحلة القديم يفتح حصاد الم
   await page.getByRole("button", { name: "الوجه التالي" }).click();
   for (let i = 0; i < 6; i++) {
     await plus(page, "FORGOTTEN_AYAH").click();
-    await page.getByRole("group", { name: "في أيّ آية؟" }).getByRole("button", { name: "٣", exact: true }).click();
+    await page.getByRole("group", { name: "في أيّ آية؟" }).getByRole("button", { name: "3", exact: true }).click();
   }
   await page.getByRole("button", { name: "إنهاء مبكر وعرض النتيجة" }).click(); // صار رسوباً
   await expect(page.getByTestId("official")).toHaveText("رسوب");

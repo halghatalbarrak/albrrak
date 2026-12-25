@@ -7,14 +7,14 @@ import { locateInLadder, type LadderDegree } from "../ward";
 
 const e = (dayDate: string, completed: number, excused = false, open = false): WardDayEntry => ({ dayDate, completed, excused, open });
 
-describe("foldWardDays — مؤشّر التعويض (الحالات الثلاث، تعديل ١)", () => {
+describe("foldWardDays — مؤشّر التعويض (الحالات الثلاث، تعديل 1)", () => {
   // يومٌ أوّلُ فائتٌ (completed=0) ⟵ الغد يُعرض فيه وردان (shown=2).
-  it("أتمّ الوردين ⟵ المؤشّر +٢ والجدول في موعده (MADE_UP)", () => {
+  it("أتمّ الوردين ⟵ المؤشّر +2 والجدول في موعده (MADE_UP)", () => {
     const f = foldWardDays([e("2026-06-01", 0), e("2026-06-02", 2)]);
     expect(f.days[1]).toMatchObject({ shown: 2, completed: 2, carryOut: 0, pointerAfter: 2, status: "MADE_UP" });
     expect(f.carry).toBe(0);
   });
-  it("أتمّ وِرداً واحداً ⟵ المؤشّر +١ والجدول يتأخّر (carry=١)", () => {
+  it("أتمّ وِرداً واحداً ⟵ المؤشّر +1 والجدول يتأخّر (carry=1)", () => {
     const f = foldWardDays([e("2026-06-01", 0), e("2026-06-02", 1)]);
     expect(f.days[1]).toMatchObject({ shown: 2, completed: 1, carryOut: 1, pointerAfter: 1, status: "COMPLETE" });
     expect(f.carry).toBe(1);
@@ -31,11 +31,11 @@ describe("foldWardDays — حالاتٌ أخرى", () => {
     expect(f.pointer).toBe(3);
     expect(f.days.every((d) => d.status === "COMPLETE" && d.carryOut === 0)).toBe(true);
   });
-  it("عذرٌ بلا إتمام ⟵ EXCUSED (لا تقصير)، والورد لا يسقط (carry=١)", () => {
+  it("عذرٌ بلا إتمام ⟵ EXCUSED (لا تقصير)، والورد لا يسقط (carry=1)", () => {
     const f = foldWardDays([e("2026-06-01", 0, true)]);
     expect(f.days[0]).toMatchObject({ status: "EXCUSED", carryOut: 1, pointerAfter: 0 });
   });
-  it("لا يُعرض أكثر من فائتٍ واحد (سقف shown=٢) ولو تعدّد الفوات", () => {
+  it("لا يُعرض أكثر من فائتٍ واحد (سقف shown=2) ولو تعدّد الفوات", () => {
     const f = foldWardDays([e("2026-06-01", 0), e("2026-06-02", 0), e("2026-06-03", 0)]);
     expect(f.days.every((d) => d.shown <= 2)).toBe(true);
     expect(f.carry).toBe(1);

@@ -30,8 +30,8 @@ const student = async (page: Page, k: object, locale = "ar") => {
 
 test("التاريخ كامل بالهجريّ والميلاديّ، وبلا إجازات يُكتب أنّها لم تُحسب", async ({ page }) => {
   const date = await student(page, khatm(null));
-  await expect(date).toContainText("الأربعاء ٢٩ ذو الحجة ١٤٤٩هـ", { timeout: 10_000 });
-  await expect(date).toContainText("٢٤ مايو ٢٠٢٨م");
+  await expect(date).toContainText("الأربعاء 29 ذو الحجة 1449هـ", { timeout: 10_000 });
+  await expect(date).toContainText("24 مايو 2028م");
   await expect(date).toContainText("لم تُحسب الإجازات السنوية");
 });
 test("ختمةٌ بعد آخر إجازةٍ مُدخلة: يُذكر إلى متى حُسبت", async ({ page }) => {
@@ -64,7 +64,7 @@ for (const [locale, title, noDates] of [["ar", "الإجازات السنوية"
     await form.locator("button[type=submit]").click();
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("Test-1");
-    await expect(row).toContainText(locale === "ar" ? "١٤ يناير ٢٠٢٧م" : "2027");
+    await expect(row).toContainText(locale === "ar" ? "14 يناير 2027م" : "2027");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await row.getByRole("button").nth(0).click();
     await form.locator("input[type=text]").fill("Test-2");

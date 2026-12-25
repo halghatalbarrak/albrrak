@@ -53,7 +53,7 @@ for (const width of [390, 1280]) {
     await fillBasics(page);
     await page.getByTestId("f-nationalId").fill("1000000000");
     await page.getByTestId("surah-select").selectOption("97");
-    await expect(page.getByText("دون ١٣ سنة")).toBeVisible();
+    await expect(page.getByText("دون 13 سنة")).toBeVisible();
     await page.getByTestId("new-student-submit").click();
 
     const link = page.getByTestId("link-GUARDIAN");

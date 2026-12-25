@@ -35,7 +35,7 @@ const send = (actor: string, tab: "HAFIZ" | "GUARDIAN", userId: string, fresh = 
 const linkIn = (message: string) => message.match(/token=(\w+)/)![1];
 
 describe("من يرى ماذا", () => {
-  it("مدير البرنامج ⟵ الحفّاظ وحدهم، والمشرف العام ⟵ الأولياء، والمدير العام ⟵ الاثنان، وغيرهم ٤٠٣", async () => {
+  it("مدير البرنامج ⟵ الحفّاظ وحدهم، والمشرف العام ⟵ الأولياء، والمدير العام ⟵ الاثنان، وغيرهم 403", async () => {
     const h = await hafiz(), g = await guardian(), manager = await programManager();
     const sup = (await createUser(prisma, { roles: [Role.SUPER_ADMIN] })).id, tech = (await createUser(prisma, { roles: [Role.TECH_ADMIN] })).id;
     const mine = await listLoginLinks(manager, null);
@@ -50,7 +50,7 @@ describe("من يرى ماذا", () => {
       await expect(listLoginLinks((await createUser(prisma, { roles })).id, null)).rejects.toBeInstanceOf(AuthorizationError);
   });
 
-  it("مدير البرنامج لا يُصدر رابطاً لحافظٍ له دور كادرٍ أو وظيفة مدّكر ⟵ ٤٠٣ بلا أثر", async () => {
+  it("مدير البرنامج لا يُصدر رابطاً لحافظٍ له دور كادرٍ أو وظيفة مدّكر ⟵ 403 بلا أثر", async () => {
     const manager = await programManager();
     const teacher = await hafiz({ roles: [Role.STUDENT, Role.TEACHER] }), staff = await hafiz();
     await prisma.muddakirStaff.create({ data: { userId: staff.id, role: "EXAMINER", assignedBy: "test" } });
@@ -100,7 +100,7 @@ describe("من لا يُرسل له", () => {
     }
   });
 
-  it("يُصحَّح الجوال وتاريخ الميلاد الناقص فيُرسل له؛ والمسجَّل لا يُغيَّر فلا يُتجاوز به شرط ١٣", async () => {
+  it("يُصحَّح الجوال وتاريخ الميلاد الناقص فيُرسل له؛ والمسجَّل لا يُغيَّر فلا يُتجاوز به شرط 13", async () => {
     const manager = await programManager();
     const h = await hafiz({ phone: "05000", birthDate: null }), young = await hafiz({ birthDate: child });
     await expect(fixLoginData(manager, { tab: "HAFIZ", userId: h.id, phone: "123" }, prisma, fakeAuthProvider)).rejects.toBeInstanceOf(ValidationError);

@@ -24,20 +24,20 @@ const juzFaces: MushafFaceData[] = JUZ.map((j) => ({
   toAyah: j.endAyah,
 }));
 
-describe("newFacesForDay — المسارات ١/٢/٣", () => {
+describe("newFacesForDay — المسارات 1/2/3", () => {
   const faces = makeFaces(604);
-  it("المسار ١: وجهٌ واحدٌ تالٍ", () => {
+  it("المسار 1: وجهٌ واحدٌ تالٍ", () => {
     expect(newFacesForDay(0, 1, faces)).toEqual([1]);
     expect(newFacesForDay(5, 1, faces)).toEqual([6]);
   });
-  it("المسار ٢: وجهان تاليان", () => {
+  it("المسار 2: وجهان تاليان", () => {
     expect(newFacesForDay(0, 2, faces)).toEqual([1, 2]);
     expect(newFacesForDay(5, 2, faces)).toEqual([6, 7]);
   });
-  it("المسار ٣: ثلاثة أوجهٍ تالية", () => {
+  it("المسار 3: ثلاثة أوجهٍ تالية", () => {
     expect(newFacesForDay(0, 3, faces)).toEqual([1, 2, 3]);
   });
-  it("يبدأ من الفاتحة (صفحة ١) وينتهي عند الناس (صفحة ٦٠٤) بلا تجاوز", () => {
+  it("يبدأ من الفاتحة (صفحة 1) وينتهي عند الناس (صفحة 604) بلا تجاوز", () => {
     expect(newFacesForDay(603, 3, faces)).toEqual([604]); // يقصّ عند آخر المصحف
     expect(newFacesForDay(604, 1, faces)).toEqual([]); // لا جديدَ بعد الختم
   });
@@ -52,7 +52,7 @@ describe("pageContaining — إسقاط موضع (سورة:آية) على صفح
 });
 
 describe("deriveStages + stageForPage — حدود المراحل وانتقالها", () => {
-  it("stageJuzCount الافتراضيّ ٥ ⟵ ٦ مراحل، بحدود الأجزاء على صفحات المصحف", () => {
+  it("stageJuzCount الافتراضيّ 5 ⟵ 6 مراحل، بحدود الأجزاء على صفحات المصحف", () => {
     const stages = deriveStages(juzFaces, 5, JUZ);
     expect(stages.length).toBe(6);
     expect(stages[0]).toMatchObject({ stage: 1, startJuz: 1, endJuz: 5, startPage: 1, endPage: 5 });
@@ -68,7 +68,7 @@ describe("deriveStages + stageForPage — حدود المراحل وانتقال
     expect(stageForPage(stages, 31)).toBeNull(); // خارج الحدود
   });
 
-  it("يرفض stageJuzCount أقلّ من ١", () => {
+  it("يرفض stageJuzCount أقلّ من 1", () => {
     expect(() => deriveStages(juzFaces, 0, JUZ)).toThrow();
   });
 });

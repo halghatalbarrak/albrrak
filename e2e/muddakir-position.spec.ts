@@ -47,18 +47,18 @@ test("المتّصل: «كلّ ما قبل البداية محفوظ» بضغط�
   await expect(dialog).toContainText("مدير تجريبي");
   await expect(next).toBeDisabled(); // لم يتغيّر شيء
   await startBox(page).getByLabel(START).fill("٦٠٥");
-  await expect(dialog).toContainText("اكتب رقماً من ١ إلى ٦٠٤.");
+  await expect(dialog).toContainText("اكتب رقماً من 1 إلى 604.");
   await startBox(page).getByLabel(START).fill("250");
-  await expect(page.getByTestId("position-new")).toContainText("الوجه ٢٥٠ · الرعد");
+  await expect(page.getByTestId("position-new")).toContainText("الوجه 250 · الرعد");
   await startBox(page).getByRole("button", { name: "كلّ ما قبل البداية محفوظ" }).click();
   await next.click();
-  await expect(page.getByTestId("position-done")).toContainText("الأوجه ١–٢٤٩");
-  await expect(page.getByTestId("position-done")).toContainText("المرحلة ١ كاملة، المرحلة ٢ كاملة");
-  await expect(page.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة ٣: الأوجه ٢٥٠–٣٠١");
+  await expect(page.getByTestId("position-done")).toContainText("الأوجه 1–249");
+  await expect(page.getByTestId("position-done")).toContainText("المرحلة 1 كاملة، المرحلة 2 كاملة");
+  await expect(page.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة 3: الأوجه 250–301");
   expect(sent).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await dialog.getByRole("button", { name: "تأكيد التعديل" }).click();
-  await expect(page.getByText("عُدّل موضع حافظ تجريبي: يبدأ من الوجه ٢٥٠.")).toBeVisible();
+  await expect(page.getByText("عُدّل موضع حافظ تجريبي: يبدأ من الوجه 250.")).toBeVisible();
   expect(sent).toEqual([{ studentId: "h1", page: 250, certifyPrevious: false, fromNas: false, memorized: [[1, 249]] }]);
 });
 
@@ -69,18 +69,18 @@ test("إنقاص المحفوظ يذكر بقاء السجلّ، والاعتم�
   await dialog.getByLabel("إلى: الوجه").fill("19");
   await expect(dialog.getByRole("checkbox")).toHaveCount(0); // لا مرحلة كاملة
   await dialog.getByRole("button", { name: "التالي" }).click();
-  await expect(dialog).toContainText("٤ أوجه");
+  await expect(dialog).toContainText("4 أوجه");
   await expect(dialog).toContainText("تواريخها وأخطاؤها السابقة باقية.");
   await dialog.getByRole("button", { name: "رجوع" }).click();
-  await dialog.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "المرحلة ٢" });
+  await dialog.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "المرحلة 2" });
   await dialog.getByRole("checkbox").check();
   await dialog.getByRole("button", { name: "التالي" }).click();
-  await expect(dialog).toContainText("اعتماد المراحل المحفوظة كاملةً: ٢");
+  await expect(dialog).toContainText("اعتماد المراحل المحفوظة كاملةً: 2");
   await dialog.getByRole("button", { name: "تأكيد التعديل" }).click();
   await expect.poll(() => sent).toEqual([{ studentId: "h1", page: 24, certifyPrevious: true, fromNas: false, memorized: [[1, 19], [102, 201]] }]);
 });
 
-test("حالةٌ متفرّقة «من الناس»: ق–الناس ثمّ الأحقاف–الوجه ٥٠٨، والوجه المشترك بقرار المدير", async ({ page }) => {
+test("حالةٌ متفرّقة «من الناس»: ق–الناس ثمّ الأحقاف–الوجه 508، والوجه المشترك بقرار المدير", async ({ page }) => {
   const sent = await open(page);
   await page.getByRole("button", { name: "تعديل موضع الحافظ" }).click();
   const dialog = page.getByRole("dialog"), next = dialog.getByRole("button", { name: "التالي" });
@@ -94,19 +94,19 @@ test("حالةٌ متفرّقة «من الناس»: ق–الناس ثمّ ال
   await dialog.getByRole("button", { name: "إضافة نطاق" }).click();
   await range.nth(1).getByLabel("من: السورة").selectOption({ label: "الأحقاف" });
   await range.nth(1).getByLabel("إلى: الوجه").fill("508");
-  await expect(range.nth(1)).toContainText("الأوجه ٥٠٢–٥٠٨");
+  await expect(range.nth(1)).toContainText("الأوجه 502–508");
   await expect(range.nth(1).getByLabel("من: السورة")).toHaveValue("46"); // تبقى السورة ظاهرة
   await expect(range.nth(1).getByLabel("إلى: السورة")).toHaveValue("47");
   // الوجه ٥٠٢: الجاثية والأحقاف. لا يُكمل حتى يقرّره.
   await expect(page.getByTestId("shared-502")).toContainText("الجاثية");
   await expect(next).toBeDisabled();
   await page.getByTestId("shared-502").getByRole("radio", { name: "غير محفوظ" }).check();
-  await expect(startBox(page).getByLabel(START)).toHaveValue("٥٠٩"); // أوّل الباقي تلقائيّاً
+  await expect(startBox(page).getByLabel(START)).toHaveValue("509"); // أوّل الباقي تلقائيّاً
   await next.click();
-  await expect(page.getByTestId("position-done").getByRole("listitem")).toHaveText([/الأوجه ٥٠٣–٥٠٨ · الأحقاف ٦ – محمد ١٩/, /الأوجه ٥١٨–٦٠٤ · ق ١ – الناس ٦/]);
+  await expect(page.getByTestId("position-done").getByRole("listitem")).toHaveText([/الأوجه 503–508 · الأحقاف 6 – محمد 19/, /الأوجه 518–604 · ق 1 – الناس 6/]);
   const left = page.getByTestId("position-left").getByRole("listitem");
-  await expect(left.nth(0)).toHaveText(/المرحلة ٦: الأوجه ٥٠٩–٥١٧ · محمد ٢٠ – الحجرات ١٨/);
-  await expect(left.nth(1)).toHaveText(/المرحلة ٥ كاملة/);
+  await expect(left.nth(0)).toHaveText(/المرحلة 6: الأوجه 509–517 · محمد 20 – الحجرات 18/);
+  await expect(left.nth(1)).toHaveText(/المرحلة 5 كاملة/);
   await expect(left).toHaveCount(6);
   // رأس النافذة الطويلة لا تغطّيه ترويسة الصفحة.
   await dialog.getByRole("button", { name: "إغلاق" }).click({ trial: true });
@@ -118,9 +118,9 @@ test("الإلحاق: محفوظٌ سابق بخلاصته قبل الحفظ", a
   const sent = await open(page);
   await page.getByText("له محفوظٌ سابق").click();
   const box = page.getByTestId("enroll-position");
-  await box.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "الجزء ٣٠" });
-  await expect(box.getByTestId("position-done")).toContainText("الأوجه ٥٨٢–٦٠٤");
-  await expect(box.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة ١ كاملة");
+  await box.getByLabel("إضافة مرحلة أو جزء كامل").selectOption({ label: "الجزء 30" });
+  await expect(box.getByTestId("position-done")).toContainText("الأوجه 582–604");
+  await expect(box.getByTestId("position-left").getByRole("listitem").first()).toContainText("المرحلة 1 كاملة");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   expect(sent).toEqual([]);
 });

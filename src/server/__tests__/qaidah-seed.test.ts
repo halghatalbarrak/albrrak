@@ -44,18 +44,18 @@ function parseMilestones(): { ordinal: number; nameAr: string; meta: Record<stri
 describe("بذر القاعدة المدنية — ترحيل 9_seed_qaidah_stages", () => {
   const chapters = parseChapters();
 
-  it("١٣ بابًا (ب١..ب١٣) + التمهيد (ب٠)", () => {
+  it("13 بابًا (ب1..ب13) + التمهيد (ب0)", () => {
     const ordinals = chapters.map((c) => c.ordinal).sort((a, b) => a - b);
     expect(ordinals).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   });
 
-  it("الأوزان = عدد الصفحات، والإجمالي ٨٧ (بلا التمهيد)", () => {
+  it("الأوزان = عدد الصفحات، والإجمالي 87 (بلا التمهيد)", () => {
     const graded = chapters.filter((c) => c.ordinal >= 1).sort((a, b) => a.ordinal - b.ordinal);
     expect(graded.map((c) => c.weight)).toEqual(EXPECTED_WEIGHTS);
     expect(graded.reduce((s, c) => s + c.weight, 0)).toBe(87);
   });
 
-  it("التمهيد: ب٠ ووزنه ٠ (خارج التقدّم بالوزن)", () => {
+  it("التمهيد: ب0 ووزنه 0 (خارج التقدّم بالوزن)", () => {
     const prelude = chapters.find((c) => c.ordinal === 0);
     expect(prelude?.nameAr).toContain("تمهيد");
     expect(prelude?.weight).toBe(0);
@@ -66,7 +66,7 @@ describe("بذر القاعدة المدنية — ترحيل 9_seed_qaidah_stag
     expect(names.some((n) => n.includes("الفاتحة"))).toBe(false);
   });
 
-  it("٤ محطات + التخرج، تغطّي الأبواب ١..١٣ مرّةً واحدة بلا تداخل", () => {
+  it("4 محطات + التخرج، تغطّي الأبواب 1..13 مرّةً واحدة بلا تداخل", () => {
     const ms = parseMilestones().sort((a, b) => a.ordinal - b.ordinal);
     expect(ms).toHaveLength(5);
     expect(ms[4].nameAr).toBe("التخرج");

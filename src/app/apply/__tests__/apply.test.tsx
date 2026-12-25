@@ -29,7 +29,7 @@ describe("/apply — نموذجٌ من خطوتين، بلا انهيار مهم
     );
   });
 
-  it("قائمة فارغة ← الخطوة ٢ تُظهر تنبيهًا، بلا انهيار", async () => {
+  it("قائمة فارغة ← الخطوة 2 تُظهر تنبيهًا، بلا انهيار", async () => {
     mockFetch(200, { nationalities: [], schoolStages: [], guardianRelations: [] });
     render(<ApplyPage />);
     await toStepTwo("2000-01-01");
@@ -38,7 +38,7 @@ describe("/apply — نموذجٌ من خطوتين، بلا انهيار مهم
     );
   });
 
-  it("بالغ (١٣+) ← خطابُ «الطالب يعبّئ» + الجنسية في قائمة البحث", async () => {
+  it("بالغ (13+) ← خطابُ «الطالب يعبّئ» + الجنسية في قائمة البحث", async () => {
     mockFetch(200, {
       nationalities: [{ id: "n1", nameAr: "السعودية" }],
       schoolStages: [{ id: "s1", nameAr: "ابتدائي" }],
@@ -51,7 +51,7 @@ describe("/apply — نموذجٌ من خطوتين، بلا انهيار مهم
     expect(container.querySelector('option[value="السعودية"]')).toBeTruthy();
   });
 
-  it("دون ١٣ ← خطابُ «على ولي الأمر تعبئة البيانات»", async () => {
+  it("دون 13 ← خطابُ «على ولي الأمر تعبئة البيانات»", async () => {
     mockFetch(200, {
       nationalities: [{ id: "n1", nameAr: "السعودية" }],
       schoolStages: [],

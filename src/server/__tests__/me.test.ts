@@ -25,7 +25,7 @@ async function scaffold() {
   return { user, student, teacher };
 }
 
-describe("getMyStudentSession (م٨) — لوحة الطالب عن نفسه", () => {
+describe("getMyStudentSession (م8) — لوحة الطالب عن نفسه", () => {
   it("بلا سجلّ طالب ← hasStudent=false", async () => {
     const u = await createUser(prisma, { roles: [] });
     const s = await getMyStudentSession(u.id, prisma, "2026-05-10");

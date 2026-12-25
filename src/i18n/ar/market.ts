@@ -132,7 +132,7 @@ export const marketAr = {
   formSortOrder: "الترتيب",
   formCategory: "التصنيف (اختياريّ)",
   formCategoryNone: "— بلا تصنيف —",
-  formImages: "الصور (حتى ٤)",
+  formImages: "الصور (حتى 4)",
   formImageUpload: "رفع صورة",
   formImageUploading: "جارٍ الرفع…",
   formImageUploadError: "تعذّر رفع الصورة.",

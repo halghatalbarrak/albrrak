@@ -10,7 +10,7 @@ afterAll(() => prisma.$disconnect());
 
 const adminActor = { id: "admin-id", roles: [Role.SUPER_ADMIN] };
 
-describe("searchAll (الفكرة ٨) — طلاب/حلقات/مصحف", () => {
+describe("searchAll (الفكرة 8) — طلاب/حلقات/مصحف", () => {
   it("يجد الطالب بالاسم ويوجّه لصفحته", async () => {
     const { student } = await createStudent(prisma);
     await prisma.user.update({ where: { id: (await prisma.student.findUniqueOrThrow({ where: { id: student.id }, select: { userId: true } })).userId }, data: { nameAsInId: "خالد بن عبدالله" } });
@@ -26,7 +26,7 @@ describe("searchAll (الفكرة ٨) — طلاب/حلقات/مصحف", () => {
     expect(r.circles[0].href).toBe(`/admin/circles/${circle.id}`);
   });
 
-  it("«١١٤:١» يوجّه لوجه المصحف الذي يحوي الآية", async () => {
+  it("«114:1» يوجّه لوجه المصحف الذي يحوي الآية", async () => {
     await seedMushafFaces(prisma);
     const r = await searchAll("114:1", adminActor, prisma);
     expect(r.mushaf).toHaveLength(1);

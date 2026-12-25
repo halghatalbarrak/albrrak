@@ -38,7 +38,7 @@ describe("getStudentSetupStatus — FRONTIER", () => {
     await prisma.enrollment.create({ data: { studentId: student.id, circleId: circle.id, programId: program.id } });
     await prisma.student.update({ where: { id: student.id }, data: { state: StudentState.IN_MARAQI } });
     // تسكين المسار لإزالة NO_TRACK (نركّز على FRONTIER فقط)
-    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "٣ أسطر", linesPerDay: 3, ordinal: 1 } });
+    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "3 أسطر", linesPerDay: 3, ordinal: 1 } });
     await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: track.id, reason: "PACE_TEST" } });
 
     const status = await getStudentSetupStatus(student.id, prisma);
@@ -51,7 +51,7 @@ describe("getStudentSetupStatus — FRONTIER", () => {
     const circle = await createCircle(prisma, program.id);
     await prisma.enrollment.create({ data: { studentId: student.id, circleId: circle.id, programId: program.id } });
     await prisma.student.update({ where: { id: student.id }, data: { state: StudentState.IN_MARAQI } });
-    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "٣ أسطر", linesPerDay: 3, ordinal: 1 } });
+    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "3 أسطر", linesPerDay: 3, ordinal: 1 } });
     await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: track.id, reason: "PACE_TEST" } });
     await prisma.maraqiPlacement.create({ data: { studentId: student.id } }); // صفٌّ موجود = إعداد مكتمل
 
@@ -80,7 +80,7 @@ describe("getStudentSetupStatus — NO_TRACK", () => {
     await prisma.enrollment.create({ data: { studentId: student.id, circleId: circle.id, programId: program.id } });
     await prisma.student.update({ where: { id: student.id }, data: { state: StudentState.IN_MARAQI } });
     await prisma.maraqiPlacement.create({ data: { studentId: student.id } });
-    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "٣ أسطر", linesPerDay: 3, ordinal: 1 } });
+    const track = await prisma.track.create({ data: { programId: program.id, nameAr: "3 أسطر", linesPerDay: 3, ordinal: 1 } });
     await prisma.trackAssignment.create({ data: { studentId: student.id, trackId: track.id, reason: "PACE_TEST" } });
 
     const status = await getStudentSetupStatus(student.id, prisma);
@@ -106,7 +106,7 @@ describe("getStudentSetupStatus — NO_GUARDIAN / NO_PHONE", () => {
     return { student, user };
   }
 
-  it("يُرجع NO_GUARDIAN إذا كان الطالب دون ١٨ وبلا ولي", async () => {
+  it("يُرجع NO_GUARDIAN إذا كان الطالب دون 18 وبلا ولي", async () => {
     const birthDate = new Date("2015-01-01"); // ~١١ سنة
     const { student } = await scaffoldComplete(birthDate);
     const status = await getStudentSetupStatus(student.id, prisma);
@@ -114,14 +114,14 @@ describe("getStudentSetupStatus — NO_GUARDIAN / NO_PHONE", () => {
     expect(status.warnings.some((w) => w.key === "NO_GUARDIAN")).toBe(true);
   });
 
-  it("يُرجع NO_PHONE إذا كان عمر الطالب ١٣+ وبلا جوال", async () => {
+  it("يُرجع NO_PHONE إذا كان عمر الطالب 13+ وبلا جوال", async () => {
     const birthDate = new Date("2010-01-01"); // ~١٦ سنة
     const { student } = await scaffoldComplete(birthDate);
     const status = await getStudentSetupStatus(student.id, prisma);
     expect(status.warnings.some((w) => w.key === "NO_PHONE")).toBe(true);
   });
 
-  it("لا تنبيه NO_PHONE للطالب دون ١٣", async () => {
+  it("لا تنبيه NO_PHONE للطالب دون 13", async () => {
     const birthDate = new Date("2018-01-01"); // ~٨ سنوات
     const { student } = await scaffoldComplete(birthDate);
     const status = await getStudentSetupStatus(student.id, prisma);
@@ -136,8 +136,8 @@ describe("getStudentSetupStatus — NO_GUARDIAN / NO_PHONE", () => {
 describe("suggestTrackForStudent", () => {
   async function scaffoldTracks() {
     const program = await createProgram(prisma, ProgramKey.MARAQI);
-    const t1 = await prisma.track.create({ data: { programId: program.id, nameAr: "٣ أسطر", linesPerDay: 3, ordinal: 1 } });
-    const t2 = await prisma.track.create({ data: { programId: program.id, nameAr: "٥ أسطر", linesPerDay: 5, ordinal: 2 } });
+    const t1 = await prisma.track.create({ data: { programId: program.id, nameAr: "3 أسطر", linesPerDay: 3, ordinal: 1 } });
+    const t2 = await prisma.track.create({ data: { programId: program.id, nameAr: "5 أسطر", linesPerDay: 5, ordinal: 2 } });
     const t5 = await prisma.track.create({ data: { programId: program.id, nameAr: "صفحتان", linesPerDay: 30, ordinal: 5 } });
     return { program, t1, t2, t5 };
   }

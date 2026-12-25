@@ -45,7 +45,7 @@ async function makeCode(studentId: string): Promise<string> {
   return code;
 }
 
-describe("إضافة ثمرة الوليّ (م٦ب-٢) — GUARDIAN ولأبنائه فقط", () => {
+describe("إضافة ثمرة الوليّ (م6ب-2) — GUARDIAN ولأبنائه فقط", () => {
   it("الوليّ يضيف ثمرةً لابنه ← تبدأ PENDING بقيمةٍ مقترحة، مصدرها الوليّ", async () => {
     const { guardian, child } = await scaffold();
     const gift = await addGuardianGift(guardian.id, {
@@ -167,7 +167,7 @@ describe("الجَنْي يحترم الاعتماد والتوجيه", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("الجَنْي الناجح لثمرة الوليّ المعتمَدة الموجَّهة لابنه — خصمٌ في دفتر م٦أ", async () => {
+  it("الجَنْي الناجح لثمرة الوليّ المعتمَدة الموجَّهة لابنه — خصمٌ في دفتر م6أ", async () => {
     const { manager, seller, guardian, child } = await scaffold();
     await fund(child.id, 60);
     const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });

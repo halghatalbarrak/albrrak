@@ -34,7 +34,7 @@ export function reviewSliceForDay(
   cycleDays: number,
   today: string,
 ): ReviewFaceInput[] {
-  if (cycleDays < 1) throw new Error("cycleDays يجب أن يكون ١ فأكثر");
+  if (cycleDays < 1) throw new Error("cycleDays يجب أن يكون 1 فأكثر");
   if (reviewFaces.length === 0) return [];
   const ordered = [...reviewFaces].sort((a, b) => a.page - b.page);
   const chunks = evenChunks(ordered, cycleDays);

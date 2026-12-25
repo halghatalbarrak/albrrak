@@ -33,7 +33,7 @@ async function acceptTwelveYearOld() {
 }
 
 describe("بلوغ الثالثة عشرة — أهلية لا إنشاء تلقائي", () => {
-  it("قبل ١٣ ← ليس في قائمة الأهلية؛ بعد ١٣ ← يظهر", async () => {
+  it("قبل 13 ← ليس في قائمة الأهلية؛ بعد 13 ← يظهر", async () => {
     const { res } = await acceptTwelveYearOld();
 
     const before = await studentsReachingAccountEligibility(new Date("2025-06-01"));
@@ -61,7 +61,7 @@ describe("بلوغ الثالثة عشرة — أهلية لا إنشاء تلق
     expect(user.email).toBe("u0555222333@albrrak.app");
   });
 
-  it("قبل بلوغ ١٣ ← يُرفض الإنشاء ولو طُلب", async () => {
+  it("قبل بلوغ 13 ← يُرفض الإنشاء ولو طُلب", async () => {
     const { registrar, res } = await acceptTwelveYearOld();
     await expect(
       createAccountForStudentReachingThirteen({

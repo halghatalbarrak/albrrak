@@ -18,8 +18,8 @@ export const dailyRecorderAr = {
   // المحاولات
   attemptsLabel: "المحاولات:",
   // تنبيه الحكم ١
-  repeatWarning: "الحكم ١: يعيد مقطع أمس.",
-  hifzGateWarning: "⚠️ الحكم ١: يعيد نفس المقطع",
+  repeatWarning: "الحكم 1: يعيد مقطع أمس.",
+  hifzGateWarning: "⚠️ الحكم 1: يعيد نفس المقطع",
   hifzGateRangeOpen: " (",
   hifzGateSuffix: ")، لا حفظ جديد.",
   // الترسيخ
@@ -33,9 +33,9 @@ export const dailyRecorderAr = {
   partialHalf: "½",
   partialThreeQuarters: "¾",
   extra: "زيادة",
-  extraUnits1: "+١",
-  extraUnits2: "+٢",
-  extraUnits3: "+٣",
+  extraUnits1: "+1",
+  extraUnits2: "+2",
+  extraUnits3: "+3",
   otherAmountLabel: "مقدار آخر",
   otherAmountPlaceholder: "عدد المقاطع",
   otherAmountSave: "رصد",

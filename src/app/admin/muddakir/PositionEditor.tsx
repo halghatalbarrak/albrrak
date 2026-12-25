@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 
 import type { MushafMap } from "@/server/muddakir-position";
 import { apiFetch } from "@/lib/api-fetch";
+import { toLatinDigits } from "@/lib/digits";
 import { arNum, formatAyah } from "@/lib/format";
 import { isWhole, memorizationOrder, pagesOf, remainingFaces, sharedFaces, toRanges, type FaceRange } from "@/lib/muddakir";
 import { surahName } from "@/lib/surah-names";
@@ -26,7 +27,7 @@ export interface PositionDraft {
 }
 
 export const muted: React.CSSProperties = { margin: 0, color: ui.color.muted, fontSize: ui.text.xs, lineHeight: 1.7 };
-const toDigits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/\D/g, "").slice(0, 3);
+const toDigits = (s: string) => toLatinDigits(s).replace(/\D/g, "").slice(0, 3);
 const shown = (text: string) => (text ? arNum(Number(text)) : "");
 const isFace = (n: number) => n >= 1 && n <= 604;
 const plain = (n: number): End => ({ text: String(n), partial: false });

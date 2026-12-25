@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import "./globals.css";
 import "./legacy.css";
+import { LatinDigits } from "@/components/LatinDigits";
 import { ImpersonationBar } from "@/components/ImpersonationBar";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
 import { InstallButton } from "@/components/pwa/InstallButton";
@@ -52,6 +53,7 @@ export default async function RootLayout({
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <RegisterSW />
+        <LatinDigits />
         <LocaleProvider locale={locale}>
           <ImpersonationBar />
           {children}

@@ -166,8 +166,8 @@ describe("جلسة القاعدة — لوحة المعلّم", () => {
 const bindQ = (managerId: string, eventType: AutoEventType, value: number) =>
   createPointItem(managerId, { nameAr: `تلقائيّ-${eventType}`, value, grantSource: PointGrantSource.AUTO, eventType });
 
-describe("جلسة القاعدة — الدمج في الموحّدة (ق٥/ق٦/ق٧ + النقاط)", () => {
-  it("ق٥: تقييمٌ واحدٌ في اليوم — النقرة الأخيرة معتمدة، بلا صفٍّ ثانٍ", async () => {
+describe("جلسة القاعدة — الدمج في الموحّدة (ق5/ق6/ق7 + النقاط)", () => {
+  it("ق5: تقييمٌ واحدٌ في اليوم — النقرة الأخيرة معتمدة، بلا صفٍّ ثانٍ", async () => {
     const { teacher, student } = await scaffold();
     const at = (mastered: boolean) => recordQaidahSession({ studentId: student.id, actorId: teacher.id, mastered, date: "2026-05-10" }, prisma);
     await at(true);
@@ -177,7 +177,7 @@ describe("جلسة القاعدة — الدمج في الموحّدة (ق٥/ق�
     expect(rows[0].result).toBe(QaidahEvalResult.NOT_MASTERED); // الأخيرة
   });
 
-  it("ق٥: عكس «متقن» إلى «غير متقن» في اليوم نفسه يعيد الموضع للدرس", async () => {
+  it("ق5: عكس «متقن» إلى «غير متقن» في اليوم نفسه يعيد الموضع للدرس", async () => {
     const { teacher, student, ln1, ln2 } = await scaffold();
     await recordQaidahSession({ studentId: student.id, actorId: teacher.id, mastered: true, date: "2026-05-10" }, prisma);
     expect((await getQaidahPosition(student.id, prisma, "2026-05-10")).current?.lessonId).toBe(ln2.id);
@@ -187,7 +187,7 @@ describe("جلسة القاعدة — الدمج في الموحّدة (ق٥/ق�
     expect(pos.completedLessons).toBe(0);
   });
 
-  it("ق٦: عدّاد التأجيلات المتتالية عبر أيّامٍ متعدّدة، ويُصفَّر بأيّ متقن/غير متقن", async () => {
+  it("ق6: عدّاد التأجيلات المتتالية عبر أيّامٍ متعدّدة، ويُصفَّر بأيّ متقن/غير متقن", async () => {
     const { teacher, student } = await scaffold();
     const defer = (d: string) => recordQaidahSession({ studentId: student.id, actorId: teacher.id, result: QaidahEvalResult.DEFERRED, date: d }, prisma);
     await defer("2026-05-10");
@@ -199,7 +199,7 @@ describe("جلسة القاعدة — الدمج في الموحّدة (ق٥/ق�
     expect((await getQaidahPosition(student.id, prisma, "2026-05-13")).consecutiveDeferrals).toBe(1);
   });
 
-  it("ق٤/ق٥ (النقاط كنمط الحضور): متقن ← غير متقن ← متقن = كسب الإتقان فقط، بلا حذف", async () => {
+  it("ق4/ق5 (النقاط كنمط الحضور): متقن ← غير متقن ← متقن = كسب الإتقان فقط، بلا حذف", async () => {
     const { teacher, student, manager } = await scaffold();
     await bindQ(manager.id, AutoEventType.QAIDAH_LESSON_MASTERED, 6);
     await bindQ(manager.id, AutoEventType.QAIDAH_LESSON_NOT_MASTERED, -12);
@@ -223,7 +223,7 @@ describe("جلسة القاعدة — الدمج في الموحّدة (ق٥/ق�
     expect(await getBalance(student.id, prisma)).toBe(0);
   });
 
-  it("ق٧: بعد التخرّج بتقييم اليوم، تقييمٌ آخر في اليوم نفسه يُرفض (مقفل)", async () => {
+  it("ق7: بعد التخرّج بتقييم اليوم، تقييمٌ آخر في اليوم نفسه يُرفض (مقفل)", async () => {
     const { teacher, student } = await scaffold();
     await recordQaidahSession({ studentId: student.id, actorId: teacher.id, mastered: true, date: "2026-05-10" }, prisma);
     await recordQaidahSession({ studentId: student.id, actorId: teacher.id, mastered: true, date: "2026-05-11" }, prisma);

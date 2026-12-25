@@ -29,13 +29,13 @@ async function scaffold() {
   });
   // مراقي تنازليّ: الأحزاب العليا في المرحلة الأولى (تنتهي بالناس)، والأدنى في الثانية.
   const h60 = await prisma.stage.create({
-    data: { programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 1, nameAr: "ح٦٠", parentId: main1.id, hizbNumber: 60, fromSurah: 87, fromAyah: 1, toSurah: 114, toAyah: 6 },
+    data: { programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 1, nameAr: "ح60", parentId: main1.id, hizbNumber: 60, fromSurah: 87, fromAyah: 1, toSurah: 114, toAyah: 6 },
   });
   const h50 = await prisma.stage.create({
-    data: { programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 11, nameAr: "ح٥٠", parentId: main2.id, hizbNumber: 50, fromSurah: 43, fromAyah: 24, toSurah: 45, toAyah: 37 },
+    data: { programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 11, nameAr: "ح50", parentId: main2.id, hizbNumber: 50, fromSurah: 43, fromAyah: 24, toSurah: 45, toAyah: 37 },
   });
   const h49 = await prisma.stage.create({
-    data: { programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 12, nameAr: "ح٤٩", parentId: main2.id, hizbNumber: 49, fromSurah: 41, fromAyah: 47, toSurah: 43, toAyah: 23 },
+    data: { programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 12, nameAr: "ح49", parentId: main2.id, hizbNumber: 49, fromSurah: 41, fromAyah: 47, toSurah: 43, toAyah: 23 },
   });
   const circle = await prisma.circle.create({
     data: { nameAr: "حلقة", timeSlot: "MAGHRIB", gender: "MALE", programId: program.id },
@@ -49,7 +49,7 @@ async function scaffold() {
   return { program, main1, main2, h60, h50, h49, circle, teacher, student, reciter };
 }
 
-describe("نطاق حصاد الفرعية (§٨٫٧) — من أول المرحلة الأصلية لا من أول البرنامج", () => {
+describe("نطاق حصاد الفرعية (§8.7) — من أول المرحلة الأصلية لا من أول البرنامج", () => {
   it("حصاد حزبٍ في المرحلة الثانية لا يمتدّ إلى الأولى (الناس)", async () => {
     const { h49 } = await scaffold();
     const range = await subStageHarvestRange(h49.id, prisma);
@@ -61,7 +61,7 @@ describe("نطاق حصاد الفرعية (§٨٫٧) — من أول المرح
   });
 });
 
-describe("إعلان الجاهزية (§٨٫٩) — المعلم وحده", () => {
+describe("إعلان الجاهزية (§8.9) — المعلم وحده", () => {
   it("غير معلمه ← يُرفض؛ ومعلمه ← AWAITING_HASAD", async () => {
     const { student, teacher, h60 } = await scaffold();
     const stranger = await createUser(prisma, { roles: [Role.TEACHER] });
@@ -78,7 +78,7 @@ describe("إعلان الجاهزية (§٨٫٩) — المعلم وحده", () 
   });
 });
 
-describe("تسجيل الحصاد (§٨٫٧) — المُسمِّع ليس معلمه (قاعدة مطلقة)", () => {
+describe("تسجيل الحصاد (§8.7) — المُسمِّع ليس معلمه (قاعدة مطلقة)", () => {
   it("معلمُ الطالب يحاول الحصاد ← يُرفض في الخادم", async () => {
     const { student, teacher, h60 } = await scaffold();
     await declareHasadReadiness({ studentId: student.id, stageId: h60.id, teacherId: teacher.id }, prisma);
@@ -127,7 +127,7 @@ describe("تسجيل الحصاد (§٨٫٧) — المُسمِّع ليس مع�
     }
   });
 
-  it("التردّد يُخزَّن ويُحسب (٣ في وجهٍ = خطأ)، ولا يُسجَّل مع الأخطاء", async () => {
+  it("التردّد يُخزَّن ويُحسب (3 في وجهٍ = خطأ)، ولا يُسجَّل مع الأخطاء", async () => {
     const { student, teacher, reciter, h60 } = await scaffold();
     await seedMushafFaces(prisma); // حزب ٦٠ = صفحات ٥٩١..٦٠٤
     await declareHasadReadiness({ studentId: student.id, stageId: h60.id, teacherId: teacher.id }, prisma);
@@ -158,7 +158,7 @@ describe("تسجيل الحصاد (§٨٫٧) — المُسمِّع ليس مع�
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it("الضربتان: رسوبٌ أوّل (لا انتقال) ← حصادٌ ثانٍ attemptNo ٢", async () => {
+  it("الضربتان: رسوبٌ أوّل (لا انتقال) ← حصادٌ ثانٍ attemptNo 2", async () => {
     const { student, teacher, reciter, h60 } = await scaffold();
     await declareHasadReadiness({ studentId: student.id, stageId: h60.id, teacherId: teacher.id }, prisma);
     // رسوب (٦ أخطاء) لا ينقل ← تبقى الجاهزية، فيجوز حصادٌ ثانٍ.

@@ -106,7 +106,7 @@ describe("listCircles — بلا محذوفات", () => {
   });
 });
 
-describe("تعطيل الحلقة (§٣)", () => {
+describe("تعطيل الحلقة (§3)", () => {
   it("لا تستقبل طالباً جديداً وهي معطَّلة، وتعود بالتفعيل، وكلٌّ يُسجَّل", async () => {
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const program = await createProgram(prisma);

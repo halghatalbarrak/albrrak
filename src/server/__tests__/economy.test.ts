@@ -31,7 +31,7 @@ async function scaffold() {
   return { program, circle, teacher, student, manager };
 }
 
-describe("إدارة بنود النقاط (م٦أ) — للإدارة وحدها، لا حذف", () => {
+describe("إدارة بنود النقاط (م6أ) — للإدارة وحدها، لا حذف", () => {
   it("المدير ينشئ بندًا؛ والقيمة الموجبة كسبٌ والسالبة خصم", async () => {
     const { manager } = await scaffold();
     const item = await createPointItem(manager.id, {
@@ -111,7 +111,7 @@ describe("المنح اليدويّ — القواعد المطلقة في ال�
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 
-  it("بند تلقائيّ (AUTO) لا يُمنح يدويًّا — ولا حتى من الإدارة (مؤجَّل لـم٦أ-٢)", async () => {
+  it("بند تلقائيّ (AUTO) لا يُمنح يدويًّا — ولا حتى من الإدارة (مؤجَّل لـم6أ-2)", async () => {
     const { manager, student } = await scaffold();
     const autoItem = await createPointItem(manager.id, {
       nameAr: "بند تلقائيّ",
@@ -124,7 +124,7 @@ describe("المنح اليدويّ — القواعد المطلقة في ال�
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 
-  it("معلّمٌ يمنح لغير طلابه ← يُرفض في الخادم (§٣٫٢)", async () => {
+  it("معلّمٌ يمنح لغير طلابه ← يُرفض في الخادم (§3.2)", async () => {
     const { manager, student } = await scaffold();
     const item = await createPointItem(manager.id, {
       nameAr: "بند",

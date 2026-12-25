@@ -50,7 +50,7 @@ export function ConsolidationRow({ title, hint, bounds, studentId, date, active,
 
   return (
     <TaskCard
-      title={title} active={active} result={result} range={rangeText(bounds, locale)}
+      title={title} active={active} result={result} range={rangeText(bounds)}
       hint={bounds.length > 1 ? `${hint} · ${fill(t("units"), { n: num(bounds.length, locale) })}` : hint}
       answers={{
         yes: t("done"), no: t("notDone"), yesPoints: points.yes, noPoints: points.no,
@@ -76,7 +76,7 @@ export function ConsolidationRow({ title, hint, bounds, studentId, date, active,
           )}
           {open && bounds.map((b, i) => (
             <div key={i} className={c.unit}>
-              <bdi>{rangeText([b], locale)}</bdi>
+              <bdi>{rangeText([b])}</bdi>
               {note[i] && <span className={note[i] === "reverted" ? c.neg : c.pos}>{t(note[i] === "reverted" ? "unitReverted" : "saved")}</span>}
               <button type="button" className={errors[i] >= 2 ? c.err2 : errors[i] === 1 ? c.err1 : ""} onClick={() => void tap(i)}>{t(`unitErr${errors[i] ?? 0}`)}</button>
             </div>

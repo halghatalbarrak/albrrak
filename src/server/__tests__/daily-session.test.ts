@@ -61,7 +61,7 @@ const hifzArgs = (studentId: string, teacherId: string, over: Partial<{ fromSura
   attempts: 2, mastered: true,
 });
 
-describe("الحفظ (§٨٫٣) — على المعلم وحده (قاعدة مطلقة)", () => {
+describe("الحفظ (§8.3) — على المعلم وحده (قاعدة مطلقة)", () => {
   it("معلمٌ ليس معلمه يحاول تسجيل حفظه ← يُرفض في الخادم", async () => {
     const { student } = await maraqiScaffold();
     const stranger = await createUser(prisma, { roles: [Role.TEACHER] });
@@ -78,7 +78,7 @@ describe("الحفظ (§٨٫٣) — على المعلم وحده (قاعدة م�
     expect(await prisma.event.count({ where: { type: "HIFZ_RECORDED" } })).toBe(1);
   });
 
-  it("نطاقٌ معكوس ← يُرفض؛ ومحاولات < ١ ← يُرفض", async () => {
+  it("نطاقٌ معكوس ← يُرفض؛ ومحاولات < 1 ← يُرفض", async () => {
     const { student, teacher } = await maraqiScaffold();
     await expect(
       recordHifz({ ...hifzArgs(student.id, teacher.id), fromSurah: 95, toSurah: 90 }, prisma),
@@ -103,11 +103,11 @@ describe("الحفظ (§٨٫٣) — على المعلم وحده (قاعدة م�
   });
 });
 
-describe("الحكم ١ — الفرص الثلاث ووقف الجديد قبل الإتقان", () => {
+describe("الحكم 1 — الفرص الثلاث ووقف الجديد قبل الإتقان", () => {
   const D1 = "2026-05-10";
   const D2 = "2026-05-11";
 
-  it("محاولاتٌ فوق ٣ ← تُرفض", async () => {
+  it("محاولاتٌ فوق 3 ← تُرفض", async () => {
     const { student, teacher } = await maraqiScaffold();
     await expect(
       recordHifz({ ...hifzArgs(student.id, teacher.id), attempts: 4 }, prisma),
@@ -168,7 +168,7 @@ describe("الحكم ١ — الفرص الثلاث ووقف الجديد قبل
   });
 });
 
-describe("الحكم ٥ — الترميم الموضعيّ (خطآن في المراجعة ⟵ يعود حفظًا جديدًا)", () => {
+describe("الحكم 5 — الترميم الموضعيّ (خطآن في المراجعة ⟵ يعود حفظًا جديدًا)", () => {
   // يُنشئ مقطعًا محفوظًا (جلسة حفظٍ مُتقَنة) ليومٍ برقم سورةٍ مميّز.
   async function addMastered(studentId: string, circleId: string, day: number, fromSurah: number) {
     return prisma.dailySession.create({
@@ -185,7 +185,7 @@ describe("الحكم ٥ — الترميم الموضعيّ (خطآن في ال�
     recordReviewError(
       { studentId, sessionId, date: new Date(Date.UTC(2026, 0, day)), errorCount: count, actorId }, prisma);
 
-  it("خطأ اليوم + خطأ بعد ٣ جلسات (داخل النافذة) ⟵ يُرمّم", async () => {
+  it("خطأ اليوم + خطأ بعد 3 جلسات (داخل النافذة) ⟵ يُرمّم", async () => {
     const { student, teacher, circle } = await maraqiScaffold();
     const seg1 = await addMastered(student.id, circle.id, 1, 1); // المقطع المُراجَع
     for (let i = 2; i <= 12; i++) await addMastered(student.id, circle.id, i, i);
@@ -201,7 +201,7 @@ describe("الحكم ٥ — الترميم الموضعيّ (خطآن في ال�
     expect(c.review.segments.some((s) => s.id === seg1.id)).toBe(false); // خرج من الراسخ
   });
 
-  it("خطأ + خطأ بعد ١١ جلسة (خرج من النافذة) ⟵ لا يُرمّم", async () => {
+  it("خطأ + خطأ بعد 11 جلسة (خرج من النافذة) ⟵ لا يُرمّم", async () => {
     const { student, teacher, circle } = await maraqiScaffold();
     const seg1 = await addMastered(student.id, circle.id, 1, 1);
     for (let i = 2; i <= 12; i++) await addMastered(student.id, circle.id, i, i);
@@ -222,7 +222,7 @@ describe("الحكم ٥ — الترميم الموضعيّ (خطآن في ال�
     expect(row.repairedAt).not.toBeNull();
   });
 
-  it("لا يُرمَّم إلا معلمُ الطالب أو مُسنَدُه (الحكم ٦)", async () => {
+  it("لا يُرمَّم إلا معلمُ الطالب أو مُسنَدُه (الحكم 6)", async () => {
     const { student, circle } = await maraqiScaffold();
     const seg = await addMastered(student.id, circle.id, 1, 5);
     const stranger = await createUser(prisma, { roles: [Role.TEACHER] });
@@ -230,7 +230,7 @@ describe("الحكم ٥ — الترميم الموضعيّ (خطآن في ال�
   });
 });
 
-describe("الترسيخ/المراجعة (§٨٫٣ + الحكم ٦) — تسميعٌ مرن", () => {
+describe("الترسيخ/المراجعة (§8.3 + الحكم 6) — تسميعٌ مرن", () => {
   it("المعلّم يُسمِّع بنفسه — يُرصد باسمه", async () => {
     const { student, teacher } = await maraqiScaffold();
     await recordTarseekh({ studentId: student.id, date: "2026-05-10", done: true, actorId: teacher.id }, prisma);
@@ -257,7 +257,7 @@ describe("الترسيخ/المراجعة (§٨٫٣ + الحكم ٦) — تسم�
   });
 });
 
-describe("موضع الطالب (§٨٫٢) — مراقي تنازليّ", () => {
+describe("موضع الطالب (§8.2) — مراقي تنازليّ", () => {
   it("جبهة الحفظ = أدنى موضعٍ حُفظ ← الحزب الحاليّ", async () => {
     const { student, teacher, h60, h59 } = await maraqiScaffold();
     // حفظٌ في نطاق الحزب ٦٠ (سورة ٩٠).
@@ -321,7 +321,7 @@ describe("عرض الجلسة للمعلم", () => {
   });
 });
 
-describe("لوحة الجلسة للحلقة (م٦) — كل الطلاب بحالهم وخطوتهم التالية", () => {
+describe("لوحة الجلسة للحلقة (م6) — كل الطلاب بحالهم وخطوتهم التالية", () => {
   it("طالبٌ لم يبدأ ← خطوته «لم يبدأ بعد»؛ وبعد الحفظ ← «سمِّع الترسيخ»", async () => {
     const { circle, teacher, student } = await maraqiScaffold();
 
@@ -349,7 +349,7 @@ describe("لوحة الجلسة للحلقة (م٦) — كل الطلاب بحا
 });
 
 describe("مفتاح يوم الجلسة = يوم مكّة لا UTC (إصلاح مفتاح مراقي)", () => {
-  it("جلسةٌ تُسجَّل ٢٢:٣٠ UTC (٠١:٣٠ بمكّة) تُنسب إلى يوم مكّة التالي", async () => {
+  it("جلسةٌ تُسجَّل 22:30 UTC (01:30 بمكّة) تُنسب إلى يوم مكّة التالي", async () => {
     const { student, teacher } = await maraqiScaffold();
     // لحظةٌ حقيقيّة: ٢٢:٣٠ من ٥-١٠ بتوقيت UTC = ٠١:٣٠ من ٥-١١ بتوقيت مكّة.
     await recordHifz({ ...hifzArgs(student.id, teacher.id), date: new Date("2026-05-10T22:30:00Z") }, prisma);
@@ -363,7 +363,7 @@ describe("مفتاح يوم الجلسة = يوم مكّة لا UTC (إصلاح 
     expect(unseen.session).toBeNull();
   });
 
-  it("جلسةٌ تُسجَّل ٢٠:٥٩ UTC (٢٣:٥٩ بمكّة) تبقى في يومها", async () => {
+  it("جلسةٌ تُسجَّل 20:59 UTC (23:59 بمكّة) تبقى في يومها", async () => {
     const { student, teacher } = await maraqiScaffold();
     await recordHifz({ ...hifzArgs(student.id, teacher.id), date: new Date("2026-05-10T20:59:00Z") }, prisma);
     const row = await prisma.dailySession.findFirstOrThrow({ where: { studentId: student.id } });

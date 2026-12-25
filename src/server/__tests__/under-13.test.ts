@@ -32,8 +32,8 @@ function ageDate(years: number): Date {
 // completeActivation
 // ══════════════════════════════════════════════════
 
-describe("م٤ — completeActivation", () => {
-  it("يرمي noLoginUnderThirteen لمستخدم عمره ١٠", async () => {
+describe("م4 — completeActivation", () => {
+  it("يرمي noLoginUnderThirteen لمستخدم عمره 10", async () => {
     const user = await createUser(prisma, { roles: [Role.STUDENT], authId: "auth-under13" });
     await prisma.user.update({ where: { id: user.id }, data: { birthDate: ageDate(10) } });
     const token = "tok-under13";
@@ -50,7 +50,7 @@ describe("م٤ — completeActivation", () => {
     expect((err as ValidationError).key).toBe("noLoginUnderThirteen");
   });
 
-  it("ينجح لمستخدم عمره ١٤", async () => {
+  it("ينجح لمستخدم عمره 14", async () => {
     const user = await createUser(prisma, { roles: [Role.STUDENT], authId: "auth-14yo" });
     await prisma.user.update({ where: { id: user.id }, data: { birthDate: ageDate(14) } });
     const token = "tok-14yo";
@@ -71,8 +71,8 @@ describe("م٤ — completeActivation", () => {
 // enrollInMuddakir
 // ══════════════════════════════════════════════════
 
-describe("م٤ — enrollInMuddakir", () => {
-  it("يرمي notYetThirteen لطالب عمره ١٠", async () => {
+describe("م4 — enrollInMuddakir", () => {
+  it("يرمي notYetThirteen لطالب عمره 10", async () => {
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const { user, student } = await createStudent(prisma);
     await prisma.user.update({ where: { id: user.id }, data: { birthDate: ageDate(10) } });
@@ -82,7 +82,7 @@ describe("م٤ — enrollInMuddakir", () => {
     expect((err as ValidationError).key).toBe("notYetThirteen");
   });
 
-  it("ينجح لطالب عمره ١٣", async () => {
+  it("ينجح لطالب عمره 13", async () => {
     // muddakirProgramId يحتاج برنامج MUDDAKIR
     await prisma.program.upsert({
       where: { key: ProgramKey.MUDDAKIR },
@@ -102,8 +102,8 @@ describe("م٤ — enrollInMuddakir", () => {
 // listUnder13WithAccounts
 // ══════════════════════════════════════════════════
 
-describe("م٤ — listUnder13WithAccounts", () => {
-  it("تُعيد مستخدمين دون ١٣ ذوي authId فقط", async () => {
+describe("م4 — listUnder13WithAccounts", () => {
+  it("تُعيد مستخدمين دون 13 ذوي authId فقط", async () => {
     // u1: ١٠ سنوات مع authId ← يجب أن يظهر
     const u1 = await createUser(prisma, { roles: [Role.STUDENT] });
     await prisma.user.update({ where: { id: u1.id }, data: { birthDate: ageDate(10), authId: "auth-10yo" } });
@@ -128,7 +128,7 @@ describe("م٤ — listUnder13WithAccounts", () => {
 // listUsersNoBirthDate
 // ══════════════════════════════════════════════════
 
-describe("م٤ — listUsersNoBirthDate", () => {
+describe("م4 — listUsersNoBirthDate", () => {
   it("تُعيد مستخدمين ذوي authId وبلا birthDate فقط", async () => {
     // u1: بلا birthDate مع authId ← يظهر
     const u1 = await createUser(prisma, { roles: [Role.STUDENT] });

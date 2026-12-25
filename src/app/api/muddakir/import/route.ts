@@ -1,3 +1,4 @@
+import { toLatinDigits } from "@/lib/digits";
 import { read as xlsxRead, utils as xlsxUtils } from "xlsx";
 
 import { requireMuddakir } from "@/server/muddakir-staff";
@@ -22,7 +23,8 @@ const DIRECTIONS = ["من البقرة", FROM_NAS];
 
 // يقبل العناوين العربية (القالب الرسميّ) أو الإنجليزية (للتوافق)
 function col(raw: RawRow, ar: string, en: string): unknown {
-  return raw[ar] ?? raw[en];
+  const v = raw[ar] ?? raw[en];
+  return typeof v === "string" ? toLatinDigits(v) : v;
 }
 
 function parseRow(raw: RawRow) {
@@ -50,10 +52,10 @@ function parseRow(raw: RawRow) {
 async function validateRow(row: ReturnType<typeof parseRow>): Promise<string | null> {
   if (!row.name) return "الاسم مطلوب";
   if (row.birthDate) {
-    try { assertMinAge13(row.birthDate); } catch { return "العمر أقل من ١٣ سنة"; }
+    try { assertMinAge13(row.birthDate); } catch { return "العمر أقل من 13 سنة"; }
   }
   if (row.direction && !DIRECTIONS.includes(row.direction)) return "الاتجاه: «من البقرة» أو «من الناس»";
-  if (row.phone && !/^966\d{9}$/.test(row.phone)) return "الجوال غير صالح (يبدأ بـ966 + ٩ أرقام)";
+  if (row.phone && !/^966\d{9}$/.test(row.phone)) return "الجوال غير صالح (يبدأ بـ966 + 9 أرقام)";
   if (row.supervisorId) {
     const capErr = await checkSupervisorCapacity(row.supervisorId);
     if (capErr) return capErr;

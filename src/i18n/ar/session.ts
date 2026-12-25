@@ -77,7 +77,7 @@ export const sessionAr = {
   weeklyCycleOf: " من ",
   weeklyCycleRemaining: " — المتبقّي ",
   weeklyCyclePercentOpen: " (",
-  weeklyCyclePercentClose: "٪)",
+  weeklyCyclePercentClose: "%)",
   weeklyCycleComplete: " · اكتملت ✓",
 
   // قسم الترسيخ والمراجعة

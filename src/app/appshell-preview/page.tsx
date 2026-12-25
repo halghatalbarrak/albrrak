@@ -43,11 +43,11 @@ export default function AppShellPreview() {
         </Card>
 
         <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: sp(4), marginBottom: sp(8) }}>
-          <Stat label="الطلاب" value="١٤٢" hint="في مسار التعلّم" />
-          <Stat label="الحلقات" value="٨" tone="bronze" />
-          <Stat label="طلبات معلّقة" value="٥" tone="danger" hint="بانتظار القبول" />
-          <Stat label="اعتمادات معلّقة" value="٣" tone="danger" hint="انتقال/تخرّج" />
-          <Stat label="حضور اليوم" value="٦/٨" tone="primary" hint="حلقاتٌ رُصدت" />
+          <Stat label="الطلاب" value="142" hint="في مسار التعلّم" />
+          <Stat label="الحلقات" value="8" tone="bronze" />
+          <Stat label="طلبات معلّقة" value="5" tone="danger" hint="بانتظار القبول" />
+          <Stat label="اعتمادات معلّقة" value="3" tone="danger" hint="انتقال/تخرّج" />
+          <Stat label="حضور اليوم" value="6/8" tone="primary" hint="حلقاتٌ رُصدت" />
         </section>
 
         <Card style={{ marginBottom: sp(6) }}>

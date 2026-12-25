@@ -20,15 +20,15 @@ interface EventSummary {
 const TZ = "Asia/Riyadh";
 
 function fmt(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA-u-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("ar-SA", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 }
 
 function fmtHijri(iso: string) {
-  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
+  return new Date(iso).toLocaleDateString("ar-SA-u-ca-islamic-umalqura-nu-latn", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
 async function tok(): Promise<string | null> {
