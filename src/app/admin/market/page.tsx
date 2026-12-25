@@ -112,26 +112,34 @@ export default function AdminMarketPage() {
 
           <h2>{t("fruits")} {n(items.length)}</h2>
           {items.length === 0 ? <p className={m.empty}>{t("fruitsEmpty")}</p> : (
-            <ul className={s.list} data-testid="admin-fruits">
+            <ul className={s.grid} data-testid="admin-fruits">
               {items.map((i) => (
-                <li key={i.id} className={i.active ? "" : m.off} data-testid="admin-fruit">
-                  <div className={s.row}>
-                    <FruitPicture item={i} small />
-                    <span className={s.grow}>
-                      <b>{i.nameAr}</b>
-                      <span className={s.sub}>{[i.priceRiyal === null ? t("noRiyal") : fill(t("riyals"), { n: n(i.priceRiyal) }), i.stock === null ? t("noLimit") : fill(t("stockN"), { n: n(i.stock) })].join(" · ")}</span>
+                <li key={i.id} data-testid="admin-fruit">
+                  <div className={`${s.card} ${i.active ? "" : m.off}`}>
+                    <FruitPicture item={i} />
+                    <b>{i.nameAr}</b>
+                    {i.descriptionAr && <span className={s.sub}>{i.descriptionAr}</span>}
+                    <span className={s.foot}>
+                      <span className={s.between}>
+                        {i.pricePoints > 0 ? <span className={s.points}>{fill(t("nPoints"), { n: n(i.pricePoints) })}</span> : <Link className={`${s.unset} ${s.tap}`} href={`/admin/market/${i.id}/edit`}>{t("setPoints")}</Link>}
+                        <span className={s.sub}>{i.stock === null ? t("noLimit") : fill(t("leftN"), { n: n(i.stock) })}</span>
+                      </span>
+                      <span className={s.sub}>{i.priceRiyal === null ? t("noRiyal") : fill(t("riyals"), { n: n(i.priceRiyal) })}</span>
                       <span className={s.tags}>
                         <span className={m.badge}>{i.only ?? t(SCOPE[i.scope])}</span>
                         {i.fromGuardian && <span className={m.badge}>{t("fromGuardian")}</span>}
                         {i.stock === 0 && <span className={`${m.badge} ${m.no}`}>{t("soldOut")}</span>}
+                        {(!i.active || i.stock === 0 || i.pricePoints < 1) && <span className={`${m.badge} ${m.no}`}>{t("notShown")}</span>}
+                      </span>
+                      <span className={`${s.between} ${s.tools}`}>
+                        <span className={s.sub}>{t("toStudents")}</span>
+                        <button type="button" role="switch" aria-checked={i.active} aria-label={fill(t("showFruit"), { name: i.nameAr })} className={eco.switch} disabled={busy} onClick={() => void act({ method: "PATCH", body: { id: i.id, active: !i.active } })} />
+                      </span>
+                      <span className={s.acts}>
+                        <Link className={m.btn} href={`/admin/market/${i.id}/edit`}>{t("actEdit")}</Link>
+                        <button type="button" className={m.btn} disabled={busy} onClick={() => { if (window.confirm(fill(t("deleteQ"), { name: i.nameAr }))) void act({ url: `/api/admin/market?id=${encodeURIComponent(i.id)}`, method: "DELETE" }); }}>{t("actDelete")}</button>
                       </span>
                     </span>
-                    {i.pricePoints > 0 ? <span className={s.points}>{fill(t("nPoints"), { n: n(i.pricePoints) })}</span> : <Link className={s.unset} href={`/admin/market/${i.id}/edit`}>{t("setPoints")}</Link>}
-                    <button type="button" role="switch" aria-checked={i.active} aria-label={fill(t("showFruit"), { name: i.nameAr })} className={eco.switch} disabled={busy} onClick={() => void act({ method: "PATCH", body: { id: i.id, active: !i.active } })} />
-                  </div>
-                  <div className={s.acts}>
-                    <Link className={m.btn} href={`/admin/market/${i.id}/edit`}>{t("actEdit")}</Link>
-                    <button type="button" className={m.btn} disabled={busy} onClick={() => { if (window.confirm(fill(t("deleteQ"), { name: i.nameAr }))) void act({ url: `/api/admin/market?id=${encodeURIComponent(i.id)}`, method: "DELETE" }); }}>{t("actDelete")}</button>
                   </div>
                 </li>
               ))}

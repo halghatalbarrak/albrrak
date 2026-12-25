@@ -5,6 +5,7 @@
 // ٤) ملفّات حفّاظٍ بلا قيدٍ نشطٍ في المُدَّكِر (لا تظهر في صفحاته)
 // ٦) قواعد نقاط المُدَّكِر التلقائيّة: كم منها يعمل، وكم حافظاً كسب منها أو من غيرها — أعدادٌ فقط
 // ٥) موضع بدايةٍ محفوظ (startPage) لم يُطبَّق على الأوجه — العدد فقط
+// ٧) البيدر: كم ثمرةً يراها الطلاب، ولماذا لا يرون الباقي، وحال ثمرة الآيفون — بلا أسماء
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -80,6 +81,19 @@ try {
   console.log(`٥) موضع بداية محفوظ: ${positions[0].saved} · منه لم يُطبَّق: ${positions[0].unapplied}`);
   console.log(`٦) قواعد نقاط المُدَّكِر التلقائيّة: ${rules.length ? rules.map((r) => `${r.kind} ${r.live}/${r.cnt}`).join(" · ") : "لا قاعدة"} · حفّاظ كسبوا نقاطاً: ${earned[0].with_points} من ${earned[0].hafiz}`);
 
+  const fruits = await prisma.$queryRaw`
+    SELECT LEFT(id, 8) AS id, active, "pricePoints" AS points, stock, scope::text AS scope, "approvalStatus"::text AS status, "deletedAt" IS NOT NULL AS deleted,
+      "targetStudentId" IS NOT NULL OR "audienceCircleId" IS NOT NULL AS targeted, "imageUrl" IS NOT NULL OR CARDINALITY("imageUrls") > 0 AS photo,
+      "nameAr" ~* '(آيفون|ايفون|أيفون|iphone)' AS iphone
+    FROM "MarketItem" WHERE "itemType" = 'PRODUCT'
+  `;
+  const live = fruits.filter((f) => !f.deleted);
+  const why = (f) => (f.deleted ? "محذوفة" : f.status !== "APPROVED" ? f.status : !f.active ? "موقوفة" : f.points < 1 ? "بلا نقاط" : f.stock !== null && f.stock < 1 ? "نفدت" : f.targeted ? "خاصّة" : "ظاهرة");
+  const tally = {};
+  for (const f of live) tally[why(f)] = (tally[why(f)] ?? 0) + 1;
+  console.log(`٧) ثمار البيدر: ${live.length} · ${Object.entries(tally).map(([k, n]) => `${k} ${n}`).join(" · ")}`);
+  const phones = fruits.filter((f) => f.iphone);
+  console.log(`   ثمرة الآيفون: ${phones.length ? phones.map((f) => `${f.id} ${why(f)} · النقاط ${f.points} · الكمية ${f.stock ?? "بلا حدّ"} · لمن ${f.scope} · صورة ${f.photo ? "نعم" : "لا"}`).join(" | ") : "لا توجد"}`);
 } catch (e) {
   console.error("❌ خطأ:", e?.message);
 } finally {

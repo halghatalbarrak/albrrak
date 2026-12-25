@@ -227,6 +227,8 @@ export const marketAr = {
   leftN: "بقي {n}",
   needN: "بقي لك {n} نقطة",
   soldOut: "نفدت",
+  notShown: "لا تظهر للطلاب",
+  toStudents: "عرضها للطلاب",
   setPoints: "حدد النقاط",
   showFruit: "إظهار {name}",
   deleteQ: "حذف «{name}»؟",
