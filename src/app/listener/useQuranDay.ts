@@ -8,6 +8,7 @@ import { apiFetch } from "@/lib/api-fetch";
 import { browserDeps, buildEvent, type DeviceEventInput, EventQueue, MemoryQueueStore, type QuranDayType, type QueuedEvent } from "@/lib/muddakir";
 
 const REFRESH_MS = 30_000;
+const LIVE_MS = 5_000;
 const RETRY_MS = 8_000;
 
 /**
@@ -73,13 +74,14 @@ export function useQuranDay() {
     const timer = setInterval(() => void flush(), RETRY_MS);
     return () => clearInterval(timer);
   }, [unsent, flush]);
+  const live = !!view?.live;
   useEffect(() => {
     const wake = () => { if (document.visibilityState === "visible") { void flush(); void load(); } };
-    const timer = setInterval(wake, REFRESH_MS);
+    const timer = setInterval(wake, live ? LIVE_MS : REFRESH_MS);
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
     return () => { clearInterval(timer); window.removeEventListener("online", wake); document.removeEventListener("visibilitychange", wake); };
-  }, [flush, load]);
+  }, [flush, load, live]);
 
   const dayId = view?.dayId ?? null;
   const emit = useCallback((studentId: string, hizb: number, type: QuranDayType, extra: { targetId?: string; text?: string } = {}): SessionEvent => {
@@ -104,7 +106,20 @@ export function useQuranDay() {
     return of;
   }, [view, local, rejected, dayId]);
 
-  return { view, failed, load, emit, events, unsent, lost: rejected.size };
+  /** في التوزيع الحيّ: إنهاء المقطع بعد وصول ضغطاته كلّها، أو استراحة. يعيد مفتاح الخطأ. */
+  const act = useCallback(async (action: "finish" | "break" | "back"): Promise<string | null> => {
+    if (action === "finish") {
+      await flush();
+      if ((await Promise.all(queues.current.map((q) => q.pending()))).some((q) => q.length)) return "needNet";
+    }
+    const res = await apiFetch("/api/listener/turn", { method: "POST", body: { action, turnId: view?.live?.turnId } }).catch(() => null);
+    const json = (await res?.json().catch(() => null)) as (ListenerView & { key?: string }) | null | undefined;
+    if (res?.ok && json) { setView(json); return null; }
+    await load();
+    return json?.key === "quranDayBoardOff" ? "wNotMarked" : "failed";
+  }, [flush, load, view?.live?.turnId]);
+
+  return { view, failed, load, emit, act, events, unsent, lost: rejected.size };
 }
 
 function toSession(e: DeviceEventInput): SessionEvent {

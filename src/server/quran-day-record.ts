@@ -19,11 +19,12 @@ export interface QuranDayRecord { summary: RecordSummary; days: RecordDay[] }
 /** سجلّات هؤلاء، الأحدث أوّلاً. اليوم الذي لم يُسأل فيه الحافظ لا يُذكر. `admin`: تُضمّ نصوص الأعذار. */
 export async function quranDayRecords(studentIds: string[], admin: boolean, db: PrismaClient = prisma): Promise<Map<string, QuranDayRecord>> {
   const mine = { studentId: { in: studentIds } };
-  const [days, events, apologies, suspensions] = await Promise.all([
+  const [days, events, apologies, suspensions, came] = await Promise.all([
     db.quranDay.findMany({ orderBy: { openedAt: "desc" } }),
     db.quranDayEvent.findMany({ where: mine, orderBy: { seq: "asc" } }),
     db.quranDayApology.findMany({ where: { ...mine, dayId: { not: null } }, orderBy: { submittedAt: "desc" } }),
     db.quranDaySuspension.findMany({ where: mine }),
+    db.quranDayAttendance.findMany({ where: { ...mine, status: { in: ["PRESENT", "LEFT"] } } }),
   ]);
   const people = [...events.map((e) => e.listenerUserId), ...[...apologies, ...suspensions].flatMap((x) => (x.decidedBy ? [x.decidedBy] : []))];
   const nameOf = new Map((await db.user.findMany({ where: { id: { in: [...new Set(people)] } }, select: { id: true, nameAsInId: true } })).map((u) => [u.id, u.nameAsInId]));
@@ -34,7 +35,7 @@ export async function quranDayRecords(studentIds: string[], admin: boolean, db: 
       const of = <T extends { studentId: string; dayId: string | null }>(rows: T[]) => rows.filter((r) => r.studentId === id && r.dayId === day.id);
       const marks = of(events).map((e) => ({ ...e, type: e.type as QuranDayType }));
       const live = liveMarks(marks), asked = of(apologies), stop = of(suspensions)[0];
-      const status: DayPresence | null = live.length ? "ATTENDED" : asked.some((a) => a.status === "ACCEPTED") ? "APOLOGISED" : stop ? "ABSENT" : null;
+      const status: DayPresence | null = live.length || of(came).length ? "ATTENDED" : asked.some((a) => a.status === "ACCEPTED") ? "APOLOGISED" : stop ? "ABSENT" : null;
       if (!status) return [];
       return [{
         dayId: day.id, at: day.openedAt.toISOString(), makeup: day.makeup, status,

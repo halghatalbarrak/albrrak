@@ -8,6 +8,7 @@ import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { aerr, verr } from "./errors";
 import { enrolledHafizIds } from "./muddakir-profile";
 import { type HafizSession, openSessions } from "./quran-day";
+import { type ListenerLive, listenerTurn } from "./quran-day-live";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ١): المسمّعون ═══════════════
 //
@@ -182,13 +183,16 @@ export interface ListenerView {
   listenerId: string;
   /** اليوم القرآنيّ المفتوح. null: مغلق، فلا جلسات. */
   dayId: string | null;
+  /** لوحته في التوزيع الحيّ، وفيه لا يظهر له إلّا من على لوحته. null: بالإسناد اليدويّ. */
+  live: ListenerLive | null;
   hafiz: (ListenerHafiz & Partial<HafizSession>)[];
 }
 
 /** شاشة المسمّع: المسندون إليه وحدهم، بالاسم والمحفوظ وحدهما، وتسميعهم في اليوم المفتوح. غير المسمّع والموقوف ⟵ ٤٠٣. */
 export async function listenerView(userId: string, db: PrismaClient = prisma): Promise<ListenerView> {
   if (!(await isListener(userId, db))) throw aerr("listenerOnly");
-  const mine = await db.muddakirListening.findMany({ where: { listenerUserId: userId, endedAt: null }, select: { studentId: true } });
+  const turn = await listenerTurn(userId, db);
+  const mine = turn ? (turn.studentId ? [{ studentId: turn.studentId }] : []) : await db.muddakirListening.findMany({ where: { listenerUserId: userId, endedAt: null }, select: { studentId: true } });
   const enrolled = mine.length ? await enrolledHafizIds(db) : new Set<string>();
   // الموقوف لا يُسمَّع له حتّى تعيده الإدارة.
   const suspended = new Set((await db.quranDaySuspension.findMany({ where: { decision: null }, select: { studentId: true } })).map((x) => x.studentId));
@@ -203,10 +207,12 @@ export async function listenerView(userId: string, db: PrismaClient = prisma): P
   return {
     listenerId: userId,
     dayId: day?.dayId ?? null,
+    live: turn?.live ?? null,
     hafiz: students
       .map((s) => {
+        const session = day?.of.get(s.id);
         const pages = faces.filter((f) => f.studentId === s.id).map((f) => f.page);
-        return { id: s.id, name: s.user.nameAsInId, pages: pages.length, memorized: toRanges(pages).map(([from, to]) => ({ from, to, fromSurah: face.get(from)?.fromSurah ?? 0, toSurah: face.get(to)?.toSurah ?? 0 })), ...day?.of.get(s.id) };
+        return { id: s.id, name: s.user.nameAsInId, pages: pages.length, memorized: toRanges(pages).map(([from, to]) => ({ from, to, fromSurah: face.get(from)?.fromSurah ?? 0, toSurah: face.get(to)?.toSurah ?? 0 })), ...session, ...(turn && session ? { hizbs: session.hizbs.filter((h) => turn.juzs.includes(h.juz)) } : {}) };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "ar")),
   };

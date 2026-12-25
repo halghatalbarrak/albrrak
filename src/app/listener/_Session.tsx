@@ -19,7 +19,7 @@ const MARK = { new: "", active: "…", stopped: "✕", done: "✓" } as const;
 const stateOf = (events: readonly SessionEvent[], hizb: number) => foldHizb(events.filter((e) => e.hizb === hizb));
 
 /** تسميع حافظٍ في اليوم القرآنيّ: أجزاء محفوظه، وكلّ جزءٍ حزبان، وعدّادا الخطأ والشكّ. */
-export function Session({ studentId, name, hizbs, events, emit, onClose }: { studentId: string; name: string; hizbs: HafizHizb[]; events: SessionEvent[]; emit: Emit; onClose: () => void }) {
+export function Session({ studentId, name, hizbs, events, emit, onClose, onFinish }: { studentId: string; name: string; hizbs: HafizHizb[]; events: SessionEvent[]; emit: Emit; onClose?: () => void; /** في التوزيع الحيّ: ينهي المقطع فيأتي التالي. */ onFinish?: () => Promise<void> }) {
   const { surahName } = useFormat();
   const t = useT("listeners");
   const locale = useLocale();
@@ -52,7 +52,7 @@ export function Session({ studentId, name, hizbs, events, emit, onClose }: { stu
     const open = hizbs.filter((h) => !isClosed(stateOf(next, h.hizb).status)).map((h) => h.hizb);
     const to = open.find((h) => h > hizb.hizb) ?? open[0];
     const ended = after.status === "done" ? fill(t("doneMsg"), { n: n(hizb.hizb) }) : fill(t("stoppedMsg"), { n: n(hizb.hizb), e: n(after.errors), d: n(after.doubts) });
-    setSaid(`${ended} ${to ? fill(t("movedMsg"), { n: n(to) }) : t("allDone")}`);
+    setSaid(`${ended} ${to ? fill(t("movedMsg"), { n: n(to) }) : t(onFinish ? "segmentDone" : "allDone")}`);
     if (to) setCur(to);
   };
   // المصحف: علامات المسمّع هي ضغطاته نفسها بموضعها. «تردد» شكٌّ استدركه، ومن لم يستدرك يُظلَّل «خطأ».
@@ -97,7 +97,7 @@ export function Session({ studentId, name, hizbs, events, emit, onClose }: { stu
     <div className={s.page}>
       <div className={s.top}>
         <h2>{name}</h2>
-        <button type="button" className={c.btn} onClick={onClose}>{t("backToList")}</button>
+        {onClose && <button type="button" className={c.btn} onClick={onClose}>{t("backToList")}</button>}
       </div>
       <div className={s.juzs} role="group" aria-label={fill(t("juz"), { n: "" }).trim()}>
         {juzs.map((j) => <button key={j} type="button" className={c.chip} aria-pressed={j === hizb.juz} disabled={!!counting}
@@ -115,6 +115,7 @@ export function Session({ studentId, name, hizbs, events, emit, onClose }: { stu
         })}
       </div>
       {said && <p className={c.note} role="status">{said}</p>}
+      {onFinish && <Finish done={hizbs.every((h) => isClosed(stateOf(events, h.hizb).status))} busy={!!counting} onFinish={onFinish} />}
 
       <section className={c.card} data-testid="hizb-card">
         <div className={s.top}>
@@ -148,6 +149,24 @@ export function Session({ studentId, name, hizbs, events, emit, onClose }: { stu
         <button type="button" className={`${c.btn} ${s.full}`} disabled={!last} title={last ? undefined : t("undoNone")} onClick={undo}>{t("undo")}</button>
         <Note key={hizb.hizb} saved={state.note} onSave={(text) => void emit(hizb.hizb, "NOTE", { text })} />
       </section>
+    </div>
+  );
+}
+
+function Finish({ done, busy, onFinish }: { done: boolean; busy: boolean; onFinish: () => Promise<void> }) {
+  const t = useT("listeners");
+  const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
+  const go = async () => { setSending(true); await onFinish(); setSending(false); setAsking(false); };
+  if (done) return <button type="button" className={`${c.btnPrimary} ${s.full} ${s.next}`} disabled={sending} onClick={() => void go()}>{t("finishTurn")}</button>;
+  if (!asking) return <button type="button" className={c.btn} disabled={busy} onClick={() => setAsking(true)}>{t("finishEarly")}</button>;
+  return (
+    <div className={c.note} role="group">
+      <p>{t("finishEarlyAsk")}</p>
+      <div className={c.acts}>
+        <button type="button" className={c.btnPrimary} disabled={sending} onClick={() => void go()}>{t("finishYes")}</button>
+        <button type="button" className={c.btn} onClick={() => setAsking(false)}>{t("cancel")}</button>
+      </div>
     </div>
   );
 }

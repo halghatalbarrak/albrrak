@@ -3,3 +3,8 @@
 .box h2 { line-height:1.6; overflow-wrap:anywhere; }
 .box p { margin:0; line-height:1.7; }
 .box button { min-height:44px; white-space:normal; }
+/* لوحته الآن: أوّل ما يراه في اليوم القرآنيّ. */
+.turn { margin-bottom:12px; padding:16px; align-items:center; text-align:center; gap:6px; }
+.turn p { margin:0; line-height:1.7; overflow-wrap:anywhere; }
+.turn[data-now="true"] { background:var(--color-ok-bg); border:2px solid var(--color-success); }
+.turn output { font-size:72px; line-height:1.1; font-weight:700; color:var(--color-success); }

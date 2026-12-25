@@ -2216,8 +2216,55 @@ model QuranDay {
   closedBy String?
   closedAt DateTime?
   makeup   Boolean   @default(false) // يومٌ تعويضيّ: لا يُسأل فيه إلّا من له موعدٌ تعويضيّ
+  live       Boolean   @default(false) // توزيعٌ حيّ: تحضيرٌ ثمّ إطلاق. وإلّا فبالإسناد اليدويّ (التعويضيّ وما قبله)
+  launchedAt DateTime?
+  launchedBy String?
+  pausedAt   DateTime? // أوقف المدير التوزيع: من على لوحةٍ يكمل، ولا يُرسل غيره
 
   @@index([openedAt])
+}
+
+// التوزيع الحيّ: لوحة كلّ مسمّعٍ في اليوم. بلا FK. status: OFF | READY | PAUSED (استراحة).
+model QuranDayBoard {
+  id             String @id @default(cuid())
+  dayId          String
+  listenerUserId String
+  number         Int
+  status         String @default("OFF")
+
+  @@unique([dayId, listenerUserId])
+  @@unique([dayId, number])
+}
+
+// تحضير الحافظ في اليوم. status: NONE | PRESENT | ABSENT | LEFT (انصرف). pinnedTo: مسمّعٌ أرسله إليه المدير.
+model QuranDayAttendance {
+  id        String    @id @default(cuid())
+  dayId     String
+  studentId String
+  status    String
+  arrivedAt DateTime?
+  pinnedTo  String?
+  markedBy  String
+  markedAt  DateTime  @default(now())
+
+  @@unique([dayId, studentId])
+}
+
+// مقطعٌ عند مسمّع: جزءان على الأكثر. لا يُحذف. النشط: endedAt فارغ (واحدٌ للحافظ وواحدٌ للمسمّع، فهرسٌ جزئيّ).
+model QuranDayTurn {
+  id             String    @id @default(cuid())
+  seq            Int       @unique @default(autoincrement())
+  dayId          String
+  studentId      String
+  listenerUserId String
+  juzs           Int[]
+  startedAt      DateTime  @default(now())
+  endedAt        DateTime?
+  endedBy        String?
+  heard          Boolean   @default(false) // سُمّع فيه شيء، فيُعدّ مروراً على المسمّع
+
+  @@index([dayId, studentId])
+  @@index([listenerUserId, endedAt])
 }
 
 // اعتذارٌ يسبق اليوم. dayId فارغ: للقادم، ويُثبَّت يومه عند الإغلاق. السبب تقرؤه إدارة المنصّة وحدها.

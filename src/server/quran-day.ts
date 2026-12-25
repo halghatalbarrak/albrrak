@@ -10,7 +10,7 @@ import { day, validPos } from "./mushaf-mark-store";
 import { enrolledHafizIds } from "./muddakir-profile";
 import { isListener } from "./muddakir-listeners";
 import { type HizbPages, loadHizb } from "./muddakir-order";
-import { closingList, type ClosingRow, isDue, liftIfHeard, owedRows, suspendAbsent } from "./quran-day-absence";
+import { ATTENDED, closingList, type ClosingRow, isDue, liftIfHeard, owedRows, suspendAbsent } from "./quran-day-absence";
 
 // ═══════════════ «اليوم القرآنيّ» (المرحلة ٢): التسميع ═══════════════
 //
@@ -26,16 +26,16 @@ const openDayOf = (db: PrismaClient) => db.quranDay.findFirst({ where: { closedA
 
 /**
  * يفتح اليوم. إن أُغلق يومٌ من نوعه في اليوم نفسه بتوقيت مكّة أُعيد فتحه بما سُجّل فيه، وإلّا فيومٌ جديد.
- * `makeup`: يومٌ تعويضيّ لأصحاب المواعيد.
+ * `makeup`: يومٌ تعويضيّ لأصحاب المواعيد. `live`: بالتحضير والتوزيع الحيّ (quran-day-live)، وإلّا فبالإسناد اليدويّ.
  */
-export async function openQuranDay(actorId: string, db: PrismaClient = prisma, now: Date = new Date(), makeup = false): Promise<string> {
+export async function openQuranDay(actorId: string, db: PrismaClient = prisma, now: Date = new Date(), makeup = false, live = false): Promise<string> {
   return db.$transaction(async (tx) => {
     const last = await tx.quranDay.findFirst({ orderBy: { openedAt: "desc" } });
     if (last && !last.closedAt) return last.id;
-    const same = last && last.makeup === makeup && makkahDayDate(last.openedAt) === makkahDayDate(now);
+    const same = last && last.makeup === makeup && last.live === live && makkahDayDate(last.openedAt) === makkahDayDate(now);
     const { id } = same
       ? await tx.quranDay.update({ where: { id: last.id }, data: { closedAt: null, closedBy: null } })
-      : await tx.quranDay.create({ data: { openedBy: actorId, openedAt: now, makeup } });
+      : await tx.quranDay.create({ data: { openedBy: actorId, openedAt: now, makeup, live } });
     await tx.auditLog.create({ data: { action: same ? "UPDATE" : "CREATE", entity: "QuranDay", entityId: id, actorId, label: makeup ? "QURAN DAY MAKEUP OPEN" : "QURAN DAY OPEN" } });
     return id;
   });
@@ -54,6 +54,7 @@ export async function closeQuranDay(actorId: string, confirmed: readonly string[
     const [locked] = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "QuranDay" WHERE "closedAt" IS NULL FOR UPDATE`;
     if (!locked) return 0;
     const day = await tx.quranDay.update({ where: { id: locked.id }, data: { closedAt: now, closedBy: actorId } });
+    await tx.quranDayTurn.updateMany({ where: { dayId: day.id, endedAt: null }, data: { endedAt: now, endedBy: actorId } });
     const count = await suspendAbsent(tx, day, actorId, confirmed, now);
     await tx.auditLog.create({ data: { action: "UPDATE", entity: "QuranDay", entityId: day.id, actorId, label: "QURAN DAY CLOSE" } });
     return count;
@@ -70,7 +71,7 @@ export interface HafizHizb {
   ranges: [number, number][];
 }
 
-async function memorizedHizb(db: PrismaClient, ids: string[]): Promise<{ all: HizbPages[]; of: (id: string) => HafizHizb[] }> {
+export async function memorizedHizb(db: PrismaClient | Prisma.TransactionClient, ids: string[]): Promise<{ all: HizbPages[]; of: (id: string) => HafizHizb[] }> {
   const [all, faces] = await Promise.all([
     loadHizb(db),
     db.muddakirFace.findMany({ where: { studentId: { in: ids }, state: { not: MuddakirFaceState.NEW } }, orderBy: { page: "asc" }, select: { studentId: true, page: true } }),
@@ -148,9 +149,10 @@ export async function recordQuranDay(userId: string, raw: unknown[], db: PrismaC
   // العلامات قبل ما يشير إليها، ولو اختلط ترتيب الدفعة.
   events.sort((a, b) => Number(!!a.targetId) - Number(!!b.targetId));
   const ids = [...new Set(events.map((e) => e.studentId))];
-  const [days, assigned, hizb, stored] = await Promise.all([
+  const [days, assigned, turns, hizb, stored] = await Promise.all([
     db.quranDay.findMany({ where: { id: { in: events.map((e) => e.dayId) } } }),
     db.muddakirListening.findMany({ where: { listenerUserId: userId, studentId: { in: ids } } }),
+    db.quranDayTurn.findMany({ where: { listenerUserId: userId, studentId: { in: ids }, dayId: { in: events.map((e) => e.dayId) } } }),
     memorizedHizb(db, ids),
     db.quranDayEvent.findMany({ where: { id: { in: events.flatMap((e) => (e.targetId ? [e.targetId] : [])) } } }),
   ]);
@@ -163,7 +165,9 @@ export async function recordQuranDay(userId: string, raw: unknown[], db: PrismaC
     const target = e.targetId ? targets.get(e.targetId) : null;
     const sameHizb = target && target.dayId === e.dayId && target.studentId === e.studentId && target.hizb === e.hizb;
     const ok = !!day && before(e, day.closedAt)
-      && assigned.some((a) => a.studentId === e.studentId && before(e, a.endedAt))
+      // في التوزيع الحيّ: مقطعٌ له عند هذا المسمّع فيه هذا الجزء. وفي غيره: مسندٌ إليه.
+      && (day.live ? turns.some((x) => x.dayId === day.id && x.studentId === e.studentId && x.juzs.includes(Math.ceil(e.hizb / 2)) && before(e, x.endedAt))
+        : assigned.some((a) => a.studentId === e.studentId && before(e, a.endedAt)))
       && hizbOf.get(e.studentId)!.has(e.hizb)
       // التراجع عن ضغطات المسمّع نفسه وحدها؛ وحسم الشكّ لمن أُسند إليه الحافظ ولو بدأه غيره.
       && (e.type !== "UNDO" || (!!sameHizb && target.by === userId && (MARKS as readonly string[]).includes(target.type)))
@@ -198,7 +202,7 @@ async function markHeard(tx: Prisma.TransactionClient, events: Incoming[], by: s
 
 export interface ReportHizb extends Omit<HizbState, "pending"> { hizb: number; juz: number; surah: number; ayah: number; pending: boolean; listeners: string[] }
 export interface QuranDayReport {
-  days: { id: string; openedAt: string; closedAt: string | null; makeup: boolean }[];
+  days: { id: string; openedAt: string; closedAt: string | null; makeup: boolean; live: boolean }[];
   /** من حان موعدهم التعويضيّ. */
   makeupDue: number;
   dayId: string | null;
@@ -209,19 +213,20 @@ export interface QuranDayReport {
 export async function quranDayReport(dayId: string | null, db: PrismaClient = prisma): Promise<QuranDayReport> {
   const days = await db.quranDay.findMany({ orderBy: { openedAt: "desc" } });
   const day = days.find((d) => d.id === dayId) ?? days[0];
-  const list = days.map((d) => ({ id: d.id, openedAt: d.openedAt.toISOString(), closedAt: d.closedAt?.toISOString() ?? null, makeup: d.makeup }));
+  const list = days.map((d) => ({ id: d.id, openedAt: d.openedAt.toISOString(), closedAt: d.closedAt?.toISOString() ?? null, makeup: d.makeup, live: d.live }));
   const today = makkahDayDate(new Date());
   const makeupDue = (await owedRows(db)).filter((o) => isDue(o, today)).length;
   if (!day) return { days: list, dayId: null, makeupDue, hafiz: [] };
-  const [events, assigned, enrolled] = await Promise.all([
+  const [events, assigned, enrolled, came] = await Promise.all([
     db.quranDayEvent.findMany({ where: { dayId: day.id }, orderBy: { seq: "asc" } }),
-    db.muddakirListening.findMany({
+    day.live ? db.quranDayTurn.findMany({ where: { dayId: day.id }, orderBy: { seq: "asc" } }) : db.muddakirListening.findMany({
       where: { ...(day.closedAt ? { startedAt: { lte: day.closedAt } } : {}), OR: [{ endedAt: null }, ...(day.closedAt ? [{ endedAt: { gt: day.closedAt } }] : [])] },
       orderBy: { startedAt: "asc" },
     }),
     enrolledHafizIds(db),
+    db.quranDayAttendance.findMany({ where: { dayId: day.id, status: { in: [...ATTENDED] } }, select: { studentId: true } }),
   ]);
-  const heard = new Set(events.map((e) => e.studentId));
+  const heard = new Set([...events, ...came].map((e) => e.studentId));
   const ids = [...new Set([...heard, ...assigned.map((a) => a.studentId).filter((id) => enrolled.has(id))])];
   const [students, users, hizb] = await Promise.all([
     db.student.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } }),
