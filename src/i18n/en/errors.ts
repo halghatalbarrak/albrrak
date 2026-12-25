@@ -232,6 +232,7 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   marketStockPositive: "The quantity must be a whole number from 1 to 1000.",
   marketPointsUnset: "This fruit has no points set yet.",
   marketPricingInvalid: "Enter whole numbers for the added points, the cap and the budget.",
+  marketAdTextInvalid: "Write a phrase of up to 120 characters.",
   marketRepriceNothing: "Choose at least one prize.",
   marketRepriceStale: "Prizes changed since this list was shown, so nothing was changed. Review the list and confirm again.",
   suggestionNameRequired: "Enter the gift’s name.",
