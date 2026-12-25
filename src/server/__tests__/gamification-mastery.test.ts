@@ -53,7 +53,7 @@ describe("STAGE_RECITATION_NO_ERROR — سرد مرحلة بلا خطأ مختب
   });
 });
 
-describe("FACES_HEARD_NO_ERROR — ١٠ أوجه مسموعة بلا خطأ مشرف", () => {
+describe("FACES_HEARD_NO_ERROR — 10 أوجه مسموعة بلا خطأ مشرف", () => {
   async function tenHeard(studentId: string) {
     await prisma.muddakirFace.createMany({ data: Array.from({ length: 10 }, (_, i) => ({ studentId, page: i + 1, state: MuddakirFaceState.HEARD, heardAt: NOW, repErrors: i % 3 })) }); // repErrors متفاوتة
   }

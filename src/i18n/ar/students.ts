@@ -93,7 +93,7 @@ export const studentsAr = {
   progWeekly: "الأسبوعيّ",
 
   // جلب/رسائل التسكين
-  placementNoPermission: "لا صلاحية — التسكين للمشرف/المدير (ق٧).",
+  placementNoPermission: "لا صلاحية — التسكين للمشرف/المدير (ق7).",
   fetchPlacementFailed: "تعذّر جلب بيانات التسكين.",
   executeFailed: "تعذّر التنفيذ.",
   loading: "جارٍ التحميل…",

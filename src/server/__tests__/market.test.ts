@@ -52,7 +52,7 @@ async function makeCode(
   return code;
 }
 
-describe("إدارة السلع (م٦ب) — للإدارة وحدها، لا حذف", () => {
+describe("إدارة السلع (م6ب) — للإدارة وحدها، لا حذف", () => {
   it("المدير ينشئ سلعةً بسعرٍ موجب، وتظهر في القائمة", async () => {
     const { manager } = await scaffold();
     const item = await createMarketItem(manager.id, { nameAr: "قلم", pricePoints: 10 });
@@ -99,7 +99,7 @@ describe("إدارة السلع (م٦ب) — للإدارة وحدها، لا ح
 });
 
 describe("كود الطالب — الطالب أو وليّه فقط", () => {
-  it("الطالب يطلب كودَه (نفسه) — ينتهي بعد ~٥ دقائق", async () => {
+  it("الطالب يطلب كودَه (نفسه) — ينتهي بعد ~5 دقائق", async () => {
     const { studentUser } = await scaffold();
     const issued = await requestStudentCode(studentUser.id, undefined);
     expect(issued.code).toMatch(/^[A-Z0-9]{6}$/);
@@ -219,7 +219,7 @@ describe("عمليّة البيع — القواعد المطلقة في الخ�
   });
 });
 
-describe("عمليّة البيع الناجحة — الخصم في دفتر م٦أ نفسه", () => {
+describe("عمليّة البيع الناجحة — الخصم في دفتر م6أ نفسه", () => {
   it("يخصم السعر (حركةٌ سالبة) + Purchase + يعلّم الكود مستعملًا + ينقص المخزون", async () => {
     const { manager, seller, student } = await scaffold();
     await fund(student.id, 30);

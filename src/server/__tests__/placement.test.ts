@@ -21,7 +21,7 @@ async function scene() {
   return { student, circle, registrar, manager };
 }
 
-describe("§٦٫٣ اختبار القراءة — المُسجِّل يقترح ← المدير يعتمد ← الإسناد", () => {
+describe("§6.3 اختبار القراءة — المُسجِّل يقترح ← المدير يعتمد ← الإسناد", () => {
   it("لا يجيد نظراً ← اعتماد ← Enrollment + IN_QAIDAH", async () => {
     const s = await scene();
     const approval = await proposeReadingTest({

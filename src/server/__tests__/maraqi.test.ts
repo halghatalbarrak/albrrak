@@ -17,14 +17,14 @@ afterAll(() => prisma.$disconnect());
 
 // المسارات الثمانية (§٨٫٥) — أسطرٌ يوميّة. صفحة المدينة = ١٥ سطرًا.
 const TRACKS: TrackLite[] = [
-  { id: "t3", nameAr: "٣ أسطر", linesPerDay: 3, ordinal: 1 },
-  { id: "t5", nameAr: "٥ أسطر", linesPerDay: 5, ordinal: 2 },
+  { id: "t3", nameAr: "3 أسطر", linesPerDay: 3, ordinal: 1 },
+  { id: "t5", nameAr: "5 أسطر", linesPerDay: 5, ordinal: 2 },
   { id: "thalf", nameAr: "نصف صفحة", linesPerDay: 7.5, ordinal: 3 },
   { id: "tpage", nameAr: "صفحة", linesPerDay: 15, ordinal: 4 },
   { id: "t2page", nameAr: "صفحتان", linesPerDay: 30, ordinal: 5 },
-  { id: "t3page", nameAr: "٣ صفحات", linesPerDay: 45, ordinal: 6 },
-  { id: "t4page", nameAr: "٤ صفحات", linesPerDay: 60, ordinal: 7 },
-  { id: "t5page", nameAr: "٥ صفحات", linesPerDay: 75, ordinal: 8 },
+  { id: "t3page", nameAr: "3 صفحات", linesPerDay: 45, ordinal: 6 },
+  { id: "t4page", nameAr: "4 صفحات", linesPerDay: 60, ordinal: 7 },
+  { id: "t5page", nameAr: "5 صفحات", linesPerDay: 75, ordinal: 8 },
 ];
 const nameFor = (lines: number) => assignTrackFromLines(lines, TRACKS)?.nameAr ?? null;
 
@@ -36,22 +36,22 @@ describe("عرض حدّ الحزب — بترتيب الحفظ التنازلي�
   });
 });
 
-describe("إسناد المسار (§٨٫٥) — أعلى مسارٍ أقلُّ ممّا حفظ", () => {
+describe("إسناد المسار (§8.5) — أعلى مسارٍ أقلُّ ممّا حفظ", () => {
   it("أمثلة الوثيقة", () => {
     expect(nameFor(15)).toBe("نصف صفحة"); // صفحة ← نصف صفحة
-    expect(nameFor(5)).toBe("٣ أسطر"); // ٥ أسطر ← ٣ أسطر
-    expect(nameFor(7.5)).toBe("٥ أسطر"); // نصف صفحة ← ٥ أسطر
+    expect(nameFor(5)).toBe("3 أسطر"); // ٥ أسطر ← ٣ أسطر
+    expect(nameFor(7.5)).toBe("5 أسطر"); // نصف صفحة ← ٥ أسطر
     expect(nameFor(30)).toBe("صفحة"); // صفحتان ← صفحة
-    expect(nameFor(75)).toBe("٤ صفحات"); // ٥ صفحات ← ٤ صفحات
+    expect(nameFor(75)).toBe("4 صفحات"); // ٥ صفحات ← ٤ صفحات
   });
 
-  it("أقلّ من ٣ أسطر ← لا مسار (يُعاد اختباره)", () => {
+  it("أقلّ من 3 أسطر ← لا مسار (يُعاد اختباره)", () => {
     expect(assignTrackFromLines(2, TRACKS)).toBeNull();
     expect(assignTrackFromLines(0, TRACKS)).toBeNull();
   });
 
-  it("فوق السقف ← ٥ صفحات (السقف الحالي)", () => {
-    expect(nameFor(100)).toBe("٥ صفحات");
+  it("فوق السقف ← 5 صفحات (السقف الحالي)", () => {
+    expect(nameFor(100)).toBe("5 صفحات");
   });
 });
 
@@ -77,7 +77,7 @@ async function maraqiScaffold() {
   return { program, circle, teacher, student };
 }
 
-describe("اختبار المقطع (§٨٫٥) — المُختبِر ليس معلمه (قاعدة مطلقة)", () => {
+describe("اختبار المقطع (§8.5) — المُختبِر ليس معلمه (قاعدة مطلقة)", () => {
   it("معلمُ الطالب يحاول اختباره ← يُرفض في الخادم", async () => {
     const { teacher, student } = await maraqiScaffold();
     await expect(
@@ -100,7 +100,7 @@ describe("اختبار المقطع (§٨٫٥) — المُختبِر ليس م�
     expect(assignment?.reason).toBe("PACE_TEST");
   });
 
-  it("أقلّ من ٣ أسطر ← لا مسار، والحالة PACE_RETEST_SCHEDULED", async () => {
+  it("أقلّ من 3 أسطر ← لا مسار، والحالة PACE_RETEST_SCHEDULED", async () => {
     const { student } = await maraqiScaffold();
     const examiner = await createUser(prisma, { roles: [Role.TEACHER] });
     const res = await recordPaceTest(
@@ -123,7 +123,7 @@ describe("اختبار المقطع (§٨٫٥) — المُختبِر ليس م�
   });
 });
 
-describe("عرض المراحل (§٨٫٢) — الطالب لا يرى «حزب»", () => {
+describe("عرض المراحل (§8.2) — الطالب لا يرى «حزب»", () => {
   async function seedOneSub() {
     const program = await createProgram(prisma, ProgramKey.MARAQI);
     const main = await prisma.stage.create({

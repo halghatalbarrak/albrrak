@@ -11,7 +11,7 @@ afterAll(() => prisma.$disconnect());
 // ل٦ (§٥/§٦): المدير يعدّل تعريفات الأوسمة وقوالب التحفيز؛ غير المدير يُرفَض؛ لا حذف.
 
 const admin = () => createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
-const seedDef = () => prisma.badgeDefinition.create({ data: { code: "STREAK_7", kind: BadgeConditionKind.STREAK_DAYS, threshold: 7, category: BadgeCategory.REGULARITY, nameAr: "سلسلة ٧", descAr: "وصف", active: true, sortOrder: 0 } });
+const seedDef = () => prisma.badgeDefinition.create({ data: { code: "STREAK_7", kind: BadgeConditionKind.STREAK_DAYS, threshold: 7, category: BadgeCategory.REGULARITY, nameAr: "سلسلة 7", descAr: "وصف", active: true, sortOrder: 0 } });
 
 describe("updateBadgeDefinition", () => {
   it("المدير يعدّل الاسم والعتبة والتفعيل؛ النوع لا يُمسّ", async () => {

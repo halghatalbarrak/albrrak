@@ -18,7 +18,7 @@ async function seedDef(over: Partial<{ code: string; active: boolean; kind: Badg
       kind: over.kind ?? BadgeConditionKind.STREAK_DAYS,
       threshold: 7,
       category: over.category ?? BadgeCategory.REGULARITY,
-      nameAr: "سلسلة ٧ أيّام",
+      nameAr: "سلسلة 7 أيّام",
       descAr: "إتمام اليوم سبعة أيّامٍ متتالية.",
       emoji: "🔥",
       active: over.active ?? true,
@@ -56,7 +56,7 @@ describe("قراءة الأوسمة والتعريفات", () => {
     await awardBadge(prisma, { studentId: student.id, badgeDefId: def.id, sourceEvent: "MUDDAKIR_STAGE_COMPLETE" });
     const badges = await listStudentBadges(student.id);
     expect(badges).toHaveLength(1);
-    expect(badges[0]).toMatchObject({ code: "STAGE_X", kind: BadgeConditionKind.STAGE_COMPLETE, nameAr: "سلسلة ٧ أيّام" });
+    expect(badges[0]).toMatchObject({ code: "STAGE_X", kind: BadgeConditionKind.STAGE_COMPLETE, nameAr: "سلسلة 7 أيّام" });
   });
 
   it("listBadgeDefinitions مع activeOnly يقصرها على المفعّلة", async () => {

@@ -95,7 +95,7 @@ describe("الانتقال التلقائيّ من البرنامج السابق
 });
 
 describe("assignSupervisor — السقف آمنٌ من التسابق + إعادة الإسناد", () => {
-  it("السقف ٤: طلبان متزامنان على مشرفٍ عنده ٣ ⟵ واحدٌ ينجح وواحدٌ يُرفض (الحمل ٤)", async () => {
+  it("السقف 4: طلبان متزامنان على مشرفٍ عنده 3 ⟵ واحدٌ ينجح وواحدٌ يُرفض (الحمل 4)", async () => {
     const { other, circle } = await scaffold();
     const sup = await createUser(prisma, { roles: [Role.ARIF] });
     const hafiz = [];

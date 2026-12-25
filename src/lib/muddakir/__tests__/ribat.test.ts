@@ -16,8 +16,8 @@ const face = (page: number, ageDays: number, state: FaceStateInput["state"], hea
   firstMemorizedOn: minus(ageDays),
 });
 
-describe("ribatWindow — المسار ١ (نافذة ٢٠)", () => {
-  it("يستبعد اليوم والأمس، ويضمّ ما بين عمرَي ٢ والنافذة، ويرتّب بترتيب المصحف", () => {
+describe("ribatWindow — المسار 1 (نافذة 20)", () => {
+  it("يستبعد اليوم والأمس، ويضمّ ما بين عمرَي 2 والنافذة، ويرتّب بترتيب المصحف", () => {
     const faces: FaceStateInput[] = [
       face(1, 40, "IN_REVIEW", true), // خرج إلى المراجعة ⟵ مستبعَد
       face(14, 0, "NEW", false), // اليوم (الجديد) ⟵ مستبعَد
@@ -39,11 +39,11 @@ describe("ribatWindow — المسار ١ (نافذة ٢٠)", () => {
 });
 
 describe("ribatWindow — حدّ النافذة لكل مسار", () => {
-  it("المسار ٢: ١٥ مضموم، ١٦ مسموع مستبعَد", () => {
+  it("المسار 2: 15 مضموم، 16 مسموع مستبعَد", () => {
     const faces = [face(2, 15, "HEARD", true), face(3, 16, "HEARD", true)];
     expect(ribatWindow({ track: 2, reviewCycleDays: 7 }, faces, TODAY, WINDOW).map((f) => f.page)).toEqual([2]);
   });
-  it("المسار ٣: ١٠ مضموم، ١١ مسموع مستبعَد", () => {
+  it("المسار 3: 10 مضموم، 11 مسموع مستبعَد", () => {
     const faces = [face(2, 10, "HEARD", true), face(3, 11, "HEARD", true)];
     expect(ribatWindow({ track: 3, reviewCycleDays: 7 }, faces, TODAY, WINDOW).map((f) => f.page)).toEqual([2]);
   });

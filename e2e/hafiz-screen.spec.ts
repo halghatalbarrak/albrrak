@@ -48,36 +48,36 @@ const isOpen = (page: Page, key: string) => page.getByTestId(`step-${key}`).getB
 test("التكرار بلا اتّصال: أخطأت تُصفّر الثلاث الأولى، وتراجع يُنقص، ثمّ تُفتح الخطوة التالية", async ({ page, context }) => {
   const sent = await open(page);
   const hero = page.getByTestId("hafiz-hero");
-  await expect(hero).toContainText("٠/٤");
+  await expect(hero).toContainText("0/4");
   await expect(page.getByText("متّصل", { exact: true })).toBeVisible();
   await context.setOffline(true);
   await expect(page.locator(".appshell-header")).toContainText("بلا إنترنت");
 
-  await page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" }).click();
+  await page.getByRole("button", { name: "ابدأ التكرار 5 مرات" }).click();
   const dialog = page.getByRole("dialog");
   await expect(circle(page)).toContainText("ابدأ");
-  await expect(dialog).toContainText("أول ٣ مرات يجب أن تكون صحيحة");
-  await expect(dialog).toContainText("الآية الرابطة: البقرة ٣٨");
+  await expect(dialog).toContainText("أول 3 مرات يجب أن تكون صحيحة");
+  await expect(dialog).toContainText("الآية الرابطة: البقرة 38");
   await circle(page).click(); await circle(page).click();
-  await expect(circle(page)).toContainText("٢");
+  await expect(circle(page)).toContainText("2");
   await dialog.getByRole("button", { name: "أخطأت" }).click();
   await expect(circle(page)).toContainText("ابدأ");
-  await expect(dialog).toContainText("أخطاء التكرار: ١");
+  await expect(dialog).toContainText("أخطاء التكرار: 1");
   for (let i = 0; i < 4; i++) await circle(page).click();
   await dialog.getByRole("button", { name: "أخطأت" }).click();
-  await expect(circle(page)).toContainText("٤");
+  await expect(circle(page)).toContainText("4");
   await dialog.getByRole("button", { name: "تراجع" }).click();
-  await expect(circle(page)).toContainText("٣");
+  await expect(circle(page)).toContainText("3");
 
   // رجوع الجوال يغلقها والعدّ محفوظ، ثمّ الإكمال.
   await page.goBack();
   await expect(dialog).toHaveCount(0);
-  await page.getByRole("button", { name: "أكمل التكرار: ٣ من ٥" }).click();
+  await page.getByRole("button", { name: "أكمل التكرار: 3 من 5" }).click();
   await circle(page).click(); await circle(page).click();
   await expect(dialog).toContainText("أتممت التكرار");
   await dialog.getByRole("button", { name: "رجوع إلى خطواتك" }).first().click();
   await expect(dialog).toHaveCount(0);
-  await expect(hero).toContainText("١/٤");
+  await expect(hero).toContainText("1/4");
   expect(await isOpen(page, "new")).toBe("false");
   expect(await isOpen(page, "ribat")).toBe("true");
   expect(sent).toEqual([]);
@@ -98,7 +98,7 @@ test("الخطوات: الحاليّة وحدها مفتوحة، وغيرها ب
   await page.getByTestId("step-review").getByRole("button").first().click();
   expect(await states()).toEqual(["false", "false", "false", "true", "false"]);
   await page.getByRole("button", { name: "أتممت المراجعة" }).click();
-  await expect(page.getByTestId("hafiz-hero")).toContainText("١/٥");
+  await expect(page.getByTestId("hafiz-hero")).toContainText("1/5");
 
   await page.getByTestId("step-yesterday").getByRole("button").first().click();
   await page.getByRole("button", { name: "ابدأ التكرار مرتين" }).click();
@@ -114,7 +114,7 @@ test("الخطوات: الحاليّة وحدها مفتوحة، وغيرها ب
   // بقيت خطوات: تأكيدٌ يذكر عددها، والرجوع لا يسجّل شيئاً.
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
   const early = page.getByRole("dialog", { name: "لم تكتمل خطواتك" });
-  await expect(early).toContainText("بقي عليك ٣ خطوات");
+  await expect(early).toContainText("بقي عليك 3 خطوات");
   expect(await early.getByRole("listitem").allTextContents()).toEqual(["الحفظ الجديد", "الربط", "علاج الأخطاء"]);
   await early.getByRole("button", { name: "رجوع إلى خطواتك" }).click();
   await expect(early).toHaveCount(0);
@@ -122,7 +122,7 @@ test("الخطوات: الحاليّة وحدها مفتوحة، وغيرها ب
   await page.getByRole("button", { name: "إتمام اليوم" }).click();
   await early.getByRole("button", { name: "أتمم اليوم مع ذلك" }).click();
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
-  await expect(page.getByTestId("hafiz-hero")).toContainText("٢/٥"); // ما لم يُنجز لا يُعلَّم تامّاً
+  await expect(page.getByTestId("hafiz-hero")).toContainText("2/5"); // ما لم يُنجز لا يُعلَّم تامّاً
   await expect.poll(() => sent.length).toBe(5);
   sent.sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
   expect(sent.map((e) => e.type)).toEqual(["REVIEW_DONE", "YESTERDAY_REP", "YESTERDAY_REP", "TREATMENT_REP", "DAY_COMPLETE"]);
@@ -142,7 +142,7 @@ test("الإتمام بعد إكمال الخطوات بلا رسالة، وال
 
 test("يومٌ أُتمّ من جهازٍ آخر يظهر تامّاً", async ({ page }) => {
   await open(page, { ...VIEW, status: "COMPLETE" });
-  await expect(page.getByTestId("hafiz-hero")).toContainText("٤/٤");
+  await expect(page.getByTestId("hafiz-hero")).toContainText("4/4");
   await expect(page.getByRole("button", { name: "اكتمل اليوم" })).toBeDisabled();
 });
 
@@ -150,10 +150,10 @@ test.describe("تعديل المدير للموضع والشاشة مفتوحة"
   test.use({ serviceWorkers: "block" }); // وإلّا تولّى عامل الخدمة الطلب فتجاوز البيانات الوهميّة
   test("يصل عند العودة إلى التطبيق ولا يُحسب عدٌّ سبقه، وتعذّر التحديث لا يمسح الشاشة", async ({ page }) => {
     await open(page);
-    await page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" }).click();
+    await page.getByRole("button", { name: "ابدأ التكرار 5 مرات" }).click();
     await circle(page).click(); await circle(page).click();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "أكمل التكرار: ٢ من ٥" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "أكمل التكرار: 2 من 5" })).toBeVisible();
     const comeBack = async () => {
       const answered = page.waitForResponse("**/api/muddakir/today**");
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -162,18 +162,18 @@ test.describe("تعديل المدير للموضع والشاشة مفتوحة"
     await page.route("**/api/muddakir/today**", (r) => r.fulfill({ status: 500, json: {} }));
     await comeBack();
     await page.waitForTimeout(300);
-    await expect(page.getByRole("button", { name: "أكمل التكرار: ٢ من ٥" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "أكمل التكرار: 2 من 5" })).toBeVisible();
 
     await page.route("**/api/muddakir/today**", (r) => r.fulfill({ json: { ...VIEW, positionSetAt: new Date().toISOString() } }));
     await comeBack();
-    await expect(page.getByRole("button", { name: "ابدأ التكرار ٥ مرات" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "ابدأ التكرار 5 مرات" })).toBeVisible();
   });
 });
 
 test("قضاء الأمس والعذر وتغيير المسار وموضع الخطأ", async ({ page }) => {
   const sent = await open(page, { ...VIEW, plan: { ...PLAN, makeup: { forDate: "2026-12-01", newFromPage: 5, newToPage: 5 } } });
   await page.getByRole("button", { name: "اقضِه الآن" }).click();
-  await expect(page.getByTestId("makeup")).toContainText("الوجه ٥");
+  await expect(page.getByTestId("makeup")).toContainText("الوجه 5");
   expect(sent).toEqual([]); // الفتح لا يسجّل القضاء
   await page.getByRole("button", { name: "أتممت القضاء" }).click();
   await expect(page.getByTestId("makeup")).toContainText("تمّ قضاء الأمس");
@@ -202,18 +202,18 @@ test("وضع المراجعة فقط: لا حفظ جديد، والربط هو �
   await open(page, { ...VIEW, reviewOnly: true, plan: { ...PLAN, reviewOnly: true, newFaces: [] } });
   await expect(page.getByTestId("step-new")).toContainText("وضع المراجعة: لا حفظ جديد");
   expect(await isOpen(page, "ribat")).toBe("true");
-  await expect(page.getByText("ستقرأ ٥ أوجه على مشرفك.")).toBeVisible();
+  await expect(page.getByText("ستقرأ 5 أوجه على مشرفك.")).toBeVisible();
 });
 
 test("ورد التثبيت: الفائت أوّلاً ثمّ ورد اليوم", async ({ page }) => {
   const sent = await open(page, { ...VIEW, phase: "TATHBIT", ward: WARD });
-  await expect(page.getByTestId("hafiz-hero")).toContainText("٠/٢");
+  await expect(page.getByTestId("hafiz-hero")).toContainText("0/2");
   await expect(page.getByTestId("step-ward-0")).toContainText("فائتُ الأمس");
   await page.getByRole("button", { name: "إتمام الورد" }).click();
-  await expect(page.getByTestId("hafiz-hero")).toContainText("١/٢");
+  await expect(page.getByTestId("hafiz-hero")).toContainText("1/2");
   expect(await isOpen(page, "ward-1")).toBe("true");
   await page.getByRole("button", { name: "إتمام الورد" }).click();
-  await expect(page.getByTestId("hafiz-hero")).toContainText("٢/٢");
+  await expect(page.getByTestId("hafiz-hero")).toContainText("2/2");
   await expect.poll(() => sent.map((e) => e.type)).toEqual(["WARD_COMPLETE", "WARD_COMPLETE"]);
 });
 

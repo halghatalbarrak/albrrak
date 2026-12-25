@@ -52,15 +52,15 @@ function assertCoversExactly(units: U[], lines: typeof LINES) {
   expect(new Set(seen)).toEqual(expected); // لا فجوة (تغطيةٌ كاملة)
 }
 
-describe("generateTrackUnits — مسارات الأسطر (٣، ٥)", () => {
-  it("٣ أسطر: تغطيةٌ كاملة، الآية لا تُكسَر، لا تتجاوز الوحدة السورة", () => {
+describe("generateTrackUnits — مسارات الأسطر (3، 5)", () => {
+  it("3 أسطر: تغطيةٌ كاملة، الآية لا تُكسَر، لا تتجاوز الوحدة السورة", () => {
     const units = generateTrackUnits(LINES, 3);
     assertCoversExactly(units, LINES);
     for (const u of units) expect(u.startSurah).toBe(u.endSurah); // مسار أسطرٍ: داخل السورة
     expect(units[0]).toMatchObject({ startSurah: 1, startAyah: 1 }); // الفاتحة أوّلاً
   });
 
-  it("الاتّجاه تنازليّ بالسور: الناس (١١٤) قبل الفلق (١١٣) قبل الإخلاص (١١٢) قبل المسد (١١١)", () => {
+  it("الاتّجاه تنازليّ بالسور: الناس (114) قبل الفلق (113) قبل الإخلاص (112) قبل المسد (111)", () => {
     const units = generateTrackUnits(LINES, 5);
     const seq = [...new Set(units.map((u) => u.startSurah))];
     const idx = seq.map((s) => MARAQI_SURAH_ORDER.indexOf(s));
@@ -70,7 +70,7 @@ describe("generateTrackUnits — مسارات الأسطر (٣، ٥)", () => {
 });
 
 describe("generateTrackUnits — مسارات الصفحات (نصف صفحة، صفحة، صفحتان)", () => {
-  it("«صفحة» (١٥): الوحدة = صفحةٌ فعليّة. ١=الفاتحة · ٢=صفحة ٦٠٤ (١١٢:١→١١٤:٦) · ٣=صفحة ٦٠٣ (١١١)", () => {
+  it("«صفحة» (15): الوحدة = صفحةٌ فعليّة. 1=الفاتحة · 2=صفحة 604 (112:1→114:6) · 3=صفحة 603 (111)", () => {
     const units = generateTrackUnits(LINES, 15);
     assertCoversExactly(units, LINES);
     expect(units).toHaveLength(3);
@@ -79,7 +79,7 @@ describe("generateTrackUnits — مسارات الصفحات (نصف صفحة، 
     expect(units[2]).toMatchObject({ startSurah: 111, startAyah: 1, endSurah: 111, endAyah: 5 });
   });
 
-  it("«صفحتان» (٣٠): الفاتحة وحدها، ثمّ صفحتا ٦٠٤+٦٠٣ وحدةً (١١١:١→١١٤:٦)", () => {
+  it("«صفحتان» (30): الفاتحة وحدها، ثمّ صفحتا 604+603 وحدةً (111:1→114:6)", () => {
     const units = generateTrackUnits(LINES, 30);
     assertCoversExactly(units, LINES);
     expect(units).toHaveLength(2);
@@ -87,7 +87,7 @@ describe("generateTrackUnits — مسارات الصفحات (نصف صفحة، 
     expect(units[1]).toMatchObject({ startSurah: 111, startAyah: 1, endSurah: 114, endAyah: 6 });
   });
 
-  it("«نصف صفحة» (٧٫٥): الفاتحة كاملةً، والصفحة نصفين — تغطيةٌ كاملة، أكثر وحداتٍ من «صفحة»", () => {
+  it("«نصف صفحة» (7.5): الفاتحة كاملةً، والصفحة نصفين — تغطيةٌ كاملة، أكثر وحداتٍ من «صفحة»", () => {
     const half = generateTrackUnits(LINES, 7.5);
     assertCoversExactly(half, LINES);
     expect(half[0]).toMatchObject({ startSurah: 1, startAyah: 1, endSurah: 1, endAyah: 7 }); // الفاتحة كاملة
@@ -127,7 +127,7 @@ describe("دوالّ وحدات المسار (تخدم وجهة اليوم)", ()
     expect(units.map((u) => u.unitNo)).toEqual([1, 2, 3]);
   });
 
-  it("nextUnitForStudent: لم يبدأ ← الوحدة ١ (الفاتحة)", async () => {
+  it("nextUnitForStudent: لم يبدأ ← الوحدة 1 (الفاتحة)", async () => {
     const { student } = await scaffold();
     expect(await nextUnitForStudent(student.id)).toMatchObject({ unitNo: 1, startSurah: 1 });
   });
@@ -140,7 +140,7 @@ describe("دوالّ وحدات المسار (تخدم وجهة اليوم)", ()
     expect(await nextUnitForStudent(student.id)).toMatchObject({ unitNo: 3, startSurah: 113 });
   });
 
-  it("progressInTrack: نسبةٌ صحيحة (٠ → ٣٣ → ٦٧)", async () => {
+  it("progressInTrack: نسبةٌ صحيحة (0 → 33 → 67)", async () => {
     const { student, circle } = await scaffold();
     expect(await progressInTrack(student.id)).toEqual({ currentUnitNo: 0, totalUnits: 3, percent: 0 });
     await memorize(student.id, circle.id, "2026-04-01", 1, 7);

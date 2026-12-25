@@ -40,7 +40,7 @@ test("المعلّم في يومٍ مقفل: يطلب الفتح أو يؤكّد
   const sent = await open(page, { canUnlock: false, locked: true });
   const rows = page.getByTestId("review-row");
   await expect(rows.nth(0)).toContainText("سمّع ذلك اليوم: الترسيخ · المراجعة");
-  await expect(rows.nth(0)).toContainText("النقاط المخصومة: ١٠");
+  await expect(rows.nth(0)).toContainText("النقاط المخصومة: 10");
   await expect(rows.nth(0).getByRole("button", { name: "كان حاضراً" })).toBeDisabled();
   await page.getByRole("button", { name: "اطلب فتح اليوم" }).click();
   await expect(page.getByTestId("review-day")).toContainText("ينتظر موافقة الإدارة");
@@ -56,7 +56,7 @@ test("الإدارة تفتح اليوم ثم تصحّح، والنقاط تعو
   const first = page.getByTestId("review-row").first();
   await first.getByRole("button", { name: "كان حاضراً" }).click();
   await expect(first).toContainText("صُحّح إلى: حاضر");
-  await expect(first).toContainText("أعيدت النقاط المخصومة: ١٠");
+  await expect(first).toContainText("أعيدت النقاط المخصومة: 10");
   expect(sent.map((x) => x[0])).toEqual(["unlock", "mark"]);
   expect(sent[1][1]).toEqual({ studentId: "s1", status: "PRESENT", date: "2026-11-10" });
 });

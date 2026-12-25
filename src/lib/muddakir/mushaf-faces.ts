@@ -76,7 +76,7 @@ export function deriveStages(
   stageJuzCount: number,
   juzBounds: readonly JuzBound[],
 ): StageBound[] {
-  if (stageJuzCount < 1) throw new Error("stageJuzCount يجب أن يكون ١ فأكثر");
+  if (stageJuzCount < 1) throw new Error("stageJuzCount يجب أن يكون 1 فأكثر");
   const totalJuz = juzBounds.length;
   const stageCount = Math.ceil(totalJuz / stageJuzCount);
   const stageOfJuz = (juz: number): number => Math.floor((juz - 1) / stageJuzCount) + 1;

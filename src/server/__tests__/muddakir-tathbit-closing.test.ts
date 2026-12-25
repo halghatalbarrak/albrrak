@@ -27,7 +27,7 @@ async function finishedHafiz(settings: Record<string, unknown> = {}) {
   return student;
 }
 
-describe("ختام التثبيت والورد الدائم (ت٦، §١٢)", () => {
+describe("ختام التثبيت والورد الدائم (ت6، §12)", () => {
   it("السرد الختاميّ لا يُصدِر الشهادة؛ الاعتماد وحده يُصدِرها وينقل للورد الدائم", async () => {
     const student = await finishedHafiz();
     const examiner = await createUser(prisma, { roles: [Role.RECITER] });

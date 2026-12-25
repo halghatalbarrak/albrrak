@@ -12,8 +12,8 @@ import {
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("أهلية المُسمِّع للحصاد (م١ + م٣)", () => {
-  it("م١: معلمُ الطالب في إحدى حلقاته ← يُرفض", async () => {
+describe("أهلية المُسمِّع للحصاد (م1 + م3)", () => {
+  it("م1: معلمُ الطالب في إحدى حلقاته ← يُرفض", async () => {
     const program = await createProgram(prisma);
     const circle = await createCircle(prisma, program.id);
     const { student } = await createStudent(prisma);
@@ -31,7 +31,7 @@ describe("أهلية المُسمِّع للحصاد (م١ + م٣)", () => {
     ).toBe(false);
   });
 
-  it("م٣: العريف ← يُرفض ولو لم يكن معلمه", async () => {
+  it("م3: العريف ← يُرفض ولو لم يكن معلمه", async () => {
     const { student } = await createStudent(prisma);
     const arif = await createUser(prisma, { roles: [Role.ARIF, Role.RECITER] });
     expect(

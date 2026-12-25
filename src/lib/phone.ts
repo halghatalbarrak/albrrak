@@ -2,9 +2,11 @@
 // تُوحَّد الصيغ المختلفة لنفس الرقم (05XXXXXXXX · +9665XXXXXXXX · 009665… · 5XXXXXXXX) فلا
 // يتكرّر الحساب خفيةً. المرجع: علّة إنشاء المستخدم (05… مقابل +9665…).
 
+import { toLatinDigits } from "./digits";
+
 /** أرقام E.164 بلا «+» (9665XXXXXXXX) للسعوديّ؛ وغير المعروف يُترك أرقاماً كما هو. */
 export function normalizeSaudiPhone(phone: string): string {
-  let d = (phone ?? "").replace(/\D/g, "");
+  let d = toLatinDigits(phone ?? "").replace(/\D/g, "");
   if (d.startsWith("00")) d = d.slice(2); // بادئة دوليّة 00
   if (d.startsWith("966")) return d; // دوليّ أصلاً
   if (d.startsWith("0") && d.length === 10 && d[1] === "5") return "966" + d.slice(1); // محليّ 05XXXXXXXX
@@ -16,7 +18,7 @@ export function normalizeSaudiPhone(phone: string): string {
 export const canonicalEmail = (phone: string): string => `u${normalizeSaudiPhone(phone)}@albrrak.app`;
 
 /** البريد الاصطناعيّ من الأرقام الخام (صيغة الحسابات القديمة قبل التوحيد). */
-export const legacyEmail = (phone: string): string => `u${(phone ?? "").replace(/\D/g, "")}@albrrak.app`;
+export const legacyEmail = (phone: string): string => `u${toLatinDigits(phone ?? "").replace(/\D/g, "")}@albrrak.app`;
 
 /** صيغ البريد (الموحّد والخام والمحليّ 05…) — تقبل القديم والجديد بلا تغيير المخزَّن، بأيّ صيغةٍ كُتب الرقم. */
 export const emailVariants = (phone: string): string[] =>
@@ -26,7 +28,7 @@ export const emailVariants = (phone: string): string[] =>
 export function phoneVariants(phone: string): string[] {
   const canon = normalizeSaudiPhone(phone);
   const local = /^9665\d{8}$/.test(canon) ? [`0${canon.slice(3)}`] : [];
-  return [...new Set([`+${canon}`, canon, ...local, phone.trim()])];
+  return [...new Set([`+${canon}`, canon, ...local, toLatinDigits(phone).trim()])];
 }
 
 /**

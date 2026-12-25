@@ -58,7 +58,7 @@ async function pass(s: S) {
 }
 
 describe("الترتيب", () => {
-  it("كلّ وجهٍ مرّةً في الاتجاهين، و«من الناس» مراحله ٦ ← ١ وداخلها تصاعديّ", async () => {
+  it("كلّ وجهٍ مرّةً في الاتجاهين، و«من الناس» مراحله 6 ← 1 وداخلها تصاعديّ", async () => {
     const s = await scaffold();
     const st = await bounds(s);
     expect(memorizationOrder(st, false)).toEqual(seq1(1, 604));
@@ -67,7 +67,7 @@ describe("الترتيب", () => {
 });
 
 describe("الموضع وما قبله", () => {
-  it("«من الناس» في الخامسة: السادسة وما قبل الموضع داخل الخامسة محفوظٌ في المراجعة، و١–٤ لا", async () => {
+  it("«من الناس» في الخامسة: السادسة وما قبل الموضع داخل الخامسة محفوظٌ في المراجعة، و1–4 لا", async () => {
     const s = await scaffold();
     const st = await bounds(s), five = st[4], six = st[5], page = five.startPage + 10;
     expect(await move(s, page, true)).toMatchObject({ stage: 5, certified: [] });
@@ -83,7 +83,7 @@ describe("الموضع وما قبله", () => {
     expect(week.sort((a, b) => a - b)).toEqual(await pagesIn(s, F.IN_REVIEW));
   }, 60_000);
 
-  it("«من البقرة» في الخامسة: ١–٤ محفوظة، والسادسة لا", async () => {
+  it("«من البقرة» في الخامسة: 1–4 محفوظة، والسادسة لا", async () => {
     const s = await scaffold();
     const page = (await bounds(s))[4].startPage + 10;
     await move(s, page, false);
@@ -106,7 +106,7 @@ describe("الموضع وما قبله", () => {
     expect((await getHafizPosition(s.id, prisma)).fromNas).toBe(true);
   });
 
-  it("الاعتماد بحسب الاتجاه: «من الناس» في الرابعة يعتمد ٦ و٥", async () => {
+  it("الاعتماد بحسب الاتجاه: «من الناس» في الرابعة يعتمد 6 و5", async () => {
     const s = await scaffold();
     const page = (await bounds(s))[3].startPage;
     expect([...(await move(s, page, true, NOW, true)).certified].sort()).toEqual([5, 6]);
@@ -139,7 +139,7 @@ describe("الحفظ يوماً بيوم", () => {
     expect((await plan(s, next(0, 12))).newFaces).toEqual([3, 4]);
   });
 
-  it("«من الناس»: بعد ٦٠٤ لا رابطة، ثمّ أوّل الخامسة من الغد", async () => {
+  it("«من الناس»: بعد 604 لا رابطة، ثمّ أوّل الخامسة من الغد", async () => {
     const s = await scaffold(3);
     const five = (await bounds(s))[4].startPage;
     await move(s, 603, true, next(0, 8));
@@ -190,7 +190,7 @@ describe("الختمة المتوقّعة", () => {
     await days(s, 20, 10);
     expect(await estimateKhatmDate(s.id, NOW)).toMatchObject({ kind: "DATE", remainingUnits: 10, regularityPct: 50, date: iso(next(20)) });
   });
-  it("«من البقرة»: من الموضع نفسه يبقى ما بعده إلى ٦٠٤", async () => {
+  it("«من البقرة»: من الموضع نفسه يبقى ما بعده إلى 604", async () => {
     const s = await scaffold(2);
     await move(s, 595, false);
     await days(s, 20, 20);

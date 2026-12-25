@@ -46,7 +46,7 @@ describe("الحصّة والأوجه المشتركة", () => {
     expect(dayPortion(r, 3, 7)).toEqual([516, 517]);
     expect(dayPortion([], 3)).toEqual([]);
   });
-  it("٥٠٢ مشتركٌ بين الجاثية والأحقاف: يُسأل عنه على حدّ المحفوظ، لا داخله ولا خارجه", () => {
+  it("502 مشتركٌ بين الجاثية والأحقاف: يُسأل عنه على حدّ المحفوظ، لا داخله ولا خارجه", () => {
     expect(sharedFaces(FACES, set([503, 508], [518, 604]))).toEqual([502]);
     expect(sharedFaces(FACES, set([502, 508], [518, 604]))).toEqual([502]);
     expect(sharedFaces(FACES, set([400, 508]))).not.toContain(502);

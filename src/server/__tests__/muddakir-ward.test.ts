@@ -30,8 +30,8 @@ async function tathbitStudent(finalRecitedOn: string) {
 
 const NOW = new Date("2026-06-02T09:00:00.000Z"); // اليوم بمكّة = 2026-06-02
 
-describe("getWardView — أوّل يوم تثبيت (الدرجة ١: جزءٌ يوميّاً)", () => {
-  it("ورد اليوم = الجزء ١ (من الفاتحة)، الحالة OPEN", async () => {
+describe("getWardView — أوّل يوم تثبيت (الدرجة 1: جزءٌ يوميّاً)", () => {
+  it("ورد اليوم = الجزء 1 (من الفاتحة)، الحالة OPEN", async () => {
     const student = await tathbitStudent("2026-06-01"); // البدء = الغد = اليوم
     const v = await getWardView(student.id, prisma, NOW);
     expect(v).toMatchObject({ active: true, phase: "TATHBIT", degreeNo: 1, dailyJuz: 1, status: "OPEN" });
@@ -52,7 +52,7 @@ describe("getWardView — أوّل يوم تثبيت (الدرجة ١: جزءٌ 
     expect((await prisma.muddakirProfile.findUniqueOrThrow({ where: { studentId: student.id } })).wardsCompleted).toBe(1);
   });
 
-  it("فائتُ الأمس يُعرض أوّلاً ثمّ ورد اليوم (تعويض، تعديل ١)", async () => {
+  it("فائتُ الأمس يُعرض أوّلاً ثمّ ورد اليوم (تعويض، تعديل 1)", async () => {
     const student = await tathbitStudent("2026-05-31"); // البدء = 2026-06-01، واليوم 06-02 ⟵ الأمس فائت
     const v = await getWardView(student.id, prisma, NOW);
     expect(v.wards).toHaveLength(2); // الفائت (الجزء ١) ثمّ اليوم (الجزء ٢)

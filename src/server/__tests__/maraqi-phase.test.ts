@@ -33,7 +33,7 @@ async function seedPhases() {
   return program;
 }
 
-describe("خريطة المراحل بحدود السور (مراقي ٢، القرار أ)", () => {
+describe("خريطة المراحل بحدود السور (مراقي 2، القرار أ)", () => {
   it("المراحل الستّ = سور الحدّ بترتيبها، وآخر آيةٍ تطابق بيانات المصحف (MushafFace)", async () => {
     await seedPhases();
     const phases = await loadMaraqiPhases(prisma);

@@ -16,7 +16,7 @@ async function programs() {
 }
 
 // ═══ ق١: البرنامج صفةٌ في القيد ═══
-describe("enrollStudent يكتب البرنامج في القيد ويسجّله في التاريخ (ق١/ق٦)", () => {
+describe("enrollStudent يكتب البرنامج في القيد ويسجّله في التاريخ (ق1/ق6)", () => {
   it("إسنادٌ أوّل ⟵ programId = برنامج الحلقة + تاريخٌ ASSIGNMENT", async () => {
     const { maraqi } = await programs();
     const circle = await createCircle(prisma, maraqi.id);

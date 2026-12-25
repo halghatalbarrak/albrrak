@@ -24,7 +24,7 @@ async function tok(): Promise<string | null> {
 }
 
 function fmtDate(iso: string) {
-  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory", {
+  return new Date(iso).toLocaleString("ar-SA-u-ca-gregory-nu-latn", {
     timeZone: "Asia/Riyadh", day: "numeric", month: "numeric", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });

@@ -89,13 +89,13 @@ test("وليٌّ مرتبطٌ بأبناء يرى بطاقاتهم", async ({ pa
 
   // بطاقة الابن الأوّل (محمد — محدَّدٌ تلقائيّاً): حاضر + نقاطه + مقرّره
   await expect(page.getByText("حاضر", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/٤٢.*نقطة/).first()).toBeVisible();
+  await expect(page.getByText(/42.*نقطة/).first()).toBeVisible();
   await expect(page.getByText("الحزب الثاني", { exact: true }).first()).toBeVisible();
 
   // النقر على تبويب عبدالرحمن يُظهر بطاقته (غائب + ١٥ نقطة)
   await page.locator("[data-testid='tab-student-2']").click();
   await expect(page.getByText("غائب", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/١٥.*نقطة/).first()).toBeVisible();
+  await expect(page.getByText(/15.*نقطة/).first()).toBeVisible();
 });
 
 test("وليٌّ بلا أبناء يرى رسالة فارغة", async ({ page }) => {
@@ -146,7 +146,7 @@ test("لا IDOR: البيانات مقيّدة بأبناء الوليّ — API
 
 // ── ج-١٣: اختبارات جديدة ──────────────────────────────────────────
 
-test("[ج-١٣] تبويب الابن الثاني يُظهر نقاطه اليوميّة والأسبوعيّة", async ({ page }) => {
+test("[ج-13] تبويب الابن الثاني يُظهر نقاطه اليوميّة والأسبوعيّة", async ({ page }) => {
   await page.addInitScript((s) => {
     const orig = Storage.prototype.getItem;
     Storage.prototype.getItem = function (key: string) {
@@ -167,16 +167,16 @@ test("[ج-١٣] تبويب الابن الثاني يُظهر نقاطه الي�
 
   // الابن الأوّل (محمد) — ٥ نقاط اليوم
   await expect(page.getByTestId("today-pts-student-1")).toBeVisible();
-  await expect(page.getByTestId("today-pts-student-1")).toContainText("٥");
+  await expect(page.getByTestId("today-pts-student-1")).toContainText("5");
 
   // التبديل لعبدالرحمن — ٠ نقاط اليوم، ٣ أسبوعيّة
   await page.locator("[data-testid='tab-student-2']").click();
   await expect(page.getByTestId("today-pts-student-2")).toBeVisible();
-  await expect(page.getByTestId("today-pts-student-2")).toContainText("٠");
-  await expect(page.getByTestId("week-pts-student-2")).toContainText("٣");
+  await expect(page.getByTestId("today-pts-student-2")).toContainText("0");
+  await expect(page.getByTestId("week-pts-student-2")).toContainText("3");
 });
 
-test("[ج-١٣] شريط الإشعارات يظهر عند وجود طلبات شراء وأحداث معلّقة", async ({ page }) => {
+test("[ج-13] شريط الإشعارات يظهر عند وجود طلبات شراء وأحداث معلّقة", async ({ page }) => {
   await page.addInitScript((s) => {
     const orig = Storage.prototype.getItem;
     Storage.prototype.getItem = function (key: string) {

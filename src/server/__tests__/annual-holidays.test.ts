@@ -37,13 +37,13 @@ describe("/api/admin/holidays", () => {
     ["نهايةٌ قبل البداية", { ...H, endsOn: "2027-01-01" }, "holidayEndBeforeStart"],
     ["يومٌ لا وجود له", { ...H, endsOn: "2027-02-30" }, "holidayDateInvalid"],
     ["سنةٌ خاطئة", { ...H, endsOn: "2037-01-14" }, "holidayTooLong"],
-  ])("%s ⟵ ٤٠٠", async (_n, body, key) => {
+  ])("%s ⟵ 400", async (_n, body, key) => {
     const res = await (await login(Role.SUPER_ADMIN))(POST, "POST", body);
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ key });
   });
 
-  it("المعلّم ⟵ ٤٠٣ في القراءة والكتابة", async () => {
+  it("المعلّم ⟵ 403 في القراءة والكتابة", async () => {
     const call = await login(Role.TEACHER);
     expect((await call(GET, "GET")).status).toBe(403);
     expect((await call(POST, "POST", H)).status).toBe(403);
@@ -51,7 +51,7 @@ describe("/api/admin/holidays", () => {
   });
 });
 
-describe("ترحيل إجازات ٢٠٢٧", () => {
+describe("ترحيل إجازات 2027", () => {
   it("يضيف ما ليس موجوداً وحده، ولا يمسّ القائم، وإعادته لا تكرّر", async () => {
     const dir = readdirSync("prisma/migrations").find((d) => d.endsWith("_seed_annual_holidays"))!;
     const sql = readFileSync(`prisma/migrations/${dir}/migration.sql`, "utf8");

@@ -10,7 +10,7 @@ import { JUZ_BOUNDS } from "../juz-bounds";
 interface Hizb { hizb: number; juz: number; startSurahNum: number; startAyah: number; endSurahNum: number; endAyah: number }
 
 describe("JUZ_BOUNDS", () => {
-  it("٣٠ جزءًا مشتقّةً من المصدر الموقَّع", () => {
+  it("30 جزءًا مشتقّةً من المصدر الموقَّع", () => {
     const hizb: Hizb[] = JSON.parse(readFileSync(join(process.cwd(), "hizb_boundaries.json"), "utf8"));
     const byJuz = new Map<number, Hizb[]>();
     for (const h of hizb) byJuz.set(h.juz, [...(byJuz.get(h.juz) ?? []), h]);

@@ -36,7 +36,7 @@ export const guardianAr = {
   pendingMarket: "طلبات شراء معلّقة",
   // تبويبات الأبناء
   tabChild: "ابن",
-  last30days: "٣٠ يومًا",
+  last30days: "30 يومًا",
   noHistory: "لا سجلّ حضور بعد.",
   circleAvgLabel: "متوسّط الحلقة",
   circleAvgRate: "نسبة الحضور في الحلقة",

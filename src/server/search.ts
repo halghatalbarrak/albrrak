@@ -1,3 +1,4 @@
+import { digitVariants, toLatinDigits } from "@/lib/digits";
 import { Role, ProgramKey, StageKind, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -55,7 +56,7 @@ export async function searchAll(
   actor: SearchActor,
   db: PrismaClient = prisma,
 ): Promise<SearchResults> {
-  const query = q.trim();
+  const query = toLatinDigits(q.trim());
   const empty: SearchResults = { students: [], circles: [], mushaf: [] };
   if (query.length < 2) return empty;
 
@@ -101,14 +102,14 @@ export async function searchAll(
 
   // الحلقات (غير المحذوفة فقط).
   const circles = await db.circle.findMany({
-    where: { deletedAt: null, nameAr: { contains: query, mode: "insensitive" } },
+    where: { deletedAt: null, OR: digitVariants(query).map((v) => ({ nameAr: { contains: v, mode: "insensitive" as const } })) },
     select: { id: true, nameAr: true },
     take: 6,
   });
 
   // المصحف: «سورة:آية» أو «حزب N» أو رقمٌ (سورة).
   const mushaf: SearchHit[] = [];
-  const ayahMatch = query.match(/^(\d{1,3})\s*[:٫،]\s*(\d{1,3})$/);
+  const ayahMatch = query.match(/^(\d{1,3})\s*[:.،]\s*(\d{1,3})$/);
   const hizbMatch = query.match(/^(?:ال)?حزب\s*(\d{1,2})$/);
   if (ayahMatch) {
     const s = Number(ayahMatch[1]), a = Number(ayahMatch[2]);

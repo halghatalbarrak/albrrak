@@ -65,7 +65,7 @@ describe("قاموس الجلسة اليومية (العربيّة)", () => {
       weeklyCycleOf: " من ",
       weeklyCycleRemaining: " — المتبقّي ",
       weeklyCyclePercentOpen: " (",
-      weeklyCyclePercentClose: "٪)",
+      weeklyCyclePercentClose: "%)",
       weeklyCycleComplete: " · اكتملت ✓",
       consolidationTitle: "الترسيخ والمراجعة",
       tarseekhInlineLabel: "الترسيخ: ",

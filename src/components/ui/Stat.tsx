@@ -3,12 +3,12 @@ import type { ReactNode } from "react";
 import { ui, sp } from "./tokens";
 import { BrandStar } from "./SectionTitle";
 
-/** null/undefined → ٠؛ «٠/٠» → «لا حلقات بعد» (يظهر صفر عربيّ كنقطة في خطوطٍ ناقصة). */
+/** null/undefined ⟵ 0؛ و«0/0» ⟵ «لا حلقات بعد». */
 function safeValue(v: ReactNode): ReactNode {
-  if (v === null || v === undefined) return "٠";
+  if (v === null || v === undefined) return "0";
   if (typeof v === "string") {
-    if (!v.trim()) return "٠";
-    if (v === "٠/٠" || v === "0/0") return "لا حلقات بعد";
+    if (!v.trim()) return "0";
+    if (v === "0/0") return "لا حلقات بعد";
   }
   return v;
 }

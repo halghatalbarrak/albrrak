@@ -51,27 +51,27 @@ const card = (page: Page) => page.getByTestId("hizb-card");
 test("الخطأ الرابع يوقف الحزب وينتقل، والتراجع يعيده، والإتمام ينتقل", async ({ page }) => {
   const server = await listener(page);
   await enter(page);
-  await expect(card(page)).toContainText("من الفاتحة ١ · ص ١–١١");
+  await expect(card(page)).toContainText("من الفاتحة 1 · ص 1–11");
   for (let i = 0; i < 3; i++) await press(page, "خطأ");
-  await expect(errors(page)).toHaveText("٣ من ٤");
+  await expect(errors(page)).toHaveText("3 من 4");
   await fits(page);
   await press(page, "خطأ");
-  await expect(page.getByRole("status").filter({ hasText: "توقّف الحزب ١: أخطاؤه ٤ وشكوكه ٠. انتقلت إلى الحزب ٢." })).toBeVisible();
-  await expect(card(page).getByRole("heading")).toHaveText("الحزب ٢");
+  await expect(page.getByRole("status").filter({ hasText: "توقّف الحزب 1: أخطاؤه 4 وشكوكه 0. انتقلت إلى الحزب 2." })).toBeVisible();
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 2");
   await press(page, "تراجع");
-  await expect(card(page).getByRole("heading")).toHaveText("الحزب ١");
-  await expect(errors(page)).toHaveText("٣ من ٤");
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 1");
+  await expect(errors(page)).toHaveText("3 من 4");
   await press(page, "أتمّ الحزب");
-  await expect(card(page).getByRole("heading")).toHaveText("الحزب ٢");
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 2");
   await press(page, "أتمّ الحزب");
-  await expect(card(page).getByRole("heading")).toHaveText("الحزب ٥٩");
-  await expect(page.getByRole("button", { name: /الحزب ٦٠/ })).toBeDisabled();
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 59");
+  await expect(page.getByRole("button", { name: /الحزب 60/ })).toBeDisabled();
   await press(page, "أتمّ الحزب");
   await expect(page.getByText("انتهى تسميع محفوظه كلّه.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("save-state")).toHaveText("حُفظت كلّ الضغطات");
   expect(server.sent.map((e) => e.type)).toEqual(["ERROR", "ERROR", "ERROR", "ERROR", "UNDO", "DONE", "DONE", "DONE"]);
   await press(page, "رجوع");
-  await expect(page.getByTestId("listener-hafiz")).toContainText("الأحزاب المنتهية: ٣ من ٣");
+  await expect(page.getByTestId("listener-hafiz")).toContainText("الأحزاب المنتهية: 3 من 3");
 });
 
 test("الشكّ: استدرك شكّ، وانتهاء العشر ثوانٍ خطأٌ فقط، والسادس يوقف", async ({ page }) => {
@@ -79,28 +79,28 @@ test("الشكّ: استدرك شكّ، وانتهاء العشر ثوانٍ خ�
   const server = await listener(page);
   await enter(page);
   await press(page, "شكّ");
-  await expect(page.getByTestId("countdown")).toHaveText("١٠");
+  await expect(page.getByTestId("countdown")).toHaveText("10");
   await page.clock.runFor(3_100);
-  await expect(page.getByTestId("countdown")).toHaveText("٧");
+  await expect(page.getByTestId("countdown")).toHaveText("7");
   await press(page, "استدرك");
-  await expect(doubts(page)).toHaveText("١ من ٦");
-  await expect(errors(page)).toHaveText("٠ من ٤");
+  await expect(doubts(page)).toHaveText("1 من 6");
+  await expect(errors(page)).toHaveText("0 من 4");
   await press(page, "شكّ");
   await page.clock.runFor(9_000);
-  await expect(errors(page)).toHaveText("٠ من ٤");
+  await expect(errors(page)).toHaveText("0 من 4");
   await page.clock.runFor(1_500);
-  await expect(errors(page)).toHaveText("١ من ٤");
-  await expect(doubts(page)).toHaveText("١ من ٦");
+  await expect(errors(page)).toHaveText("1 من 4");
+  await expect(doubts(page)).toHaveText("1 من 6");
   await press(page, "شكّ");
   await press(page, "لم يستدرك");
-  await expect(errors(page)).toHaveText("٢ من ٤");
+  await expect(errors(page)).toHaveText("2 من 4");
   await press(page, "شكّ");
   await press(page, "تراجع");
   await expect(page.getByTestId("countdown")).toHaveCount(0);
   await page.clock.runFor(12_000);
-  await expect(errors(page)).toHaveText("٢ من ٤");
+  await expect(errors(page)).toHaveText("2 من 4");
   for (let i = 0; i < 5; i++) { await press(page, "شكّ"); await press(page, "استدرك"); }
-  await expect(page.getByRole("status").filter({ hasText: "توقّف الحزب ١: أخطاؤه ٢ وشكوكه ٦." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "توقّف الحزب 1: أخطاؤه 2 وشكوكه 6." })).toBeVisible();
   await expect.poll(() => server.sent.filter((e) => e.type === "MISSED").length).toBe(2);
 });
 
@@ -113,14 +113,14 @@ test("انقطاع الشبكة: الضغطات تبقى في الجوال بع�
   await press(page, "خطأ");
   await page.getByLabel("ملاحظة على الحزب").fill("ملاحظة تجريبيّة");
   await press(page, "حفظ الملاحظة");
-  await expect(page.getByTestId("save-state")).toContainText("(٢)");
-  await expect(errors(page)).toHaveText("٢ من ٤");
+  await expect(page.getByTestId("save-state")).toContainText("(2)");
+  await expect(errors(page)).toHaveText("2 من 4");
   expect(server.sent).toHaveLength(1);
   await page.reload();
   await expect(page.getByText("تعذّر التحميل.")).toBeVisible();
   server.down = false;
   await press(page, "أعد المحاولة");
-  await expect(errors(page)).toHaveText("٢ من ٤");
+  await expect(errors(page)).toHaveText("2 من 4");
   await expect(page.getByLabel("ملاحظة على الحزب")).toHaveValue("ملاحظة تجريبيّة");
   await expect(page.getByTestId("save-state")).toHaveText("حُفظت كلّ الضغطات");
   expect(server.sent.map((e) => e.type)).toEqual(["ERROR", "ERROR", "NOTE"]);
@@ -130,12 +130,12 @@ test("يكمل المسمّع الجديد من حيث توقّف غيره، و�
   const by = (id: string, hizb: number, type: string) => ({ id, hizb, type, targetId: null, text: null, mine: false });
   const server = await listener(page, [by("a", 1, "DONE"), by("b", 2, "ERROR"), by("c", 2, "DOUBT")]);
   await enter(page);
-  await expect(card(page).getByRole("heading")).toHaveText("الحزب ٢");
+  await expect(card(page).getByRole("heading")).toHaveText("الحزب 2");
   await expect(page.getByText("شكٌّ لم يُحسم. هل استدرك؟")).toBeVisible();
   await expect(page.getByRole("button", { name: "تراجع", exact: true })).toBeDisabled();
   await press(page, "استدرك");
-  await expect(doubts(page)).toHaveText("١ من ٦");
-  await expect(errors(page)).toHaveText("١ من ٤");
+  await expect(doubts(page)).toHaveText("1 من 6");
+  await expect(errors(page)).toHaveText("1 من 4");
   await expect.poll(() => server.sent[0]).toMatchObject({ type: "RECOVERED", payload: { targetId: "c", hizb: 2, studentId: "h1" } });
 });
 
@@ -175,8 +175,8 @@ test("المدير يفتح اليوم ويغلقه، ويقرأ التقرير 
   await expect(page.getByText("لم يُفتح يومٌ قرآنيّ بعد.")).toBeVisible();
   await press(page, "فتح اليوم القرآنيّ");
   const report = page.getByTestId("report-hafiz");
-  await expect(report).toContainText("أتمّ ١ · توقّف ١ · لم يكتمل ١ · لم يُسمَّع ١");
-  await expect(report.getByRole("row").filter({ hasText: "الجزء ١" }).nth(1)).toHaveText(/٢.*٤.*١.*توقّف.*مسمّع تجريبي أول · مسمّع تجريبي ثانٍ/);
+  await expect(report).toContainText("أتمّ 1 · توقّف 1 · لم يكتمل 1 · لم يُسمَّع 1");
+  await expect(report.getByRole("row").filter({ hasText: "الجزء 1" }).nth(1)).toHaveText(/2.*4.*1.*توقّف.*مسمّع تجريبي أول · مسمّع تجريبي ثانٍ/);
   await expect(report).toContainText("يراجع أواخر الحزب");
   await fits(page);
   await press(page, "طباعة");
@@ -206,22 +206,22 @@ test("قبل الإغلاق تظهر قائمة من سيُوقَفون، وإن
   await press(page, "إغلاق اليوم القرآنيّ");
   await expect(box.getByRole("listitem")).toHaveCount(2);
   await page.route("**/api/muddakir/quran-day", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 400, json: { key: "quranDayListChanged" } }) : r.fallback()), { times: 1 });
-  await box.getByRole("button", { name: "إغلاق وإيقاف (٢)" }).click();
+  await box.getByRole("button", { name: "إغلاق وإيقاف (2)" }).click();
   await expect(box.getByRole("alert")).toHaveText("تغيّرت القائمة. راجعها ثمّ أكّد.");
-  await box.getByRole("button", { name: "إغلاق وإيقاف (٢)" }).click();
+  await box.getByRole("button", { name: "إغلاق وإيقاف (2)" }).click();
   await expect(page.getByTestId("day-state")).toContainText("مغلق");
   expect(sent).toEqual([{ action: "close", confirmed: ["h1", "h2"] }]);
 });
 
 test("يُفتح يومٌ تعويضيّ حين يحين موعد أحد", async ({ page }) => {
   const sent = await director(page, "ar", { days: [], dayId: null, makeupDue: 2, hafiz: [] });
-  await press(page, "فتح يومٍ تعويضيّ (٢)");
+  await press(page, "فتح يومٍ تعويضيّ (2)");
   await expect(page.getByTestId("report-hafiz")).toBeVisible();
   expect(sent).toEqual([{ action: "open", makeup: true }]);
 });
 
 for (const locale of ["en", "ru"])
-  test(`شاشتا التسميع والتقرير بلغة ${locale} على ٣٦٠`, async ({ page }) => {
+  test(`شاشتا التسميع والتقرير بلغة ${locale} على 360`, async ({ page }) => {
     await listener(page, [], locale);
     await enter(page);
     await expect(card(page)).toBeVisible();

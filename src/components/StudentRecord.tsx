@@ -16,7 +16,7 @@ const TOTALS: [keyof JourneySummary, string][] = [
   ["mastered", "sMastered"], ["notMastered", "sNotMastered"], ["points", "sPoints"],
 ];
 
-const dayOf = (hijri: string) => { const x = /\d+|[٠-٩]+/.exec(hijri); return x ? x[0] : ""; };
+const dayOf = (hijri: string) => { const x = /\d+/.exec(hijri); return x ? x[0] : ""; };
 
 /** أيّامٌ مجموعةٌ بأسابيعها (الأحد أوّل الأسبوع)، بترتيبها. */
 export function byWeek<T extends { date: string }>(days: T[]): T[][] {
@@ -54,9 +54,8 @@ export function StudentRecord({ src, staff }: { src: string; staff?: boolean }) 
   /** ما لا يتّسع له السطر. */
   const details = (d: JourneyDay): string[] => {
     const range = d.lesson && (d.lesson.range ? formatAyah(...d.lesson.range) : d.lesson.name);
-    const digits = (x: string) => (locale === "ar" ? x : x.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)));
     return [
-      range && fill(t("range"), { x: digits(range) }),
+      range && fill(t("range"), { x: range }),
       d.lesson?.attempts != null && fill(t("attempts"), { n: n(d.lesson.attempts) }),
       d.lateMinutes !== null && fill(tu("lateFor"), { n: n(d.lateMinutes) }),
       d.tarseekhGrade && fill(t("tarseekhGrade"), { x: tu(`grade${d.tarseekhGrade}`) }),

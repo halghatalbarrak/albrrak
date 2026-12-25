@@ -108,7 +108,7 @@ describe("حالة اليوم بتوقيت مكّة (كسولٌ عند القر�
   });
 });
 
-describe("القضاء (§٥)", () => {
+describe("القضاء (§5)", () => {
   it("قضاءٌ ناجح: اليوم المفقود ⟵ MADE_UP مع makeupForDayId", async () => {
     const { student, user } = await scaffold();
     const next = dayPlus(D, 1);
@@ -128,7 +128,7 @@ describe("القضاء (§٥)", () => {
   });
 });
 
-describe("العذر (§٥)", () => {
+describe("العذر (§5)", () => {
   it("يوم العذر EXCUSED بلا قضاءٍ ولا تقصير، ويوقف الجديد في الخطّة", async () => {
     const { student, user } = await scaffold();
     await seedMushafFaces(prisma);
@@ -141,7 +141,7 @@ describe("العذر (§٥)", () => {
   });
 });
 
-describe("حالات الأوجه (§٤٫٢)", () => {
+describe("حالات الأوجه (§4.2)", () => {
   it("NEW ⟵ IN_RIBAT بعد بلوغ التكرار", async () => {
     const { student, user } = await scaffold(); // newReps=5
     const reps = Array.from({ length: 5 }, (_, i) => ev(`r${i}`, "NEW_REP", at(D, i + 1), { page: 1 }));

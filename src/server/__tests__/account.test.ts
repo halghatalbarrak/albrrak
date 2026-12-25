@@ -17,8 +17,8 @@ describe("البريد الاصطناعي", () => {
   });
 });
 
-describe("إنشاء حساب الدخول (م٤)", () => {
-  it("إنشاء auth/دخول لمن دون ١٣ ← يُرفض في الخادم", async () => {
+describe("إنشاء حساب الدخول (م4)", () => {
+  it("إنشاء auth/دخول لمن دون 13 ← يُرفض في الخادم", async () => {
     const user = await createUser(prisma);
     await expect(
       provisionStudentLogin(prisma, { userId: user.id, age: 12, phone: "0555000001" }),
@@ -28,7 +28,7 @@ describe("إنشاء حساب الدخول (م٤)", () => {
     expect(after.email).toBeNull();
   });
 
-  it("١٣+ بجوال ← يُنشأ الدخول (بريد اصطناعي)", async () => {
+  it("13+ بجوال ← يُنشأ الدخول (بريد اصطناعي)", async () => {
     const user = await createUser(prisma);
     await provisionStudentLogin(
       prisma,
@@ -40,7 +40,7 @@ describe("إنشاء حساب الدخول (م٤)", () => {
     expect(after.authId).not.toBeNull(); // authId مضبوط عند إنشاء الدخول
   });
 
-  it("١٣+ بلا جوال ← يُرفض", async () => {
+  it("13+ بلا جوال ← يُرفض", async () => {
     const user = await createUser(prisma);
     await expect(
       provisionStudentLogin(prisma, { userId: user.id, age: 15, phone: null }),

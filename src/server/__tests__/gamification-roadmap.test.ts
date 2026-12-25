@@ -54,7 +54,7 @@ async function muddakirStudentAtStage2() {
 }
 
 describe("muddakirRoadmap — المراحل ثمّ الدرجات ثمّ الدائم", () => {
-  it("في المرحلة ٢ (حفظ): الأولى مُنجَزة، الثانية حاليّة بتقدّمها، وما بعدها مقفل", async () => {
+  it("في المرحلة 2 (حفظ): الأولى مُنجَزة، الثانية حاليّة بتقدّمها، وما بعدها مقفل", async () => {
     const student = await muddakirStudentAtStage2();
     const rm = (await muddakirRoadmap(student.id, prisma))!;
     expect(rm).not.toBeNull();

@@ -9,8 +9,8 @@ const plusDay = (iso: string, d: number): string =>
 const shuffled = (n: number): ReviewFaceInput[] =>
   Array.from({ length: n }, (_, i) => ({ page: n - i }));
 
-describe("reviewSliceForDay — توزيع ختمة ٧ أيّام", () => {
-  it("١٤ وجهاً على ٧ أيّام = وجهان كل يوم، وتكتمل الختمة بترتيب المصحف بلا تكرار", () => {
+describe("reviewSliceForDay — توزيع ختمة 7 أيّام", () => {
+  it("14 وجهاً على 7 أيّام = وجهان كل يوم، وتكتمل الختمة بترتيب المصحف بلا تكرار", () => {
     const faces = shuffled(14);
     const cycle = 7;
     const base = "2026-10-04";
@@ -27,7 +27,7 @@ describe("reviewSliceForDay — توزيع ختمة ٧ أيّام", () => {
     expect(union).toEqual(Array.from({ length: 14 }, (_, i) => i + 1));
   });
 
-  it("توزيعٌ متوازنٌ عند عدم القسمة (١٠ على ٧): الأُولى تأخذ الزائد، والختمة كاملة", () => {
+  it("توزيعٌ متوازنٌ عند عدم القسمة (10 على 7): الأُولى تأخذ الزائد، والختمة كاملة", () => {
     const faces = shuffled(10);
     const cycle = 7;
     const base = "2026-10-04";
@@ -50,7 +50,7 @@ describe("reviewSliceForDay — توزيع ختمة ٧ أيّام", () => {
     expect(union).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
   });
 
-  it("لا أوجه ⟵ شريحةٌ فارغة؛ ويرفض دورةً أقلّ من ١", () => {
+  it("لا أوجه ⟵ شريحةٌ فارغة؛ ويرفض دورةً أقلّ من 1", () => {
     expect(reviewSliceForDay([], 7, "2026-10-04")).toEqual([]);
     expect(() => reviewSliceForDay(shuffled(3), 0, "2026-10-04")).toThrow();
   });

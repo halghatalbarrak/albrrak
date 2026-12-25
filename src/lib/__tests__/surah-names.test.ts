@@ -14,18 +14,18 @@ const fold = (s: string) =>
   s.normalize("NFC").replace(/[ً-ْٰ]/g, "").replace(/[أإآءئؤ]/g, "ا").replace(/\s+/g, " ").trim();
 
 describe("مصدر أسماء السور (Tanzil)", () => {
-  it("١١٥ مدخلًا: حشوٌ في ٠ ثمّ ١..١١٤", () => {
+  it("115 مدخلًا: حشوٌ في 0 ثمّ 1..114", () => {
     expect(SURAH_NAMES.length).toBe(115);
     expect(SURAH_NAMES[0]).toBe("");
     for (let s = 1; s <= 114; s++) expect(SURAH_NAMES[s].length).toBeGreaterThan(0);
   });
 
-  it("أعداد آيات Tanzil تطابق SURAH_AYAH_COUNTS للسور الـ١١٤ كلّها", () => {
+  it("أعداد آيات Tanzil تطابق SURAH_AYAH_COUNTS للسور الـ114 كلّها", () => {
     expect(SURAH_AYAH_COUNTS_TANZIL.length).toBe(115);
     for (let s = 1; s <= 114; s++) expect(SURAH_AYAH_COUNTS_TANZIL[s]).toBe(SURAH_AYAH_COUNTS[s]);
   });
 
-  it("الأسماء الـ٥٧ الموقَّعة تطابق القائمة (بعد توحيد الهمزات والتشكيل)", () => {
+  it("الأسماء الـ57 الموقَّعة تطابق القائمة (بعد توحيد الهمزات والتشكيل)", () => {
     const hizb: Array<{ startSurahNum: number; startSurah: string; endSurahNum: number; endSurah: string }> = JSON.parse(
       readFileSync(join(process.cwd(), "hizb_boundaries.json"), "utf8"),
     );

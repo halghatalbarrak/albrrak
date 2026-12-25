@@ -47,7 +47,7 @@ export const analyticsAr = {
   unit_students: "طالب",
   unit_sessions: "جلسة",
   unit_days: "يوم",
-  unit_pct: "٪",
+  unit_pct: "%",
 } as const;
 
 export type AnalyticsKey = keyof typeof analyticsAr;

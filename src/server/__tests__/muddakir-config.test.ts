@@ -54,7 +54,7 @@ describe("بنود نقاط المدّكر وحدها", () => {
   });
 });
 
-describe("تعديل السلّم عبر طلب الإداريّ (و٢+و٣)", () => {
+describe("تعديل السلّم عبر طلب الإداريّ (و2+و3)", () => {
   it("إنشاء الطلب لا يُغيّر السلّم؛ والموافقة تُغيّره", async () => {
     const platform = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const mgr = await createUser(prisma, { roles: [] });

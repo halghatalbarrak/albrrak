@@ -89,7 +89,7 @@ export default function ListenerJoinPage() {
             <p>{t("joinIntro")}</p>
             {error && <p role="alert" className={c.error}>{error}</p>}
             {isNew && <label className={c.field}>{t("name")}<input required maxLength={100} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>}
-            <label className={c.field}>{t("phone")}<input required type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)))} /></label>
+            <label className={c.field}>{t("phone")}<input required type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
             <label className={c.field}>{t(isNew ? "password" : "myPassword")}
               <PasswordInput required minLength={isNew ? 8 : undefined} autoComplete={isNew ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} showLabel={t("pwShow")} hideLabel={t("pwHide")} />
             </label>

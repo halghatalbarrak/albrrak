@@ -28,7 +28,7 @@ async function submit(overrides: Partial<Parameters<typeof submitApplication>[0]
   return submitApplication(input);
 }
 
-describe("القيد (§٦٫١)", () => {
+describe("القيد (§6.1)", () => {
   it("يُنشئ طلبًا PENDING، ورقم الهوية مشفَّر لا صريح، ويُصدِر حدثًا", async () => {
     const app = await submit();
     expect(app.status).toBe(ApplicationStatus.PENDING);
@@ -40,8 +40,8 @@ describe("القيد (§٦٫١)", () => {
   });
 });
 
-describe("القبول ← إنشاء الحساب ← ربط الولي (§٤، §٥)", () => {
-  it("طفل ١٢ ← لا حساب دخول، لكن ولي مرتبط، والحالة بانتظار اختبار القراءة", async () => {
+describe("القبول ← إنشاء الحساب ← ربط الولي (§4، §5)", () => {
+  it("طفل 12 ← لا حساب دخول، لكن ولي مرتبط، والحالة بانتظار اختبار القراءة", async () => {
     const registrar = await createUser(prisma);
     const app = await submit({ birthDate: birth(12), studentPhone: null });
 
@@ -63,7 +63,7 @@ describe("القبول ← إنشاء الحساب ← ربط الولي (§٤،
     expect(await prisma.guardianLink.count({ where: { studentId: res.studentId } })).toBe(1);
   });
 
-  it("طالب ١٥ ← حساب دخول + ولي مرتبط بحكم الولاية", async () => {
+  it("طالب 15 ← حساب دخول + ولي مرتبط بحكم الولاية", async () => {
     const registrar = await createUser(prisma);
     const app = await submit({ birthDate: birth(15), studentPhone: "0555111222" });
 
@@ -85,7 +85,7 @@ describe("القبول ← إنشاء الحساب ← ربط الولي (§٤،
     expect(stored.studentId).toBe(res.studentId);
   });
 
-  it("طالب ١٥ بلا رقم جواله ← يُرفض إنشاء الحساب في الخادم", async () => {
+  it("طالب 15 بلا رقم جواله ← يُرفض إنشاء الحساب في الخادم", async () => {
     const registrar = await createUser(prisma);
     const app = await submit({ birthDate: birth(15), studentPhone: null });
     await expect(
@@ -98,7 +98,7 @@ describe("القبول ← إنشاء الحساب ← ربط الولي (§٤،
   });
 });
 
-describe("الرفض والانتظار (§٦٫٢)", () => {
+describe("الرفض والانتظار (§6.2)", () => {
   it("الرفض بلا سبب ← يُرفض؛ وبسبب ← REJECTED", async () => {
     const registrar = await createUser(prisma);
     const app = await submit();
@@ -132,8 +132,8 @@ describe("الرفض والانتظار (§٦٫٢)", () => {
   });
 });
 
-describe("القبول ينقل الطوارئ والصفة ويُخطر الولي (§٤ + قاعدة ٥)", () => {
-  it("١٥ ← الطوارئ على الطالب، الصفة على الرابط، وحدثا GUARDIAN_NOTIFIED + APPLICATION_ACCEPTED", async () => {
+describe("القبول ينقل الطوارئ والصفة ويُخطر الولي (§4 + قاعدة 5)", () => {
+  it("15 ← الطوارئ على الطالب، الصفة على الرابط، وحدثا GUARDIAN_NOTIFIED + APPLICATION_ACCEPTED", async () => {
     const registrar = await createUser(prisma);
     const input = await buildApplicationInput(prisma, {
       birthDate: birth(15),
@@ -162,7 +162,7 @@ describe("القبول ينقل الطوارئ والصفة ويُخطر الو�
     ).toBe(1);
   });
 
-  it("طفل ١٢ ← جواله يُسجَّل (حتى دون ١٣) بلا حساب، ولا إخطار وليّ", async () => {
+  it("طفل 12 ← جواله يُسجَّل (حتى دون 13) بلا حساب، ولا إخطار وليّ", async () => {
     const registrar = await createUser(prisma);
     const input = await buildApplicationInput(prisma, {
       birthDate: birth(12),
@@ -180,7 +180,7 @@ describe("القبول ينقل الطوارئ والصفة ويُخطر الو�
     expect(await prisma.event.count({ where: { type: "GUARDIAN_NOTIFIED" } })).toBe(0);
   });
 
-  it("بالغ ١٨+ ← لا ربط وليّ ولا إخطار", async () => {
+  it("بالغ 18+ ← لا ربط وليّ ولا إخطار", async () => {
     const registrar = await createUser(prisma);
     const input = await buildApplicationInput(prisma, {
       birthDate: birth(20),

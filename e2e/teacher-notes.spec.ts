@@ -92,7 +92,7 @@ async function setupTeacherPage(page: Page) {
 
 test.describe("ملاحظات المعلّم", () => {
 
-  test("١ — المعلّم يضيف ملاحظة وتظهر في القائمة بحالة NEW", async ({ page }) => {
+  test("1 — المعلّم يضيف ملاحظة وتظهر في القائمة بحالة NEW", async ({ page }) => {
     let notesPosted = false;
 
     await setupTeacherPage(page);
@@ -124,7 +124,7 @@ test.describe("ملاحظات المعلّم", () => {
     await expect(page.locator(`[data-testid='note-item-note-1']`)).toBeVisible({ timeout: 5000 });
   });
 
-  test("٢ — المعلّم يعدّل ملاحظة بحالة NEW", async ({ page }) => {
+  test("2 — المعلّم يعدّل ملاحظة بحالة NEW", async ({ page }) => {
     await setupTeacherPage(page);
 
     await page.route("**/api/students/s1/notes", (r) =>
@@ -150,7 +150,7 @@ test.describe("ملاحظات المعلّم", () => {
     await expect(page.locator("[data-testid='note-edit-input-note-1']")).not.toBeVisible({ timeout: 3000 });
   });
 
-  test("٣ — ولي الأمر يرى guardianBody فقط (لا body الأصليّ)", async ({ page }) => {
+  test("3 — ولي الأمر يرى guardianBody فقط (لا body الأصليّ)", async ({ page }) => {
     // إعداد جلسة ولي أمر
     const guardianSession = JSON.stringify({
       access_token:
@@ -220,7 +220,7 @@ test.describe("ملاحظات المعلّم", () => {
     await expect(page.locator("[data-testid='guardian-note-note-2']")).not.toContainText("نصّ داخليّ");
   });
 
-  test("٤ — ولي الأمر لا يرى ملاحظات ابنٍ آخر (IDOR)", async ({ page }) => {
+  test("4 — ولي الأمر لا يرى ملاحظات ابنٍ آخر (IDOR)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const guardianSession = JSON.stringify({
       access_token:

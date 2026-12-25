@@ -22,7 +22,7 @@ describe("linkingAyahForLastPage — حساب الآية الرابطة من خ�
     expect(await linkingAyahForLastPage(10)).toEqual({ surah: 2, ayah: 16 });
   });
 
-  it("الصفحة ٤٧: الرابطة تنتهي عند آية الدَّين ٢:٢٨٢ (أوّل آية الصفحة ٤٨)", async () => {
+  it("الصفحة 47: الرابطة تنتهي عند آية الدَّين 2:282 (أوّل آية الصفحة 48)", async () => {
     await line1(48, 2, 282);
     expect(await linkingAyahForLastPage(47)).toEqual({ surah: 2, ayah: 282 });
   });
@@ -32,12 +32,12 @@ describe("linkingAyahForLastPage — حساب الآية الرابطة من خ�
     expect(await linkingAyahForLastPage(21)).toEqual({ surah: 3, ayah: 1 });
   });
 
-  it("حدّ المرحلة: الصفحة ١٠١ تمتدّ رابطتها إلى أوّل آية الصفحة ١٠٢", async () => {
+  it("حدّ المرحلة: الصفحة 101 تمتدّ رابطتها إلى أوّل آية الصفحة 102", async () => {
     await line1(102, 5, 27);
     expect(await linkingAyahForLastPage(101)).toEqual({ surah: 5, ayah: 27 });
   });
 
-  it("الصفحة ٦٠٤: لا رابطة (لا صفحة ٦٠٥)", async () => {
+  it("الصفحة 604: لا رابطة (لا صفحة 605)", async () => {
     expect(await linkingAyahForLastPage(604)).toBeNull();
     expect(await linkingAyahForLastPage(605)).toBeNull();
   });

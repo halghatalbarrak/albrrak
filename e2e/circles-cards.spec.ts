@@ -29,7 +29,7 @@ const MOCK_CIRCLES = [
   },
 ];
 
-test.describe("PR-٢: بطاقات الحلقات", () => {
+test.describe("PR-2: بطاقات الحلقات", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript((session) => {
       const orig = Storage.prototype.getItem;
@@ -77,7 +77,7 @@ test.describe("PR-٢: بطاقات الحلقات", () => {
     await expect(page.getByText(/أحمد المعلّم/).first()).toBeVisible();
   });
 
-  test("البطاقة لا تتجاوز ١٤٠، والحذف يعرض التعطيل أوّلاً ويُمنع والحلقة فيها طلاب", async ({ page }) => {
+  test("البطاقة لا تتجاوز 140، والحذف يعرض التعطيل أوّلاً ويُمنع والحلقة فيها طلاب", async ({ page }) => {
     const sent: { method: string; body: unknown }[] = [];
     await page.route("**/api/admin/circles/*", (r) => {
       sent.push({ method: r.request().method(), body: r.request().postDataJSON() });

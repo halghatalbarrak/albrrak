@@ -29,8 +29,8 @@ async function tathbitHafiz() {
 
 const ev = (clientEventId: string, type: string, occurredAt: string): DeviceEvent => ({ clientEventId, type, occurredAt });
 
-describe("بيت الحافظ بحسب الطور (§١٢)", () => {
-  it("التثبيت ⟵ وردٌ بحدوده، بلا خطّة حفظ، وبلا أيّ مواضع مفاجئة (تعديل ٣)", async () => {
+describe("بيت الحافظ بحسب الطور (§12)", () => {
+  it("التثبيت ⟵ وردٌ بحدوده، بلا خطّة حفظ، وبلا أيّ مواضع مفاجئة (تعديل 3)", async () => {
     const { user } = await tathbitHafiz();
     const home = await hafizHomeForUser(user.id, prisma, NOW);
     expect(home.phase).toBe("TATHBIT");

@@ -13,7 +13,6 @@ import { modeHome, saveMode } from "@/lib/admin-mode";
 import { useAdminMode } from "@/lib/useAdminMode";
 import { useMe } from "@/lib/useMe";
 import { coerceLocale, dirFor, type Locale } from "@/lib/locale";
-import { arNum } from "@/lib/format";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { Skeleton } from "./Skeleton";
@@ -206,7 +205,7 @@ export function AppShell({
                             color: itActive ? ui.color.onBronze : ui.color.sidebarMuted,
                             display: "flex", alignItems: "center", justifyContent: "center",
                           }}>
-                            {locale === "ar" ? arNum(tabCount) : tabCount}
+                            {tabCount}
                           </span>
                         )}
                       </Link>

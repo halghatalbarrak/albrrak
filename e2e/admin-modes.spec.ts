@@ -59,12 +59,12 @@ test("«المدكر»: من أتمّ ومن لم يُتمّ، والمتأخّ�
   await page.setViewportSize({ width: 360, height: 780 });
   await login(page, [], ["MANAGER"]);
   await page.goto("/admin/muddakir/overview");
-  await expect(page.getByTestId("ward-today")).toContainText("أتمّ ١ من ٤", { timeout: 10_000 });
+  await expect(page.getByTestId("ward-today")).toContainText("أتمّ 1 من 4", { timeout: 10_000 });
   await expect(page.getByTestId("ward-done")).toContainText("حافظ تجريبي 1");
   await expect(page.getByTestId("ward-open")).toContainText("حافظ تجريبي 2");
   await expect(page.getByTestId("ward-excused")).toContainText("حافظ تجريبي 3");
-  await expect(page.getByTestId("late")).toContainText("٣ من ٧ أيّام");
-  await expect(page.getByTestId("supervisors")).toContainText("٣ من ٤");
+  await expect(page.getByTestId("late")).toContainText("3 من 7 أيّام");
+  await expect(page.getByTestId("supervisors")).toContainText("3 من 4");
   await expect(page.getByTestId("hafiz-row")).toHaveCount(4);
   await page.getByRole("searchbox").fill("تجريبي 4");
   await expect(page.getByTestId("hafiz-row")).toHaveCount(1);
@@ -93,7 +93,7 @@ test("الطلاب: كلّ وضعٍ بمن فيه، ومن له الاثنان �
 
   await page.evaluate(() => localStorage.setItem("albrrak.mode", "muddakir"));
   await page.goto("/admin/students");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("بيانات الحفّاظ (٢)", { timeout: 10_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("بيانات الحفّاظ (2)", { timeout: 10_000 });
   await expect(rows.filter({ hasText: "طالب حلقة" })).toHaveCount(0);
 });
 
@@ -107,7 +107,7 @@ for (const [roles, staff, url] of [[["TEACHER"], [], "/admin/unified"], [[], ["A
   });
 
 for (const [locale, names] of [["en", ["Circles", "Al-Muddakir"]], ["ru", ["Кружки", "Аль-Муддакир"]]] as const)
-  test(`${locale} على ٣٦٠: المفتاح بلغته بلا تمريرٍ أفقيّ ولا مفتاحٍ مكشوف`, async ({ page }) => {
+  test(`${locale} على 360: المفتاح بلغته بلا تمريرٍ أفقيّ ولا مفتاحٍ مكشوف`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await login(page, ["SUPER_ADMIN"], [], locale);
     await page.goto("/admin/muddakir/overview");
@@ -132,7 +132,7 @@ test("اسم الحافظ يفتح تقريره من أعلاه، والرجوع
   const report = page.getByTestId("hafiz-report");
   await expect(report).toContainText("من التحاقه");
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(report.getByTestId("prior")).toContainText("محفوظ سابق: ص ١–١٠٠");
+  await expect(report.getByTestId("prior")).toContainText("محفوظ سابق: ص 1–100");
   await expect(report).toContainText("معتمدةٌ سابقاً، بلا تاريخ");
   await expect(report.getByTestId("hafiz-days").getByRole("img")).toHaveCount(75);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
@@ -151,7 +151,7 @@ test("اسم الحافظ يفتح تقريره من أعلاه، والرجوع
 });
 
 for (const locale of ["en", "ru"])
-  test(`تقرير الحافظ بلغة ${locale} على ٣٦٠`, async ({ page }) => {
+  test(`تقرير الحافظ بلغة ${locale} على 360`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await login(page, [], ["ADMIN"], locale);
     await page.goto("/admin/muddakir/overview?hafiz=h1");

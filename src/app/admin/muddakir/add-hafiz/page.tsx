@@ -68,7 +68,7 @@ export default function AddHafizPage() {
 
   function validate(): string | null {
     if (!name.trim()) return `${tMuddakir("addHafizName")} مطلوب`;
-    if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return "صيغة الجوال غير صحيحة (966 + ٩ أرقام)";
+    if (phone.trim() && !/^966\d{9}$/.test(phone.trim())) return "صيغة الجوال غير صحيحة (966 + 9 أرقام)";
     if (isLegacy) return choice ? choice.problem : tMuddakir(failed ? "loadFailed" : "loading");
     return null;
   }

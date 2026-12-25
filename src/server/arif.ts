@@ -127,7 +127,7 @@ export async function appointArif(args: AppointArifArgs, db: PrismaClient = pris
   }
   if ((await fullyRasikhHizbCount(student!.id, db)) < MIN_RASIKH_HIZBS) {
     throw new ValidationError(
-      "لا يُعيَّن عريفًا إلا من رسخ من حفظه حزبٌ كاملٌ فأكثر (الحكم ٨). راسخ هذا الطالب لا يبلغ حزبًا كاملًا بعد.",
+      "لا يُعيَّن عريفًا إلا من رسخ من حفظه حزبٌ كاملٌ فأكثر (الحكم 8). راسخ هذا الطالب لا يبلغ حزبًا كاملًا بعد.",
     );
   }
   if (await isActiveArifForCircle(args.arifUserId, args.circleId, db)) {
@@ -188,7 +188,7 @@ export async function autoDismissArifIfBelowThreshold(
         arifUserId: student.userId,
         reason: "RASIKH_BELOW_HIZB",
         message:
-          "عُزِل العريف آليًّا من الحلقة: نزل حفظُه الراسخ تحت حزبٍ كامل بعد ترميم مقطع (الحكم ٨). لإعادة تعيينه يلزم بلوغُ راسخِه حزبًا كاملًا من جديد.",
+          "عُزِل العريف آليًّا من الحلقة: نزل حفظُه الراسخ تحت حزبٍ كامل بعد ترميم مقطع (الحكم 8). لإعادة تعيينه يلزم بلوغُ راسخِه حزبًا كاملًا من جديد.",
       },
     });
     circleIds.push(appt.circleId);

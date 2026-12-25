@@ -5,7 +5,7 @@ export const appshellAr = {
   brandLine2: "محمد البراك",
   search: "بحث ",
   noResults: "لا نتائج.",
-  searchHint: "اكتب حرفين فأكثر. جرّب: اسم طالب، أو «حزب ٦٠»، أو «١١٤:١».",
+  searchHint: "اكتب حرفين فأكثر. جرّب: اسم طالب، أو «حزب 60»، أو «114:1».",
   openMenu: "فتح القائمة",
   actions: "إجراءات",
   close: "إغلاق",

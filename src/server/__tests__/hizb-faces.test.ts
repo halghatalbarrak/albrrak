@@ -9,8 +9,8 @@ import { createProgram, seedMushafFaces } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("أوجه الحزب للشاشة (الحكم ٧، المرحلة ٥)", () => {
-  it("حزب ٦٠ ⟵ أوجهه ٥٩١..٦٠٤ مرتّبةً", async () => {
+describe("أوجه الحزب للشاشة (الحكم 7، المرحلة 5)", () => {
+  it("حزب 60 ⟵ أوجهه 591..604 مرتّبةً", async () => {
     await seedMushafFaces(prisma);
     const program = await createProgram(prisma, ProgramKey.MARAQI);
     const main = await prisma.stage.create({

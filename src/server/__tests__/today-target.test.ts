@@ -42,14 +42,14 @@ async function memorizeFirst(studentId: string, circleId: string, n: number) {
 
 const SUNDAY = "2026-01-04"; // الأحد (١ يناير ٢٠٢٦ خميس) ⟵ حصّة المراجعة اليوم ١
 
-describe("todayTarget — وجهة اليوم (م٤)", () => {
-  it("عيّنةٌ كاملة: حفظ ١٣ صفحة ← المقترح صفحة ١٤، ترسيخٌ ١٠، مراجعةٌ يوم ١", async () => {
+describe("todayTarget — وجهة اليوم (م4)", () => {
+  it("عيّنةٌ كاملة: حفظ 13 صفحة ← المقترح صفحة 14، ترسيخٌ 10، مراجعةٌ يوم 1", async () => {
     const { student, circle } = await scaffold();
     await memorizeFirst(student.id, circle.id, 13);
     const t = await todayTarget(student.id, SUNDAY);
 
     // اطبع العيّنة للمراجعة البصريّة.
-    console.log("\n═══ عيّنة todayTarget (طالبٌ حفظ ١٣ صفحة، الأحد) ═══\n" + JSON.stringify(t, null, 2));
+    console.log("\n═══ عيّنة todayTarget (طالبٌ حفظ 13 صفحة، الأحد) ═══\n" + JSON.stringify(t, null, 2));
 
     expect(t.status).toBe("ACTIVE");
     // ١) الحفظ الجديد المقترح = الوحدة ١٤ (١٠٢:١ → ١٠٢:٨).
@@ -64,14 +64,14 @@ describe("todayTarget — وجهة اليوم (م٤)", () => {
     expect(t.murajaah?.todaySlice).toEqual([{ fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }]);
   });
 
-  it("طالبٌ جديد (لا حفظ) ← المقترح = الوحدة ١ (الفاتحة)", async () => {
+  it("طالبٌ جديد (لا حفظ) ← المقترح = الوحدة 1 (الفاتحة)", async () => {
     const { student } = await scaffold();
     const t = await todayTarget(student.id, SUNDAY);
     expect(t.newHifz).toEqual({ kind: "NEW", bound: { fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 } });
     expect(t.tarseekh).toHaveLength(0);
   });
 
-  it("الحكم ١: مقطع أمس لم يُتقن ← المقترح إعادةٌ لا جديد", async () => {
+  it("الحكم 1: مقطع أمس لم يُتقن ← المقترح إعادةٌ لا جديد", async () => {
     const { student, circle } = await scaffold();
     await memorize(student.id, circle.id, [114, 1, 6], "2026-01-03", false); // أمس، لم يُتقن
     const t = await todayTarget(student.id, SUNDAY);

@@ -25,7 +25,7 @@ async function seedDays(studentId: string, seq: [string, MuddakirDayStatus][]) {
 }
 
 describe("studentStreak — من أيّام المدّكر (مملوءٌ تقويميّاً)", () => {
-  it("سبعة أيّام متتالية إتمام ⟵ ٧", async () => {
+  it("سبعة أيّام متتالية إتمام ⟵ 7", async () => {
     const s = await muddakirStudent();
     await seedDays(s.id, Array.from({ length: 7 }, (_, i) => [addDays(TODAY, -6 + i), MuddakirDayStatus.COMPLETE] as [string, MuddakirDayStatus]));
     expect((await studentStreak(s.id, prisma, NOW)).current).toBe(7);
@@ -63,7 +63,7 @@ async function seedDef(code: string, kind: BadgeConditionKind, threshold: number
 }
 
 describe("evaluateBadges — منحٌ بالشرط، مرّةً واحدة", () => {
-  it("سلسلة ٧ تُمنَح عند بلوغها، ولا تتكرّر", async () => {
+  it("سلسلة 7 تُمنَح عند بلوغها، ولا تتكرّر", async () => {
     const s = await muddakirStudent();
     await seedDef("STREAK_7", BadgeConditionKind.STREAK_DAYS, 7);
     await seedDays(s.id, Array.from({ length: 7 }, (_, i) => [addDays(TODAY, -6 + i), MuddakirDayStatus.COMPLETE] as [string, MuddakirDayStatus]));

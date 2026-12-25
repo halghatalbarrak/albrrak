@@ -145,7 +145,7 @@ describe("/api/circle-substitutes", () => {
     expect(await prisma.circleSubstitute.findUniqueOrThrow({ where: { id } })).toMatchObject({ teacherId: s.a.teacher.id, createdBy: s.a.teacher.id, cancelledBy: s.manager.id });
   });
 
-  it("الإدارة توكّل عن أيّ معلّم، والمعلّم على غير حلقته ⟵ ٤٠٣", async () => {
+  it("الإدارة توكّل عن أيّ معلّم، والمعلّم على غير حلقته ⟵ 403", async () => {
     const s = await scaffold();
     expect((await call("sub-c", POST, "POST", body(s))).status).toBe(403);
     expect((await call("sub-m", POST, "POST", body(s))).status).toBe(200);
@@ -164,7 +164,7 @@ describe("/api/circle-substitutes", () => {
     expect(await status({ startsOn: shift(TODAY, 2), endsOn: shift(TODAY, 4) })).toEqual([400, "subOverlap"]);
   });
 
-  it("رصدٌ بلا توكيلٍ عبر الـAPI ⟵ ٤٠٣، وبه ⟵ ٢٠١", async () => {
+  it("رصدٌ بلا توكيلٍ عبر الـAPI ⟵ 403، وبه ⟵ 201", async () => {
     const s = await scaffold();
     const jwt = await mintJwt("sub-b");
     const send = () => MARK(new Request("http://t/x", { method: "POST", headers: { authorization: `Bearer ${jwt}`, "content-type": "application/json" }, body: JSON.stringify({ studentId: s.student.id, status: "PRESENT", date: TODAY }) }), { params: Promise.resolve({ id: s.a.circle.id }) });

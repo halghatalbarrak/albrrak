@@ -74,7 +74,7 @@ describe("من الإضافة إلى الدخول", () => {
     expect(auth.users.size).toBe(0);
   });
 
-  it("وليّ أمرٍ بلا حساب، وابنه دون ١٣ يحمل رقمه ⟵ رابطٌ من المدير ⟵ يدخل هو", async () => {
+  it("وليّ أمرٍ بلا حساب، وابنه دون 13 يحمل رقمه ⟵ رابطٌ من المدير ⟵ يدخل هو", async () => {
     const auth = memoryAuth();
     const g = await guardian({ phone: "+966500000014", email: "u966500000014@albrrak.app" });
     const { user: son } = await createStudent(prisma);
@@ -105,7 +105,7 @@ describe("من الإضافة إلى الدخول", () => {
 });
 
 describe("ensureLogin", () => {
-  it("دون ١٣ ⟵ ٤٠٣ بلا حساب", async () => {
+  it("دون 13 ⟵ 403 بلا حساب", async () => {
     const auth = memoryAuth();
     const u = await guardian({ phone: "+966500000018", birthDate: new Date(Date.now() - 12 * 365 * 86_400_000) });
     await expect(ensureLogin(u.id, prisma, auth.provider)).rejects.toBeInstanceOf(AuthorizationError);

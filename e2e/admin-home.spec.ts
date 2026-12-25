@@ -59,15 +59,15 @@ test("ما يحتاجه اليوم أوّلاً، ثمّ المؤشّرات، ث
   expect(await kpis.evaluate((el) => (el.nextElementSibling as HTMLElement).dataset.testid)).toBe("upload-table");
 });
 
-test("خانة الرفع تبيّن تاريخها وحالتها ووقتها، والالتزام دون ٨٥٪ أحمر", async ({ page }) => {
+test("خانة الرفع تبيّن تاريخها وحالتها ووقتها، والالتزام دون 85% أحمر", async ({ page }) => {
   await open(page, "/admin", ["SUPER_ADMIN"]);
   const table = page.getByTestId("upload-table");
   const late = table.getByRole("button", { name: /رفع متأخراً.*وقت الرفع/ });
   await expect(late).toHaveText("م", { timeout: 10_000 });
   await late.hover();
-  await expect(page.getByRole("tooltip")).toContainText("٩:٤٠");
+  await expect(page.getByRole("tooltip")).toContainText("9:40");
   const [rate, danger] = await Promise.all([
-    table.getByText("٦٧٪").evaluate((el) => getComputedStyle(el).color),
+    table.getByText("67%").evaluate((el) => getComputedStyle(el).color),
     page.evaluate(() => { const i = document.createElement("i"); i.style.color = "var(--color-danger)"; document.body.append(i); return getComputedStyle(i).color; }),
   ]);
   expect(rate).toBe(danger);
@@ -84,7 +84,7 @@ test("تعديل موعد الرفع يُرسل القيم الجديدة", asyn
 });
 
 for (const locale of ["ar", "en", "ru"]) {
-  test(`٣٩٠px بلغة ${locale}: الصفحة لا تتمرّر أفقيّاً`, async ({ page }) => {
+  test(`390px بلغة ${locale}: الصفحة لا تتمرّر أفقيّاً`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/admin", ["SUPER_ADMIN"], locale);
     await expect(page.getByTestId("upload-table")).toBeVisible({ timeout: 10_000 });
@@ -111,8 +111,8 @@ test("تاريخ الختمة في الرئيسيّة: هجريٌّ وميلاد
   await page.route("**/api/admin/home", (r) => r.fulfill({ json: { ...HOME, khatmah: [{ studentId: "s1", name: "طالب تجريبي", circleName: "حلقة تجريبية", teacherName: "معلّم تجريبي", trackName: "مسار", juz: 20, remainingFaces: 200, khatm }] } }));
   await page.goto("/admin");
   const date = page.getByTestId("khatm-date");
-  await expect(date).toContainText("الأربعاء ٢٩ ذو الحجة ١٤٤٩هـ", { timeout: 10_000 });
-  await expect(date).toContainText("٢٤ مايو ٢٠٢٨م");
+  await expect(date).toContainText("الأربعاء 29 ذو الحجة 1449هـ", { timeout: 10_000 });
+  await expect(date).toContainText("24 مايو 2028م");
   await expect(date).toContainText("لم تُحسب الإجازات السنوية");
 });
 
@@ -130,16 +130,16 @@ test("مقارنة الحلقات: مرتّبةٌ بنسبها وتغيّرها�
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page, "/admin", ["SUPER_ADMIN"], "ar", { ...HOME, comparison: COMPARISON });
   const box = page.getByTestId("circles-compare");
-  await expect(page.getByText("آخر ١٤ يوم")).toHaveCount(0);
+  await expect(page.getByText("آخر 14 يوم")).toHaveCount(0);
   const card = box.getByTestId("compare-attendance");
   await expect(card.getByRole("link")).toHaveText(["حلقة ثانية باسمٍ أطول قليلاً", "حلقة أولى", "حلقة ثالثة"], { timeout: 10_000 });
-  await expect(card).toContainText("٨٢٪");
-  await expect(card.getByLabel("زاد ٦")).toHaveText("▲ ٦");
-  await expect(card.getByLabel("نقص ٣")).toHaveText("▼ ٣");
+  await expect(card).toContainText("82%");
+  await expect(card.getByLabel("زاد 6")).toHaveText("▲ 6");
+  await expect(card.getByLabel("نقص 3")).toHaveText("▼ 3");
   await expect(card.getByLabel("بلا تغير")).toHaveText("=");
   await expect(box.locator("[data-testid^=compare-]")).toHaveCount(4);
   await expect(box).toContainText("طلاب الحلقة × أيامها");
-  await expect(box).toContainText("حلقة ثالثة ٢ من ٤");
+  await expect(box).toContainText("حلقة ثالثة 2 من 4");
   await box.getByRole("button", { name: "هذا الشهر" }).click();
   await expect(card.getByRole("link")).toHaveText(["حلقة أولى", "حلقة ثانية باسمٍ أطول قليلاً"]);
   await expect(box).toContainText("الشهر الهجري الماضي");
@@ -168,13 +168,13 @@ test("راسل وليّه: رسالةٌ جاهزة تُعدَّل ثم تُفت�
   await page.getByRole("button", { name: "راسل وليّه", exact: true }).click({ timeout: 10_000 });
   const dialog = page.getByRole("dialog");
   const text = dialog.getByRole("textbox");
-  await expect(text).toHaveValue(/ابنكم طالب تجريبي، غاب عن حلقة تجريبية من ٤ أيام/);
+  await expect(text).toHaveValue(/ابنكم طالب تجريبي، غاب عن حلقة تجريبية من 4 أيام/);
   await expect(dialog).toContainText("لا تُرسل حتى تضغط");
   await text.fill("نصٌّ عدّلته");
   await expect(dialog.getByRole("link", { name: "افتح واتساب" })).toHaveAttribute("href", `https://wa.me/966500000001?text=${encodeURIComponent("نصٌّ عدّلته")}`);
   await dialog.getByRole("button", { name: "إلغاء" }).click();
   await page.getByRole("button", { name: "راسل وليّها" }).click();
-  await expect(text).toHaveValue(/ابنتكم طالبة تجريبية .* ما أخذت حفظ جديد من ١٢ يوم/);
+  await expect(text).toHaveValue(/ابنتكم طالبة تجريبية .* ما أخذت حفظ جديد من 12 يوم/);
   await dialog.getByRole("button", { name: "إلغاء" }).click();
   await expect(page.getByText("لا رقم لوليّ الأمر")).toBeVisible();
   await expect(page.getByRole("link", { name: "أضف الرقم" })).toHaveAttribute("href", "/admin/students?student=s3");
@@ -204,7 +204,7 @@ test("نوعٌ واحدٌ ينتظر: البطاقة تفتح صفحته، وا�
   ];
   await page.route("**/api/approvals", (r) => r.fulfill({ json: { transitions: [], graduations: [], others } }));
   await open(page, "/admin", ["SUPER_ADMIN"], "ar", waiting({ approvals: others.length }));
-  await expect(card(page)).toContainText("٢", { timeout: 10_000 });
+  await expect(card(page)).toContainText("2", { timeout: 10_000 });
   await card(page).click();
   await expect(page).toHaveURL(/\/admin\/approvals$/);
   await expect(page.getByTestId("approvals-other").getByRole("button", { name: "اعتماد" })).toHaveCount(others.length);
@@ -219,11 +219,11 @@ test("نوعٌ واحدٌ ينتظر: البطاقة تفتح صفحته، وا�
 
 test("أنواعٌ متعدّدة: البطاقة تنزل إلى قائمتها، ولكلّ نوعٍ عدده ورابطه", async ({ page }) => {
   await open(page, "/admin", ["SUPER_ADMIN"], "ar", waiting({ applications: 2, deliveries: 1, gifts: 1 }));
-  await expect(card(page)).toContainText("٤", { timeout: 10_000 });
+  await expect(card(page)).toContainText("4", { timeout: 10_000 });
   await card(page).click();
   const box = page.locator("#requests");
   await expect(box).toBeInViewport();
-  for (const [name, href] of [["قيد ٢", "/admin/applications"], ["للتسليم ١", "/admin/market/orders"], ["ثمرات للاعتماد ١", "/admin/market"]])
+  for (const [name, href] of [["قيد 2", "/admin/applications"], ["للتسليم 1", "/admin/market/orders"], ["ثمرات للاعتماد 1", "/admin/market"]])
     await expect(box.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
 });
 
@@ -232,20 +232,20 @@ test("بطاقات اليوم: حضورٌ وحلقاتٌ لم ترفع وطلب�
   await page.setViewportSize({ width: 390, height: 844 });
   const circle = { teacherName: "معلّم تجريبي", timeSlot: "ASR", programKey: null, total: 10, present: 8, mastered: 5, tarseekhPct: null, reviewFaces: 0, points: 0, uploadedAt: null };
   const circles = [
-    { ...circle, id: "c1", name: "حلقة تجريبية ١", upload: "ok", overdue: false },
-    { ...circle, id: "c2", name: "حلقة تجريبية ٢", upload: "today", overdue: false },
-    { ...circle, id: "c3", name: "حلقة تجريبية ٣", upload: "today", overdue: true },
+    { ...circle, id: "c1", name: "حلقة تجريبية 1", upload: "ok", overdue: false },
+    { ...circle, id: "c2", name: "حلقة تجريبية 2", upload: "today", overdue: false },
+    { ...circle, id: "c3", name: "حلقة تجريبية 3", upload: "today", overdue: true },
   ];
   await open(page, "/admin", ["SUPER_ADMIN"], "ar", { ...waiting({ applications: 2, approvals: 1 }), circles });
   const att = page.getByTestId("kAttendance"), missing = page.getByTestId("kNotUploaded"), requests = page.getByTestId("kRequests");
   await expect(att.getByRole("link")).toHaveAttribute("href", "/admin/attendance", { timeout: 10_000 });
-  await expect(att).toContainText("٨٦٪");
-  await expect(att).toContainText("٢٤ من ٢٨");
+  await expect(att).toContainText("86%");
+  await expect(att).toContainText("24 من 28");
   // المتأخّرة أوّلاً، والتي رفعت لا تظهر، وكلّ حلقةٍ تفتح شاشتها.
   expect(await missing.getByRole("link").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["#uploads", "/admin/unified?circle=c3", "/admin/unified?circle=c2"]);
-  await expect(missing.getByRole("link").first()).toContainText("٢");
+  await expect(missing.getByRole("link").first()).toContainText("2");
   expect(await requests.getByRole("link").evaluateAll((a) => a.map((x) => x.getAttribute("href")))).toEqual(["#requests", "/admin/applications", "/admin/approvals"]);
-  await expect(requests.getByRole("link").first()).toContainText("٣");
+  await expect(requests.getByRole("link").first()).toContainText("3");
   await missing.getByRole("link").first().click();
   await expect(page.getByTestId("upload-table")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);

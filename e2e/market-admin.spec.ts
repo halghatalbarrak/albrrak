@@ -39,7 +39,7 @@ function mockSession(session: string) {
   };
 }
 
-test.describe("ج٣: إدارة البيدر", () => {
+test.describe("ج3: إدارة البيدر", () => {
   test("الإدارة ترى صفحة التصنيفات وتضيف تصنيفاً", async ({ page }) => {
     await page.addInitScript((s) => {
       const orig = Storage.prototype.getItem;

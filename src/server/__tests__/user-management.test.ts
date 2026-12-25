@@ -295,7 +295,7 @@ describe("إصلاح تعارض الأدوار في setRoles", () => {
   });
 });
 
-describe("نافذة الأدوار (§٦)", () => {
+describe("نافذة الأدوار (§6)", () => {
   it("وليّ الأمر لا يسقط دوره بحفظ أدوار الكادر، وكلّ تغييرٍ في سجلّ التدقيق", async () => {
     const t = await tech();
     const user = await createUser(prisma, { roles: [Role.GUARDIAN] });
@@ -310,7 +310,7 @@ describe("نافذة الأدوار (§٦)", () => {
     expect(log[0].actorId).toBe(t.id);
   });
 
-  it("دور الطالب يُمنع دون ١٣ ويُمنح بعدها", async () => {
+  it("دور الطالب يُمنع دون 13 ويُمنح بعدها", async () => {
     const t = await tech();
     const { student } = await createStudent(prisma);
     const { userId } = await prisma.student.findUniqueOrThrow({ where: { id: student.id } });

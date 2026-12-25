@@ -34,7 +34,7 @@ const EXPECT: Record<string, { units: number; endSurah: number }> = {
   "15": { units: 235, endSurah: 29 }, "30": { units: 346, endSurah: 2 },
 };
 
-describe("وحدات مراقي ٢ — التتابع والأعداد والحدود", () => {
+describe("وحدات مراقي 2 — التتابع والأعداد والحدود", () => {
   it("خمسة مسارات بأعدادها المعتمدة (99/166/218/235/346)", () => {
     expect(DATA.tracks.map((t) => t.key).sort()).toEqual(["15", "3", "30", "5", "7.5"]);
     for (const t of DATA.tracks) expect(t.units.length, `عدد وحدات ${t.key}`).toBe(EXPECT[t.key].units);
@@ -89,7 +89,7 @@ async function maraqiStudent(units: SeedUnit[], reachedUnits: number, policy?: {
 // أيّام الحلقة (مايو ٢٠٢٦): ١٠=الأحد … ١٤=الخميس، ١٥=الجمعة (عطلة).
 const WEEK = ["2026-05-10", "2026-05-11", "2026-05-12", "2026-05-13", "2026-05-14"];
 
-describe("المراجعة الأسبوعية تغطّي كلّ الراسخ (مراقي ٢)", () => {
+describe("المراجعة الأسبوعية تغطّي كلّ الراسخ (مراقي 2)", () => {
   it("مجموع حصص الأسبوع = كلّ الراسخ، بلا تكرارٍ ولا سقوط؛ والجمعة بلا مراجعة", async () => {
     const { student } = await maraqiStudent(mkUnits(23), 23, { tarseekhUnits: 10, reviewDaysPerWeek: 5 });
     // الراسخ = ٢٣ − ١٠ = ١٣ وحدة (fromAyah: ١، ٦، …، ٦١).
@@ -121,7 +121,7 @@ describe("المراجعة الأسبوعية تغطّي كلّ الراسخ (م
   });
 });
 
-describe("إتمام المسار والانتقال (مراقي ٢)", () => {
+describe("إتمام المسار والانتقال (مراقي 2)", () => {
   it("أتمّ المسار ← COMPLETED، بلا وحدةٍ خارج المسار", async () => {
     const { student } = await maraqiStudent(mkUnits(3), 3);
     const t = await todayTarget(student.id, WEEK[0], prisma);

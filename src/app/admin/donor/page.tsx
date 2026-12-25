@@ -59,7 +59,7 @@ function TrendTable({ rows }: { rows: MonthlyPoint[] }) {
                 <td style={tdStyle}>{r.month}</td>
                 <td style={tdStyle}>{arNum(r.attendanceCount)}</td>
                 <td style={tdStyle}>{arNum(r.presentCount)}</td>
-                <td style={tdStyle}>{rate !== null ? `${arNum(rate)}٪` : "—"}</td>
+                <td style={tdStyle}>{rate !== null ? `${arNum(rate)}%` : "—"}</td>
                 <td style={tdStyle}>{arNum(r.sessionCount)}</td>
               </tr>
             );
@@ -91,7 +91,7 @@ export default function DonorPage() {
   useEffect(() => { void load(); }, [load]);
 
   const rate30 = stats?.attendanceRate30d != null
-    ? `${arNum(Math.round(stats.attendanceRate30d * 100))}٪`
+    ? `${arNum(Math.round(stats.attendanceRate30d * 100))}%`
     : "—";
 
   return (

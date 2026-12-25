@@ -23,11 +23,11 @@ describe("tallyAyahErrors / weaknessLevel / rangeWeakness — نقيّة", () =>
     expect(t.find((x) => x.surah === 113)?.count).toBe(1);
   });
 
-  it("العتبات الثابتة: ١⟵١ · ٢⟵٢ · ٣+⟵٣ · ٠⟵٠", () => {
+  it("العتبات الثابتة: 1⟵1 · 2⟵2 · 3+⟵3 · 0⟵0", () => {
     expect([0, 1, 2, 3, 9].map(weaknessLevel)).toEqual([0, 1, 2, 3, 3]);
   });
 
-  it("rangeWeakness يجمع أخطاء نطاقٍ (للفكرة ٣)", () => {
+  it("rangeWeakness يجمع أخطاء نطاقٍ (للفكرة 3)", () => {
     const t = tallyAyahErrors([
       { pageNo: 604, surah: 114, ayah: 1 }, { pageNo: 604, surah: 114, ayah: 1 },
       { pageNo: 604, surah: 114, ayah: 6 }, { pageNo: 604, surah: 113, ayah: 1 },
@@ -79,7 +79,7 @@ describe("getStudentWeaknessMap — التاريخ الكامل من أخطاء 
 
 // ── الفكرة ٢: خريطة الحلقة (عدد الطلاب المتعثّرين لكل آية) ──
 describe("tallyAyahStudentCounts — عدد الطلاب المتمايزين لكل آية", () => {
-  it("طالبان في الآية نفسها ⟵ ٢؛ وطالبٌ بخطأين في آية ⟵ ١ (distinct)", () => {
+  it("طالبان في الآية نفسها ⟵ 2؛ وطالبٌ بخطأين في آية ⟵ 1 (distinct)", () => {
     const t = tallyAyahStudentCounts([
       { studentId: "a", pageNo: 604, surah: 114, ayah: 1 },
       { studentId: "b", pageNo: 604, surah: 114, ayah: 1 },
@@ -138,7 +138,7 @@ describe("orderSegmentsByWeakness — ترتيبٌ فقط، المجموعة و�
   });
 });
 
-describe("getConsolidation — المراجعة تُرتَّب بالأضعف، والمقدار ثابت (مراقي ٢، وحدويّ)", () => {
+describe("getConsolidation — المراجعة تُرتَّب بالأضعف، والمقدار ثابت (مراقي 2، وحدويّ)", () => {
   it("الراسخ الذي فيه أخطاءٌ سابقة يتقدّم، وstockCount/khums كما هما", async () => {
     await seedMushafFaces(prisma);
     const { student, sub, reciter } = await harvestScaffold();

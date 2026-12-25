@@ -1,3 +1,4 @@
+import { toLatinDigits } from "@/lib/digits";
 import { type Gender, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -108,12 +109,6 @@ export interface ValidationContext {
 
 // ── تطبيع ──
 
-const EASTERN = "٠١٢٣٤٥٦٧٨٩";
-/** يحوّل الأرقام المشرقية إلى غربية (للتحليل الداخليّ فقط؛ العرض يبقى مشرقيًّا). */
-export function toWesternDigits(s: string): string {
-  return s.replace(/[٠-٩]/g, (d) => String(EASTERN.indexOf(d)));
-}
-
 /** تطبيعٌ للمطابقة: يزيل التشكيل والتطويل، ويوحّد الهمزات والتاء المربوطة والألف المقصورة، ويطوي المسافات. */
 export function normalizeArabic(s: string): string {
   return (s ?? "")
@@ -179,7 +174,7 @@ export function parseGender(raw: string): Gender | null | undefined {
 
 /** يحلّل تاريخ ميلادٍ ميلاديّ (يقبل الأرقام المشرقية والفواصل - / .). null إن تعذّر. */
 export function parseBirthDate(raw: string): Date | null {
-  const s = toWesternDigits((raw ?? "").trim());
+  const s = toLatinDigits((raw ?? "").trim());
   if (!s) return null;
   const parts = s.split(/[\/\-.\s]+/).filter(Boolean).map((p) => Number(p));
   if (parts.length !== 3 || parts.some((p) => !Number.isFinite(p))) return null;
@@ -194,7 +189,7 @@ export function parseBirthDate(raw: string): Date | null {
 
 /** مفتاح مقارنة رقم الهويّة (أرقامٌ غربية، بلا مسافات) — لكشف التكرار. */
 export function nationalIdKey(raw: string): string {
-  return toWesternDigits((raw ?? "").trim()).replace(/\s+/g, "");
+  return toLatinDigits((raw ?? "").trim()).replace(/\s+/g, "");
 }
 
 // ── تحليل CSV ──

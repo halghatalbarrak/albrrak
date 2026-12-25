@@ -32,7 +32,7 @@ function getKey(version: string): Buffer {
   }
   const key = Buffer.from(raw, "base64");
   if (key.length !== 32) {
-    throw new Error(`${envName} يجب أن يكون ٣٢ بايت (base64) لخوارزمية AES-256.`);
+    throw new Error(`${envName} يجب أن يكون 32 بايت (base64) لخوارزمية AES-256.`);
   }
   return key;
 }

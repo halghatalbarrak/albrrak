@@ -43,10 +43,9 @@ export function rowState(s: Student, detail: PanelDetail | null | undefined, dat
 export const signed = (n: number, locale: Locale): string =>
   `\u2066${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n), locale)}\u2069`;
 
-/** نطاق وحدةٍ أو وحداتٍ متتالية باسم السورة (عربيّاً دائماً) وأرقام اللغة. */
-export function rangeText(bounds: Bound[], locale: Locale): string {
+/** نطاق وحدةٍ أو وحداتٍ متتالية باسم السورة (عربيّاً دائماً). */
+export function rangeText(bounds: Bound[]): string {
   if (!bounds.length) return "—";
   const last = bounds[bounds.length - 1];
-  const text = formatAyah(bounds[0].fromSurah, bounds[0].fromAyah, last.toSurah, last.toAyah);
-  return locale === "ar" ? text : text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
+  return formatAyah(bounds[0].fromSurah, bounds[0].fromAyah, last.toSurah, last.toAyah);
 }

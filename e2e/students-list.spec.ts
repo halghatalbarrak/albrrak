@@ -55,7 +55,7 @@ for (const width of [390, 1300]) {
     await page.goto("/admin/students");
     await expect(page.getByTestId("student-row")).toHaveCount(2); // المفصول في مرشّحه
     const second = rowOf(page, "طالب ثانٍ");
-    await expect(second.getByText("+٢")).toBeVisible();
+    await expect(second.getByText("+2")).toBeVisible();
     await expect(second.getByRole("link", { name: "سكّنه الآن" })).toHaveAttribute("href", "/admin/students/s2/placement");
     await expect(second.getByRole("button")).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

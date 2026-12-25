@@ -120,7 +120,7 @@ describe("assignMaraqiTrack — التعيين اليدويّ", () => {
 });
 
 describe("التعيين التلقائيّ عند حفظ الجبهة (AUTO_FROM_FRONTIER)", () => {
-  it("placeMaraqi ← تعيينٌ تلقائيّ عند سورة ٧٨ (ordinal=1)", async () => {
+  it("placeMaraqi ← تعيينٌ تلقائيّ عند سورة 78 (ordinal=1)", async () => {
     const { manager, student } = await scaffold();
     await placeMaraqi({ actorId: manager.id, studentId: student.id, reachedSurah: 78, reachedAyah: 1 });
     const a = await prisma.trackAssignment.findFirst({ where: { studentId: student.id, endedAt: null } });
@@ -138,7 +138,7 @@ describe("التعيين التلقائيّ عند حفظ الجبهة (AUTO_FRO
     expect(a?.reason).toBe("AUTO_FROM_FRONTIER");
   });
 
-  it("placeMaraqi عند سورة ٢٩ ← تعيينٌ تلقائيّ ordinal=4", async () => {
+  it("placeMaraqi عند سورة 29 ← تعيينٌ تلقائيّ ordinal=4", async () => {
     const { manager, student } = await scaffold();
     await placeMaraqi({ actorId: manager.id, studentId: student.id, reachedSurah: 29, reachedAyah: 1 });
     const a = await prisma.trackAssignment.findFirst({ where: { studentId: student.id, endedAt: null } });
@@ -178,7 +178,7 @@ describe("التعيين الجماعيّ (BULK)", () => {
   });
 });
 
-describe("حالة أويس — جبهة المطففين:٣٦ (سورة ٨٣ آية ٣٦، الجزء ٣٠ جارٍ)", () => {
+describe("حالة أويس — جبهة المطففين:36 (سورة 83 آية 36، الجزء 30 جارٍ)", () => {
   // يبذر وحدات المسار الأوّل بترتيب مراقي حتى السورة المطلوبة (وحدة/سورة للتبسيط).
   async function seedUnits(trackId: string, upToOrderIdx: number) {
     for (let i = 0; i <= upToOrderIdx; i++) {
@@ -189,7 +189,7 @@ describe("حالة أويس — جبهة المطففين:٣٦ (سورة ٨٣ آ
     }
   }
 
-  it("تسكين المطففين:٣٦ → مسار ordinal=1 (٣ أسطر/يوم) AUTO_FROM_FRONTIER", async () => {
+  it("تسكين المطففين:36 → مسار ordinal=1 (3 أسطر/يوم) AUTO_FROM_FRONTIER", async () => {
     const { manager, student } = await scaffold();
     await placeMaraqi({ actorId: manager.id, studentId: student.id, reachedSurah: 83, reachedAyah: 36 });
     const a = await prisma.trackAssignment.findFirst({ where: { studentId: student.id, endedAt: null } });
@@ -200,7 +200,7 @@ describe("حالة أويس — جبهة المطففين:٣٦ (سورة ٨٣ آ
     expect(t?.linesPerDay).toBe(3);
   });
 
-  it("todayTarget بعد تسكين المطففين:٣٦ → newHifz ليس NO_TRACK + مراجعة غير فارغة", async () => {
+  it("todayTarget بعد تسكين المطففين:36 → newHifz ليس NO_TRACK + مراجعة غير فارغة", async () => {
     const { tracks, manager, student } = await scaffold();
     // بذر ٣٣ وحدة (الفاتحة + الناس حتى المطففين بترتيب مراقي)
     // MARAQI_SURAH_ORDER[32] = 83 (المطففين)
@@ -226,7 +226,7 @@ describe("حالة أويس — جبهة المطففين:٣٦ (سورة ٨٣ آ
     expect(target.murajaah?.totalStock ?? 0).toBe(0);
   });
 
-  it("todayTarget بأجزاء كاملة (جزء ٣٠ كاملاً) → مراجعة غير فارغة", async () => {
+  it("todayTarget بأجزاء كاملة (جزء 30 كاملاً) → مراجعة غير فارغة", async () => {
     const { tracks, manager, student } = await scaffold();
     // جزء ٣٠: سورة ٧٨-١١٤ → السورة الأخيرة ١١٤، لكن في مراقي: الفاتحة ثمّ من ١١٤ نزولاً
     // جبهة «كلّ سور الجزء ٣٠»: آخرها المطففين:٣٦ (أعلى ترتيباً في مراقي)

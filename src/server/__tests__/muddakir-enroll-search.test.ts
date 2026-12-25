@@ -102,7 +102,7 @@ describe("بحث الإلحاق", () => {
     expect((await search(s.manager.jwt, { studentId: "none" })).body.results).toEqual([]);
   });
 
-  it("الصلاحيات: مدير المنصّة ومدير البرنامج وإداريّه، وغيرهم ٤٠٣", async () => {
+  it("الصلاحيات: مدير المنصّة ومدير البرنامج وإداريّه، وغيرهم 403", async () => {
     await scaffold();
     for (const a of [await actor([Role.SUPER_ADMIN]), await actor([], MuddakirStaffRole.MANAGER), await actor([], MuddakirStaffRole.ADMIN)])
       expect((await search(a.jwt, { q: "سالم" })).status).toBe(200);

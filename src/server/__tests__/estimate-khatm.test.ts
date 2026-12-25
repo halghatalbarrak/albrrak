@@ -108,7 +108,7 @@ describe("estimateKhatmDate", () => {
     expect(result.kind).toBe("INSUFFICIENT_DATA");
   });
 
-  it("يحسب التقدير بحضور ١٠٠٪ في المسار الأوّل", async () => {
+  it("يحسب التقدير بحضور 100% في المسار الأوّل", async () => {
     const program = await createProgram(prisma);
     const { t1 } = await scaffoldTracks(program.id);
     const { student, circle, teacher } = await scaffoldStudent(program.id);
@@ -124,7 +124,7 @@ describe("estimateKhatmDate", () => {
     expect(result.date > "2026-06-01").toBe(true);
   });
 
-  it("يحسب التقدير بحضور ٥٠٪ — التاريخ المقدَّر أبعد", async () => {
+  it("يحسب التقدير بحضور 50% — التاريخ المقدَّر أبعد", async () => {
     const program = await createProgram(prisma);
     const { t1 } = await scaffoldTracks(program.id);
     const { student, circle, teacher } = await scaffoldStudent(program.id);
@@ -246,7 +246,7 @@ describe("تاريخ الختمة بأيّام الحلقة الفعليّة", (
     expect(await estimateKhatmDate(id, NOW, prisma)).toMatchObject({ holidaysThrough: null });
   });
 
-  it("ختمةٌ تعبر سنةً هجريّة: من ذي الحجّة ١٤٤٧ إلى المحرّم ١٤٤٨", async () => {
+  it("ختمةٌ تعبر سنةً هجريّة: من ذي الحجّة 1447 إلى المحرّم 1448", async () => {
     const now = new Date("2026-06-15T10:00:00Z");
     const id = await withUnitsLeft(5, now);
     const r = await estimateKhatmDate(id, now, prisma);

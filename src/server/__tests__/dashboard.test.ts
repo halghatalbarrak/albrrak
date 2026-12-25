@@ -67,7 +67,7 @@ describe("لوحة العمل — غياب متتالٍ", () => {
 // ── اختبار ٢: مقطع متكرّر ────────────────────────────────────────────────────
 
 describe("لوحة العمل — مقطع متكرّر", () => {
-  it("يظهر الطالب بمقطع متكرّر (٣ محاولات يومَين) في يحتاجون متابعة", async () => {
+  it("يظهر الطالب بمقطع متكرّر (3 محاولات يومَين) في يحتاجون متابعة", async () => {
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const { student } = await createStudent(prisma);
     const circle = await createCircle(prisma);

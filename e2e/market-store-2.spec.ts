@@ -18,7 +18,7 @@ const MOCK_ITEMS = [
   { id: "item-2", nameAr: "دفتر", descriptionAr: "", imageUrl: null, pricePoints: 50, stock: null },
 ];
 
-test.describe("ج٢: متجر البيدر — الطالب المباشر", () => {
+test.describe("ج2: متجر البيدر — الطالب المباشر", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript((session) => {
       const orig = Storage.prototype.getItem;
@@ -29,7 +29,7 @@ test.describe("ج٢: متجر البيدر — الطالب المباشر", () 
     }, MOCK_SESSION);
   });
 
-  test("١) صفحة المتجر تعرض الثمار والرصيد", async ({ page }) => {
+  test("1) صفحة المتجر تعرض الثمار والرصيد", async ({ page }) => {
     await page.route("**/api/market/bidder**", (r) =>
       r.fulfill({ json: { items: MOCK_ITEMS } })
     );
@@ -42,7 +42,7 @@ test.describe("ج٢: متجر البيدر — الطالب المباشر", () 
     await expect(page.getByText("يكفي رصيدك").first()).toBeVisible();
   });
 
-  test("٢) صفحة المنتج تعرض تفاصيله وزرّ الجَنْي مفعَّلاً", async ({ page }) => {
+  test("2) صفحة المنتج تعرض تفاصيله وزرّ الجَنْي مفعَّلاً", async ({ page }) => {
     await page.route("**/api/market/items/item-1", (r) =>
       r.fulfill({ json: MOCK_ITEMS[0] })
     );
@@ -56,7 +56,7 @@ test.describe("ج٢: متجر البيدر — الطالب المباشر", () 
     await expect(page.getByTestId("market-buy-btn")).toBeEnabled();
   });
 
-  test("٣) زرّ الجَنْي يرسل POST ويعرض رسالة النجاح", async ({ page }) => {
+  test("3) زرّ الجَنْي يرسل POST ويعرض رسالة النجاح", async ({ page }) => {
     let purchaseCalled = false;
     await page.route("**/api/market/items/item-1", (r) =>
       r.fulfill({ json: MOCK_ITEMS[0] })
@@ -78,7 +78,7 @@ test.describe("ج٢: متجر البيدر — الطالب المباشر", () 
     expect(purchaseCalled).toBe(true);
   });
 
-  test("٤) صفحة «طلباتي» تعرض الطلبات بحالاتها", async ({ page }) => {
+  test("4) صفحة «طلباتي» تعرض الطلبات بحالاتها", async ({ page }) => {
     await page.route("**/api/market/orders", (r) =>
       r.fulfill({
         json: {

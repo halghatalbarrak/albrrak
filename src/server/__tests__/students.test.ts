@@ -48,7 +48,7 @@ describe("قائمة الطلاب للمدير", () => {
   });
 });
 
-describe("بيانات القائمة والتعديل (§٤)", () => {
+describe("بيانات القائمة والتعديل (§4)", () => {
   it("مراقي بلا موضعٍ ولا مسار ⟵ بانتظار التسكين، والقاعدة بحلقةٍ وبرنامج ⟵ لا", async () => {
     const { student } = await acceptedStudent();
     const qaidah = await prisma.program.upsert({ where: { key: "QAIDAH_MADANIYYAH" }, update: {}, create: { key: "QAIDAH_MADANIYYAH", nameAr: "القاعدة المدنية" } });
@@ -62,7 +62,7 @@ describe("بيانات القائمة والتعديل (§٤)", () => {
     expect(await put(qaidah.id, "IN_QAIDAH")).toMatchObject({ program: "QAIDAH_MADANIYYAH", needsPlacement: false });
   });
 
-  it("البالغ: لا «بلا وليّ»، ولا «بانتظار التسكين» إن كان في المدّكر بلا حلقة؛ ومن دون ١٨ كما كان", async () => {
+  it("البالغ: لا «بلا وليّ»، ولا «بانتظار التسكين» إن كان في المدّكر بلا حلقة؛ ومن دون 18 كما كان", async () => {
     const { student, user } = await acceptedStudent();
     const muddakir = await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "المدّكر" } });
     await prisma.guardianLink.updateMany({ where: { studentId: student.id }, data: { status: "UNLINKED" } });
@@ -83,7 +83,7 @@ describe("بيانات القائمة والتعديل (§٤)", () => {
   });
 });
 
-describe("كشف رقم هوية طالبٍ مقبول — للمُسجِّل فقط، بسطر اطّلاع (م٥)", () => {
+describe("كشف رقم هوية طالبٍ مقبول — للمُسجِّل فقط، بسطر اطّلاع (م5)", () => {
   it("مُسجِّل ← يرى الرقم، ويُكتب سطرٌ في سجل الاطّلاع", async () => {
     const { student, user } = await acceptedStudent();
     const registrar = await createUser(prisma, { roles: [Role.REGISTRAR] });

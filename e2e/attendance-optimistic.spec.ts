@@ -24,7 +24,7 @@ async function login(page: Page) {
 test.describe("زر الحضور — تحديث متفائل", () => {
   test.skip(!process.env.PLAYWRIGHT_EMAIL, "يحتاج PLAYWRIGHT_EMAIL و PLAYWRIGHT_PASSWORD");
 
-  test("ضغطة واحدة تغيّر الشارة في أقل من ١٠٠ms ولا تُرسَل إلا مرّة واحدة", async ({ page }) => {
+  test("ضغطة واحدة تغيّر الشارة في أقل من 100ms ولا تُرسَل إلا مرّة واحدة", async ({ page }) => {
     await login(page);
 
     // — تأخير الخادم ٨٠٠ms للتحقّق من التحديث المتفائل قبل الرد —

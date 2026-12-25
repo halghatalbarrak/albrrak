@@ -235,7 +235,7 @@ test.describe("6-ج: تفصيل نقاط اليوم", () => {
     const detail = page.locator("[data-testid='today-earned-detail']");
     await expect(detail).toBeVisible({ timeout: 3_000 });
     await expect(detail).toContainText("حفظ يوم");
-    await expect(detail).toContainText("١٠"); // arNum(10) = ١٠
+    await expect(detail).toContainText("10"); // arNum(10) = ١٠
   });
 
   test("مجموع نقاط اليوم يظهر في رأس القسم بعد المنح", async ({ page }) => {
@@ -250,6 +250,6 @@ test.describe("6-ج: تفصيل نقاط اليوم", () => {
     await expect(page.locator("[data-testid='grant-btn-item-hifz']")).toHaveAttribute("data-granted", "true", { timeout: 5_000 });
 
     // العنوان يحتوي +١٠
-    await expect(page.locator("h3:has-text('نقاط اليوم')")).toContainText("١٠", { timeout: 3_000 });
+    await expect(page.locator("h3:has-text('نقاط اليوم')")).toContainText("10", { timeout: 3_000 });
   });
 });

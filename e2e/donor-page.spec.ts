@@ -56,7 +56,7 @@ test("صفحة المانح تعرض المؤشّرات الخمسة", async ({ 
   // تحقّق من عناوين البطاقات
   await expect(page.getByText("الطلاب النشطون")).toBeVisible();
   await expect(page.getByText("الحلقات النشطة")).toBeVisible();
-  await expect(page.getByText("الحضور (٣٠ يوماً)")).toBeVisible();
+  await expect(page.getByText("الحضور (30 يوماً)")).toBeVisible();
 });
 
 test("استجابة /api/donor/stats لا تحتوي على studentId أو اسم", async ({ page }) => {
@@ -94,7 +94,7 @@ test("استجابة /api/donor/stats لا تحتوي على studentId أو اس
   expect(json).not.toMatch(/"name":/);
 });
 
-test("مستخدمٌ بدور TEACHER يتلقّى ٤٠٣ من API المانح", async ({ page }) => {
+test("مستخدمٌ بدور TEACHER يتلقّى 403 من API المانح", async ({ page }) => {
   const teacherSession = JSON.stringify({
     access_token:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZWFjaGVyLTEiLCJleHAiOjk5OTk5OTk5OTl9.teacher",

@@ -143,7 +143,7 @@ test("خطأ REVIEW مُحمَّل من الخادم يظهر في قائمة ع
   await expect(page.getByRole("button", { name: "إتمام اليوم" })).toBeVisible({ timeout: 15_000 });
   // ص٥٠ · سطر ١٥ يظهر في القسم ٥ (علاج الأخطاء)
   await page.getByTestId("step-errors").getByRole("button").first().click();
-  await expect(page.getByText(/٥٠.*١٥|١٥.*٥٠/)).toBeVisible();
+  await expect(page.getByText(/50.*15|15.*50/)).toBeVisible();
 });
 
 test("زرّ «تسجيل موضع خطأ» اليدويّ في الربط يفتح نافذةً ويرسل ERROR_OPEN بمصدر RIBAT", async ({ page }) => {

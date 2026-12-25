@@ -25,7 +25,7 @@ async function tathbitHafiz(ladder: [number, number, number, number][], settings
   return student;
 }
 
-describe("الانتقال الآليّ بين الدرجات (§١٢)", () => {
+describe("الانتقال الآليّ بين الدرجات (§12)", () => {
   it("إتمام أوراد الدرجة ينقل آليّاً إلى التالية ويزيد عدّاد الختمات", async () => {
     // سلّمٌ مصغّر: الدرجة ١ = وردٌ واحد (٣٠ جزءاً/يوم، ختمةٌ واحدة) ⟵ إتمامُه ينقل إلى الدرجة ٢.
     const student = await tathbitHafiz([[1, 30, 1, 1], [2, 30, 1, 1]]);
@@ -36,7 +36,7 @@ describe("الانتقال الآليّ بين الدرجات (§١٢)", () => {
   });
 });
 
-describe("الرفع المبكّر (§١٢)", () => {
+describe("الرفع المبكّر (§12)", () => {
   it("المشرف يرفع الحافظ قبل إتمام ختماته: قفزٌ للدرجة التالية مع تسجيل، لا نزول", async () => {
     const student = await tathbitHafiz([[1, 1, 30, 3], [2, 2, 15, 2]]); // الدرجة ١ = ٩٠ وردًا
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
@@ -57,8 +57,8 @@ describe("الرفع المبكّر (§١٢)", () => {
   });
 });
 
-describe("المواضع المفاجئة (§١٢ + تعديل ٣): للمشرف فقط", () => {
-  it("تظهر في تفصيل المشرف بقدر weeklySurpriseJuz، ضمن ١..٣٠، وثابتةٌ للأسبوع", async () => {
+describe("المواضع المفاجئة (§12 + تعديل 3): للمشرف فقط", () => {
+  it("تظهر في تفصيل المشرف بقدر weeklySurpriseJuz، ضمن 1..30، وثابتةٌ للأسبوع", async () => {
     const student = await tathbitHafiz([[1, 1, 30, 3], [2, 2, 15, 2]], { weeklySurpriseJuz: 2 });
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const d = await supervisorHafizDetail(manager.id, student.id, prisma, NOW);

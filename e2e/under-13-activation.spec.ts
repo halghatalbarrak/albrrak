@@ -8,9 +8,9 @@
 import { test, expect } from "@playwright/test";
 
 const TOKEN = "under13-test-token";
-const ERROR_MSG = "م٤: لا يُنشأ حساب دخول لمن دون الثالثة عشرة.";
+const ERROR_MSG = "م4: لا يُنشأ حساب دخول لمن دون الثالثة عشرة.";
 
-test("م٤ — طالب عمره ١٠: رسالة الخطأ تظهر عند محاولة التفعيل", async ({ page }) => {
+test("م4 — طالب عمره 10: رسالة الخطأ تظهر عند محاولة التفعيل", async ({ page }) => {
   await page.route(`**/api/activate*`, async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({ json: { purpose: "ACTIVATE" } });
@@ -32,7 +32,7 @@ test("م٤ — طالب عمره ١٠: رسالة الخطأ تظهر عند م�
   await expect(page.getByText(ERROR_MSG)).toBeVisible();
 });
 
-test("م٤ — طالب عمره ١٤: التفعيل ينجح وتختفي رسالة الخطأ", async ({ page }) => {
+test("م4 — طالب عمره 14: التفعيل ينجح وتختفي رسالة الخطأ", async ({ page }) => {
   await page.route(`**/api/activate*`, async (route) => {
     if (route.request().method() === "GET") {
       await route.fulfill({ json: { purpose: "ACTIVATE" } });

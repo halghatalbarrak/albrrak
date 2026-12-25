@@ -56,7 +56,7 @@ const days = (studentId: string, stageId: string) =>
     .findUniqueOrThrow({ where: { studentId_stageId: { studentId, stageId } } })
     .then((p) => p.attendanceDays);
 
-describe("رصد الحضور (§١٠٫١) — الاستثناء لا القاعدة", () => {
+describe("رصد الحضور (§10.1) — الاستثناء لا القاعدة", () => {
   it("الجميع حاضرون افتراضًا، والغائب يُؤشَّر", async () => {
     const { circle, teacher, student } = await scaffold();
     const res = await recordSession(
@@ -68,7 +68,7 @@ describe("رصد الحضور (§١٠٫١) — الاستثناء لا القا�
     expect(row.status).toBe(AttendanceStatus.PRESENT);
   });
 
-  it("المعلم يرصد حلقاته فقط — غيره يُرفض في الخادم (§٣٫٢)", async () => {
+  it("المعلم يرصد حلقاته فقط — غيره يُرفض في الخادم (§3.2)", async () => {
     const { circle } = await scaffold();
     const stranger = await createUser(prisma, { roles: [Role.TEACHER] });
     await expect(
@@ -95,7 +95,7 @@ describe("رصد الحضور (§١٠٫١) — الاستثناء لا القا�
   });
 });
 
-describe("القياس بأيام الحضور (§١١٫٤) — idempotent، ويحتسب الحضور الفعلي", () => {
+describe("القياس بأيام الحضور (§11.4) — idempotent، ويحتسب الحضور الفعلي", () => {
   it("حاضر يزيد يومًا، وإعادة المزامنة لا تضاعف", async () => {
     const { circle, teacher, student, stage } = await scaffold();
     const rec = () =>
@@ -128,7 +128,7 @@ describe("القياس بأيام الحضور (§١١٫٤) — idempotent، و�
   });
 });
 
-describe("العذر إجراءٌ بدورة حياة (§١٠٫٢) — القاعدة المطلقة", () => {
+describe("العذر إجراءٌ بدورة حياة (§10.2) — القاعدة المطلقة", () => {
   it("قبول العذر بلا تفويض ABSENCE_EXCUSE ← يُرفض في الخادم، ويبقى معلّقًا", async () => {
     const { student } = await scaffold();
     const approval = await requestAbsenceExcuse(
@@ -160,7 +160,7 @@ describe("العذر إجراءٌ بدورة حياة (§١٠٫٢) — القا�
     expect(row.excuseAcceptedAt).not.toBeNull();
   });
 
-  it("تفويضٌ لدور المعلم يُمكّنه من القبول (§٣٫٣ — بلا نشر)", async () => {
+  it("تفويضٌ لدور المعلم يُمكّنه من القبول (§3.3 — بلا نشر)", async () => {
     const { student } = await scaffold();
     const teacher = await createUser(prisma, { roles: [Role.TEACHER] });
     const granter = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
@@ -178,7 +178,7 @@ describe("العذر إجراءٌ بدورة حياة (§١٠٫٢) — القا�
     expect(decided.status).toBe(ApprovalStatus.APPROVED);
   });
 
-  it("الرفض بلا سببٍ يُرفض (§٣٫٤)", async () => {
+  it("الرفض بلا سببٍ يُرفض (§3.4)", async () => {
     const { student } = await scaffold();
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const approval = await requestAbsenceExcuse(
@@ -202,7 +202,7 @@ describe("العذر إجراءٌ بدورة حياة (§١٠٫٢) — القا�
   });
 });
 
-describe("مستأذن مسبقًا (§١٠٫٢) — يتحوّل حالةً عند رصد اليوم", () => {
+describe("مستأذن مسبقًا (§10.2) — يتحوّل حالةً عند رصد اليوم", () => {
   it("طلبٌ معتمَدٌ ⟵ يُصبح PRE_EXCUSED عند الرصد ولا يُحتسب يوم حضور", async () => {
     const { circle, teacher, student, stage } = await scaffold();
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
@@ -229,7 +229,7 @@ describe("مستأذن مسبقًا (§١٠٫٢) — يتحوّل حالةً ع�
 describe("مفتاح يوم الحضور = يوم مكّة لا UTC", () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  it("رصدٌ الساعة ٢٢:٣٠ UTC (٠١:٣٠ بمكّة) يُنسب إلى يوم مكّة التالي", async () => {
+  it("رصدٌ الساعة 22:30 UTC (01:30 بمكّة) يُنسب إلى يوم مكّة التالي", async () => {
     const { circle, teacher, student } = await scaffold();
     await recordSession(
       { circleId: circle.id, date: new Date("2026-05-10T22:30:00Z"), exceptions: [], recorderId: teacher.id },
@@ -239,7 +239,7 @@ describe("مفتاح يوم الحضور = يوم مكّة لا UTC", () => {
     expect(row.date.toISOString().slice(0, 10)).toBe("2026-05-11"); // يوم مكّة، لا ٠٥-١٠ (UTC)
   });
 
-  it("رصدٌ الساعة ٢٠:٥٩ UTC (٢٣:٥٩ بمكّة) يبقى في يومه", async () => {
+  it("رصدٌ الساعة 20:59 UTC (23:59 بمكّة) يبقى في يومه", async () => {
     const { circle, teacher, student } = await scaffold();
     await recordSession(
       { circleId: circle.id, date: new Date("2026-05-10T20:59:00Z"), exceptions: [], recorderId: teacher.id },
@@ -270,8 +270,8 @@ describe("مفتاح يوم الحضور = يوم مكّة لا UTC", () => {
   });
 });
 
-describe("منهجية القياس (§١١) — وسيطٌ بلا حكم، ولا عتبات قبل ٢٠", () => {
-  it("الوسيط لا المتوسط (§١١٫٣)", () => {
+describe("منهجية القياس (§11) — وسيطٌ بلا حكم، ولا عتبات قبل 20", () => {
+  it("الوسيط لا المتوسط (§11.3)", () => {
     expect(computeMedian([])).toBeNull();
     expect(computeMedian([5])).toBe(5);
     expect(computeMedian([9, 1, 5])).toBe(5);
@@ -280,7 +280,7 @@ describe("منهجية القياس (§١١) — وسيطٌ بلا حكم، ول
     expect(computeMedian([8, 9, 10, 200])).toBe(9.5);
   });
 
-  it("التنبيه معطَّلٌ حتى ٢٠ إتمامًا (§١١٫١)", async () => {
+  it("التنبيه معطَّلٌ حتى 20 إتمامًا (§11.1)", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     const stage = await prisma.stage.create({
       data: { programId: program.id, kind: StageKind.CHAPTER, ordinal: 1, nameAr: "باب" },
@@ -307,7 +307,7 @@ describe("منهجية القياس (§١١) — وسيطٌ بلا حكم، ول
     expect(m.students.every((s) => s.slow === false)).toBe(true);
   });
 
-  it("سطر المدير: أيام الطالب ووسيط أقرانه (§١١٫٣)", async () => {
+  it("سطر المدير: أيام الطالب ووسيط أقرانه (§11.3)", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     const stage = await prisma.stage.create({
       data: { programId: program.id, kind: StageKind.CHAPTER, ordinal: 1, nameAr: "باب" },

@@ -34,7 +34,7 @@ async function setupQadr() {
 }
 
 describe("تسكين بسور مجزّأة آية بآية", () => {
-  it("تسكين على القدر آية ١ → nextHifz يبدأ من القدر آية ٢", async () => {
+  it("تسكين على القدر آية 1 → nextHifz يبدأ من القدر آية 2", async () => {
     const { student } = await setupQadr();
     await prisma.maraqiPlacement.create({
       data: { studentId: student.id, reachedSurah: 97, reachedAyah: 1 },
@@ -44,7 +44,7 @@ describe("تسكين بسور مجزّأة آية بآية", () => {
     expect(target.newHifz).toMatchObject({ kind: "NEW", bound: { fromSurah: 97, fromAyah: 2, toSurah: 97, toAyah: 2 } });
   });
 
-  it("تسكين على آخر آية من القدر (آية ٥) → nextHifz يبدأ من العلق آية ١", async () => {
+  it("تسكين على آخر آية من القدر (آية 5) → nextHifz يبدأ من العلق آية 1", async () => {
     const { student } = await setupQadr();
     await prisma.maraqiPlacement.create({
       data: { studentId: student.id, reachedSurah: 97, reachedAyah: 5 },

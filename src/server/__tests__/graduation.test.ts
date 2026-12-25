@@ -19,13 +19,13 @@ afterAll(() => prisma.$disconnect());
 
 // ═══════════════ دوالُّ نقيّة ═══════════════
 
-describe("مهلة الشهر ونهاية الجولة (الحكم ٧، التخرّج)", () => {
-  it("نهاية الجولة = البداية + (الجلسات − ١)", () => {
+describe("مهلة الشهر ونهاية الجولة (الحكم 7، التخرّج)", () => {
+  it("نهاية الجولة = البداية + (الجلسات − 1)", () => {
     expect(roundEndDate("2026-03-01", 1)).toBe("2026-03-01");
     expect(roundEndDate("2026-03-01", 3)).toBe("2026-03-03");
   });
 
-  it("شهرٌ ميلاديّ: ٢٩ يومًا يُرفض، ٣١ يُقبل", () => {
+  it("شهرٌ ميلاديّ: 29 يومًا يُرفض، 31 يُقبل", () => {
     expect(addOneCalendarMonth("2026-03-15")).toBe("2026-04-15");
     expect(spacingSatisfied("2026-03-15", "2026-04-13")).toBe(false); // ٢٩ يومًا
     expect(spacingSatisfied("2026-03-15", "2026-04-15")).toBe(true); // ٣١ يومًا
@@ -82,7 +82,7 @@ function round(s: Awaited<ReturnType<typeof scaffold>>, startedOn: string): Prom
   );
 }
 
-describe("جولات التخرّج والاعتماد (الحكم ٧، المرحلة ٨)", () => {
+describe("جولات التخرّج والاعتماد (الحكم 7، المرحلة 8)", () => {
   it("جولتان ← لا اقتراح تخرّج؛ الثالثة بمهلةٍ صحيحة ← اقتراح GRADUATION", async () => {
     const s = await scaffold();
     const r1 = await round(s, "2026-01-01");
@@ -97,7 +97,7 @@ describe("جولات التخرّج والاعتماد (الحكم ٧، المر
     expect(await prisma.approval.count({ where: { kind: "STAGE_TRANSITION" } })).toBe(0);
   });
 
-  it("مهلةٌ ناقصة (فجوةٌ ٢٩ يومًا) ← لا اقتراح تخرّج ولو نجحت ثلاثٌ", async () => {
+  it("مهلةٌ ناقصة (فجوةٌ 29 يومًا) ← لا اقتراح تخرّج ولو نجحت ثلاثٌ", async () => {
     const s = await scaffold();
     await round(s, "2026-01-01");
     await round(s, "2026-01-30"); // ٢٩ يومًا بعد نهاية الأولى

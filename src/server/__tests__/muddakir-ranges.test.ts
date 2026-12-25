@@ -58,7 +58,7 @@ async function pass(s: S) {
 }
 
 describe("الحالة الحقيقيّة", () => {
-  it("الضبط: المحفوظ كلّه في المراجعة، والورد والرابطة والمرحلة من ٥٠٩", async () => {
+  it("الضبط: المحفوظ كلّه في المراجعة، والورد والرابطة والمرحلة من 509", async () => {
     const s = await scaffold();
     await complete(s, -1);
     expect(await place(s, 509, REAL)).toMatchObject({ to: 509, stage: 6, certified: [] });
@@ -90,7 +90,7 @@ describe("الحالة الحقيقيّة", () => {
     expect(await getStageProgress(s.id, prisma)).toMatchObject({ stage: 5, memorized: 0, nextStage: 4 });
   }, 60_000);
 
-  it("الختمة: الباقي ٥١١ وجهاً لا ٥٠٢، والحصّة لا تعبر الفجوة", async () => {
+  it("الختمة: الباقي 511 وجهاً لا 502، والحصّة لا تعبر الفجوة", async () => {
     const s = await scaffold();
     await place(s, 509, REAL);
     await prisma.muddakirDay.createMany({ data: seq1(1, 20).map((n) => ({ studentId: s.id, dayDate: dval(iso(next(-n))), status: MuddakirDayStatus.COMPLETE })) });

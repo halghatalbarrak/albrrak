@@ -7,7 +7,7 @@ import { createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("محرّك التفويض (§٣٫٣ — على مستوى الأدوار)", () => {
+describe("محرّك التفويض (§3.3 — على مستوى الأدوار)", () => {
   it("المدير يفوّض «قبول العذر» للمعلم ← ينفذ بلا نشر", async () => {
     const manager = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
     const teacher = await createUser(prisma, { roles: [Role.TEACHER] });

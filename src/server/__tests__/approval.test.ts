@@ -8,7 +8,7 @@ import { createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("محرّك الاعتمادات (§٣٫٤)", () => {
+describe("محرّك الاعتمادات (§3.4)", () => {
   it("الاقتراح يُنشئ اعتمادًا PENDING ويُصدِر حدثًا", async () => {
     const registrar = await createUser(prisma);
     const a = await propose({
@@ -21,7 +21,7 @@ describe("محرّك الاعتمادات (§٣٫٤)", () => {
     expect(await prisma.event.count({ where: { type: "APPROVAL_PROPOSED" } })).toBe(1);
   });
 
-  it("الرفض بلا سبب ← يُرفض (§٣٫٤: مرفوض بسبب)", async () => {
+  it("الرفض بلا سبب ← يُرفض (§3.4: مرفوض بسبب)", async () => {
     const u = await createUser(prisma);
     const a = await propose({
       kind: ApprovalKind.ABSENCE_EXCUSE,

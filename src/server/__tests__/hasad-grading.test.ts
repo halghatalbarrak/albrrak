@@ -10,7 +10,7 @@ const errs = (n: number, faceNo = 1): HarvestError[] =>
 const hes = (faceNo: number, n: number): HarvestHesitation[] =>
   Array.from({ length: n }, () => ({ faceNo }));
 
-describe("محرّك تقدير الحصاد (الحكم ٧) — المراتب على الحدود", () => {
+describe("محرّك تقدير الحصاد (الحكم 7) — المراتب على الحدود", () => {
   it("صفر خطأ ⟵ تميّز", () => {
     expect(gradeHizbHarvest({ errors: [], hesitations: [] }).rank).toBe("EXCELLENT");
   });
@@ -38,7 +38,7 @@ describe("محرّك تقدير الحصاد (الحكم ٧) — المراتب 
   });
 });
 
-describe("محرّك تقدير الحصاد (الحكم ٧) — تحويل التردّد", () => {
+describe("محرّك تقدير الحصاد (الحكم 7) — تحويل التردّد", () => {
   it("تردّدان في وجهٍ واحد ⟵ لا خطأ", () => {
     const g = gradeHizbHarvest({ errors: [], hesitations: hes(1, 2) });
     expect(g.hesitationErrors).toBe(0);
@@ -66,7 +66,7 @@ describe("محرّك تقدير الحصاد (الحكم ٧) — تحويل ال
     expect(g.hesitationsByFace).toEqual({ 4: 6 });
   });
 
-  it("خمس تردّداتٍ في وجهٍ ⟵ خطأ واحد فقط (⌊٥÷٣⌋)", () => {
+  it("خمس تردّداتٍ في وجهٍ ⟵ خطأ واحد فقط (⌊5÷3⌋)", () => {
     expect(gradeHizbHarvest({ errors: [], hesitations: hes(1, 5) }).hesitationErrors).toBe(1);
   });
 

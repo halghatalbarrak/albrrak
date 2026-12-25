@@ -13,7 +13,7 @@ import { prisma, resetDb } from "../testing/helpers";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("إعدادات البرنامج — إجراء إخفاق المحطة (§٧٫٥)", () => {
+describe("إعدادات البرنامج — إجراء إخفاق المحطة (§7.5)", () => {
   it("الافتراضي RESET_TO_ZERO حين لا إعداد", async () => {
     const program = await createProgram(prisma, ProgramKey.QAIDAH_MADANIYYAH);
     expect(await getMilestoneFailureAction(program.id, prisma)).toBe("RESET_TO_ZERO");

@@ -118,7 +118,7 @@ describe("getUnifiedBoard — اللوحة الموحّدة (م ج)", () => {
   });
 });
 
-describe("getUnifiedBoard — نقاط اليوم وقيم البنود وموعد الرفع (§١٢)", () => {
+describe("getUnifiedBoard — نقاط اليوم وقيم البنود وموعد الرفع (§12)", () => {
   it("قيم الأزرار من بنود AUTO المفعَّلة، ونقاط اليوم لا تجمع يوماً آخر ولا ما عُكس", async () => {
     const { circle, teacher, student, manager, program } = await scaffold();
     await withTrack(program.id, student.id);

@@ -6,14 +6,14 @@ const SESSION = JSON.stringify({
   refresh_token: "mock", expires_at: 9999999999, token_type: "bearer", user: { id: "user-1" },
 });
 const STUDENTS = [
-  { id: "s1", name: "طالب تجريبي أول", circleId: "c1", circleName: "حلقة تجريبية ١" },
-  { id: "s2", name: "طالب تجريبي ثانٍ", circleId: "c1", circleName: "حلقة تجريبية ١" },
-  { id: "s3", name: "طالب تجريبي ثالث", circleId: "c2", circleName: "حلقة تجريبية ٢" },
+  { id: "s1", name: "طالب تجريبي أول", circleId: "c1", circleName: "حلقة تجريبية 1" },
+  { id: "s2", name: "طالب تجريبي ثانٍ", circleId: "c1", circleName: "حلقة تجريبية 1" },
+  { id: "s3", name: "طالب تجريبي ثالث", circleId: "c2", circleName: "حلقة تجريبية 2" },
 ];
 const PROFILE = {
-  joinedOn: "2026-02-01", circleName: "حلقة تجريبية ١", teachers: ["معلّم تجريبي"], program: "MARAQI", trackName: null, position: { surah: 2, ayah: 141 }, lesson: null, points: 120,
+  joinedOn: "2026-02-01", circleName: "حلقة تجريبية 1", teachers: ["معلّم تجريبي"], program: "MARAQI", trackName: null, position: { surah: 2, ayah: 141 }, lesson: null, points: 120,
   notes: [{ id: "n1", on: "2026-05-11", category: "BEHAVIOR", body: "ملاحظة تجريبية", author: "معلّم تجريبي" }],
-  badges: [], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب ١", result: "PASS", decision: null, errors: 2 }],
+  badges: [], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب 1", result: "PASS", decision: null, errors: 2 }],
   khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
 };
 const empty = { attendance: null, lateMinutes: null as number | null, note: null, deferred: false, lesson: null, tarseekh: null, tarseekhGrade: null as string | null, murajaah: null, murajaahGrade: null as string | null, errors: 0 };
@@ -76,18 +76,18 @@ test("الملفّ والشهر: المحفوظ يظهر، والناقص «غي
   await page.getByTestId("journey-student").first().click();
   const file = page.getByTestId("student-file");
   await expect(file).toContainText("تاريخ تسجيله في المنصة");
-  await expect(file).toContainText("البقرة، آية ١٤١");
+  await expect(file).toContainText("البقرة، آية 141");
   await expect(file.locator("dl div", { hasText: "المسار" })).toContainText("غير مسجّل");
   await expect(file.getByText("رقم الهوية")).toHaveCount(0); // للأدمن وحده
   const days = page.getByTestId("journey-day");
   await expect(days).toHaveCount(3);
   await expect(days.nth(0).getByRole("img", { name: "غير مسجّل" })).toHaveCount(4);
   await expect(days.nth(1).getByRole("cell")).toHaveText(["متأخّر", "—", "✗", "—"]);
-  await expect(days.nth(2).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "٣"]); // رقم المراجعة كما هو
+  await expect(days.nth(2).getByRole("cell")).toHaveText(["حاضر", "✓", "✓", "3"]); // رقم المراجعة كما هو
   // التفاصيل تحت اليوم عند الضغط، ويومٌ واحدٌ يُفتح.
   await days.nth(1).getByRole("button").click();
-  await expect(page.getByTestId("journey-details")).toContainText("أخطاء الترسيخ والمراجعة: ١");
-  await expect(page.getByTestId("journey-details")).toContainText("متأخّر ١٠ د");
+  await expect(page.getByTestId("journey-details")).toContainText("أخطاء الترسيخ والمراجعة: 1");
+  await expect(page.getByTestId("journey-details")).toContainText("متأخّر 10 د");
   await days.nth(2).getByRole("button").click();
   await expect(page.getByTestId("journey-details")).toHaveCount(1);
   await expect(page.getByTestId("journey-details")).toContainText("درجة الترسيخ: ممتاز");
@@ -137,7 +137,7 @@ const VIEWS = [
   { who: "المعلّم", url: "/admin/report", api: "**/api/students/s1/journey?month=", roles: ["TEACHER"], student: null },
 ];
 for (const v of VIEWS) for (const locale of ["ar", "en", "ru"]) {
-  test(`السجلّ عند ${v.who} على ٣٦٠px (${locale})`, async ({ page }) => {
+  test(`السجلّ عند ${v.who} على 360px (${locale})`, async ({ page }) => {
     await open(page, { roles: ["TEACHER"], locale });
     await page.setViewportSize({ width: 360, height: 780 });
     await page.route("**/api/me", (r) => r.fulfill({ json: { userId: "u1", name: "مستخدم تجريبي", roles: v.roles, muddakirStaff: [], isMuddakirHafiz: false, student: v.student } }));
@@ -152,11 +152,10 @@ for (const v of VIEWS) for (const locale of ["ar", "en", "ru"]) {
     const days = record.getByTestId("journey-day");
     await expect(days).toHaveCount(7, { timeout: 15_000 });
     await expect(record.getByTestId("journey-week")).toHaveCount(2);
-    const n = (x: string) => (locale === "ar" ? x.replace(/\d/g, (c) => "٠١٢٣٤٥٦٧٨٩"[Number(c)]) : x);
-    await expect(record.getByTestId("month-summary").locator("b")).toHaveText([{ ar: "٣ من ٧", en: "3 of 7", ru: "3 из 7" }[locale]!, n("4"), n("7")]);
+    await expect(record.getByTestId("month-summary").locator("b")).toHaveText([{ ar: "3 من 7", en: "3 of 7", ru: "3 из 7" }[locale]!, "4", "7"]);
     if (locale === "ar") for (const [i, name] of Object.values(ATT).entries()) await expect(days.nth(i).getByRole("cell").first()).toHaveText(name);
     else expect((await record.getByRole("columnheader").allTextContents()).concat(await days.nth(6).allTextContents()).filter((x) => /[\u0600-\u06FF]/.test(x))).toEqual([]);
-    await expect(days.nth(0).getByRole("cell").last()).toHaveText(n("12"));
+    await expect(days.nth(0).getByRole("cell").last()).toHaveText("12");
 
     // لا يفيض شيءٌ عن السجلّ ولا يعلو نصٌّ نصّاً، والخطّ واحد.
     await page.evaluate(() => document.fonts.ready);

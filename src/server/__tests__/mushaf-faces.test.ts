@@ -17,14 +17,14 @@ const CUM = [0, 0];
 for (let s = 1; s <= 114; s++) CUM[s + 1] = CUM[s] + CNT[s];
 const ord = (s: number, a: number) => CUM[s] + a;
 
-describe("خريطة أوجه مصحف المدينة (الحكم ٧، المرحلة ١)", () => {
-  it("٦٠٤ صفحة بترقيمٍ متّصلٍ بلا فجوة ولا تكرار", () => {
+describe("خريطة أوجه مصحف المدينة (الحكم 7، المرحلة 1)", () => {
+  it("604 صفحة بترقيمٍ متّصلٍ بلا فجوة ولا تكرار", () => {
     expect(faces).toHaveLength(604);
     const sorted = [...faces].sort((a, b) => a.page - b.page);
     sorted.forEach((f, i) => expect(f.page).toBe(i + 1));
   });
 
-  it("تتابعٌ متّصلٌ من ١:١ إلى ١١٤:٦ (بلا فجوة ولا تداخل)", () => {
+  it("تتابعٌ متّصلٌ من 1:1 إلى 114:6 (بلا فجوة ولا تداخل)", () => {
     const sorted = [...faces].sort((a, b) => a.page - b.page);
     expect(ord(sorted[0].fromSurah, sorted[0].fromAyah)).toBe(1); // ١:١
     expect(ord(sorted[603].toSurah, sorted[603].toAyah)).toBe(6236); // ١١٤:٦
@@ -59,7 +59,7 @@ describe("خريطة أوجه مصحف المدينة (الحكم ٧، المر�
     }
   });
 
-  it("ترحيل ١٩ (طبعة ١٤٤١) يطابق mushaf_faces.json (لا انحراف بين البذر والمصدر)", () => {
+  it("ترحيل 19 (طبعة 1441) يطابق mushaf_faces.json (لا انحراف بين البذر والمصدر)", () => {
     // ترحيل ١٩ أعاد بناء MushafFace من بيانات quran-svg (المصدر النهائيّ للحقيقة).
     const sql = readFileSync(path.join(ROOT, "prisma/migrations/19_mushaf_faces_1441/migration.sql"), "utf8");
     const rows = [...sql.matchAll(/\((\d+),(\d+),(\d+),(\d+),(\d+)\)/g)].map((m) => ({

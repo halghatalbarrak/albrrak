@@ -25,8 +25,8 @@ const EXPECTED = [
   { stage: 6, startJuz: 26, endJuz: 30, startPage: 503, endPage: 604 },
 ];
 
-describe("محاذاة الأجزاء بالصفحات (قرار §١، من بيانات المصحف)", () => {
-  it("الأجزاء التي تبدأ وسط صفحةٍ هي ٤ و٧ و١١ و٢٦ بالضبط", () => {
+describe("محاذاة الأجزاء بالصفحات (قرار §1، من بيانات المصحف)", () => {
+  it("الأجزاء التي تبدأ وسط صفحةٍ هي 4 و7 و11 و26 بالضبط", () => {
     const pageStart = new Set(FACES.map((f) => `${f.fromSurah}:${f.fromAyah}`));
     const midPage = JUZ.filter((j) => !pageStart.has(`${j.startSurah}:${j.startAyah}`)).map((j) => j.juz);
     expect(midPage).toEqual([4, 7, 11, 26]);
@@ -36,7 +36,7 @@ describe("محاذاة الأجزاء بالصفحات (قرار §١، من ب�
     expect(deriveStages(FACES, STAGE_JUZ_COUNT, JUZ)).toEqual(EXPECTED);
   });
 
-  it("كل صفحةٍ من ١ إلى ٦٠٤ تنتمي لمرحلةٍ واحدةٍ فقط، بلا فجوةٍ ولا تكرار", () => {
+  it("كل صفحةٍ من 1 إلى 604 تنتمي لمرحلةٍ واحدةٍ فقط، بلا فجوةٍ ولا تكرار", () => {
     const stages = deriveStages(FACES, STAGE_JUZ_COUNT, JUZ);
     expect(FACES.length).toBe(604);
     for (let page = 1; page <= 604; page++) {

@@ -13,7 +13,7 @@ export const muddakirOverviewAr = {
   dayEnds: "ينتهي اليوم عند منتصف الليل بتوقيت مكّة.",
   lateTitle: "المتأخّرون",
   lateNote: "من لم يُتمّ ورد يومٍ أو أكثر من الأيّام السبعة الماضية.",
-  lateDays: "{n} من ٧ أيّام",
+  lateDays: "{n} من 7 أيّام",
   lateUnrecorded: "منها {n} بلا أيّ تسجيل",
   lateNone: "لا متأخّرين في الأيّام السبعة الماضية.",
   hafizTitle: "كلّ الحفّاظ ({n})",

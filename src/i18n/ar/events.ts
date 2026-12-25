@@ -17,7 +17,7 @@ export const eventsAr = {
   fieldWhatToBring: "ما تحضره (اختياريّ)",
   fieldWhatToBringPlaceholder: "زجاجة ماء، وجبة خفيفة…",
   fieldDeadline: "آخر موعد للموافقة",
-  fieldPrice: "السعر (نقاط) — ٠ = مجانيّ",
+  fieldPrice: "السعر (نقاط) — 0 = مجانيّ",
   fieldCapacity: "الطاقة الاستيعابيّة (اختياريّ)",
   fieldCapacityPlaceholder: "بلا حدّ",
   fieldScope: "النطاق",

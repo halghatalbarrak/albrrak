@@ -13,19 +13,19 @@ import { createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("رقم الهوية — تشفير وحجب (م٥)", () => {
+describe("رقم الهوية — تشفير وحجب (م5)", () => {
   it("التشفير ثم فكّه يرجع الأصل، والنص المخزَّن لا يساوي الأصل", () => {
     const enc = encryptNationalId("1012345678");
     expect(enc).not.toContain("1012345678");
     expect(decryptNationalId(enc)).toBe("1012345678");
   });
 
-  it("الحجب يُبقي آخر ٤ خانات فقط", () => {
+  it("الحجب يُبقي آخر 4 خانات فقط", () => {
     expect(maskNationalId("1012345678")).toBe("••••••5678");
   });
 });
 
-describe("قراءة رقم الهوية — تحكّم وسجل (م٥)", () => {
+describe("قراءة رقم الهوية — تحكّم وسجل (م5)", () => {
   it("معلم يستعلم عن الهوية ← يُرفض في الخادم", async () => {
     const subject = await createUser(prisma, {
       nationalId: encryptNationalId("1012345678"),

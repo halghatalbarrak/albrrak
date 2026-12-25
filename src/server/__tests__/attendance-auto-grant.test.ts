@@ -27,7 +27,7 @@ async function scaffold() {
 const DATE = "2026-11-26";
 
 describe("ATTENDANCE_PRESENT يمنح نقطتين، وتغييره إلى غائب يعكس القيد", () => {
-  it("حاضر ← +٢", async () => {
+  it("حاضر ← +2", async () => {
     const { circle, teacher, student, manager } = await scaffold();
     await createPointItem(manager.id, { nameAr: "حضور", value: 2, grantSource: PointGrantSource.AUTO, eventType: AutoEventType.ATTENDANCE_PRESENT });
 
@@ -39,7 +39,7 @@ describe("ATTENDANCE_PRESENT يمنح نقطتين، وتغييره إلى غا�
     expect(await getBalance(student.id, prisma)).toBe(2);
   });
 
-  it("حاضر → غائب = ٠ (قيدٌ عكسيّ لا حذف)", async () => {
+  it("حاضر → غائب = 0 (قيدٌ عكسيّ لا حذف)", async () => {
     const { circle, teacher, student, manager } = await scaffold();
     await createPointItem(manager.id, { nameAr: "حضور", value: 2, grantSource: PointGrantSource.AUTO, eventType: AutoEventType.ATTENDANCE_PRESENT });
 

@@ -346,9 +346,9 @@ test("الدرجة بعد «تمّ» والدقائق بعد «متأخّر» و
   await expect(grade).toHaveCount(0);
 
   await page.getByTestId("att-btn-LATE").click();
-  await expect(late.getByRole("button")).toHaveText(["٥ د", "١٠ د", "١٥ د", "٣٠ د"]);
-  await late.getByRole("button", { name: "١٠ د" }).click();
-  await expect(late.getByRole("button", { name: "١٠ د" })).toHaveAttribute("aria-pressed", "true");
+  await expect(late.getByRole("button")).toHaveText(["5 د", "10 د", "15 د", "30 د"]);
+  await late.getByRole("button", { name: "10 د" }).click();
+  await expect(late.getByRole("button", { name: "10 د" })).toHaveAttribute("aria-pressed", "true");
   expect(sent.at(-1)).toMatchObject({ studentId: "s1", status: "LATE", lateMinutes: 10 });
 
   await page.getByTestId("consol-btn-done").first().click();

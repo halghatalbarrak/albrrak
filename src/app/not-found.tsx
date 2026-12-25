@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ui, sp } from "@/components/ui";
 
 const T = {
-  code: "٤٠٤",
+  code: "404",
   title: "الصفحة غير موجودة",
   body: "تعذّر العثور على هذه الصفحة.",
   home: "العودة إلى الرئيسة",

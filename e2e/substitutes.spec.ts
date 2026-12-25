@@ -27,7 +27,7 @@ async function open(page: Page, url: string, locale = "ar") {
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const [locale, title, active] of [["ar", "توكيل معلّم بديل", "سارٍ"], ["en", "Substitute teacher", "Active"], ["ru", "Замещающий учитель", "Действует"]]) {
-  test(`الصفحة (${locale}): توكيلٌ ثمّ إلغاءٌ بتأكيد، بلا تمريرٍ أفقيّ على ٣٦٠px`, async ({ page }) => {
+  test(`الصفحة (${locale}): توكيلٌ ثمّ إلغاءٌ بتأكيد، بلا تمريرٍ أفقيّ على 360px`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 760 });
     let given: (typeof ROW)[] = [];
     let sent: unknown = null;
@@ -75,7 +75,7 @@ test("الموحّدة بالإنابة: إشعارٌ ومدّةٌ وعلامة�
   await open(page, "/admin/unified");
   const notice = page.getByTestId("substitute-notice");
   await expect(notice).toContainText("وُكِّلت على «حلقة تجريبية أ» عن معلّم تجريبي أ", { timeout: 10_000 });
-  await expect(page.getByTestId("substitute-bar")).toContainText("٢٥ رجب (٣ يناير)");
+  await expect(page.getByTestId("substitute-bar")).toContainText("25 رجب (3 يناير)");
   await expect(page.getByRole("button", { name: /حلقة تجريبية أ · بالإنابة/ })).toBeVisible();
   await expect(page.getByTestId("circle-summary")).toBeVisible();
   await expect(page.getByTestId("add-student-btn")).toHaveCount(0);

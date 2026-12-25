@@ -122,8 +122,8 @@ export default function EnrollmentPage() {
             <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: ui.text.base }}>
               {history.map((h) => (
                 <li key={h.id} style={{ marginBottom: sp(1) }}>
-                  {h.circleNameAr} — {tr("from")} {new Date(h.startedAt).toLocaleDateString("ar")}
-                  {h.endedAt ? ` ${tr("to")} ${new Date(h.endedAt).toLocaleDateString("ar")}` : ` ${tr("activeParen")}`}
+                  {h.circleNameAr} — {tr("from")} {new Date(h.startedAt).toLocaleDateString("ar-u-nu-latn")}
+                  {h.endedAt ? ` ${tr("to")} ${new Date(h.endedAt).toLocaleDateString("ar-u-nu-latn")}` : ` ${tr("activeParen")}`}
                 </li>
               ))}
             </ul>

@@ -125,7 +125,7 @@ test("رحلةٌ بنقاط: رفض بعد الموافقة يعيد النقا�
   await openConsent(page, name);
   await page.getByRole("button", { name: "رفض ✗" }).click();
   await page.getByRole("button", { name: "تأكيد" }).click();
-  await expect(page.getByText("عادت النقاط كاملةً إلى رصيد ابنك: ١٥.")).toBeVisible();
+  await expect(page.getByText("عادت النقاط كاملةً إلى رصيد ابنك: 15.")).toBeVisible();
   expect(await amounts()).toEqual([-15, 15]);
 });
 

@@ -7,7 +7,7 @@ import { createStudent, createUser } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("طلب فكّ الربط لا يظهر للولي (§٤)", () => {
+describe("طلب فكّ الربط لا يظهر للولي (§4)", () => {
   it("بعد رفع الطلب: لا يراه الولي في أيّ استعلام، ويبقى مخزَّنًا للمدير", async () => {
     const guardian = await createUser(prisma, { roles: [Role.GUARDIAN] });
     const { student, user: studentUser } = await createStudent(prisma);

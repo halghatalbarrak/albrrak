@@ -7,7 +7,7 @@ import { maraqiKey, maraqiKeySpan, pointOfKey, previousPoint } from "../maraqi-o
 const c = (WORD = 0, LETTER = 0, FORGOTTEN_AYAH = 0, HESITATION = 0) => ({ WORD, LETTER, FORGOTTEN_AYAH, HESITATION });
 const ayahs = (s: number) => SURAH_AYAH_COUNTS[s];
 
-describe("تقدير الوجه (§١٤)", () => {
+describe("تقدير الوجه (§14)", () => {
   it("الأوزان والعتبات الافتراضيّة على الحدود", () => {
     expect([c(), c(1), c(1, 0, 0, 1), c(1, 0, 1), c(3, 0, 0, 1), c(1, 0, 2), c(5, 0, 0, 1)].map((x) => rateFace(x, S))).toEqual([0, 0, 1, 1, 2, 2, 3]);
   });

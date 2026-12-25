@@ -18,7 +18,7 @@ async function scaffold() {
   });
   const sub = await prisma.stage.create({
     data: {
-      programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 1, nameAr: "ح٦٠",
+      programId: program.id, kind: StageKind.SUB_STAGE, ordinal: 1, nameAr: "ح60",
       parentId: main.id, hizbNumber: 60, fromSurah: 87, fromAyah: 1, toSurah: 114, toAyah: 6,
     },
   });
@@ -37,7 +37,7 @@ async function scaffold() {
 const progress = (studentId: string, stageId: string) =>
   prisma.stageProgress.findUnique({ where: { studentId_stageId: { studentId, stageId } } });
 
-describe("انتقال الحزب (الحكم ٧) — تلقائيٌّ بلا اعتماد", () => {
+describe("انتقال الحزب (الحكم 7) — تلقائيٌّ بلا اعتماد", () => {
   it("نجاح حصاد الحزب ← يُتمّه (COMPLETED) بلا أيّ اعتماد", async () => {
     const { sub, teacher, student, reciter } = await scaffold();
     await declareHasadReadiness({ studentId: student.id, stageId: sub.id, teacherId: teacher.id }, prisma);

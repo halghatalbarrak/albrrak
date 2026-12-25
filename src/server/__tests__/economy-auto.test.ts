@@ -46,7 +46,7 @@ async function createAutoItem(
   });
 }
 
-describe("إدارة قواعد الربط التلقائيّ (م٦أ-٢) — بند AUTO ↔ حدث", () => {
+describe("إدارة قواعد الربط التلقائيّ (م6أ-2) — بند AUTO ↔ حدث", () => {
   it("بند AUTO بلا نوع حدثٍ ← يُرفض", async () => {
     const { manager } = await scaffold();
     await expect(

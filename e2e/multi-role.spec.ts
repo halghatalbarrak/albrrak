@@ -56,10 +56,10 @@ async function mockApis(page: Page, opts: {
           : { title: "لم تُسنَد إليك حلقةٌ بعد", cta: "راجِع الحلقات", href: "/admin/circles", tone: "primary" },
         cards: isTeacher
           ? [
-              { key: "circles", label: "حلقاتي", value: teacherCircleCount ? String(teacherCircleCount) : "٠", tone: "bronze", href: "/admin/circles" },
-              { key: "students", label: "طلاب حلقاتي", value: "٠", tone: "primary", href: "/admin/circles" },
-              { key: "attendance", label: "حضور اليوم", value: hasCircles ? "١/١" : "٠/٠", tone: "success", href: "/admin/attendance" },
-              { key: "session", label: "جلسات اليوم", value: "٠", tone: "bronze", href: "/admin/session" },
+              { key: "circles", label: "حلقاتي", value: teacherCircleCount ? String(teacherCircleCount) : "0", tone: "bronze", href: "/admin/circles" },
+              { key: "students", label: "طلاب حلقاتي", value: "0", tone: "primary", href: "/admin/circles" },
+              { key: "attendance", label: "حضور اليوم", value: hasCircles ? "1/1" : "0/0", tone: "success", href: "/admin/attendance" },
+              { key: "session", label: "جلسات اليوم", value: "0", tone: "bronze", href: "/admin/session" },
             ]
           : [{ key: "me", label: "صفحتي", value: "افتح", tone: "primary", href: "/me" }],
         ...(isTeacher ? { meta: { teacherCircleCount: teacherCircleCount ?? 0 } } : {}),
@@ -68,7 +68,7 @@ async function mockApis(page: Page, opts: {
   );
 }
 
-test("١ — معلّم بحلقة → حلقته، والقائمة بأقسامه", async ({ page }) => {
+test("1 — معلّم بحلقة → حلقته، والقائمة بأقسامه", async ({ page }) => {
   await setupSession(page);
   await mockApis(page, { roles: ["TEACHER"], teacherCircleCount: 2 });
 
@@ -78,7 +78,7 @@ test("١ — معلّم بحلقة → حلقته، والقائمة بأقسا�
   await expect(page.getByTestId("role-switcher")).toHaveCount(0); // دورٌ واحد
 });
 
-test("٢ — معلّم بلا حلقة + مدير مُدّكِر → تحويل إلى مركز المدّكر", async ({ page }) => {
+test("2 — معلّم بلا حلقة + مدير مُدّكِر → تحويل إلى مركز المدّكر", async ({ page }) => {
   await setupSession(page);
   await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 0 });
   await page.route("**/admin/muddakir**", (route) => route.fulfill({ status: 200, body: "<html><body>muddakir page</body></html>" }));
@@ -87,7 +87,7 @@ test("٢ — معلّم بلا حلقة + مدير مُدّكِر → تحويل
   await page.waitForURL("**/admin/muddakir/overview", { timeout: 8000 });
 });
 
-test("٣ — معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى المُدَّكِر يفتحه", async ({ page }) => {
+test("3 — معلّم بحلقة + مدير مُدّكِر → حلقته، ورابطٌ إلى المُدَّكِر يفتحه", async ({ page }) => {
   await setupSession(page);
   await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
 
@@ -100,12 +100,12 @@ test("٣ — معلّم بحلقة + مدير مُدّكِر → حلقته، و
   await expect(page.locator(".appshell-aside").getByText("إدارة المُدَّكِر")).toBeVisible();
 });
 
-test("٤ — لا قيمة «•» في أيّ بطاقة ملخّص", async ({ page }) => {
+test("4 — لا قيمة «•» في أيّ بطاقة ملخّص", async ({ page }) => {
   await setupSession(page);
   await mockApis(page, { roles: ["REGISTRAR"] }); // لا صفحة لدوره: يبقى على الملخّص
   await page.route("**/api/summary", (r) => r.fulfill({ json: {
     scope: "student", greeting: "أهلًا بك", nextStep: { title: "—", cta: "تحديث", href: "/", tone: "primary" },
-    cards: [{ key: "attendance", label: "حضور اليوم", value: "٠/٠", tone: "success", href: "/admin/attendance" }],
+    cards: [{ key: "attendance", label: "حضور اليوم", value: "0/0", tone: "success", href: "/admin/attendance" }],
   } }));
 
   await page.goto("/");

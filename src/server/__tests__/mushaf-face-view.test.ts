@@ -8,8 +8,8 @@ import { seedMushafFaces } from "../testing/factories";
 beforeEach(resetDb);
 afterAll(() => prisma.$disconnect());
 
-describe("عرض الوجه (الحكم ٧، المرحلة ٤)", () => {
-  it("الوجه ٦٠٤ ⟵ صورة WebP + مضلّعات + آياته الصحيحة (الإخلاص+الفلق+الناس = ١٥ آية)", async () => {
+describe("عرض الوجه (الحكم 7، المرحلة 4)", () => {
+  it("الوجه 604 ⟵ صورة WebP + مضلّعات + آياته الصحيحة (الإخلاص+الفلق+الناس = 15 آية)", async () => {
     await seedMushafFaces(prisma);
     const f = await getFace(604, prisma);
     expect(f.imageUrl).toContain("604.webp");
