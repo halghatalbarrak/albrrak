@@ -182,3 +182,30 @@ test("الجني لغير أمين البيدر: يُردّ، ولا تبويب 
   await expect(page.getByTestId("sell")).toHaveCount(0);
   await expect(page.locator('a[href="/sell"]')).toHaveCount(0);
 });
+
+test("إعلان الثمرة: 1080×1350 بعبارةٍ تُعدَّل، ومن لا صورة لها تُطلب صورتها", async ({ page }) => {
+  let saved: unknown = null;
+  await open(page, { roles: ["CIRCLE_MANAGER"] }, {
+    "**/api/admin/market": { items: [admin(fruit("f9", "مجموعة قصص مصوّرة", 1250, { imageUrl: "/brand/sections/s3d-5.webp" }), {}), ADMIN_ITEMS[0]] },
+    "**/api/admin/market/settings": (r: Route) => { if (r.request().method() === "PUT") { saved = r.request().postDataJSON(); return r.fulfill({ json: { ...SETTINGS, ...(saved as object) } }); } return r.fulfill({ json: { ...SETTINGS, adText: "احفظ وراجع، واجمع نقاطك، واقطف ثمرتك" } }); },
+    "**/api/admin/market/gifts": { gifts: [] }, "**/api/admin/market/suggestions": { pending: [], decided: [] },
+  }, "/admin/market");
+  const button = (i: number) => page.getByTestId("admin-fruit").nth(i).getByRole("button", { name: "تنزيل إعلان" });
+  await button(1).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("ارفع صورة هذه الثمرة");
+  await expect(page.getByRole("dialog").getByRole("link", { name: "ارفع صورة" })).toHaveAttribute("href", "/admin/market/f1/edit");
+  await page.keyboard.press("Escape");
+
+  await button(0).click();
+  const box = page.getByRole("dialog"), ad = box.getByTestId("ad");
+  await expect(ad).toHaveAttribute("data-ready", "true");
+  expect(await ad.evaluate((c: HTMLCanvasElement) => [c.width, c.height])).toEqual([1080, 1350]);
+  await box.getByLabel("عبارة الإعلان").fill("عبارة جديدة للإعلان");
+  await box.getByRole("button", { name: "احفظ العبارة" }).click();
+  await expect.poll(() => saved).toEqual({ adText: "عبارة جديدة للإعلان" });
+  const file = page.waitForEvent("download");
+  await box.getByRole("button", { name: "تنزيل إعلان" }).click();
+  const got = await file;
+  expect(got.suggestedFilename()).toBe("baydar.png");
+  if (process.env.SHOT) { await page.screenshot({ path: `${process.env.SHOT}/ad-dialog.png` }); await got.saveAs(`${process.env.SHOT}/ad.png`); }
+});
