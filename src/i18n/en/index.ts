@@ -4,22 +4,22 @@
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationEn as gamification } from "./gamification";
 export { attendanceLockEn as attendanceLock } from "./attendance-lock";
-export { displayAr as display } from "@/i18n/ar/display";
+export { displayEn as display } from "./display";
 export { maraqiEn as maraqi } from "./maraqi";
 // admin domains (PR-1b) — fall back to Arabic until translated.
-export { applicationsAr as applications } from "@/i18n/ar/applications";
-export { approvalsAr as approvals } from "@/i18n/ar/approvals";
-export { arifsAr as arifs } from "@/i18n/ar/arifs";
-export { circlesAr as circles } from "@/i18n/ar/circles";
+export { applicationsEn as applications } from "./applications";
+export { approvalsEn as approvals } from "./approvals";
+export { arifsEn as arifs } from "./arifs";
+export { circlesEn as circles } from "./circles";
 export { economyEn as economy } from "./economy";
-export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
+export { enrollmentEn as enrollment } from "./enrollment";
 export { grantPointsEn as grantPoints } from "./grant-points";
 export { hasadEn as hasad } from "./hasad";
 export { marketAr as market } from "@/i18n/ar/market";
 export { programsEn as programs } from "./programs";
 export { sessionAr as session } from "@/i18n/ar/session";
-export { studentsAr as students } from "@/i18n/ar/students";
-export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
+export { studentsEn as students } from "./students";
+export { studentImportEn as studentImport } from "./student-import";
 export { pwaEn as pwa } from "./pwa";
 export { navEn as nav } from "./nav";
 export { unifiedEn as unified } from "./unified";
@@ -28,7 +28,7 @@ export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview
 export { programsPageEn as programsPage } from "./programs-page";
 export { sellEn as sell } from "./sell";
 export { verifyEn as verify } from "./verify";
-export { usersAr as users } from "@/i18n/ar/users";
+export { usersEn as users } from "./users";
 // public pages (PR-1d) — fall back to Arabic until translated.
 export { loginEn as login } from "./login";
 export { applyEn as apply } from "./apply";

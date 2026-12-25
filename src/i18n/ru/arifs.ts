@@ -1,0 +1,25 @@
+import type { arifsAr } from "@/i18n/ar/arifs";
+
+export const arifsRu: Record<keyof typeof arifsAr, string> = {
+  title: "Арифы",
+  crumbHome: "Главная",
+  crumbOps: "Работа",
+  crumbArifs: "Арифы",
+  intro: "Ариф слушает закрепление и повторение по вашему поручению и под вашу ответственность. Новое заучивание и проверки остаются за вами.",
+  appointed: "Назначен арифом.",
+  dismissed: "Освобождён.",
+  actionFailed: "Не удалось.",
+  needLogin: "Нужно войти.",
+  login: "Войти",
+  selectCircle: "— Выберите кружок —",
+  loading: "Загрузка…",
+  loadFailed: "Не удалось загрузить.",
+  retry: "Повторить",
+  idleTitle: "Выберите кружок, чтобы управлять арифами",
+  activeArifsTitle: "Действующие арифы",
+  noArifs: "Арифов пока нет.",
+  dismissBtn: "Освободить",
+  candidatesTitle: "Ученики кружка (для назначения; их уровень оцениваете вы)",
+  noCandidates: "Доступных учеников нет.",
+  appointBtn: "Назначить арифом",
+};

@@ -1,0 +1,25 @@
+import type { arifsAr } from "@/i18n/ar/arifs";
+
+export const arifsEn: Record<keyof typeof arifsAr, string> = {
+  title: "Arifs",
+  crumbHome: "Home",
+  crumbOps: "Operations",
+  crumbArifs: "Arifs",
+  intro: "An Arif hears consolidation and review, by your assignment and under your responsibility. New memorization and tests stay with you.",
+  appointed: "Appointed as an Arif.",
+  dismissed: "Removed.",
+  actionFailed: "Could not complete.",
+  needLogin: "Please sign in.",
+  login: "Sign in",
+  selectCircle: "— Choose a circle —",
+  loading: "Loading…",
+  loadFailed: "Could not load.",
+  retry: "Retry",
+  idleTitle: "Choose a circle to manage its Arifs",
+  activeArifsTitle: "Active Arifs",
+  noArifs: "No Arifs yet.",
+  dismissBtn: "Remove",
+  candidatesTitle: "Circle students (to appoint; you judge how advanced they are)",
+  noCandidates: "No students available.",
+  appointBtn: "Appoint as Arif",
+};

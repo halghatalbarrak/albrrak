@@ -4,22 +4,22 @@
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
 export { gamificationRu as gamification } from "./gamification";
 export { attendanceLockRu as attendanceLock } from "./attendance-lock";
-export { displayAr as display } from "@/i18n/ar/display";
+export { displayRu as display } from "./display";
 export { maraqiRu as maraqi } from "./maraqi";
 // домены admin (PR-1b) — откат к арабскому до перевода.
-export { applicationsAr as applications } from "@/i18n/ar/applications";
-export { approvalsAr as approvals } from "@/i18n/ar/approvals";
-export { arifsAr as arifs } from "@/i18n/ar/arifs";
-export { circlesAr as circles } from "@/i18n/ar/circles";
+export { applicationsRu as applications } from "./applications";
+export { approvalsRu as approvals } from "./approvals";
+export { arifsRu as arifs } from "./arifs";
+export { circlesRu as circles } from "./circles";
 export { economyRu as economy } from "./economy";
-export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
+export { enrollmentRu as enrollment } from "./enrollment";
 export { grantPointsRu as grantPoints } from "./grant-points";
 export { hasadRu as hasad } from "./hasad";
 export { marketAr as market } from "@/i18n/ar/market";
 export { programsRu as programs } from "./programs";
 export { sessionAr as session } from "@/i18n/ar/session";
-export { studentsAr as students } from "@/i18n/ar/students";
-export { studentImportAr as studentImport } from "@/i18n/ar/student-import";
+export { studentsRu as students } from "./students";
+export { studentImportRu as studentImport } from "./student-import";
 export { pwaRu as pwa } from "./pwa";
 export { navRu as nav } from "./nav";
 export { unifiedRu as unified } from "./unified";
@@ -28,7 +28,7 @@ export { appshellPreviewAr as appshellPreview } from "@/i18n/ar/appshell-preview
 export { programsPageRu as programsPage } from "./programs-page";
 export { sellRu as sell } from "./sell";
 export { verifyRu as verify } from "./verify";
-export { usersAr as users } from "@/i18n/ar/users";
+export { usersRu as users } from "./users";
 // публичные страницы (PR-1d) — откат к арабскому до перевода.
 export { loginRu as login } from "./login";
 export { applyRu as apply } from "./apply";
