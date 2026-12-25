@@ -157,13 +157,13 @@ const REPORT = { days: [{ id: "d1", openedAt: "2026-12-25T06:00:00.000Z", closed
   ] },
 ] };
 
-async function director(page: Page, locale = "ar", start: object = REPORT) {
+async function director(page: Page, locale = "ar", start: object = REPORT, lists: object[][] = [[]]) {
   await setup(page, { muddakirStaff: ["MANAGER"] }, locale);
   const sent: unknown[] = [];
   let current = start;
   await page.route("**/api/muddakir/quran-day**", (r) => {
     if (r.request().method() === "POST") { sent.push(r.request().postDataJSON()); current = sent.length === 1 && start !== REPORT ? REPORT : { ...REPORT, days: [{ ...REPORT.days[0], closedAt: "2026-12-25T12:00:00.000Z" }] }; return r.fulfill({ json: { ok: true } }); }
-    return r.fulfill({ json: current });
+    return r.fulfill({ json: r.request().url().includes("closing=1") ? (lists.length > 1 ? lists.shift() : lists[0]) : current });
   });
   await page.goto("/admin/muddakir/quran-day");
   return sent;
@@ -186,9 +186,38 @@ test("المدير يفتح اليوم ويغلقه، ويقرأ التقرير 
   await expect(page.getByTestId("day-state")).toBeHidden();
   await page.emulateMedia({ media: "screen" });
   await press(page, "إغلاق اليوم القرآنيّ");
+  await expect(page.getByTestId("closing")).toContainText("لن يُوقَف أحد");
+  await page.getByTestId("closing").getByRole("button", { name: "إغلاق اليوم القرآنيّ" }).click();
   await expect(page.getByTestId("day-state")).toContainText("مغلق");
   await expect(report).toBeVisible();
-  expect(sent).toEqual([{ action: "open" }, { action: "close" }]);
+  expect(sent).toEqual([{ action: "open" }, { action: "close", confirmed: [] }]);
+});
+
+test("قبل الإغلاق تظهر قائمة من سيُوقَفون، وإن تغيّرت أُعيد عرضها", async ({ page }) => {
+  const a = { studentId: "h1", name: "حافظ تجريبي أول", listener: "مسمّع تجريبي أول", apologyPending: true }, b = { ...a, studentId: "h2", name: "حافظ تجريبي ثانٍ", apologyPending: false };
+  const sent = await director(page, "ar", REPORT, [[a], [a, b]]);
+  const box = page.getByTestId("closing");
+  await press(page, "إغلاق اليوم القرآنيّ");
+  await expect(box.getByRole("listitem")).toHaveText(/حافظ تجريبي أول.*مسمّع تجريبي أول.*له اعتذارٌ لم يُبتّ فيه/);
+  await fits(page);
+  await box.getByRole("button", { name: "إلغاء" }).click();
+  await expect(box).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await press(page, "إغلاق اليوم القرآنيّ");
+  await expect(box.getByRole("listitem")).toHaveCount(2);
+  await page.route("**/api/muddakir/quran-day", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 400, json: { key: "quranDayListChanged" } }) : r.fallback()), { times: 1 });
+  await box.getByRole("button", { name: "إغلاق وإيقاف (٢)" }).click();
+  await expect(box.getByRole("alert")).toHaveText("تغيّرت القائمة. راجعها ثمّ أكّد.");
+  await box.getByRole("button", { name: "إغلاق وإيقاف (٢)" }).click();
+  await expect(page.getByTestId("day-state")).toContainText("مغلق");
+  expect(sent).toEqual([{ action: "close", confirmed: ["h1", "h2"] }]);
+});
+
+test("يُفتح يومٌ تعويضيّ حين يحين موعد أحد", async ({ page }) => {
+  const sent = await director(page, "ar", { days: [], dayId: null, makeupDue: 2, hafiz: [] });
+  await press(page, "فتح يومٍ تعويضيّ (٢)");
+  await expect(page.getByTestId("report-hafiz")).toBeVisible();
+  expect(sent).toEqual([{ action: "open", makeup: true }]);
 });
 
 for (const locale of ["en", "ru"])

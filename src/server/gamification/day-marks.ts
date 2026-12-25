@@ -2,6 +2,7 @@ import { MuddakirDayStatus, QaidahEvalResult, type PrismaClient } from "@prisma/
 
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/muddakir";
+import { suspendedDays } from "../quran-day-suspension";
 import { computeStreak, mergeProgramDays, type DayMark, type DayStatus, type StreakResult } from "./streak";
 
 // ═══════════════ علامات الأيّام ومصدر السلسلة (ل٤، §٤) ═══════════════
@@ -31,11 +32,13 @@ export async function muddakirDayMarks(studentId: string, db: PrismaClient, toda
   if (!rows.length) return [];
   const byDate = new Map(rows.map((r) => [isoOf(r.dayDate), r.status]));
   const start = isoOf(rows[0].dayDate); // أوّل يومٍ مسجَّل = تقريبُ بدء الالتحاق
+  const suspended = await suspendedDays(db, [studentId]);
   const marks: DayMark[] = [];
   for (let d = start; d <= today; d = addDays(d, 1)) {
     const st = byDate.get(d);
     let status: DayStatus;
-    if (st === undefined) status = d === today ? "OPEN" : "SHORTFALL";
+    if (suspended(studentId, d) && st !== MuddakirDayStatus.COMPLETE && st !== MuddakirDayStatus.MADE_UP) status = "EXCUSED"; // موقوف: لا يُحسب عليه
+    else if (st === undefined) status = d === today ? "OPEN" : "SHORTFALL";
     else if (st === MuddakirDayStatus.COMPLETE || st === MuddakirDayStatus.MADE_UP) status = "COMPLETE";
     else if (st === MuddakirDayStatus.EXCUSED) status = "EXCUSED";
     else if (st === MuddakirDayStatus.SHORTFALL) status = "SHORTFALL";

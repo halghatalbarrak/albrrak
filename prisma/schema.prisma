@@ -2126,8 +2126,45 @@ model QuranDay {
   openedAt DateTime  @default(now())
   closedBy String?
   closedAt DateTime?
+  makeup   Boolean   @default(false) // يومٌ تعويضيّ: لا يُسأل فيه إلّا من له موعدٌ تعويضيّ
 
   @@index([openedAt])
+}
+
+// اعتذارٌ يسبق اليوم. dayId فارغ: للقادم، ويُثبَّت يومه عند الإغلاق. السبب تقرؤه إدارة المنصّة وحدها.
+model QuranDayApology {
+  id          String    @id @default(cuid())
+  studentId   String
+  dayId       String?
+  reason      String
+  submittedBy String
+  submittedAt DateTime  @default(now())
+  status      String    @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  decidedBy   String?
+  decidedAt   DateTime?
+
+  @@index([studentId, dayId])
+}
+
+// إيقاف من لم يحضر اليوم. النشط: decision فارغ. لا يُحذف، ولا يمسّ قيد الحافظ إلّا «فصله».
+model QuranDaySuspension {
+  id          String    @id @default(cuid())
+  studentId   String
+  dayId       String
+  suspendedBy String
+  suspendedAt DateTime  @default(now())
+  excuse      String? // عذره بعد الإيقاف، تقرؤه إدارة المنصّة وحدها
+  excuseBy    String?
+  excuseAt    DateTime?
+  decision    String? // RESTORED | EXPELLED | ATTENDED (وصل تسميعه بعد الإغلاق)
+  decidedBy   String?
+  decidedAt   DateTime?
+  reason      String? // سبب الفصل
+  makeupDate  DateTime? @db.Date // موعد اليوم التعويضيّ لمن أُعيد
+  makeupDayId String? // اليوم الذي وفّى فيه الموعد أو فاته
+
+  @@unique([studentId, dayId])
+  @@index([decision, makeupDayId])
 }
 
 // كلّ ضغطةٍ للمسمّع صفٌّ يُضاف ولا يُعدَّل ولا يُحذف؛ والتراجع صفٌّ يشير إلى ما يُلغيه. المعرّف من الجهاز

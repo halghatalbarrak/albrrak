@@ -22,6 +22,7 @@ import { maraqiKey } from "@/lib/maraqi-order";
 import { dayPortion, remainingFaces } from "@/lib/muddakir";
 import { listAnnualHolidays } from "./annual-holidays";
 import { latestPositionChanges, loadPathStages } from "./muddakir-order";
+import { suspendedDays } from "./quran-day-suspension";
 import { classCalendar } from "./class-days";
 
 export type KhatmResult =
@@ -135,7 +136,7 @@ async function estimateHafiz(ids: string[], today: string, db: PrismaClient): Pr
     db.muddakirFace.findMany({ where: { ...mine, state: { not: MuddakirFaceState.NEW } }, select: { studentId: true, page: true } }),
     db.muddakirDay.findMany({ where: { ...mine, dayDate: { gte: new Date(`${addDays(today, -WINDOW_DAYS)}T00:00:00Z`), lt: new Date(`${today}T00:00:00Z`) } }, select: { studentId: true, dayDate: true, status: true } }),
   ]);
-  const [bounds, moved] = await Promise.all([loadPathStages(db).catch(() => []), latestPositionChanges(db, profiles.map((p) => p.studentId))]);
+  const [bounds, moved, suspended] = await Promise.all([loadPathStages(db).catch(() => []), latestPositionChanges(db, profiles.map((p) => p.studentId)), suspendedDays(db, profiles.map((p) => p.studentId))]);
 
   const one = (p: (typeof profiles)[number]): KhatmResult => {
     if (p.phase !== "MEMORIZE") return { kind: "COMPLETE" };
@@ -149,9 +150,16 @@ async function estimateHafiz(ids: string[], today: string, db: PrismaClient): Pr
     const rows = days.filter((d) => d.studentId === p.studentId);
     if (!rows.length || p.mode !== "ACTIVE") return { kind: "INSUFFICIENT_DATA" };
     const first = Math.min(...rows.map((d) => d.dayDate.getTime()));
-    // الأيّام منذ أوّل يومٍ له في النافذة، سوى أيّام العذر. واليوم الذي لا صفّ له لم يُتمّ.
-    const total = Math.round((Date.parse(`${today}T00:00:00Z`) - first) / 86_400_000) - rows.filter((d) => d.status === MuddakirDayStatus.EXCUSED).length;
-    const kept = rows.filter((d) => d.status === MuddakirDayStatus.COMPLETE || d.status === MuddakirDayStatus.MADE_UP).length;
+    const isKept = (d: { status: MuddakirDayStatus }) => d.status === MuddakirDayStatus.COMPLETE || d.status === MuddakirDayStatus.MADE_UP;
+    const kept = rows.filter(isKept).length;
+    // الأيّام منذ أوّل يومٍ له في النافذة، سوى أيّام العذر والإيقاف. واليوم الذي لا صفّ له لم يُتمّ.
+    const statusOf = new Map(rows.map((d) => [d.dayDate.toISOString().slice(0, 10), d]));
+    let total = 0;
+    for (let d = new Date(first).toISOString().slice(0, 10); d < today; d = addDays(d, 1)) {
+      const row = statusOf.get(d);
+      if (row?.status === MuddakirDayStatus.EXCUSED || (suspended(p.studentId, d) && !(row && isKept(row)))) continue;
+      total++;
+    }
     if (total < MIN_SESSIONS_THRESHOLD || kept === 0) return { kind: "INSUFFICIENT_DATA" };
     const date = addDays(today, Math.ceil((need * total) / kept));
     return { kind: "DATE", date, remainingUnits: left.length, regularityPct: Math.round((kept / total) * 100), holidaysThrough: date }; // لا إجازات تُستثنى

@@ -4,6 +4,8 @@
 .page p { margin:0; line-height:1.7; }
 .title { margin:4px 0 0; font-size:18px; }
 .hafiz h3 { margin:0; font-size:17px; overflow-wrap:anywhere; }
+.absent { list-style:none; margin:0; padding:0; max-height:45dvh; overflow-y:auto; }
+.absent li { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:8px 0; border-top:1px solid var(--color-border); overflow-wrap:anywhere; }
 .table { width:100%; border-collapse:collapse; font-size:14px; table-layout:fixed; }
 .table th { text-align:start; font-size:13px; padding:6px 4px; color:var(--color-muted); border-bottom:1px solid var(--color-border); }
 .table td { padding:6px 4px; border-top:1px solid var(--color-border); overflow-wrap:anywhere; vertical-align:top; }

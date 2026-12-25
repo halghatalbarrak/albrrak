@@ -1,27 +1,28 @@
 import { verr } from "@/server/errors";
 import { errorResponse } from "@/server/http";
 import { requireMuddakir } from "@/server/muddakir-staff";
-import { closeQuranDay, openQuranDay, quranDayReport } from "@/server/quran-day";
+import { closeQuranDay, closingPreview, openQuranDay, quranDayReport } from "@/server/quran-day";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/muddakir/quran-day?day= — تقرير اليوم القرآنيّ: لمدير البرنامج وإدارة المنصّة.
+// GET /api/muddakir/quran-day?day= — تقرير اليوم القرآنيّ، و?closing=1 من سيُوقَفون بإغلاقه: لمدير البرنامج وإدارة المنصّة.
 export async function GET(req: Request): Promise<Response> {
   try {
     await requireMuddakir(req, "manage");
-    return Response.json(await quranDayReport(new URL(req.url).searchParams.get("day")), { headers: { "Cache-Control": "private, no-store" } });
+    const q = new URL(req.url).searchParams;
+    return Response.json(q.has("closing") ? await closingPreview() : await quranDayReport(q.get("day")), { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }
 }
 
-// POST { action: open | close }
+// POST { action: open, makeup? } أو { action: close, confirmed: [من أُكّد إيقافهم] }
 export async function POST(req: Request): Promise<Response> {
   try {
     const { id: actorId } = await requireMuddakir(req, "manage");
-    const { action } = (await req.json()) as { action?: unknown };
-    if (action === "open") await openQuranDay(actorId);
-    else if (action === "close") await closeQuranDay(actorId);
+    const { action, makeup, confirmed } = (await req.json()) as { action?: unknown; makeup?: unknown; confirmed?: unknown };
+    if (action === "open") await openQuranDay(actorId, undefined, undefined, makeup === true);
+    else if (action === "close") await closeQuranDay(actorId, Array.isArray(confirmed) ? confirmed.filter((x): x is string => typeof x === "string") : []);
     else throw verr("noChangeRequested");
     return Response.json({ ok: true });
   } catch (e) {

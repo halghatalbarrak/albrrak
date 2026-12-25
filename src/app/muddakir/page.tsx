@@ -23,6 +23,7 @@ import { TilawaLocator } from "./TilawaLocator";
 import { CountScreen } from "./CountScreen";
 import { Hero, LinkingAyah, OnlineState, Steps, type StepItem } from "./parts";
 import { WardHome, type WardView } from "./WardHome";
+import { QuranDayMine } from "@/components/QuranDayMine";
 import css from "./hafiz.module.css";
 import type { TilawaLineMap } from "@/lib/muddakir/tilawa-line-lookup";
 
@@ -74,7 +75,7 @@ type Counting = { kind: "NEW" | "YESTERDAY"; page: number } | { kind: "TREATMENT
 export default function MuddakirHafizPage() {
   const { me } = useMe();
   const [view, setView] = useState<TodayView | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error" | "suspended">("loading");
   const [online, setOnline] = useState(true);
   const [events, setEvents] = useState<QueuedEvent[]>([]);
   const [errModal, setErrModal] = useState<null | "RIBAT" | "REVIEW">(null);
@@ -117,6 +118,7 @@ export default function MuddakirHafizPage() {
       const tok = await token();
       if (!tok) { setStatus("unauth"); return; }
       const res = await fetch("/api/muddakir/today", { headers: { authorization: `Bearer ${tok}` } });
+      if (res.status === 403 && ((await res.json().catch(() => ({}))) as { key?: string }).key === "hafizSuspended") { setStatus("suspended"); return; }
       if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
       if (!res.ok) throw new Error(`today-${res.status}`);
       setView((await res.json()) as TodayView);
@@ -173,20 +175,22 @@ export default function MuddakirHafizPage() {
   if (status === "unauth")
     return <Center><p>{t("hafizOnlyNote")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
   if (status === "loading") return <Center><p style={{ color: ui.color.muted }}>{t("loading")}</p></Center>;
-  if (status === "error" || !view) return <Center><p style={{ color: ui.color.danger }}>{t("loadFailed")}</p><Button size="sm" onClick={() => void loadView()}>{t("retry")}</Button></Center>;
+  if (status === "error" || (!view && status !== "suspended")) return <Center><p style={{ color: ui.color.danger }}>{t("loadFailed")}</p><Button size="sm" onClick={() => void loadView()}>{t("retry")}</Button></Center>;
 
-  const shell = (children: React.ReactNode) => (
+  const shell = (children: React.ReactNode, after?: React.ReactNode) => (
     <div className={css.theme}>
       <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" title={t("programName")} headerExtra={<OnlineState online={online} />}>
-        {children}
+        {children}{after}
       </AppShell>
     </div>
   );
 
+  if (status === "suspended" || !view) return shell(<div className={css.page}><QuranDayMine suspended onChange={() => void loadView()} /></div>);
+
   // طور التثبيت/الدائم (§١٢): شاشة الورد بدل خطّة الحفظ.
   if (view.phase && view.phase !== "MEMORIZE" && view.ward) {
     const wardDoneToday = events.filter((e) => e.type === "WARD_COMPLETE" && makkahDayDate(new Date(e.occurredAt)) === view.ward!.dayDate).length;
-    return shell(<WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} />);
+    return shell(<WardHome ward={view.ward} doneToday={wardDoneToday} gami={view.gami} onComplete={() => void emit("WARD_COMPLETE")} />, <QuranDayMine />);
   }
 
   const { stage, plan, settings, trackChange } = view;
@@ -332,6 +336,7 @@ export default function MuddakirHafizPage() {
         </button>
       </div>
       <button type="button" className={css.link} onClick={() => setTrackOpen(true)}>{t("trackChangeTitle")}</button>
+      <QuranDayMine />
 
       {counting && (() => {
         const { page } = counting;

@@ -524,3 +524,4 @@
 - مدموج ✅ PR #377: «يحتاجون متابعة اليوم»: «فتح» يعرض مسيرة الطالب والرجوع إلى المكان نفسه، وبطاقاتٌ على الجوال؛ وإجازات ٢٠٢٧ بترحيل إضافة (`…zt_seed_annual_holidays`).
 - مدموج ✅ PR #378: «اليوم القرآنيّ» المرحلة ١: المسمّعون (`src/server/muddakir-listeners.ts`، `/admin/muddakir/listeners`، `/listener/join`، `/listener`): رابط تسجيلٍ ٧ أيّام، وإسنادٌ وإيقاف، والمسمّع يرى الاسم والمحفوظ وحدهما (ترحيل إضافة).
 - مدموج ✅ PR #379: «اليوم القرآنيّ» المرحلة ٢: التسميع (`src/server/quran-day.ts`، `src/lib/muddakir/quran-day.ts`، `/listener`، `/admin/muddakir/quran-day`): أجزاءٌ وأحزاب، وعدّاد الشكّ، وحفظ كلّ ضغطة، وتقريرٌ يُطبع (ترحيل إضافة).
+- مدموج ✅ PR #380: «اليوم القرآنيّ» المرحلة ٣: الاعتذار والإيقاف (`src/server/quran-day-absence.ts`، `quran-day-suspension.ts`، `/admin/muddakir/absence`، `src/components/QuranDayMine.tsx`): قائمة تأكيدٍ قبل الإغلاق، ويومٌ تعويضيّ، وأيّام الإيقاف لا تُحسب تقصيراً (ترحيل إضافة).

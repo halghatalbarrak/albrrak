@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayBounds, makkahDayDate } from "@/lib/muddakir";
 import { computeDayStatus, dateVal, dayShift, isoOf } from "./muddakir-day";
 import { wardHistory } from "./muddakir-ward";
+import { suspendedDays } from "./quran-day-suspension";
 
 // ═══════════════ أيّام الحافظ منذ التحاقه ═══════════════
 // قراءةٌ فقط من الأحداث والأيّام المسجّلة، بحكم اليوم نفسه (§٥) وسبعة أيّامٍ في الأسبوع. يومٌ مضى بلا أيّ
@@ -34,10 +35,11 @@ export async function hafizDays(studentId: string, from: string | null, db: Pris
   const start = from && from > joined ? from : joined;
   const range = { gte: dateVal(start), lte: dateVal(dayShift(today, 1)) };
   const profile = await db.muddakirProfile.findUnique({ where: { studentId }, select: { phase: true } });
-  const [rows, events, ward] = await Promise.all([
+  const [rows, events, ward, suspended] = await Promise.all([
     db.muddakirDay.findMany({ where: { studentId, dayDate: range }, select: { dayDate: true, completedAt: true } }),
     db.muddakirEvent.findMany({ where: { studentId, dayDate: range, type: { in: ["EXCUSE", "MAKEUP_COMPLETE"] } }, orderBy: { occurredAt: "asc" }, select: { type: true, dayDate: true, occurredAt: true, payload: true } }),
     profile && profile.phase !== MuddakirPhase.MEMORIZE ? wardHistory(db, studentId, now) : [],
+    suspendedDays(db, [studentId]),
   ]);
   const wardOf = new Map(ward.map((d) => [d.date, d]));
   const rowOf = new Map(rows.map((r) => [isoOf(r.dayDate), r]));
@@ -55,7 +57,7 @@ export async function hafizDays(studentId: string, from: string | null, db: Pris
       && made.occurredAt >= makkahDayBounds(date).end && made.occurredAt < makkahDayBounds(next).end;
     const row = rowOf.get(date);
     const status = computeDayStatus({
-      dayDate: date, completedAt: row?.completedAt ?? null, excused: excused.has(date), isMakeup: makeup.has(date),
+      dayDate: date, completedAt: row?.completedAt ?? null, excused: excused.has(date) || suspended(studentId, date), isMakeup: makeup.has(date),
       madeUpOn: inWindow && !makeup.has(date) ? made.occurredAt : null, now,
     });
     const empty = status === MuddakirDayStatus.SHORTFALL && !row;

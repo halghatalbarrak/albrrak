@@ -187,7 +187,9 @@ export async function listenerView(userId: string, db: PrismaClient = prisma): P
   if (!(await isListener(userId, db))) throw aerr("listenerOnly");
   const mine = await db.muddakirListening.findMany({ where: { listenerUserId: userId, endedAt: null }, select: { studentId: true } });
   const enrolled = mine.length ? await enrolledHafizIds(db) : new Set<string>();
-  const ids = mine.map((m) => m.studentId).filter((id) => enrolled.has(id));
+  // الموقوف لا يُسمَّع له حتّى تعيده الإدارة.
+  const suspended = new Set((await db.quranDaySuspension.findMany({ where: { decision: null }, select: { studentId: true } })).map((x) => x.studentId));
+  const ids = mine.map((m) => m.studentId).filter((id) => enrolled.has(id) && !suspended.has(id));
   const [students, faces, mushaf, day] = await Promise.all([
     db.student.findMany({ where: { id: { in: ids }, deletedAt: null }, select: { id: true, user: { select: { nameAsInId: true } } } }),
     db.muddakirFace.findMany({ where: { studentId: { in: ids }, state: { not: MuddakirFaceState.NEW } }, orderBy: { page: "asc" }, select: { studentId: true, page: true } }),
