@@ -92,7 +92,7 @@ test("3 — معلّم بحلقة + مدير مُدّكِر → حلقته، و�
   await mockApis(page, { roles: ["TEACHER"], muddakirStaff: ["MANAGER"], teacherCircleCount: 1 });
 
   await page.goto("/");
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], unassigned: [], supervisors: [], pendingRequests: 0, week: [], lastWeek: null, follow: [], quranDay: { open: false, next: null } } }));
   await expect(page).toHaveURL(/\/admin\/unified$/, { timeout: 10_000 });
   await expect(page.getByTestId("role-switcher")).toHaveCount(0); // المفتاح يغني عنه
   await page.getByTestId("mode-switch").getByRole("link", { name: "مُدَّكِر" }).click();

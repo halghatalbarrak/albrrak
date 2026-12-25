@@ -60,7 +60,7 @@ test("معلّم + مدير مُدّكِر يُعاد توجيهه لمركز م
   );
 
   // mock بيانات مركز مُدَّكِر — بلا canManage لتجنّب الجدول، ويمنع unauth
-  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
+  await page.route("**/api/muddakir**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], unassigned: [], supervisors: [], pendingRequests: 0, week: [], lastWeek: null, follow: [], quranDay: { open: false, next: null } } }));
   await page.goto("/");
 
   // يجب أن يصل إلى /admin/muddakir (رئيسيّة مُدَّكِر)
@@ -89,7 +89,7 @@ test("مشرف مُدّكِر فقط يُعاد توجيهه لمركز مُدَ
     }),
   );
 
-  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], supervisors: [], pendingRequests: 0 } }));
+  await page.route("**/api/muddakir/overview**", (r) => r.fulfill({ json: { today: "2026-12-20", hafiz: [], unassigned: [], supervisors: [], pendingRequests: 0, week: [], lastWeek: null, follow: [], quranDay: { open: false, next: null } } }));
   await page.goto("/");
 
   await expect(page).toHaveURL(/admin\/muddakir/, { timeout: 10_000 });
