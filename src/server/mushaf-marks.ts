@@ -91,6 +91,7 @@ export async function assertCanSeeMarks(actor: { id: string; roles: Role[] }, st
   if (student.userId === actor.id || actor.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER)) return;
   if (await db.guardianLink.findFirst({ where: { guardianId: actor.id, studentId, status: { not: "UNLINKED" } }, select: { id: true } })) return;
   if (await db.muddakirListening.findFirst({ where: { listenerUserId: actor.id, studentId, endedAt: null }, select: { id: true } })) return;
+  if (await db.quranDayTurn.findFirst({ where: { listenerUserId: actor.id, studentId, endedAt: null }, select: { id: true } })) return;
   const hafiz = await db.muddakirProfile.findUnique({ where: { studentId }, select: { studentId: true } });
   if (hafiz) {
     const caps = await muddakirCaps(db, actor);

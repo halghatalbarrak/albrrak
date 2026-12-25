@@ -1,9 +1,35 @@
 /* «اليوم القرآنيّ» عند المدير: الفتح والإغلاق والتقرير. */
-.page { max-width:760px; }
+.page { max-width:1100px; }
+.page > .hafiz { max-width:760px; box-sizing:border-box; }
 .page button, .page select, .page a { min-height:44px; }
 .page p { margin:0; line-height:1.7; }
 .title { margin:4px 0 0; font-size:18px; }
 .hafiz h3 { margin:0; font-size:17px; overflow-wrap:anywhere; }
+/* اليوم الحيّ: اللوحات بأرقامها الكبيرة، والحفّاظ بأزرار التحضير. */
+.launch { font-size:17px; padding-inline:28px; }
+.people { list-style:none; margin:0; padding:0; }
+.people li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:10px 0; border-top:1px solid var(--color-border); }
+.people li:first-child { border-top:0; }
+.who { display:flex; flex-direction:column; gap:2px; flex:1 1 170px; min-width:0; overflow-wrap:anywhere; line-height:1.6; }
+.marks { display:flex; flex-wrap:wrap; gap:6px; }
+.marks .in, .marks .out { min-width:72px; padding:0 12px; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); font:600 14px var(--font-sans); cursor:pointer; }
+.marks .in[aria-pressed="true"] { background:var(--color-success); border-color:var(--color-success); color:var(--color-surface); }
+.marks .out[aria-pressed="true"] { background:var(--color-danger); border-color:var(--color-danger); color:var(--color-surface); }
+.marks button:disabled { opacity:.6; cursor:default; }
+.boards { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-top:8px; }
+.board { justify-content:space-between; gap:10px; }
+.board header { display:flex; align-items:center; gap:12px; }
+.board header > div { display:flex; flex-direction:column; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.board select { max-width:130px; border:1px solid var(--color-border); border-radius:10px; background:var(--color-surface); color:var(--color-text); padding:0 8px; font:14px var(--font-sans); }
+.no { flex:none; min-width:64px; padding:0 10px; box-sizing:border-box; border-radius:16px; text-align:center; font-size:36px; line-height:64px; background:var(--color-soft); color:var(--color-muted); }
+.board[data-status="READY"] .no { background:var(--color-ok-bg); color:var(--color-success); }
+.board[data-status="BUSY"] .no { background:var(--color-primary); color:var(--color-on-primary); }
+.board[data-status="PAUSED"] .no { background:var(--color-warn-bg); color:var(--color-text); }
+.seat { display:flex; flex-direction:column; gap:6px; padding:10px 12px; border-radius:12px; background:var(--color-soft); overflow-wrap:anywhere; }
+.bar { height:8px; border-radius:999px; overflow:hidden; background:var(--color-border); }
+.bar i { display:block; height:100%; border-radius:inherit; background:var(--color-success); }
+.pick { justify-content:flex-start; gap:12px; white-space:normal; }
+.pick b { font-size:22px; min-width:34px; }
 .absent { list-style:none; margin:0; padding:0; max-height:45dvh; overflow-y:auto; }
 .absent li { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:8px 0; border-top:1px solid var(--color-border); overflow-wrap:anywhere; }
 .table { width:100%; border-collapse:collapse; font-size:14px; table-layout:fixed; }
