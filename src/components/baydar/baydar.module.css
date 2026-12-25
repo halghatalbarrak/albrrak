@@ -49,3 +49,5 @@ button.card:disabled { cursor:not-allowed; opacity:.55; }
 .change input { width:20px; height:20px; flex:none; accent-color:var(--color-success); }
 .change > span { flex:1; min-width:0; overflow-wrap:anywhere; }
 .confirm { position:sticky; bottom:calc(12px + env(safe-area-inset-bottom)); border-color:var(--color-success); }
+/* إعلان الثمرة: ألوانٌ ثابتة لا تتبع وضع الليل. */
+.ad { display:block; width:100%; max-width:340px; height:auto; margin:0 auto; border-radius:14px; font-family:var(--font-sans); --ad-top:#fffaf0; --ad-bottom:#f1dfbd; --ad-card:#fff; --ad-ink:#3b2a1e; --ad-soft:#6b5238; --ad-gold:#c29a6f; --ad-gold-text:#f6dba6; --ad-shadow:rgba(80,50,20,.25); }

@@ -2,9 +2,8 @@
 
 import { useDataText } from "@/i18n/useDataText";
 import { useEffect, useMemo, useState } from "react";
-import type { JourneyView } from "@/server/gamification/journey";
 import type { GamiStudent } from "@/server/gamification/students";
-import { Journey } from "@/components/Journey";
+import { StudentJourney } from "@/components/StudentJourney";
 import { AppShell, Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
@@ -50,6 +49,8 @@ export default function GamificationPage() {
   const stage = ({ stage: x }: GamiStudent) => (!x ? t("noStage") : x.kind === "NAME" ? td(x.name) : fill(t(`st${x.kind}`), { n: "n" in x ? num(x.n, locale) : "" }));
 
   const student = rows?.find((r) => r.id === openId) ?? null;
+  // «التقارير» صفحة الإدارة والمعلّم؛ ومشرف المُدَّكِر ومدير برنامجه ليست لهم.
+  const reports = student && (canSet || me?.roles.includes("TEACHER")) ? `${student.program === "MUDDAKIR" ? "/admin/muddakir/journey" : "/admin/report"}?student=${student.id}` : undefined;
   const showSettings = canSet && !!settings;
   const inside = showSettings || !!student;
   useListPlace(inside);
@@ -65,7 +66,7 @@ export default function GamificationPage() {
           <h2>{showSettings ? t("settings") : student!.name}</h2>
         </header>
       )}
-      {showSettings ? <GamificationSettings /> : student && <StudentJourney key={student.id} id={student.id} />}
+      {showSettings ? <GamificationSettings /> : student && <StudentJourney key={student.id} id={student.id} reports={reports} />}
       {rows && (
         <div hidden={inside} data-testid="gami-list">
           <div className={m.head}>
@@ -92,21 +93,4 @@ export default function GamificationPage() {
       )}
     </AppShell>
   );
-}
-
-function StudentJourney({ id }: { id: string }) {
-  const t = useT("gamification");
-  const [data, setData] = useState<JourneyView | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [again, setAgain] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setFailed(false);
-    apiFetch(`/api/gamification/students/${id}`)
-      .then((r) => (r.ok ? (r.json() as Promise<JourneyView>) : Promise.reject(new Error(String(r.status)))))
-      .then((x) => { if (live) setData(x); }, () => { if (live) setFailed(true); });
-    return () => { live = false; };
-  }, [id, again]);
-  if (failed) return <p className={m.error}>{t("journeyErrLoad")} <button type="button" className={m.btn} onClick={() => setAgain((n) => n + 1)}>{t("journeyRetry")}</button></p>;
-  return data ? <article data-testid="gami-journey"><Journey data={data} studentId={id} /></article> : <Skeleton height={320} />;
 }

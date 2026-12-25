@@ -1,5 +1,6 @@
 import { MarketItemApproval, MarketItemType, type Prisma, type PrismaClient } from "@prisma/client";
 
+import { marketAr } from "@/i18n/ar/market";
 import { DEFAULT_PRICING, pointsFor, type MarketPricing } from "@/lib/market-price";
 import { prisma } from "@/lib/prisma";
 import { verr } from "./errors";
@@ -31,6 +32,28 @@ export async function setMarketPricing(actorId: string, patch: { [K in keyof Mar
     await emitEvent(tx, { type: "SETTING_CHANGED", subjectType: "Market", subjectId: KEY, actorId, payload: { key: KEY, value: { ...value } } });
     return value;
   });
+}
+
+const AD_KEY = "market.ad";
+export const AD_TEXT_MAX = 120;
+
+/** عبارة إعلان الثمار، تكتبها الإدارة. */
+export async function getAdText(db: Db = prisma): Promise<string> {
+  const row = await db.setting.findFirst({ where: { programId: null, key: AD_KEY }, select: { value: true } });
+  return typeof row?.value === "string" ? row.value : marketAr.adDefault;
+}
+
+export async function setAdText(actorId: string, text: unknown, db: PrismaClient = prisma): Promise<string> {
+  await assertMarketAdmin(actorId, db);
+  const value = typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
+  if (!value || value.length > AD_TEXT_MAX) throw verr("marketAdTextInvalid");
+  await db.$transaction(async (tx) => {
+    const row = await tx.setting.findFirst({ where: { programId: null, key: AD_KEY }, select: { id: true } });
+    if (row) await tx.setting.update({ where: { id: row.id }, data: { value } });
+    else await tx.setting.create({ data: { key: AD_KEY, value } });
+    await emitEvent(tx, { type: "SETTING_CHANGED", subjectType: "Market", subjectId: AD_KEY, actorId, payload: { key: AD_KEY, value } });
+  });
+  return value;
 }
 
 export interface MarketBudget {

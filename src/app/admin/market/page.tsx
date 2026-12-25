@@ -17,6 +17,7 @@ import { useMe } from "@/lib/useMe";
 import type { AdminSuggestion } from "@/server/gift-suggestions";
 import type { AdminMarketItem, PendingGift } from "@/server/market";
 import type { MarketBudget } from "@/server/market-settings";
+import { FruitAd } from "./ad";
 import { DecideGift, DecideSuggestion } from "./decide";
 
 const SCOPE = { ALL: "scopeAll", CIRCLES: "scopeCircles", MUDDAKIR: "scopeMuddakir" } as const;
@@ -28,7 +29,8 @@ export default function AdminMarketPage() {
   const [items, setItems] = useState<AdminMarketItem[] | null>(null);
   const [gifts, setGifts] = useState<PendingGift[]>([]);
   const [sug, setSug] = useState<{ pending: AdminSuggestion[]; decided: AdminSuggestion[] } | null>(null);
-  const [money, setMoney] = useState<{ pricing: MarketPricing; budget: MarketBudget } | null>(null);
+  const [money, setMoney] = useState<{ pricing: MarketPricing; budget: MarketBudget; adText: string } | null>(null);
+  const [ad, setAd] = useState<AdminMarketItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [deciding, setDeciding] = useState<{ gift: PendingGift } | { suggestion: AdminSuggestion } | null>(null);
@@ -39,7 +41,7 @@ export default function AdminMarketPage() {
       call<{ items: AdminMarketItem[] }>("/api/admin/market"),
       call<{ gifts: PendingGift[] }>("/api/admin/market/gifts"),
       call<{ pending: AdminSuggestion[]; decided: AdminSuggestion[] }>("/api/admin/market/suggestions"),
-      call<{ pricing: MarketPricing; budget: MarketBudget }>("/api/admin/market/settings"),
+      call<{ pricing: MarketPricing; budget: MarketBudget; adText: string }>("/api/admin/market/settings"),
     ]);
     if (!i.data) { setError(i.error ?? t("errFetchItems")); return; }
     setItems(i.data.items); setGifts(g.data?.gifts ?? []); setSug(x.data); setMoney(b.data);
@@ -135,6 +137,7 @@ export default function AdminMarketPage() {
                         <span className={s.sub}>{t("toStudents")}</span>
                         <button type="button" role="switch" aria-checked={i.active} aria-label={fill(t("showFruit"), { name: i.nameAr })} className={eco.switch} disabled={busy} onClick={() => void act({ method: "PATCH", body: { id: i.id, active: !i.active } })} />
                       </span>
+                      <button type="button" className={m.btnPrimary} onClick={() => setAd(i)}>{t("adDownload")}</button>
                       <span className={s.acts}>
                         <Link className={m.btn} href={`/admin/market/${i.id}/edit`}>{t("actEdit")}</Link>
                         <button type="button" className={m.btn} disabled={busy} onClick={() => { if (window.confirm(fill(t("deleteQ"), { name: i.nameAr }))) void act({ url: `/api/admin/market?id=${encodeURIComponent(i.id)}`, method: "DELETE" }); }}>{t("actDelete")}</button>
@@ -158,6 +161,7 @@ export default function AdminMarketPage() {
           )}
         </div>
       )}
+      {ad && <FruitAd item={ad} text={money?.adText ?? ""} onSaved={(adText) => setMoney((x) => x && { ...x, adText })} onClose={() => setAd(null)} />}
       {deciding && money && ("gift" in deciding
         ? <DecideGift gift={deciding.gift} pricing={money.pricing} onClose={() => setDeciding(null)} onDone={load} />
         : <DecideSuggestion suggestion={deciding.suggestion} pricing={money.pricing} onClose={() => setDeciding(null)} onDone={load} />)}

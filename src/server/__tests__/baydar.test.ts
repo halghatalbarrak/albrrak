@@ -93,6 +93,17 @@ describe("تسعير البيدر", () => {
     for (const s of students) expect(await getBalance(s.studentId)).toBe(5000);
   });
 
+  it("عبارة الإعلان: تكتبها الإدارة وحدها، ولا تمسّ التسعير", async () => {
+    const { son } = await scene();
+    const admin = await user([Role.CIRCLE_MANAGER]);
+    const put = (who: Who, adText: unknown) => call<{ adText: string; pricing: { add: number } }>(adminSettings.PUT, who, { method: "PUT", body: { adText } });
+    expect((await put(son, "عبارة")).status).toBe(403);
+    expect((await put(admin, " ")).status).toBe(400);
+    expect((await put(admin, "أ".repeat(121))).status).toBe(400);
+    expect((await put(admin, "  اقطف   ثمرتك ")).body).toMatchObject({ adText: "اقطف ثمرتك", pricing: { add: 200 } });
+    expect((await call<{ adText: string }>(adminSettings.GET, admin)).body.adText).toBe("اقطف ثمرتك");
+  });
+
   it("السعر بالريال للإدارة وحدها، وما نقاطه صفر لا يُعرض ولا يُجنى", async () => {
     const { admin, son, seller } = await scene();
     await add(admin, { nameAr: "كرة", priceRiyal: 50, pricePoints: 250 });
