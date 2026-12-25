@@ -69,3 +69,6 @@ export { pagesRu as pages } from "./pages";
 export { analyticsRu as analytics } from "./analytics";
 export { serverRu as server } from "./server";
 export { dataRu as data } from "./data";
+export { sectionHeroRu as sectionHero } from "./section-hero";
+export { brandImagesRu as brandImages } from "./brand-images";
+export { journeyMapRu as journeyMap } from "./journey-map";

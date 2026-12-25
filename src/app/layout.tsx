@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import "./legacy.css";
 import "./intro.css";
+import { BrandAssetsProvider } from "@/components/BrandAssets";
 import { LatinDigits } from "@/components/LatinDigits";
 import { ImpersonationBar } from "@/components/ImpersonationBar";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
@@ -11,6 +12,7 @@ import { SessionGuard } from "@/components/kid/SessionGuard";
 import { InstallButton } from "@/components/pwa/InstallButton";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { INTRO_SCRIPT, startupImage } from "@/lib/app-open";
+import { brandOverrides } from "@/server/brand-assets";
 import { serverLocale, serverText } from "@/i18n/server";
 import { dirFor } from "@/lib/locale";
 
@@ -54,7 +56,7 @@ export default async function RootLayout({
   // (المغرب/العشاء ⟵ داكن). الفكرة ٦.
   const themeInit = `(function(){try{var p=localStorage.getItem('albrrak.theme')||'auto';var dark=p==='dark'||(p==='auto'&&new Date().getHours()>=17);document.documentElement.dataset.theme=dark?'dark':'light';}catch(e){}})();`;
   // التوطين (PR-1): اللغة والاتّجاه من cookie اللغة (العربية افتراضيّاً RTL) — خادميّاً بلا وميض.
-  const locale = await serverLocale();
+  const [locale, overrides] = await Promise.all([serverLocale(), brandOverrides()]);
   return (
     <html lang={locale} dir={dirFor(locale)} className={`${ibmPlexArabic.variable} ${ibmPlexCyrillic.variable}`}>
       <body>
@@ -65,7 +67,7 @@ export default async function RootLayout({
         <LatinDigits />
         <LocaleProvider locale={locale}>
           <ImpersonationBar />
-          {children}
+          <BrandAssetsProvider overrides={overrides}>{children}</BrandAssetsProvider>
           <InstallButton />
         </LocaleProvider>
       </body>

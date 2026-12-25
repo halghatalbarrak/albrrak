@@ -9,6 +9,8 @@ export const errorsAr = {
   // عامّ
   imageRequired: "الصورة مطلوبة.",
   imageTypeUnsupported: "نوع الملف غير مدعوم (jpeg/png/webp فقط).",
+  brandImageRatio: "مقاس الصورة لا يناسب هذا المكان.",
+  brandImagesNotReady: "استبدال الصور لم يُفعَّل بعد.",
   imageTooBig: "الصورة أكبر من 2 ميغابايت.",
   tooManyRequests: "طلباتٌ كثيرةٌ — انتظر دقيقةً ثمّ أعِد المحاولة.",
   internal: "خطأ داخلي",

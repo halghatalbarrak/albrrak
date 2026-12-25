@@ -17,6 +17,7 @@ import { useLocale } from "@/i18n/useT";
 import { dirFor } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
+import { SectionHero } from "./SectionHero";
 import { Skeleton } from "./Skeleton";
 import { TabCount } from "./TabCount";
 import { CommandPalette } from "./CommandPalette";
@@ -369,6 +370,7 @@ export function AppShell({
               })}
             </nav>
           )}
+          <SectionHero />
           {children}
         </div>
       </main>

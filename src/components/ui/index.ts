@@ -23,7 +23,6 @@ export { TodayTargetView, type TTData, type TTBound } from "./TodayTargetCard";
 export { CommandPalette } from "./CommandPalette";
 export { ThemeToggle } from "./ThemeToggle";
 export { navSections, findActiveItem, type NavItem, type NavTab, type NavSection } from "./nav";
-export { SectionBanner } from "./SectionBanner";
 export { Phone } from "./Phone";
 export { ListToolbar } from "./ListToolbar";
 export { NameCompletionPrompt } from "./NameCompletionPrompt";
