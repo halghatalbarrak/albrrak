@@ -1,3 +1,5 @@
+const storage = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -6,6 +8,8 @@ const nextConfig = {
   env: {
     NEXT_PUBLIC_SW_VERSION: process.env.VERCEL_GIT_COMMIT_SHA || "dev",
   },
+  // صور المنصّة التي تستبدلها الإدارة: من مخزن brand وحده.
+  images: { remotePatterns: storage ? [new URL("/storage/v1/object/public/brand/**", storage)] : [] },
   // حزم Chromium/puppeteer تبقى خارجية (لا تُحزَم) — يستخدمها مولّد الشهادات (src/server/certificate.ts).
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
   // م٥: مسار توليد صورة الشهادة يقرأ ملفّات من public/ (خطوط + شعار) ويحتاج ثنائيّة

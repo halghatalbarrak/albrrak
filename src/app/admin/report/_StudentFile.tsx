@@ -3,6 +3,7 @@
 import { useDataText } from "@/i18n/useDataText";
 import { useState, type ReactNode } from "react";
 import type { JourneyProfile } from "@/server/student-journey";
+import { BadgeIcon } from "@/components/BadgeIcon";
 import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import { useLoad } from "@/lib/useLoad";
@@ -82,7 +83,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         <h2>{t("pointsBadges")}</h2>
         <p style={{ margin: "0 0 8px" }}>{t("balance")}: <b><bdi>{n(p.points)}</bdi></b></p>
         {p.badges.length === 0 ? <p className={s.muted} style={{ margin: 0 }}>{t("noBadges")}</p> : (
-          <ul className={s.rows}>{p.badges.map((b) => <li key={b.id}>{b.emoji} <b>{td(b.nameAr)}</b><div className={s.muted}>{day(b.on)}</div></li>)}</ul>
+          <ul className={s.rows}>{p.badges.map((b) => <li key={b.id}><BadgeIcon badge={b} size={40} alt="" /> <b>{td(b.nameAr)}</b><div className={s.muted}>{day(b.on)}</div></li>)}</ul>
         )}
       </section>
 

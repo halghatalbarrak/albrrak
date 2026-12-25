@@ -1,5 +1,7 @@
 "use client";
 
+import { BadgeIcon } from "@/components/BadgeIcon";
+import { badgeAsset } from "@/lib/brand-assets";
 import { useDataText } from "@/i18n/useDataText";
 import { useState, type ReactNode } from "react";
 import { useOpenedInView } from "@/lib/useListPlace";
@@ -38,7 +40,7 @@ export function OnlineState({ online }: { online: boolean }) {
   return <span className={css.online} role="status"><span className={`${css.dot}${online ? ` ${css.dotOn}` : ""}`} />{online ? t("online") : t("offlineSaved")}</span>;
 }
 
-export interface Gami { streakCurrent: number; badgeCount: number; latestBadge: { nameAr: string } | null }
+export interface Gami { streakCurrent: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null; kind?: string } | null }
 
 /** البطاقة الخضراء: «ورد اليوم» وحلقة الخطوات، ثمّ الأيّام المتتالية والأوسمة و«رحلتي». */
 export function Hero({ title, lines, done, total, note, gami }: { title: string; lines: string[]; done: number; total: number; note?: string | null; gami?: Gami | null }) {
@@ -60,7 +62,7 @@ export function Hero({ title, lines, done, total, note, gami }: { title: string;
         <a href="/me/journey" className={css.journey}>
           <span>
             {t("streakDays")}: <b>{arNum(gami.streakCurrent)}</b> · {t("badgesWord")}: <b>{arNum(gami.badgeCount)}</b>
-            {gami.latestBadge && <> · {td(gami.latestBadge.nameAr)}</>}
+            {gami.latestBadge && <> · {badgeAsset(gami.latestBadge.kind) && <BadgeIcon badge={gami.latestBadge} size={28} alt="" />} {td(gami.latestBadge.nameAr)}</>}
           </span>
           <span className={css.journeyGo}>{t("journeyGo")} ›</span>
         </a>

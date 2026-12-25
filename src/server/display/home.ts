@@ -8,14 +8,14 @@ import { programName } from "@/i18n/ar/gamification";
 import type { Actor } from "@/server/auth";
 import { getBalance } from "@/server/economy";
 import { aerr, verr } from "@/server/errors";
-import { listStudentBadges } from "@/server/gamification/badges";
+import { listBadgeDefinitions, listStudentBadges } from "@/server/gamification/badges";
 import { studentDayMarks } from "@/server/gamification/day-marks";
 import { buildMotivations } from "@/server/gamification/motivation";
 import { computeStreak } from "@/server/gamification/streak";
 import { assertMyChild } from "@/server/kid-mode";
 import { muddakirProgramId } from "@/server/muddakir-profile";
 import { earners, rankCircle, rankProgram } from "./ranking";
-import { BUILD, DEFAULT_SLIDE_SEC, background } from "./render";
+import { badgeMark, BUILD, DEFAULT_SLIDE_SEC, background } from "./render";
 
 // ═══════════════ شاشة البيت (DISPLAY_SCREEN_RULES §١٣) ═══════════════
 // لوليّ الأمر وحده: يعاينها في حسابه، أو يربط بها تلفازه برمز QR. لا رابط لها ولا يراها المدير.
@@ -42,18 +42,19 @@ async function sonPrograms(studentId: string, db: PrismaClient): Promise<SonProg
 
 /** الابن ونقاطه وترتيبه، والعشرة الأوائل في حلقته (أو برنامجه إن كان بلا حلقة): شريحةٌ لكلّ برنامج، بلا معرّفات. */
 export async function homeData(studentId: string, db: PrismaClient = prisma, now: Date = new Date()) {
-  const [student, balance, badges, marks, programs, bg] = await Promise.all([
+  const [student, balance, badges, marks, programs, bg, defs] = await Promise.all([
     db.student.findUnique({ where: { id: studentId }, select: { user: { select: { nameAsInId: true } } } }),
-    getBalance(studentId, db), listStudentBadges(studentId, db), studentDayMarks(studentId, db, now), sonPrograms(studentId, db), background(db),
+    getBalance(studentId, db), listStudentBadges(studentId, db), studentDayMarks(studentId, db, now), sonPrograms(studentId, db), background(db), listBadgeDefinitions(db, { activeOnly: true }),
   ]);
   const name = splitDisplayName(student?.user.nameAsInId ?? "").display;
   const streak = computeStreak(marks).current;
   const motivation = buildMotivations({ streakCurrent: streak, doneToday: marks[marks.length - 1]?.status === "COMPLETE", nearestBadge: null, currentStation: null })[0]?.text ?? null;
+  const next = defs.find((d) => !badges.some((b) => b.badgeDefId === d.id));
   const slides = await Promise.all(programs.map(async (p) => {
     const rows = earners(p.circleId ? await rankCircle(p.circleId, db) : await rankProgram(p.programId, db));
     return {
       type: "home", programNameAr: programName(p.key), durationSec: DEFAULT_SLIDE_SEC,
-      son: { name, points: balance, rank: rows.findIndex((r) => r.studentId === studentId) + 1 || null, streak, motivation, badges: badges.map((b) => ({ nameAr: b.nameAr, emoji: b.emoji ?? "🏅" })) },
+      son: { name, points: balance, rank: rows.findIndex((r) => r.studentId === studentId) + 1 || null, streak, motivation, badges: badges.map(badgeMark), nextBadge: next ? { ...badgeMark(next), descAr: next.descAr } : null },
       top: rows.slice(0, HOME_TOP).map((r, i) => ({ rank: i + 1, name: splitDisplayName(r.name).display, points: r.points, isSon: r.studentId === studentId })),
     };
   }));

@@ -2417,3 +2417,14 @@ model FollowUpDone {
 
   @@index([studentId, createdAt])
 }
+
+// ═══════════════ صور المنصّة ═══════════════
+// ما استبدلته الإدارة من صور public/brand (src/lib/brand-assets.ts). بلا صفٍّ ⟵ الأصليّة. بلا FK.
+model BrandAsset {
+  key         String   @id
+  url         String
+  width       Int
+  height      Int
+  updatedById String
+  updatedAt   DateTime @updatedAt
+}

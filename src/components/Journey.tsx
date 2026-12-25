@@ -3,21 +3,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useBrandSrc } from "@/components/BrandAssets";
 import { KhatmCard } from "@/components/Khatm";
 import { Modal } from "@/components/ui";
 import { useDataText } from "@/i18n/useDataText";
 import { useFormat } from "@/i18n/useFormat";
 import { useLocale, useT } from "@/i18n/useT";
+import { badgeAsset, type BrandAssetKey } from "@/lib/brand-assets";
 import { fill, num } from "@/lib/ui-format";
 import type { JourneyView } from "@/server/gamification/journey";
 import type { JourneyTask, MapStation, ProgramMap } from "@/server/gamification/map";
 import s from "./journey.module.css";
 
-const ART = "/brand/journey";
-const BADGE_ART: Record<string, string> = {
-  STREAK_DAYS: "bd-1", FIRST_WEEK_COMPLETE: "bd-1", FIRST_DAY: "bd-6", STAGE_COMPLETE: "bd-2", TRACK_OR_DEGREE_COMPLETE: "bd-2", HIFZ_KHATM: "bd-5", TATHBIT_CERTIFICATE: "bd-5",
-};
-const badgeArt = (kind: string) => `${ART}/${BADGE_ART[kind] ?? "bd-4"}.webp`;
 
 /** مواضع المحطّات على طريق الصورة، من أسفلها إلى أعلاها (٪). */
 const STOPS = ([[298, 1037], [378, 1003], [436, 958], [383, 920], [235, 893], [186, 855], [298, 792], [380, 775], [433, 724], [392, 675], [315, 660], [232, 642], [180, 605], [210, 555], [290, 532], [369, 518], [418, 472], [300, 405], [218, 392], [158, 354], [360, 277], [415, 237], [368, 197], [305, 170]] as const)
@@ -34,6 +31,7 @@ function chestSpot(i: number, count: number) {
   return [[13, -1], [-13, -1], [11, 5], [-11, 5], [11, -6], [-11, -6]]
     .map(([dx, dy]) => ({ x: at.x + dx!, y: at.y + dy! })).filter((p) => p.x > 7 && p.x < 93).reduce((a, b) => (room(b) > room(a) + 1 ? b : a));
 }
+const badgeKey = (kind: string): BrandAssetKey => badgeAsset(kind) ?? "badge.noMistake";
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 const chestAt = (stations: MapStation[]) => stations.filter((x) => x.n % CHEST_EVERY === 0 || x.n === stations.length);
 
@@ -45,6 +43,7 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
   const td = useDataText();
   const locale = useLocale();
   const { counted } = useFormat();
+  const src = useBrandSrc();
   const [shown, setShown] = useState(0);
   const [opened, setOpened] = useState<Opened>(null);
   const n = (v: number) => num(v, locale);
@@ -52,9 +51,9 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
   const earned = data.badges.earned.map((b) => ({ ...b, earned: true })), upcoming = data.badges.upcoming.map((b) => ({ ...b, earned: false }));
   const fresh = earned.filter((b) => data.justAwarded.includes(b.code));
   const chips = [
-    { art: "bd-1", text: `🔥 ${counted(data.streak.current, "day")}`, show: data.streak.current > 0, id: "streak" },
-    { art: "bd-3", text: fill(t("pointsChip"), { n: n(data.points.balance) }), show: data.points.balance > 0, id: "points" },
-    { art: "bd-2", text: counted(earned.length, "badge"), show: earned.length > 0, id: "badges" },
+    { art: "badge.streak" as const, text: `🔥 ${counted(data.streak.current, "day")}`, show: data.streak.current > 0, id: "streak" },
+    { art: "badge.treasure" as const, text: fill(t("pointsChip"), { n: n(data.points.balance) }), show: data.points.balance > 0, id: "points" },
+    { art: "badge.stage" as const, text: counted(earned.length, "badge"), show: earned.length > 0, id: "badges" },
   ].filter((x) => x.show);
 
   return (
@@ -65,7 +64,7 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
       </div>
       <div className={s.grid}>
         <div>
-          {chips.length > 0 && <div className={s.hud}>{chips.map((c) => <span key={c.id} className={s.chip} data-testid={`hud-${c.id}`}><img src={`${ART}/${c.art}.webp`} alt="" />{c.text}</span>)}</div>}
+          {chips.length > 0 && <div className={s.hud}>{chips.map((c) => <span key={c.id} className={s.chip} data-testid={`hud-${c.id}`}><img src={src(c.art)} alt="" />{c.text}</span>)}</div>}
           <div className={s.programs}>
             {data.maps.map((m, i) => {
               const text = `${t(`program${m.programKey}`)}${m.stage ? ` — ${td(m.stage)}` : ""}`;
@@ -83,7 +82,7 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
             <section className={s.card} data-testid="journey-next">
               <h3>{t("nextBadge")}</h3>
               <div className={s.next}>
-                <img src={badgeArt(data.next.kind)} alt="" />
+                <img src={src(badgeKey(data.next.kind))} alt="" />
                 <div>
                   <b>{td(data.next.nameAr)}</b>
                   <small>{td(data.next.descAr)}</small>
@@ -107,7 +106,7 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
               <h3>{t("myBadges")}</h3>
               <div className={s.badges}>
                 {[...earned, ...upcoming].map((b) => (
-                  <button key={b.code} type="button" data-earned={b.earned} onClick={() => setOpened({ badge: b })}><img src={badgeArt(b.kind)} alt="" /><b>{td(b.nameAr)}</b></button>
+                  <button key={b.code} type="button" data-earned={b.earned} onClick={() => setOpened({ badge: b })}><img src={src(badgeKey(b.kind))} alt="" /><b>{td(b.nameAr)}</b></button>
                 ))}
               </div>
             </section>
@@ -121,6 +120,7 @@ export function Journey({ data, studentId, reports }: { data: JourneyView; stude
 }
 
 function PathMap({ map, open }: { map: ProgramMap; open: (x: Opened) => void }) {
+  const src = useBrandSrc();
   const t = useT("gamification");
   const locale = useLocale();
   const n = (v: number) => num(v, locale);
@@ -134,7 +134,7 @@ function PathMap({ map, open }: { map: ProgramMap; open: (x: Opened) => void }) 
   return (
     <>
       <div className={s.map} data-testid="journey-map">
-        <img className={s.back} src={`${ART}/jmap.webp`} alt="" />
+        <img className={s.back} src={src("journey.map")} alt="" />
         {page === pages - 1 && <span className={s.gate}>🏁 {t("stageEnd")}{whole ? " ✓" : ""}</span>}
         {rows.map((x, i) => {
           const { x: left, y: top } = stopOf(i, rows.length);
@@ -146,10 +146,10 @@ function PathMap({ map, open }: { map: ProgramMap; open: (x: Opened) => void }) 
                 {x.state === "LOCKED" ? "🔒" : n(x.n)}
               </button>
               {x.stars && <span className={s.stars} style={{ left: pos.left, top: `${top + 2.6}%` }} aria-hidden><StarRow n={x.stars} /></span>}
-              {x.state === "CURRENT" && <img className={s.pin} src={`${ART}/pin.webp`} alt="" style={pos} />}
+              {x.state === "CURRENT" && <img className={s.pin} src={src("journey.pin")} alt="" style={pos} />}
               {chests.has(x.n) && (
                 <button type="button" className={s.chest} data-testid="chest" data-open={x.state === "DONE"} style={{ left: `${chest.x}%`, top: `${chest.y}%` }} aria-label={fill(t("chestN"), { n: n(x.n) })} onClick={() => open({ chest: x })}>
-                  <img src={`${ART}/bd-3.webp`} alt="" />
+                  <img src={src("badge.treasure")} alt="" />
                 </button>
               )}
             </div>
@@ -208,21 +208,21 @@ function Details({ opened, total, close }: { opened: Opened; total: number; clos
   const t = useT("gamification");
   const td = useDataText();
   const locale = useLocale();
-  const part = usePart();
+  const part = usePart(), src = useBrandSrc();
   if (!opened) return null;
   const n = (v: number) => num(v, locale);
-  let title: string, art: string, dim = false, stars: number | null = null;
+  let title: string, art: BrandAssetKey, dim = false, stars: number | null = null;
   const lines: (string | null)[] = [];
   if ("badge" in opened) {
-    title = td(opened.badge.nameAr); art = badgeArt(opened.badge.kind); dim = !opened.badge.earned;
+    title = td(opened.badge.nameAr); art = badgeKey(opened.badge.kind); dim = !opened.badge.earned;
     lines.push(td(opened.badge.descAr), t(opened.badge.earned ? "badgeGot" : "badgeNotYet"));
   } else if ("chest" in opened) {
     const x = opened.chest;
-    title = x.n === total ? t("chestLast") : fill(t("chestN"), { n: n(x.n) }); art = `${ART}/bd-3.webp`; dim = x.state !== "DONE";
+    title = x.n === total ? t("chestLast") : fill(t("chestN"), { n: n(x.n) }); art = "badge.treasure"; dim = x.state !== "DONE";
     lines.push(fill(t(x.state === "DONE" ? "chestOpen" : "chestLocked"), { n: n(x.n) }));
   } else {
     const x = opened.station;
-    title = fill(t("stationN"), { n: n(x.n) }); art = `${ART}/${x.state === "DONE" ? "bd-2" : "bd-6"}.webp`; dim = x.state === "LOCKED"; stars = x.stars;
+    title = fill(t("stationN"), { n: n(x.n) }); art = x.state === "DONE" ? "badge.stage" : "badge.firstDay"; dim = x.state === "LOCKED"; stars = x.stars;
     lines.push(part(x));
     if (x.state === "LOCKED") lines.push(fill(t("lockedUntil"), { n: n(x.n - 1) }));
     else if (x.state === "CURRENT") lines.push(t("youAreHere"), x.progress ? fill(t("ofTotal"), { done: n(x.progress.done), total: n(x.progress.total) }) : null);
@@ -231,7 +231,7 @@ function Details({ opened, total, close }: { opened: Opened; total: number; clos
   return (
     <Modal open onClose={close} title={title}>
       <div className={s.details} data-testid="journey-details">
-        <img src={art} alt="" data-dim={dim || undefined} />
+        <img src={src(art)} alt="" data-dim={dim || undefined} />
         {stars && <span className={s.big} aria-hidden><StarRow n={stars} /></span>}
         {lines.map((l, i) => l && <p key={i}>{l}</p>)}
       </div>

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- شعارٌ من public/ بأبعادٍ ثابتة؛ لا يحتاج next/image. */
 
+import { DECOR } from "@/lib/brand-assets";
 import { fill } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -145,7 +146,7 @@ function WelcomeCard({ name, greeting }: { name: string; greeting: string }) {
         </div>
         <p style={{ margin: 0, color: ui.color.muted, fontSize: ui.text.base }}>{greeting}</p>
       </div>
-      <img src="/brand/hero-rehal.webp" alt="" aria-hidden="true" loading="lazy"
+      <img src={DECOR.homeRehal} alt="" aria-hidden="true" loading="lazy"
         style={{ width: "36%", maxWidth: 300, objectFit: "cover", borderInlineStart: `1px solid ${ui.color.border}` }}
         onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
     </Card>

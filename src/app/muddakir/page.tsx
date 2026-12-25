@@ -57,7 +57,7 @@ interface TodayView {
   plan: Plan; settings: { newReps: number; firstCleanReps: number; yesterdayReps: number; treatmentLineReps: number };
   trackChange: TrackChange;
   stageProgress: { stage: number; memorized: number; total: number; ready: boolean; awaitingFinal: boolean; graduated: boolean } | null;
-  gami?: { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null } | null } | null;
+  gami?: { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null; kind?: string } | null } | null;
   tilawaEnabled?: boolean;
   tilawaModelSize?: "full" | "lite";
   faceRanges?: Record<number, { fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }>;

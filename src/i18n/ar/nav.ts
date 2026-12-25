@@ -83,6 +83,7 @@ export const navAr = {
   tabRoles: "الأدوار",
   tabLists: "القوائم",
   tabHolidays: "الإجازات السنوية",
+  tabBrandImages: "صور المنصة",
   tabArchive: "الأرشيف",
 
   // ── تبويبات المُدَّكِر (تُستخدم في PR8) ──

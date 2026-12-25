@@ -3,7 +3,6 @@ import type { HasadKey } from "../ar/hasad";
 export const hasadEn: Record<HasadKey, string> = {
   title: "Harvest",
   crumbHome: "Home",
-  intro: "A memorisation test by a neutral examiner: automatic harvest, stage harvest, and an optional harvest by draw.",
   noPermission: "This page is for teachers, examiners and management.",
   loadFailed: "It did not load.",
   retry: "Try again",

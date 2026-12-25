@@ -182,7 +182,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   // ── الإدارة ── كلٌّ يرى ما تسمح به صلاحيّته في الخادم.
   push("adminSettings", "grpAdmin", "settings", group("adminSettings", [
     ...(managesUsers ? [tab("tabUsers", "/admin/users"), tab("tabLoginLinks", "/admin/login-links")] : []),
-    ...(supervises ? [tab("tabLists", "/admin/lists"), tab("tabHolidays", "/admin/holidays"), tab("tabArchive", "/admin/trash")] : []),
+    ...(supervises ? [tab("tabLists", "/admin/lists"), tab("tabHolidays", "/admin/holidays"), ...(superAdmin ? [tab("tabBrandImages", "/admin/brand-images")] : []), tab("tabArchive", "/admin/trash")] : []),
   ]));
 
   return sections;

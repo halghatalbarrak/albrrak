@@ -4,7 +4,7 @@ import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { RESTART_OPTIONS, type HasadKind } from "@/lib/hasad-rating";
 import type { HasadAutoRow, HasadOverview, HasadStageRow } from "@/server/hasad-overview";
-import { AppShell, SectionBanner, Skeleton } from "@/components/ui";
+import { AppShell, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -121,7 +121,6 @@ export default function HasadPage() {
       )}
       {data && !open && (
         <>
-          <SectionBanner section="hasad" title={t("title")} description={t("intro")} />
           {error && <p className={c.error} role="alert">{error}</p>}
           {saved && <p className={c.note} role="status" style={{ marginBottom: 12 }}>{saved}</p>}
           <div className={s.modes}>

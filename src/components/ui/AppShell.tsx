@@ -17,6 +17,8 @@ import { useLocale } from "@/i18n/useT";
 import { dirFor } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
+import { DECOR } from "@/lib/brand-assets";
+import { SectionHero } from "./SectionHero";
 import { Skeleton } from "./Skeleton";
 import { TabCount } from "./TabCount";
 import { CommandPalette } from "./CommandPalette";
@@ -224,7 +226,7 @@ export function AppShell({
 
       {/* قبّة المسجد */}
       <div style={{ padding: sp(3), display: "flex", justifyContent: "center", opacity: 0.5 }}>
-        <img src="/brand/sidebar-mosque.webp" alt="" aria-hidden="true" loading="lazy"
+        <img src={DECOR.sidebarMosque} alt="" aria-hidden="true" loading="lazy"
           style={{ width: "72%", maxWidth: 170, height: "auto" }}
           onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
       </div>
@@ -369,6 +371,7 @@ export function AppShell({
               })}
             </nav>
           )}
+          <SectionHero section={activeEntry?.section.key} />
           {children}
         </div>
       </main>

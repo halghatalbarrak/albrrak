@@ -1,6 +1,6 @@
 // دوالّ عرض التلفاز النقيّة (ش٤) — قابلةٌ للاختبار بمعزلٍ عن DOM.
 
-const HOME_BG = "/brand/display-home-bg.webp";
+import { DECOR } from "./brand-assets";
 
 /** المنصّة ثابتة، والقائمة بعدها تتبدّل كلّ 8 ثوانٍ. */
 export const PAGE_SEC = 8;
@@ -44,5 +44,5 @@ export function stepAt(steps: readonly Step[], elapsedMs: number): { at: number;
 /** خلفيّة شاشة البيت: المرفوعة من الإدارة إن وُجدت، وإلّا الافتراضيّة. والفيديو يُعرض عنصرَ <video>. */
 export function pickBackground(background: { url: string; type: "IMAGE" | "VIDEO" } | null): { image: string | null; video: string | null } {
   if (background?.type === "VIDEO") return { image: null, video: background.url };
-  return { image: background?.url ?? HOME_BG, video: null };
+  return { image: background?.url ?? DECOR.homeScreen, video: null };
 }

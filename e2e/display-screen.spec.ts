@@ -5,7 +5,7 @@ const SESSION = JSON.stringify({ access_token: "a.b.c", refresh_token: "r", expi
 const ASR = Date.parse("2026-12-30T12:24:00Z"); // 15:24 بمكّة
 const PIC = "/brand/hero-rehal.webp", PIC2 = "/brand/display-home-bg.webp";
 const plan = (urls: string[], ads: object[] = [], perView = 1) => ({ images: urls.map((url) => ({ url, durationSec: null })), ads, perView, durationSec: 10, slot: "DEFAULT", year: null });
-const ranking = ["سعد أحمد المثال", "عمر خالد المثال", "فهد ناصر المثال", "بدر سامي المثال", "زيد ماجد المثال", "أنس طارق المثال"].map((name, i) => ({ rank: i + 1, name, points: 900 - i * 70, badges: i < 2 ? ["🏅"] : [] }));
+const ranking = ["سعد أحمد المثال", "عمر خالد المثال", "فهد ناصر المثال", "بدر سامي المثال", "زيد ماجد المثال", "أنس طارق المثال"].map((name, i) => ({ rank: i + 1, name, points: 900 - i * 70, badges: i < 2 ? [{ nameAr: "وسام", emoji: "🏅" }] : [] }));
 const payload = (serverNowMs: number, over: object = {}) => ({
   kind: "MOSQUE", nameAr: "مسجد التجربة", refreshSec: 180, background: null, serverNowMs, build: "b1", hijriAdjust: 0, slides: [],
   segments: [

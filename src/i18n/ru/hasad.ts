@@ -3,7 +3,6 @@ import type { HasadKey } from "../ar/hasad";
 export const hasadRu: Record<HasadKey, string> = {
   title: "Жатва",
   crumbHome: "Главная",
-  intro: "Проверка выученного нейтральным экзаменатором: автоматическая жатва, жатва этапа и жатва по жеребьёвке.",
   noPermission: "Эта страница для учителей, экзаменаторов и администрации.",
   loadFailed: "Не удалось загрузить.",
   retry: "Повторить",

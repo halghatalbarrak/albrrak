@@ -2,6 +2,7 @@ import { DisplayScreenKind, type PrismaClient } from "@prisma/client";
 
 import { splitDisplayName } from "@/lib/display-name";
 import { programName } from "@/i18n/ar/gamification";
+import type { BadgeMark } from "@/lib/display-payload";
 import { listStudentBadges } from "@/server/gamification/badges";
 import { earners, rankProgram, type RankRow } from "./ranking";
 
@@ -12,16 +13,18 @@ export const DEFAULT_SLIDE_SEC = 20;
 export const BUILD = (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 8);
 const TOP_WITH_BADGES = 5; // المسجد: الأوسمة بجانب الخمسة الأوائل فقط
 
-interface PublicRankItem { rank: number; name: string; circle: string | null; points: number; badges: string[] }
+interface PublicRankItem { rank: number; name: string; circle: string | null; points: number; badges: BadgeMark[] }
 
-async function badgeEmojis(studentId: string, db: PrismaClient): Promise<string[]> {
-  return (await listStudentBadges(studentId, db)).map((b) => b.emoji ?? "🏅");
+export const badgeMark = (b: { nameAr: string; emoji: string | null; kind: string }): BadgeMark => ({ nameAr: b.nameAr, emoji: b.emoji ?? "🏅", kind: b.kind });
+
+async function badgeMarks(studentId: string, db: PrismaClient): Promise<BadgeMark[]> {
+  return (await listStudentBadges(studentId, db)).map(badgeMark);
 }
 
 async function rankItems(rows: RankRow[], db: PrismaClient, withBadgesTop: number): Promise<PublicRankItem[]> {
   const out: PublicRankItem[] = [];
   for (let i = 0; i < rows.length; i++) {
-    out.push({ rank: i + 1, name: splitDisplayName(rows[i].name).display, circle: rows[i].circle, points: rows[i].points, badges: i < withBadgesTop ? await badgeEmojis(rows[i].studentId, db) : [] });
+    out.push({ rank: i + 1, name: splitDisplayName(rows[i].name).display, circle: rows[i].circle, points: rows[i].points, badges: i < withBadgesTop ? await badgeMarks(rows[i].studentId, db) : [] });
   }
   return out;
 }

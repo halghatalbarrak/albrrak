@@ -3,6 +3,8 @@ import type { errorsAr } from "@/i18n/ar/errors";
 export const errorsRu: Record<keyof typeof errorsAr, string> = {
   imageRequired: "Выберите изображение.",
   imageTypeUnsupported: "Такой вид файла не поддерживается (только jpeg/png/webp).",
+  brandImageRatio: "Размер изображения не подходит для этого места.",
+  brandImagesNotReady: "Замена изображений ещё не включена.",
   imageTooBig: "Изображение больше 2 МБ.",
   tooManyRequests: "Слишком много запросов. Подождите минуту и повторите.",
   internal: "Внутренняя ошибка",

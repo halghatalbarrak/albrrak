@@ -39,13 +39,13 @@ export interface JourneyView {
 }
 
 /** ملخّصٌ خفيفٌ للتلعيب (للـPWA في المدّكر): يدخل ردّ /today فيُخزَّن ويظهر بلا إنترنت. */
-export interface GamiSummary { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null } | null }
+export interface GamiSummary { streakCurrent: number; streakLongest: number; badgeCount: number; latestBadge: { nameAr: string; emoji: string | null; kind?: string } | null }
 export async function gamiSummary(studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<GamiSummary> {
   const [streak, earned] = await Promise.all([
     computeStreak(await studentDayMarks(studentId, db, now)),
     listStudentBadges(studentId, db),
   ]);
-  return { streakCurrent: streak.current, streakLongest: streak.longest, badgeCount: earned.length, latestBadge: earned[0] ? { nameAr: earned[0].nameAr, emoji: earned[0].emoji } : null };
+  return { streakCurrent: streak.current, streakLongest: streak.longest, badgeCount: earned.length, latestBadge: earned[0] ? { nameAr: earned[0].nameAr, emoji: earned[0].emoji, kind: earned[0].kind } : null };
 }
 
 export async function getMyJourney(userId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<JourneyView | null> {

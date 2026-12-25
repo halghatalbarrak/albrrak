@@ -147,7 +147,7 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
   it("كلّ تبويبٍ له عدد، إلّا ما لا قائمة فيه", () => {
     const NO_LIST = [
       "/admin/students/new", "/admin/students/import", "/admin/muddakir/add-hafiz", "/admin/muddakir/import", // إضافةٌ واستيراد
-      "/admin/analytics", "/admin/muddakir/tathbit", "/admin/muddakir/tilawa", "/bidder", "/me", "/me/journey", // لوحاتٌ وإعدادات، والبيدر لكلّ طالبٍ وحده
+      "/admin/analytics", "/admin/muddakir/tathbit", "/admin/muddakir/tilawa", "/admin/brand-images", "/bidder", "/me", "/me/journey", // لوحاتٌ وإعدادات، والبيدر لكلّ طالبٍ وحده
     ];
     const all = new Set((["circles", "muddakir", undefined] as const).flatMap((mode) =>
       [[["SUPER_ADMIN", "TECH_ADMIN", "GUARDIAN", "STUDENT", "TEACHER"], []], [["ARIF"], []], [[], ["MANAGER"]], [[], ["ADMIN"]]].flatMap(([roles, staff]) =>
