@@ -163,7 +163,7 @@ export function MarketForm({ initial }: { initial: Item | null }) {
           {form.imageUrls.map((url, idx) => (
             <div key={url} style={{ position: "relative", width: 72, height: 72 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt="" width={72} height={72} style={{ objectFit: "cover", borderRadius: ui.radius.sm, border: `1px solid ${ui.color.border}` }} />
+              <img src={url} alt="" width={72} height={72} style={{ objectFit: "contain", borderRadius: ui.radius.sm, border: `1px solid ${ui.color.border}` }} />
               <button
                 onClick={() => setForm((f) => ({ ...f, imageUrls: f.imageUrls.filter((_, i) => i !== idx) }))}
                 style={{ position: "absolute", top: 2, left: 2, background: ui.color.danger, color: "#fff", border: "none", borderRadius: 4, cursor: "pointer", fontSize: 11, padding: "1px 4px" }}
