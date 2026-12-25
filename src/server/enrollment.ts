@@ -217,12 +217,12 @@ export async function resumeEnrollment(
 export const expelStudent = (actorId: string, studentId: string, reason: string, db: PrismaClient = prisma): Promise<void> =>
   db.$transaction((tx) => expelIn(tx, actorId, studentId, reason));
 
-/** الفصل داخل معاملةٍ قائمة. `programId`: من برنامجٍ بعينه، فتبقى حال الطالب إن كان له انتسابٌ في غيره. */
-export async function expelIn(tx: Prisma.TransactionClient, actorId: string, studentId: string, reason: string, programId?: string): Promise<void> {
-  const enrollment = await tx.enrollment.findFirst({ where: { studentId, endedAt: null, ...(programId ? { programId } : {}) }, select: { id: true } });
+/** الفصل داخل معاملةٍ قائمة. */
+export async function expelIn(tx: Prisma.TransactionClient, actorId: string, studentId: string, reason: string): Promise<void> {
+  const enrollment = await tx.enrollment.findFirst({ where: { studentId, endedAt: null }, select: { id: true } });
   if (!enrollment) throw verr("enrollmentNotFound");
   await tx.enrollment.update({ where: { id: enrollment.id }, data: { endedAt: new Date() } });
-  if (!programId || !(await tx.enrollment.findFirst({ where: { studentId, endedAt: null }, select: { id: true } }))) await tx.student.update({ where: { id: studentId }, data: { state: StudentState.WITHDRAWN } });
+  await tx.student.update({ where: { id: studentId }, data: { state: StudentState.WITHDRAWN } });
   await tx.auditLog.create({ data: { action: "EXPEL", entity: "Enrollment", entityId: enrollment.id, actorId, label: reason } });
 }
 

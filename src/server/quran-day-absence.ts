@@ -6,7 +6,7 @@ import { liveMarks, type QuranDayType } from "@/lib/muddakir";
 import { expelIn } from "./enrollment";
 import { aerr, verr } from "./errors";
 import { assertStudentOrGuardian } from "./leave";
-import { enrolledHafizIds, muddakirProgramId } from "./muddakir-profile";
+import { enrolledHafizIds } from "./muddakir-profile";
 import { PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
 import { activeSuspension } from "./quran-day-suspension";
 
@@ -227,6 +227,6 @@ export async function expelHafiz(actor: { id: string; roles: Role[] }, id: strin
     if (!r.count) throw verr("quranDayDecided");
     const { studentId } = await tx.quranDaySuspension.findUniqueOrThrow({ where: { id } });
     if (!(await enrolledHafizIds(tx)).has(studentId)) throw verr("hafizNotEnrolledInMuddakir");
-    await expelIn(tx, actor.id, studentId, text, await muddakirProgramId(tx));
+    await expelIn(tx, actor.id, studentId, text);
   });
 }

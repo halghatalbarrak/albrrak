@@ -200,7 +200,7 @@ describe("قرار الإدارة", () => {
     expect((await my(h))[0]).toMatchObject({ suspension: null, makeupDate: iso(0) });
     expect((await result(await todayScreen(req(h))))[1]).not.toBe("hafizSuspended");
     const other = await hafiz();
-    await assignToListener(manager.id, l.id, [other.studentId]);
+    await assignToListener(manager.id, l.id, [h.studentId, other.studentId]);
     const day = await openQuranDay(manager.id, prisma, new Date(), true);
     expect(await names()).toEqual([h.studentId]); // غيره لا يُسأل في التعويضيّ
     await recordQuranDay(l.id, [mark(day, h.studentId)]);
@@ -220,15 +220,12 @@ describe("قرار الإدارة", () => {
     expect((await my(h))[0]).toMatchObject({ suspension: { excuseSent: false }, makeupDate: null });
   });
 
-  it("«فصله» بسببٍ ينهي التحاقه بالمُدَّكِر وحده، وسجلّه باقٍ", async () => {
+  it("«فصله» بسببٍ ينهي التحاقه، وسجلّه باقٍ", async () => {
     const { boss, h, id } = await suspended();
-    const maraqi = await createProgram(prisma, ProgramKey.MARAQI);
-    await prisma.enrollment.create({ data: { studentId: h.studentId, programId: maraqi.id } });
-    const state = (await prisma.student.findUniqueOrThrow({ where: { id: h.studentId } })).state;
     expect(await result(await decide(req(boss, { action: "expel", id, reason: " " })))).toEqual([400, "quranDayReasonRequired"]);
     expect((await decide(req(boss, { action: "expel", id, reason: "غيابٌ متكرّر" }))).status).toBe(200);
-    expect((await prisma.enrollment.findMany({ where: { studentId: h.studentId, endedAt: null } })).map((e) => e.programId)).toEqual([maraqi.id]);
-    expect((await prisma.student.findUniqueOrThrow({ where: { id: h.studentId } })).state).toBe(state);
+    expect([await prisma.enrollment.count({ where: { studentId: h.studentId } }), await prisma.enrollment.count({ where: { studentId: h.studentId, endedAt: null } })]).toEqual([1, 0]);
+    expect((await prisma.student.findUniqueOrThrow({ where: { id: h.studentId } })).state).toBe("WITHDRAWN");
     expect(await prisma.muddakirFace.count({ where: { studentId: h.studentId } })).toBe(11);
     expect((await view(boss)).decided[0]).toMatchObject({ decision: "EXPELLED", reason: "غيابٌ متكرّر" });
   });
