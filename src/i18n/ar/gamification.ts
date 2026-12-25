@@ -80,6 +80,7 @@ export const gamificationAr = {
   childrenJourney: "رحلة الأبناء",
   pickChild: "اختر الابن",
   noChildren: "لا أبناء مرتبطون بحسابك.",
+  hafizJourneyHidden: "رحلة الابن في برنامج المُدَّكِر تظهر له ولمشرفه.",
 
   // شاشة المدير (ل٦)
   adminTitle: "التلعيب",

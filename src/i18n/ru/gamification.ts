@@ -65,6 +65,7 @@ export const gamificationRu = {
   childrenJourney: "Путь детей",
   pickChild: "Выберите ребёнка",
   noChildren: "К вашему аккаунту не привязаны дети.",
+  hafizJourneyHidden: "Путь ребёнка в программе «Муддакир» видят только он и его куратор.",
   adminTitle: "Геймификация",
   notActive: "Выключено",
   adminBadges: "Награды",

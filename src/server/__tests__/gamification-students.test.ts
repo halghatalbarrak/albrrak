@@ -2,6 +2,7 @@ import { MuddakirPhase, ProgramKey, ProgressState, Role, StageKind } from "@pris
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { AuthorizationError } from "../errors";
+import { listGuardedStudents } from "../market";
 import { countGamiStudents, listGamiStudents, readStudentJourney } from "../gamification/students";
 import { getMyJourney } from "../gamification/journey";
 import { split, starsOf } from "../gamification/map";
@@ -71,6 +72,19 @@ describe("نطاق قائمة التلعيب", () => {
     for (const [who, id] of [[teacher, s.hafiz.id], [elsewhere, s.climber.id], [guardian, s.reader.id], [guardian, s.hafiz.id]] as const) await expect(readStudentJourney(who, id, prisma)).rejects.toBeInstanceOf(AuthorizationError);
     await expect(listGamiStudents(guardian, undefined, prisma)).rejects.toBeInstanceOf(AuthorizationError);
     expect(await prisma.badgeGrant.count()).toBe(0);
+  });
+
+  it("الحافظ: رحلته لا يراها وليّه، ومن خرج من المُدَّكِر إلى حلقةٍ يرى رحلته في حلقته وحدها", async () => {
+    const s = await scaffold();
+    const guardian = await actor(Role.GUARDIAN);
+    for (const x of [s.hafiz, s.climber]) await prisma.guardianLink.create({ data: { guardianId: guardian.id, studentId: x.id, status: "ACTIVE" } });
+    await expect(readStudentJourney(guardian, s.hafiz.id, prisma)).rejects.toBeInstanceOf(AuthorizationError);
+    expect((await listGuardedStudents(guardian.id, prisma)).filter((x) => x.hafiz).map((x) => x.studentId)).toEqual([s.hafiz.id]);
+    await expect(readStudentJourney(await actor(Role.SUPER_ADMIN), s.hafiz.id, prisma)).resolves.toMatchObject({ justAwarded: [] });
+    await prisma.enrollment.updateMany({ where: { studentId: s.hafiz.id }, data: { endedAt: new Date() } });
+    await prisma.enrollment.create({ data: { studentId: s.hafiz.id, circleId: s.circle.id, programId: s.maraqi.id } });
+    const view = await readStudentJourney(guardian, s.hafiz.id, prisma);
+    expect([...view.maps, ...view.roadmaps].map((x) => x.programKey)).not.toContain(ProgramKey.MUDDAKIR);
   });
 
   it("وليّ الأمر والطالب والمانح: 403", async () => {

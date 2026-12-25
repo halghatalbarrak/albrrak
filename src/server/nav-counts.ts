@@ -104,7 +104,7 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/muddakir/requests": waiting(async ({ id, caps, db }) => (await listPendingRequests(db)).filter((r) => caps.manage || r.requestedBy === id).length),
 
   "/guardian": children,
-  "/guardian/journey": children,
+  "/guardian/journey": list(({ id, db }) => db.guardianLink.count({ where: { guardianId: id, status: "ACTIVE", student: { deletedAt: null, NOT: studentIn("muddakir") } } })), // رحلة الحافظ لا تظهر لوليّه
   "/guardian/screen": children, // شاشةٌ لكلّ ابن
   "/guardian/events": list(({ db }) => db.eventMeta.count({ where: { publishedAt: { not: null } } })),
 
