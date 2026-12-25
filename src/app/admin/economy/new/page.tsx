@@ -3,10 +3,11 @@
 import { useMe } from "@/lib/useMe";
 import { AppShell } from "@/components/ui";
 import { EconomyForm, LIST } from "../shared";
-import { tEconomy as tEco } from "@/i18n/ar/economy";
+import { useT } from "@/i18n/useT";
 
 export default function NewEconomyItemPage() {
   const { me } = useMe();
+  const tEco = useT("economy");
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/economy"
       title={tEco("newTitle")}

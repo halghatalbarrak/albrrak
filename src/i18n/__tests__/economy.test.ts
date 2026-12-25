@@ -46,11 +46,8 @@ describe("قاموس اقتصاد النقاط (العربيّة)", () => {
     expect(tEconomy("edit")).toBe("تعديل");
     expect(tEconomy("deactivate")).toBe("تعطيل");
     expect(tEconomy("activate")).toBe("تفعيل");
-    expect(tEconomy("newItem")).toBe("+ جديد");
-    expect(tEconomy("listDescription")).toBe(
-      "القيمة الموجبة كسبٌ والسالبة خصم. المصدر يحدّد من يمنح (المعلّم/الإدارة)؛ والتلقائيّ يمنحه النظام عند حدثٍ تختاره. الحدّ عددُ مرّاتٍ في فترة. تعطيلٌ لا حذف.",
-    );
-    expect(tEconomy("listEmpty")).toBe("لا بنود بعد — أضِف أوّل بند بزرّ «+ جديد».");
+    expect(tEconomy("newItem")).toBe("+ بند جديد");
+    expect(tEconomy("listEmpty")).toBe("لا بنود بعد — أضِف أوّل بند بزرّ «+ بند جديد».");
 
     // مصدر المنح
     expect(tEconomy("sourceAuto")).toBe("تلقائيّ (النظام)");

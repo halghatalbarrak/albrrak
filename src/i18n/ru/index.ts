@@ -11,7 +11,7 @@ export { applicationsAr as applications } from "@/i18n/ar/applications";
 export { approvalsAr as approvals } from "@/i18n/ar/approvals";
 export { arifsAr as arifs } from "@/i18n/ar/arifs";
 export { circlesAr as circles } from "@/i18n/ar/circles";
-export { economyAr as economy } from "@/i18n/ar/economy";
+export { economyRu as economy } from "./economy";
 export { enrollmentAr as enrollment } from "@/i18n/ar/enrollment";
 export { grantPointsAr as grantPoints } from "@/i18n/ar/grant-points";
 export { hasadRu as hasad } from "./hasad";

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Input, Select, Field, ui, sp } from "@/components/ui";
-import { tEconomy as tEco } from "@/i18n/ar/economy";
+import type { EconomyKey } from "@/i18n/ar/economy";
+import { useT } from "@/i18n/useT";
 
 export type GrantSource = "AUTO" | "TEACHER" | "ADMIN";
 export type LimitPeriod = "DAY" | "WEEK" | "NONE";
@@ -26,33 +27,33 @@ export interface Item {
   eventType: EventType | null;
 }
 
-export const SOURCE_AR: Record<GrantSource, string> = {
-  AUTO: tEco("sourceAuto"),
-  TEACHER: tEco("sourceTeacher"),
-  ADMIN: tEco("sourceAdmin"),
+export const SOURCE_KEY: Record<GrantSource, EconomyKey> = {
+  AUTO: "sourceAuto",
+  TEACHER: "sourceTeacher",
+  ADMIN: "sourceAdmin",
 };
-export const PERIOD_AR: Record<LimitPeriod, string> = { DAY: tEco("periodDay"), WEEK: tEco("periodWeek"), NONE: tEco("periodNone") };
+export const PERIOD_KEY: Record<LimitPeriod, EconomyKey> = { DAY: "periodDay", WEEK: "periodWeek", NONE: "periodNone" };
 // أنواع الأحداث للربط التلقائيّ (م٦أ-٢ + م ب). «حضور» العام خامدٌ — استعمل الحالات المفصّلة.
-export const EVENT_AR: Record<EventType, string> = {
-  ATTENDANCE: tEco("eventAttendance"),
-  HIZB_EXAM_PASS: tEco("eventHizbExamPass"),
-  STAGE_EXAM_PASS: tEco("eventStageExamPass"),
-  DAILY_HARVEST: tEco("eventDailyHarvest"),
-  PROMOTION: tEco("eventPromotion"),
-  QAIDAH_COMPLETE: tEco("eventQaidahComplete"),
-  ATTENDANCE_PRESENT: tEco("eventAttendancePresent"),
-  ATTENDANCE_LATE: tEco("eventAttendanceLate"),
-  ATTENDANCE_ABSENT: tEco("eventAttendanceAbsent"),
-  ATTENDANCE_LEFT_NO_PERMISSION: tEco("eventAttendanceLeftNoPermission"),
-  HIFZ_DONE: tEco("eventHifzDone"),
-  HIFZ_MISSED: tEco("eventHifzMissed"),
-  TARSEEKH_DONE: tEco("eventTarseekhDone"),
-  TARSEEKH_MISSED: tEco("eventTarseekhMissed"),
-  MURAJAAH_DONE: tEco("eventMurajaahDone"),
-  MURAJAAH_MISSED: tEco("eventMurajaahMissed"),
-  HIFZ_EXTRA: tEco("eventHifzExtra"),
-  TARSEEKH_EXTRA: tEco("eventTarseekhExtra"),
-  MURAJAAH_EXTRA: tEco("eventMurajaahExtra"),
+export const EVENT_KEY: Record<EventType, EconomyKey> = {
+  ATTENDANCE: "eventAttendance",
+  HIZB_EXAM_PASS: "eventHizbExamPass",
+  STAGE_EXAM_PASS: "eventStageExamPass",
+  DAILY_HARVEST: "eventDailyHarvest",
+  PROMOTION: "eventPromotion",
+  QAIDAH_COMPLETE: "eventQaidahComplete",
+  ATTENDANCE_PRESENT: "eventAttendancePresent",
+  ATTENDANCE_LATE: "eventAttendanceLate",
+  ATTENDANCE_ABSENT: "eventAttendanceAbsent",
+  ATTENDANCE_LEFT_NO_PERMISSION: "eventAttendanceLeftNoPermission",
+  HIFZ_DONE: "eventHifzDone",
+  HIFZ_MISSED: "eventHifzMissed",
+  TARSEEKH_DONE: "eventTarseekhDone",
+  TARSEEKH_MISSED: "eventTarseekhMissed",
+  MURAJAAH_DONE: "eventMurajaahDone",
+  MURAJAAH_MISSED: "eventMurajaahMissed",
+  HIFZ_EXTRA: "eventHifzExtra",
+  TARSEEKH_EXTRA: "eventTarseekhExtra",
+  MURAJAAH_EXTRA: "eventMurajaahExtra",
 };
 
 const EMPTY = { id: "", nameAr: "", value: "", grantSource: "TEACHER" as GrantSource, limitPeriod: "NONE" as LimitPeriod, limitCount: "", eventType: "ATTENDANCE" as EventType };
@@ -79,14 +80,15 @@ export function itemToForm(item: Item): typeof EMPTY {
  * التحقّق تمامًا (POST/PATCH على /api/admin/economy)؛ بعد الحفظ يعود للقائمة.
  */
 export function EconomyForm({ initial }: { initial: Item | null }) {
+  const t = useT("economy");
   const router = useRouter();
   const [form, setForm] = useState<typeof EMPTY>(initial ? itemToForm(initial) : EMPTY);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    const t = await token();
-    if (!t) return;
+    const tok = await token();
+    if (!tok) return;
     setSaving(true); setErr(null);
     const body = {
       ...(form.id ? { id: form.id } : {}),
@@ -100,40 +102,40 @@ export function EconomyForm({ initial }: { initial: Item | null }) {
     };
     const res = await fetch("/api/admin/economy", {
       method: form.id ? "PATCH" : "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${t}` },
+      headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
       body: JSON.stringify(body),
     });
     if (res.ok) { router.push(LIST); }
-    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? tEco("errSave")); setSaving(false); }
+    else { const j = (await res.json().catch(() => ({}))) as { error?: string }; setErr(j.error ?? t("errSave")); setSaving(false); }
   }
 
   return (
     <section style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: sp(4), maxWidth: 720 }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: sp(3) }}>
-        <Field label={tEco("fieldName")}><Input value={form.nameAr} onChange={(e) => setForm((f) => ({ ...f, nameAr: e.target.value }))} placeholder={tEco("fieldNamePlaceholder")} /></Field>
-        <Field label={tEco("fieldValue")}><Input type="number" value={form.value} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} placeholder={tEco("fieldValuePlaceholder")} /></Field>
-        <Field label={tEco("fieldSource")}>
+        <Field label={t("fieldName")}><Input value={form.nameAr} onChange={(e) => setForm((f) => ({ ...f, nameAr: e.target.value }))} placeholder={t("fieldNamePlaceholder")} /></Field>
+        <Field label={t("fieldValue")}><Input type="number" value={form.value} onChange={(e) => setForm((f) => ({ ...f, value: e.target.value }))} placeholder={t("fieldValuePlaceholder")} /></Field>
+        <Field label={t("fieldSource")}>
           <Select value={form.grantSource} onChange={(e) => setForm((f) => ({ ...f, grantSource: e.target.value as GrantSource }))}>
-            <option value="TEACHER">{SOURCE_AR.TEACHER}</option>
-            <option value="ADMIN">{SOURCE_AR.ADMIN}</option>
-            <option value="AUTO">{SOURCE_AR.AUTO}</option>
+            <option value="TEACHER">{t(SOURCE_KEY.TEACHER)}</option>
+            <option value="ADMIN">{t(SOURCE_KEY.ADMIN)}</option>
+            <option value="AUTO">{t(SOURCE_KEY.AUTO)}</option>
           </Select>
         </Field>
-        <Field label={tEco("fieldPeriod")}>
+        <Field label={t("fieldPeriod")}>
           <Select value={form.limitPeriod} onChange={(e) => setForm((f) => ({ ...f, limitPeriod: e.target.value as LimitPeriod }))}>
-            <option value="NONE">{PERIOD_AR.NONE}</option>
-            <option value="DAY">{PERIOD_AR.DAY}</option>
-            <option value="WEEK">{PERIOD_AR.WEEK}</option>
+            <option value="NONE">{t(PERIOD_KEY.NONE)}</option>
+            <option value="DAY">{t(PERIOD_KEY.DAY)}</option>
+            <option value="WEEK">{t(PERIOD_KEY.WEEK)}</option>
           </Select>
         </Field>
         {form.limitPeriod !== "NONE" && (
-          <Field label={tEco("fieldLimitCount")}><Input type="number" value={form.limitCount} onChange={(e) => setForm((f) => ({ ...f, limitCount: e.target.value }))} placeholder={tEco("fieldLimitCountPlaceholder")} /></Field>
+          <Field label={t("fieldLimitCount")}><Input type="number" value={form.limitCount} onChange={(e) => setForm((f) => ({ ...f, limitCount: e.target.value }))} placeholder={t("fieldLimitCountPlaceholder")} /></Field>
         )}
         {form.grantSource === "AUTO" && (
-          <Field label={tEco("fieldEvent")}>
+          <Field label={t("fieldEvent")}>
             <Select value={form.eventType} onChange={(e) => setForm((f) => ({ ...f, eventType: e.target.value as EventType }))}>
-              {(Object.keys(EVENT_AR) as EventType[]).map((k) => (
-                <option key={k} value={k}>{EVENT_AR[k]}</option>
+              {(Object.keys(EVENT_KEY) as EventType[]).map((k) => (
+                <option key={k} value={k}>{t(EVENT_KEY[k])}</option>
               ))}
             </Select>
           </Field>
@@ -141,8 +143,8 @@ export function EconomyForm({ initial }: { initial: Item | null }) {
       </div>
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
       <div style={{ display: "flex", gap: sp(2), marginTop: sp(3) }}>
-        <Button onClick={() => void save()} disabled={saving}>{saving ? tEco("saving") : form.id ? tEco("saveEdit") : tEco("add")}</Button>
-        <Button variant="ghost" onClick={() => router.push(LIST)}>{tEco("cancel")}</Button>
+        <Button onClick={() => void save()} disabled={saving}>{saving ? t("saving") : form.id ? t("saveEdit") : t("add")}</Button>
+        <Button variant="ghost" onClick={() => router.push(LIST)}>{t("cancel")}</Button>
       </div>
     </section>
   );
