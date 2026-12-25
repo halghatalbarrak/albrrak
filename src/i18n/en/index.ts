@@ -2,7 +2,7 @@
 // populates real translations. Reference: docs/I18N_GLOSSARY.md.
 // CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
 export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
-export { gamificationAr as gamification } from "@/i18n/ar/gamification";
+export { gamificationEn as gamification } from "./gamification";
 export { attendanceLockEn as attendanceLock } from "./attendance-lock";
 export { displayAr as display } from "@/i18n/ar/display";
 export { maraqiAr as maraqi } from "@/i18n/ar/maraqi";

@@ -129,6 +129,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabMuddakirHafiz", "/admin/muddakir"),
         ...(full ? [tab("tabQuranDay", "/admin/muddakir/quran-day"), tab("tabQuranDayAbsence", "/admin/muddakir/absence"), tab("tabMuddakirListeners", "/admin/muddakir/listeners")] : []),
         ...(mode === "muddakir" && supervises ? [tab("tabMuddakirRecords", "/admin/students")] : []),
+        ...(full && (mode === "muddakir" || !supervises) ? [tab("tabGamification", "/admin/gamification")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
         ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/placement")] : []),
         ...(hasStaff("MANAGER") && !managesUsers ? [tab("tabLoginLinks", "/admin/login-links")] : []),
@@ -149,6 +150,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     push("muddakir", "grpMuddakir", "book", group("muddakirSupervisor", [
       tab("tabMuddakirSupervisorList", "/admin/muddakir"),
       tab("tabMuddakirMeeting", "/muddakir/supervisor"),
+      ...(hasStaff("MANAGER") ? [] : [tab("tabGamification", "/admin/gamification")]),
     ]));
   }
   if ((reciter || hasStaff("EXAMINER")) && !supervises)
