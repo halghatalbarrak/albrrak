@@ -7,7 +7,7 @@ import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Input, Badge, EmptyState, ui, sp } from "@/components/ui";
 import { useT } from "@/i18n/useT";
 
-// شاشة طلبات المُدَّكِر (و٤، §٢): المدير يبتّ المعلّقة (موافقةٌ تُنفَّذ، أو رفضٌ بسبب)، والإداريّ
+// شاشة طلبات مُدَّكِر (و٤، §٢): المدير يبتّ المعلّقة (موافقةٌ تُنفَّذ، أو رفضٌ بسبب)، والإداريّ
 // يرى طلباته ويلغي المعلّق منها. الصلاحيّة مفروضةٌ في الخادم؛ النصّ من قاموس i18n.
 
 type ReqType = "ENROLL" | "ASSIGN_SUPERVISOR" | "SET_MODE" | "SET_SETTING" | "SET_TATHBIT_LADDER" | "SET_POINT_ITEM";

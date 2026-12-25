@@ -39,7 +39,7 @@ const asRoadmap = (programKey: string, entries: Entry[], currentIndex: number): 
   currentKey: currentIndex >= 0 && currentIndex < entries.length ? entries[currentIndex].key : null,
 });
 
-// ── المدّكر: المراحل ٦ ثمّ درجات التثبيت المفعّلة ثمّ الورد الدائم ──
+// ── مدّكر: المراحل ٦ ثمّ درجات التثبيت المفعّلة ثمّ الورد الدائم ──
 export async function muddakirRoadmap(studentId: string, db: PrismaClient = prisma): Promise<Roadmap | null> {
   const profile = await db.muddakirProfile.findUnique({ where: { studentId } });
   if (!profile) return null;
@@ -95,7 +95,7 @@ export async function qaidahRoadmap(studentId: string, db: PrismaClient = prisma
   return asRoadmap(ProgramKey.QAIDAH_MADANIYYAH, entries, currentIndex);
 }
 
-/** خرائط البرامج التي يلتحق بها الطالب (المدّكر/مراقي/القاعدة). WEEKLY مؤجّلٌ (يُعرض في الصفحة). */
+/** خرائط البرامج التي يلتحق بها الطالب (مدّكر/مراقي/القاعدة). WEEKLY مؤجّلٌ (يُعرض في الصفحة). */
 export async function roadmapsForStudent(studentId: string, db: PrismaClient = prisma): Promise<Roadmap[]> {
   const [mud, mar, qai] = await Promise.all([
     muddakirRoadmap(studentId, db).catch(() => null),

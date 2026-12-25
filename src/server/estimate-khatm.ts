@@ -9,7 +9,7 @@
  *   ٤. التاريخ: أيّام الحلقة اللازمة = الباقي ÷ الوتيرة، تُعَدّ من الغد بلا جمعةٍ وسبتٍ ولا إجازةٍ مُدخلة.
  *   ٥. الموعد السابق: الحساب نفسه كما كان قبل ٣٠ يوماً، ممّا قبلها من أدائه. وبمقارنتهما يُعرف التحسّن والتأخّر.
  *
- * حافظ المُدَّكِر: أيّام الحفظ الباقية (أوجهه غير المحفوظة بحصّة مساره) ÷ نسبة أيّامه المُتمّة، بالمدد نفسها. والبرنامج كلّ
+ * حافظ مُدَّكِر: أيّام الحفظ الباقية (أوجهه غير المحفوظة بحصّة مساره) ÷ نسبة أيّامه المُتمّة، بالمدد نفسها. والبرنامج كلّ
  * الأيّام بلا إجازة.
  *
  * ولا تخمين: من لا يمكن حساب موعده يُعاد سببه.
@@ -172,7 +172,7 @@ export async function estimateKhatmDates(studentIds: string[], now: Date = new D
   return new Map(studentIds.map((id) => [id, hafiz.get(id) ?? estimate(id)]));
 }
 
-/** ختمة حافظ المُدَّكِر — لمن له ملفٌّ فيه وحده. */
+/** ختمة حافظ مُدَّكِر — لمن له ملفٌّ فيه وحده. */
 async function estimateHafiz(ids: string[], today: string, db: PrismaClient): Promise<Map<string, KhatmResult>> {
   const profiles = ids.length ? await db.muddakirProfile.findMany({ where: { studentId: { in: ids } }, select: { studentId: true, track: true, phase: true, mode: true, fromNas: true } }) : [];
   if (!profiles.length) return new Map();

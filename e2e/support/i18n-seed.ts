@@ -127,7 +127,7 @@ export async function seedI18n(db: PrismaClient): Promise<Record<string, string>
   await db.circle.create({ data: { nameAr: "Demo deleted", timeSlot: "ASR", gender: "MALE", deletedAt: ago(1), deletedById: id("super") } });
   await db.circleSubstitute.create({ data: { circleId: circle.id, teacherId: id("teacher"), substituteId: id("super"), startsOn: ago(-2), endsOn: ago(-4), createdBy: id("super") } });
 
-  // المدّكر
+  // مدّكر
   await db.muddakirProfile.create({ data: { studentId: id("s-hafiz"), track: 1, pendingTrack: 2, fromNas: false } });
   await db.muddakirSupervision.create({ data: { studentId: id("s-hafiz"), supervisorId: id("msupervisor") } });
   for (let p = 1; p <= 12; p++) await db.muddakirFace.create({ data: { studentId: id("s-hafiz"), page: p, state: p < 6 ? "IN_REVIEW" : p < 9 ? "HEARD" : "IN_RIBAT", weak: p === 7, firstMemorizedOn: ago(20 - p), reviewEnteredOn: p < 6 ? ago(5) : null } });

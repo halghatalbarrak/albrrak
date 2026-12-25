@@ -9,7 +9,7 @@ export const hasSession = (unknown = true): boolean => { try { return keys().len
 /** يرفع الجلسة من هذا المتصفّح وحده دون إبطالها في الخادم، فتعود كما هي عند الخروج من وضع الطالب. */
 export async function forgetSession(): Promise<void> {
   await supabaseBrowser().auth.stopAutoRefresh();
-  // كاش الـAPI في الـService Worker (خطّة المُدَّكِر المخزَّنة): لا يراها الداخل بعده.
+  // كاش الـAPI في الـService Worker (خطّة مُدَّكِر المخزَّنة): لا يراها الداخل بعده.
   try { navigator.serviceWorker?.controller?.postMessage({ type: "clearApi" }); } catch { /* لا بأس */ }
   for (const k of keys()) localStorage.removeItem(k);
 }

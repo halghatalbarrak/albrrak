@@ -5,7 +5,7 @@ import { phoneVariants } from "@/lib/phone";
 import { prisma } from "@/lib/prisma";
 import { muddakirProgramId } from "./muddakir-profile";
 
-// «إلحاق طالب من الحلقات»: الموضع الوحيد الذي يظهر فيه طالبٌ غير ملحقٍ بالمُدَّكِر. البحث في الخادم،
+// «إلحاق طالب من الحلقات»: الموضع الوحيد الذي يظهر فيه طالبٌ غير ملحقٍ بمُدَّكِر. البحث في الخادم،
 // ولا يخرج منه اسمٌ قبل ٣ أحرفٍ أو رقم جوالٍ كامل، ولا أكثر من عشرة.
 
 export const ENROLL_SEARCH_LIMIT = 10;
@@ -24,7 +24,7 @@ const select = {
 const toRow = (s: Prisma.StudentGetPayload<{ select: typeof select }>): EnrollableStudent =>
   ({ studentId: s.id, name: s.user.nameAsInId, circleName: s.enrollments[0]?.circle?.nameAr ?? null });
 
-/** من له قيدٌ نشطٌ ببرنامجٍ غير المُدَّكِر، بجزءٍ من اسمه أو بجواله أو جوال وليّه كاملاً. */
+/** من له قيدٌ نشطٌ ببرنامجٍ غير مُدَّكِر، بجزءٍ من اسمه أو بجواله أو جوال وليّه كاملاً. */
 export async function searchEnrollable(q: string, db: PrismaClient = prisma): Promise<EnrollSearchResult> {
   const query = normalizeArabic(q);
   const phone = /^\+?[\d\s-]+$/.test(query) ? query.replace(/\D/g, "") : null;

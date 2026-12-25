@@ -17,7 +17,7 @@ interface Circle { id: string; nameAr: string; }
 interface RosterRow { studentId: string; name: string; status: string; note: string | null; programKey: string | null; }
 interface Mark { studentId: string; status: string }
 /** marks: حالة كلّ طالبٍ كما ظهرت على الشاشة. وما حُفظ قبل هذا الإصلاح فيه exceptions وحدها (بلا الحاضرين). */
-interface QueuedSession { circleId: string; date: string; /** جانب القائمة (المُدَّكِر). */ q?: string; marks?: Mark[]; exceptions?: Mark[] }
+interface QueuedSession { circleId: string; date: string; /** جانب القائمة (مُدَّكِر). */ q?: string; marks?: Mark[]; exceptions?: Mark[] }
 interface CardData {
   roster: RosterRow[];
   loadState: "loading" | "ready" | "error";

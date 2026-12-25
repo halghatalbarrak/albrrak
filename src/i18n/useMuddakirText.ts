@@ -5,7 +5,7 @@ import { fill, num } from "@/lib/ui-format";
 import { counted } from "./plural";
 import { useLocale, useT } from "./useT";
 
-/** عبارات المُدَّكِر المركّبة باللغة المعروضة: المعدود والمراحل والأوجه. */
+/** عبارات مُدَّكِر المركّبة باللغة المعروضة: المعدود والمراحل والأوجه. */
 export function useMuddakirText() {
   const t = useT("muddakir");
   const locale = useLocale();

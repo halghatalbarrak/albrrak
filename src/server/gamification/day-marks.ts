@@ -7,7 +7,7 @@ import { computeStreak, mergeProgramDays, type DayMark, type DayStatus, type Str
 
 // ═══════════════ علامات الأيّام ومصدر السلسلة (ل٤، §٤) ═══════════════
 //
-// لكلّ برنامجٍ مصدرُ يومٍ قائم. المدّكر إيقاعُه يوميٌّ (MuddakirDay مفتاحه يومٌ مكّيّ)، فيُملأ
+// لكلّ برنامجٍ مصدرُ يومٍ قائم. مدّكر إيقاعُه يوميٌّ (MuddakirDay مفتاحه يومٌ مكّيّ)، فيُملأ
 // تقويميّاً: يومٌ ماضٍ بلا سجلٍّ = تقصير (فائت). مراقي والقاعدة جلساتٌ لا يومٌ يوميّ واضح، ولا
 // تقويمَ أيّام عملٍ موثوقٌ لهما هنا، فنُصدر أيّامَها المسجَّلة فقط بلا كسرٍ اصطناعيّ (لا تقصير
 // للفجوات) — تفسيرٌ متحفّظٌ لا يكسر السلسلة زوراً. (مفتاح DailySession.date صار يوم مكّة،
@@ -21,7 +21,7 @@ const addDays = (iso: string, n: number): string => {
 };
 const isoOf = (d: Date): string => d.toISOString().slice(0, 10);
 
-/** المدّكر: مملوءٌ تقويميّاً من أوّل يومٍ مسجَّل حتى اليوم (فالفوات تقصيرٌ يقطع). */
+/** مدّكر: مملوءٌ تقويميّاً من أوّل يومٍ مسجَّل حتى اليوم (فالفوات تقصيرٌ يقطع). */
 export async function muddakirDayMarks(studentId: string, db: PrismaClient, today: string): Promise<DayMark[]> {
   const from = addDays(today, -WINDOW_DAYS);
   const rows = await db.muddakirDay.findMany({

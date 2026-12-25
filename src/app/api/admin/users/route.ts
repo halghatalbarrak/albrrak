@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     if (typeof b.name !== "string") throw verr("nameRequired");
     if (typeof b.phone !== "string") throw verr("phoneRequired");
     if (!isRoleArray(b.roles)) throw verr("rolesRequired");
-    // حصر الوظائف (و١): وظيفة المدّكر تُسنَد ضمن الإنشاء (الأدوار العامّة فارغةٌ حينها)، ذرّيّاً.
+    // حصر الوظائف (و١): وظيفة مدّكر تُسنَد ضمن الإنشاء (الأدوار العامّة فارغةٌ حينها)، ذرّيّاً.
     const newStaff = isMuddakirRoleArray(b.muddakirRoles) ? b.muddakirRoles : [];
     const res = await createStaff(actor.id, { name: b.name, phone: b.phone, roles: b.roles, muddakirStaff: newStaff });
     return Response.json(res, { status: 201 });
@@ -58,8 +58,8 @@ export async function PATCH(req: Request) {
     if (typeof b.active === "boolean") {
       return Response.json(await setActive(actor.id, b.userId, b.active));
     }
-    // حفظٌ واحد للأدوار العامّة وأدوار المدّكر معاً. وظيفة المدّكر أوّلاً ليَرى setRoles الإسناد الجديد،
-    // فيجوز إفراغ الأدوار العامّة إن حمل المستخدم وظيفة مدّكر (و١). فشل المدّكر يُبلَّغ صراحةً ولا يمنع
+    // حفظٌ واحد للأدوار العامّة وأدوار مدّكر معاً. وظيفة مدّكر أوّلاً ليَرى setRoles الإسناد الجديد،
+    // فيجوز إفراغ الأدوار العامّة إن حمل المستخدم وظيفة مدّكر (و١). فشل مدّكر يُبلَّغ صراحةً ولا يمنع
     // حفظ الأدوار العامّة. ويبقى شرط «دورٌ واحدٌ على الأقلّ من النوعين» في setRoles.
     const hasRoles = isRoleArray(b.roles);
     const hasMuddakir = isMuddakirRoleArray(b.muddakirRoles);

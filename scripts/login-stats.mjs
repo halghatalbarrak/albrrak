@@ -71,7 +71,7 @@ try {
 
     const all = new Map(users.map((u) => [u.id, u]));
     const pick = (fn) => Object.assign(users.filter(fn), { all });
-    report("حفّاظ المُدَّكِر", pick((u) => u.student && !u.student.deletedAt && enrolled.has(u.student.id)), owners, auth, activated);
+    report("حفّاظ مُدَّكِر", pick((u) => u.student && !u.student.deletedAt && enrolled.has(u.student.id)), owners, auth, activated);
     report("أولياء الأمور", pick((u) => u.guardianOf.length > 0), owners, auth, activated);
   }, { timeout: 60_000, maxWait: 20_000 });
 } catch (e) {

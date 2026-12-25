@@ -445,7 +445,7 @@ export async function listRecordableCircles(
   return [...own, ...covered.filter((c) => here.has(c.id))];
 }
 
-/** معلّمٌ في حلقته (أو ما هو موكَّلٌ عليه) حفّاظ، فله حضورهم وتقاريرهم في «المُدَّكِر». */
+/** معلّمٌ في حلقته (أو ما هو موكَّلٌ عليه) حفّاظ، فله حضورهم وتقاريرهم في «مُدَّكِر». */
 export const teachesMuddakir = async (user: { id: string; roles: Role[] }, db: PrismaClient = prisma): Promise<boolean> =>
   user.roles.includes(Role.TEACHER) && (await listRecordableCircles(user.id, "muddakir", db)).length > 0;
 
@@ -666,7 +666,7 @@ export async function decideExcuse(
     // كسولًا عند الرصد (recordSession يقرأ decidedBy من الاعتماد المعتمَد).
     const circleId = existing?.circleId ?? enrollment?.circleId ?? null;
     if (!existing && !enrollment) return;
-    // طالب المدّكر بلا حلقة: لا حضور حلقة.
+    // طالب مدّكر بلا حلقة: لا حضور حلقة.
     if (!circleId) return;
 
     await upsertAttendance(tx, {

@@ -12,7 +12,7 @@ import { assertCanActOnHafiz } from "./muddakir-supervisor";
 import { day, lineOf, setMark } from "./mushaf-mark-store";
 
 // ═══════════════ مواضع الأخطاء على المصحف (بند ١٢) ═══════════════
-// العلامة موضعٌ لا حساب: العدّ يبقى في جداوله (أخطاء الوحدة، والحصاد، وعلاج المُدَّكِر، واليوم القرآنيّ)
+// العلامة موضعٌ لا حساب: العدّ يبقى في جداوله (أخطاء الوحدة، والحصاد، وعلاج مُدَّكِر، واليوم القرآنيّ)
 // وبقواعدها نفسها، ويُستدعى هنا من العلامة بدل إدخاله مرّتين.
 
 // ── التسميع اليوميّ (المعلّم ومن يسمّع بإسناده) ──
@@ -49,7 +49,7 @@ export async function markRecitation(a: ReciteMarkInput, db: PrismaClient = pris
   return { count, ...(await setUnitErrors({ studentId: a.studentId, sessionId, errorCount: count, date: a.date, actorId: a.actorId }, db)) };
 }
 
-// ── المُدَّكِر: لقاء المشرف ──
+// ── مُدَّكِر: لقاء المشرف ──
 
 /** «خطأ» يفتح موضع علاجٍ بمصدر المشرف كما كان يُدخل بالصفحة والسطر، وإزالته تلغي ما فتحته هذه الضغطة. */
 export async function markMeeting(a: { actorId: string; studentId: string; pos: MushafPos; line: number; kind: MarkKind | null }, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
@@ -84,7 +84,7 @@ export async function studentOf(userId: string, asked: unknown, db: PrismaClient
   return mine.id;
 }
 
-/** الطالب نفسه، ووليّ أمره، ومعلّمه وعريف حلقته ومن ينوب اليوم، ومشرفه ومسمّعه في المُدَّكِر، والإدارة. */
+/** الطالب نفسه، ووليّ أمره، ومعلّمه وعريف حلقته ومن ينوب اليوم، ومشرفه ومسمّعه في مُدَّكِر، والإدارة. */
 export async function assertCanSeeMarks(actor: { id: string; roles: Role[] }, studentId: string, db: PrismaClient = prisma): Promise<void> {
   const student = await db.student.findUnique({ where: { id: studentId }, select: { userId: true } });
   if (!student) throw aerr("marksNotYours");

@@ -19,7 +19,7 @@ const MISSED: readonly HafizDayStatus[] = [MuddakirDayStatus.SHORTFALL, "UNRECOR
 export const isDone = (s: HafizDayStatus): boolean => DONE.includes(s);
 export const isMissed = (s: HafizDayStatus): boolean => MISSED.includes(s);
 
-/** فترات قيده في المُدَّكِر بأيّام مكّة، الأقدم أوّلاً. `to` فارغةٌ ⟵ مستمرّ. */
+/** فترات قيده في مُدَّكِر بأيّام مكّة، الأقدم أوّلاً. `to` فارغةٌ ⟵ مستمرّ. */
 export async function enrollmentSpans(db: Db, studentId: string): Promise<{ from: string; to: string | null }[]> {
   const rows = await db.enrollment.findMany({
     where: { studentId, program: { key: ProgramKey.MUDDAKIR } }, orderBy: { startedAt: "asc" }, select: { startedAt: true, endedAt: true },

@@ -181,7 +181,7 @@ export async function listEventsAdmin(actorId: string, db: PrismaClient = prisma
   return _listEvents(db, {});
 }
 
-/** الأحداث المنشورة لوليّ الأمر (أو حافظ المدّكر). */
+/** الأحداث المنشورة لوليّ الأمر (أو حافظ مدّكر). */
 export async function listEventsPublished(db: PrismaClient = prisma): Promise<EventSummary[]> {
   return _listEvents(db, { publishedOnly: true });
 }

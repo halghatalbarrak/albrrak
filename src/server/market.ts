@@ -306,7 +306,7 @@ export async function listSellableItemsForStudent(
 }
 
 /**
- * بيدر الطالب — القاعدة الواحدة للعرض والجَنْي معاً: ما للجميع، وما لجانبه (الحلقات أو المُدَّكِر)،
+ * بيدر الطالب — القاعدة الواحدة للعرض والجَنْي معاً: ما للجميع، وما لجانبه (الحلقات أو مُدَّكِر)،
  * وهديته الخاصّة، وهدية حلقته. وما عداها لا يراه ولا يجنيه.
  */
 async function baydarOf(studentId: string, db: PrismaClient | Prisma.TransactionClient): Promise<Prisma.MarketItemWhereInput> {
@@ -567,7 +567,7 @@ export async function sellToStudentByCode(args: SellArgs, db: PrismaClient = pri
 export interface GuardedStudent {
   studentId: string;
   name: string;
-  /** في المُدَّكِر: رحلته لا يراها وليّ الأمر. */
+  /** في مُدَّكِر: رحلته لا يراها وليّ الأمر. */
   hafiz: boolean;
 }
 

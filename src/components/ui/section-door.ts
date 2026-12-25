@@ -26,7 +26,7 @@ const DOORS: [Door, string[]][] = [
 ];
 const BY_PREFIX = DOORS.flatMap(([d, paths]) => paths.map((p) => [p, d] as const)).sort((a, b) => b[0].length - a[0].length);
 
-/** صفحات إدارة المُدَّكِر يدخلها المشرف والمعلّم أيضاً، ولكلٍّ نصّه بحسب قسمه من الشريط. */
+/** صفحات إدارة مُدَّكِر يدخلها المشرف والمعلّم أيضاً، ولكلٍّ نصّه بحسب قسمه من الشريط. */
 const OF_SECTION: Record<string, string> = { muddakir: "muddakirSupervisor", muddakirCircle: "muddakirCircle" };
 
 export function sectionDoor(pathname: string, section?: string): Door | null {

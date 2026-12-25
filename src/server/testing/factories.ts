@@ -21,7 +21,7 @@ export async function seedMushafFaces(db: PrismaClient) {
   await db.mushafFace.createMany({ data: faces });
 }
 
-/** يبذر حدود الأحزاب الستّين من hizb_boundaries.json (لاشتقاق مراحل المُدَّكِر) — يمسحها resetDb. */
+/** يبذر حدود الأحزاب الستّين من hizb_boundaries.json (لاشتقاق مراحل مُدَّكِر) — يمسحها resetDb. */
 export async function seedHizbBoundaries(db: PrismaClient) {
   const rows = JSON.parse(
     readFileSync(path.join(process.cwd(), "hizb_boundaries.json"), "utf8"),
