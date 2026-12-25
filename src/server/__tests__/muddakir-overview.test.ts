@@ -75,7 +75,7 @@ describe("رئيسيّة «المُدَّكِر»", () => {
 });
 
 describe("لا تختلط أرقام الوضعين", () => {
-  it("الحلقات: العصر والمغرب بلا حفّاظ المُدَّكِر ونقاط وردهم؛ ومن له حلقةٌ يظهر فيها ببيانات حلقته", async () => {
+  it("الحلقات: العصر والمغرب بلا حفّاظ المُدَّكِر ونقاط وردهم، ولو كانت لأحدهم حلقة", async () => {
     const program = await createProgram(prisma, ProgramKey.MARAQI);
     const circle = (nameAr: string, timeSlot: "ASR" | "ISHA") => prisma.circle.create({ data: { nameAr, timeSlot, gender: "MALE", programId: program.id } });
     const asr = await circle("حلقة العصر", "ASR"), isha = await circle("حلقة العشاء", "ISHA");
@@ -83,6 +83,10 @@ describe("لا تختلط أرقام الوضعين", () => {
     const other = await createStudent(prisma);
     await prisma.student.update({ where: { id: other.student.id }, data: { state: "IN_MARAQI" } });
     await prisma.enrollment.create({ data: { studentId: other.student.id, circleId: isha.id, programId: program.id } });
+    // حلقةٌ كلّ من فيها حفّاظٌ لا تظهر في الحلقات، ففيها طالبٌ من طلابها.
+    const boy = await createStudent(prisma);
+    await prisma.student.update({ where: { id: boy.student.id }, data: { state: "IN_MARAQI" } });
+    await prisma.enrollment.create({ data: { studentId: boy.student.id, circleId: asr.id, programId: program.id } });
     const manager = await createUser(prisma, { roles: [Role.SUPER_ADMIN] });
     const item = await prisma.pointItem.create({ data: { nameAr: "بند", value: 5, grantSource: "ADMIN" } });
     const point = (studentId: string, amount: number) => prisma.pointTransaction.create({ data: { studentId, pointItemId: item.id, amount, grantSource: "ADMIN", createdAt: NOW } });
@@ -94,7 +98,7 @@ describe("لا تختلط أرقام الوضعين", () => {
 
     const home = await getAdminHome({ id: manager.id, roles: [Role.SUPER_ADMIN] }, NOW, prisma);
     expect(home.circles.map((c) => c.id)).toEqual([asr.id]);
-    expect(home.kpis).toMatchObject({ students: 0, points: 0 });
+    expect(home.kpis).toMatchObject({ students: 1, points: 0 });
     expect(home.notes).toEqual([]);
     expect(JSON.stringify(home)).not.toContain(only.student.id);
     expect(home).not.toHaveProperty("muddakir");
@@ -102,7 +106,7 @@ describe("لا تختلط أرقام الوضعين", () => {
     const day = await getCirclesDay(null, "2026-06-10");
     expect(JSON.stringify(day)).toContain(asr.id);
     expect(JSON.stringify(day)).not.toContain(isha.id);
-    expect((await listJourneyStudents({ id: manager.id, roles: [Role.SUPER_ADMIN] }, "circles", prisma)).map((s) => s.id)).toEqual([other.student.id]);
+    expect((await listJourneyStudents({ id: manager.id, roles: [Role.SUPER_ADMIN] }, "circles", prisma)).map((s) => s.id).sort()).toEqual([boy.student.id, other.student.id].sort());
     expect((await getMuddakirOverview(prisma, NOW)).hafiz.map((h) => h.studentId).sort()).toEqual([only.student.id, both.student.id].sort());
   });
 });
