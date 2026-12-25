@@ -30,3 +30,9 @@
 .facts dt { color:var(--color-muted); }
 .facts dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
 @media (prefers-reduced-motion:reduce) { .switch::before, .switch::after { transition:none; } }
+.actions { display:flex; gap:8px; flex-wrap:wrap; }
+.actions > a { min-height:44px; }
+.report { display:grid; gap:20px; max-width:820px; }
+.report td, .report th { overflow-wrap:anywhere; }
+.cellName { font-weight:600; background:none !important; white-space:normal !important; }
+.note { margin:8px 0 0; font-size:13px; color:var(--color-muted); }

@@ -80,7 +80,10 @@ export default function AdminEconomyPage() {
                 <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{t(k)} <b>{num(items.filter(inTab(k)).length, locale)}</b></button>
               ))}
             </div>
-            <Link className={m.btnPrimary} href={`${LIST}/new`}>{t("newItem")}</Link>
+            <div className={s.actions}>
+              <Link className={m.btn} data-testid="open-reality" href={`${LIST}/report`}>{t("realTitle")}</Link>
+              <Link className={m.btnPrimary} href={`${LIST}/new`}>{t("newItem")}</Link>
+            </div>
           </div>
           {items.length === 0 && <p className={m.empty}>{t("listEmpty")}</p>}
           {(["tabEarn", "tabDeduct"] as const).filter((g) => tab === "tabAll" || tab === g).map((g) => {
