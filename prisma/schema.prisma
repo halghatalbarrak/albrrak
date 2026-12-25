@@ -1129,6 +1129,7 @@ model MarketItem {
   imageUrls  String[]    @default([])
   categoryId String?     // بلا FK (نمط الترحيلات المتأخّرة الآمن)
   scope      MarketScope @default(ALL)
+  priceRiyal Float? // السعر بالريال — للإدارة وحدها؛ منه تُقترح النقاط وتُحسب الميزانية
 
   @@index([approvalStatus])
   @@index([targetStudentId])
@@ -1138,6 +1139,25 @@ model MarketItem {
   @@index([sortOrder])
   @@index([donorGuardianId])
   @@index([audience])
+}
+
+// اقتراح طالبٍ هديةً للبيدر. القبول ينشئ ثمرةً (marketItemId)، والسبب مطلوبٌ في الحالين.
+// seenAt: متى رأى الطالب القرار (تنبيهه حتى يراه). بلا FK (نمط المتأخّرة).
+model GiftSuggestion {
+  id             String             @id @default(cuid())
+  studentId      String
+  nameAr         String
+  reason         String?
+  status         MarketItemApproval @default(PENDING)
+  decisionReason String?
+  marketItemId   String?
+  decidedById    String?
+  decidedAt      DateTime?
+  seenAt         DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@index([studentId])
+  @@index([status])
 }
 
 // تصنيفات بنود البيدر — بلا FK (نمط المتأخّرة). الإدارة تُنشئها وتعطّلها.

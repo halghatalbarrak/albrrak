@@ -3,12 +3,13 @@
 // ٢) الطاقم النشط حسب الدور (MANAGER/ADMIN/SUPERVISOR/EXAMINER)
 // ٣) عدد الإسنادات النشطة (حافظ ← مشرف)
 // ٤) ملفّات حفّاظٍ بلا قيدٍ نشطٍ في المُدَّكِر (لا تظهر في صفحاته)
+// ٦) قواعد نقاط المُدَّكِر التلقائيّة: كم منها يعمل، وكم حافظاً كسب منها أو من غيرها — أعدادٌ فقط
 // ٥) موضع بدايةٍ محفوظ (startPage) لم يُطبَّق على الأوجه — العدد فقط
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 try {
-  const [modes, staff, sups, outside, positions] = await Promise.all([
+  const [modes, staff, sups, outside, positions, rules, earned] = await Promise.all([
     prisma.$queryRaw`
       SELECT mode, COUNT(*)::int AS cnt
       FROM "MuddakirProfile"
@@ -41,6 +42,16 @@ try {
       LEFT JOIN (SELECT "studentId", MAX(page) AS last FROM "MuddakirFace" WHERE state <> 'NEW' GROUP BY 1) f ON f."studentId" = p."studentId"
       WHERE p."startPage" IS NOT NULL AND NOT p."fromNas"
     `,
+    prisma.$queryRaw`
+      SELECT r."eventType"::text AS kind, COUNT(*)::int AS cnt, COUNT(*) FILTER (WHERE r.active AND i.active)::int AS live
+      FROM "AutoGrantRule" r JOIN "PointItem" i ON i.id = r."pointItemId"
+      WHERE r."eventType"::text LIKE 'MUDDAKIR%' GROUP BY 1 ORDER BY 1
+    `,
+    prisma.$queryRaw`
+      SELECT COUNT(*)::int AS hafiz, COUNT(t."studentId")::int AS with_points
+      FROM (SELECT DISTINCT e."studentId" FROM "Enrollment" e JOIN "Program" g ON g.id = e."programId" WHERE g.key = 'MUDDAKIR' AND e."endedAt" IS NULL) h
+      LEFT JOIN (SELECT DISTINCT "studentId" FROM "PointTransaction" WHERE amount > 0) t ON t."studentId" = h."studentId"
+    `,
   ]);
 
   console.log("\nجدول تشخيص مُدَّكِر (قراءة فقط)\n");
@@ -67,6 +78,7 @@ try {
   console.log(`\n٣) الإسنادات النشطة (حافظ ← مشرف): ${supCnt}`);
   console.log(`٤) ملفّات بلا قيدٍ نشطٍ في مُدَّكِر: في برنامجٍ آخر ${outside[0].other} · بلا أيّ قيد ${outside[0].none}`);
   console.log(`٥) موضع بداية محفوظ: ${positions[0].saved} · منه لم يُطبَّق: ${positions[0].unapplied}`);
+  console.log(`٦) قواعد نقاط المُدَّكِر التلقائيّة: ${rules.length ? rules.map((r) => `${r.kind} ${r.live}/${r.cnt}`).join(" · ") : "لا قاعدة"} · حفّاظ كسبوا نقاطاً: ${earned[0].with_points} من ${earned[0].hafiz}`);
 
 } catch (e) {
   console.error("❌ خطأ:", e?.message);

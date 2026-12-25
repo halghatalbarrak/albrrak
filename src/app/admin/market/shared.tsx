@@ -6,6 +6,9 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, Input, Field, ui, sp, Select } from "@/components/ui";
 import { compressImage } from "@/lib/compress-image";
 import { useT } from "@/i18n/useT";
+import { call } from "@/components/baydar/client";
+import type { MarketPricing } from "@/lib/market-price";
+import { usePrice } from "./price";
 
 export interface Item {
   id: string;
@@ -18,13 +21,16 @@ export interface Item {
   sortOrder: number;
   categoryId: string | null;
   scope: "ALL" | "CIRCLES" | "MUDDAKIR";
+  priceRiyal: number | null;
+  /** خاصّةٌ بطالبٍ أو حلقة. */
+  only: string | null;
   active: boolean;
 }
 
 export interface Category { id: string; nameAr: string; sortOrder: number; active: boolean }
 
 const EMPTY = {
-  id: "", nameAr: "", descriptionAr: "", pricePoints: "", stock: "", imageUrl: "",
+  id: "", nameAr: "", descriptionAr: "", stock: "", imageUrl: "",
   imageUrls: [] as string[], sortOrder: "0", categoryId: "", scope: "ALL" as "ALL" | "CIRCLES" | "MUDDAKIR",
 };
 
@@ -38,7 +44,7 @@ export const LIST = "/admin/market";
 export function itemToForm(item: Item): typeof EMPTY {
   return {
     id: item.id, nameAr: item.nameAr, descriptionAr: item.descriptionAr,
-    pricePoints: String(item.pricePoints), stock: item.stock == null ? "" : String(item.stock),
+    stock: item.stock == null ? "" : String(item.stock),
     imageUrl: item.imageUrl ?? "", imageUrls: item.imageUrls ?? [],
     sortOrder: String(item.sortOrder ?? 0), categoryId: item.categoryId ?? "",
     scope: item.scope ?? "ALL",
@@ -49,6 +55,9 @@ export function MarketForm({ initial }: { initial: Item | null }) {
   const t = useT("market");
   const router = useRouter();
   const [form, setForm] = useState<typeof EMPTY>(initial ? itemToForm(initial) : EMPTY);
+  const [pricing, setPricing] = useState<MarketPricing | null>(null);
+  const price = usePrice({ riyal: initial?.priceRiyal ?? null, points: initial?.pricePoints ?? null }, pricing);
+  useEffect(() => { void call<{ pricing: MarketPricing }>("/api/admin/market/settings").then((r) => setPricing(r.data?.pricing ?? null)); }, []);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [cats, setCats] = useState<Category[]>([]);
@@ -95,7 +104,7 @@ export function MarketForm({ initial }: { initial: Item | null }) {
       ...(form.id ? { id: form.id } : {}),
       nameAr: form.nameAr.trim(),
       descriptionAr: form.descriptionAr.trim(),
-      pricePoints: Number(form.pricePoints),
+      ...price.body,
       stock: form.stock.trim() === "" ? null : Number(form.stock),
       imageUrl: form.imageUrl.trim() || null,
       imageUrls: form.imageUrls.filter(Boolean),
@@ -114,13 +123,12 @@ export function MarketForm({ initial }: { initial: Item | null }) {
 
   return (
     <section style={{ background: ui.color.surface, border: `1px solid ${ui.color.border}`, borderRadius: ui.radius.lg, padding: sp(4), maxWidth: 800 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: sp(3) }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: sp(3) }}>
         <Field label={t("formName")}>
           <Input value={form.nameAr} onChange={(e) => setForm((f) => ({ ...f, nameAr: e.target.value }))} placeholder={t("formNamePlaceholder")} />
         </Field>
-        <Field label={t("formPrice")}>
-          <Input type="number" value={form.pricePoints} onChange={(e) => setForm((f) => ({ ...f, pricePoints: e.target.value }))} placeholder={t("formPricePlaceholder")} />
-        </Field>
+        {price.fields}
+        {price.hint && <div style={{ gridColumn: "1 / -1" }}>{price.hint}</div>}
         <Field label={t("formStock")}>
           <Input type="number" value={form.stock} onChange={(e) => setForm((f) => ({ ...f, stock: e.target.value }))} placeholder={t("formStockPlaceholder")} />
         </Field>
@@ -133,12 +141,12 @@ export function MarketForm({ initial }: { initial: Item | null }) {
             {cats.map((c) => <option key={c.id} value={c.id}>{c.nameAr}</option>)}
           </Select>
         </Field>
-        <Field label={t("formScope")}>
-          <Select value={form.scope} onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value as typeof form.scope }))}>
+        <Field label={t("showTo")}>
+          {initial?.only ? <p style={{ margin: 0, minHeight: 42, display: "flex", alignItems: "center" }}>{initial.only}</p> : <Select value={form.scope} onChange={(e) => setForm((f) => ({ ...f, scope: e.target.value as typeof form.scope }))}>
             <option value="ALL">{t("scopeAll")}</option>
             <option value="CIRCLES">{t("scopeCircles")}</option>
             <option value="MUDDAKIR">{t("scopeMuddakir")}</option>
-          </Select>
+          </Select>}
         </Field>
         <Field label={t("formDescription")} style={{ gridColumn: "1 / -1" }}>
           <Input value={form.descriptionAr} onChange={(e) => setForm((f) => ({ ...f, descriptionAr: e.target.value }))} placeholder={t("formDescriptionPlaceholder")} />
@@ -168,7 +176,7 @@ export function MarketForm({ initial }: { initial: Item | null }) {
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: "none" }}
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadImage(f); e.target.value = ""; }}
             />
-            <Button variant="ghost" size="sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
+            <Button variant="ghost" size="sm" style={{ minHeight: 44 }} disabled={uploading} onClick={() => fileRef.current?.click()}>
               {uploading ? t("formImageUploading") : t("formImageUpload")}
             </Button>
           </>

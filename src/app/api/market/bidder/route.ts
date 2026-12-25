@@ -1,21 +1,18 @@
-import { listBidderForStudent } from "@/server/market";
-import { getBalance } from "@/server/economy";
-import { requireAuth } from "@/server/auth";
+import { getBalance, getMyLedger } from "@/server/economy";
 import { errorResponse } from "@/server/http";
+import { requireKidOrAuth } from "@/server/kid-mode";
+import { listBidderForStudent } from "@/server/market";
 
-// GET /api/market/bidder?studentId=&categoryId= — بيدر الطالب (نافذةٌ للعرض) للطالب نفسه أو وليّه.
-// بلا studentId: بيدر الحساب نفسه إن كان طالبًا. لا يكشف مصدر الثمرة (م٦ب-٢).
-// إذا أُرسل studentId: يُضاف رصيده في الردّ لاستخدام وليّ الأمر في «صفحتي».
-// إذا أُرسل categoryId: تصفيةٌ بالتصنيف.
+// GET /api/market/bidder?studentId=&categoryId= — البيدر للعرض: الطالب بيدرَه ورصيدَه (من حسابه أو من «وضع الطالب»)،
+// ووليّ الأمر بيدر ابنه (studentId) ورصيدَه، ومن سواهما المعروضَ لعامّة الطلاب بلا رصيد. لا يكشف مُهدي الثمرة.
 export async function GET(req: Request) {
   try {
-    const actor = await requireAuth(req);
+    const actor = await requireKidOrAuth(req);
     const url = new URL(req.url);
     const studentId = url.searchParams.get("studentId") ?? undefined;
-    const categoryId = url.searchParams.get("categoryId") ?? undefined;
-    const items = await listBidderForStudent(actor.id, studentId, categoryId);
-    const balance = studentId ? await getBalance(studentId) : null;
-    return Response.json(balance !== null ? { items, balance } : { items });
+    const items = await listBidderForStudent(actor.id, studentId, url.searchParams.get("categoryId"));
+    const balance = studentId ? await getBalance(studentId) : (await getMyLedger(actor.id))?.balance;
+    return Response.json(balance === undefined ? { items } : { items, balance }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

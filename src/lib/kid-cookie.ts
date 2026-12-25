@@ -2,4 +2,4 @@
 export const KID_COOKIE = "albrrak.kid";
 /** ما يصل إليه المتصفّح في وضع الطالب، وما عداه مردودٌ من الخادم. */
 export const kidMayOpen = (path: string): boolean =>
-  path === "/kid" || path === "/api/kid" || path === "/api/mushaf/marks" || path === "/api/mushaf/fonts";
+  path === "/kid" || path === "/api/kid" || path === "/api/mushaf/marks" || path === "/api/mushaf/fonts" || path === "/api/market/bidder" || path === "/api/market/suggestions";

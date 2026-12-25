@@ -9,6 +9,7 @@ import { ApprovalKind, ApprovalStatus, Role, type PrismaClient } from "@prisma/c
 import { prisma } from "@/lib/prisma";
 import { listApplicationsForReview } from "./application";
 import { listPendingGraduations, type PendingGraduation } from "./graduation";
+import { listSuggestionsForAdmin } from "./gift-suggestions";
 import { listPendingGuardianGifts, listUndeliveredPurchases } from "./market";
 import { listPendingRequests } from "./muddakir-requests";
 import { muddakirCaps } from "./muddakir-staff";
@@ -93,12 +94,13 @@ export interface PendingViewer { id: string; roles: Role[] }
 export async function listPendingFor(viewer: PendingViewer, db: PrismaClient = prisma) {
   const decides = viewer.roles.some((r) => r === Role.CIRCLE_MANAGER || r === Role.SUPER_ADMIN);
   const caps = await muddakirCaps(db, viewer);
-  const [applications, deliveries, gifts, approvals, muddakir] = await Promise.all([
+  const [applications, deliveries, gifts, approvals, muddakir, suggestions] = await Promise.all([
     decides ? listApplicationsForReview(db) : [],
     decides ? listUndeliveredPurchases(db) : [],
     decides ? listPendingGuardianGifts(viewer.id, db) : [],
     decides ? listPendingApprovals("circles", db) : { transitions: [], graduations: [], others: [] },
     caps.manage ? listPendingRequests(db) : [],
+    decides ? listSuggestionsForAdmin(viewer.id, db).then((x) => x.pending) : [],
   ]);
-  return { applications, deliveries, gifts, approvals, muddakir };
+  return { applications, deliveries, gifts, approvals, muddakir, suggestions };
 }

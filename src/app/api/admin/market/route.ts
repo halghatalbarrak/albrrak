@@ -34,6 +34,7 @@ function readItemBody(body: Record<string, unknown>): MarketItemInput {
     categoryId: typeof body.categoryId === "string" ? body.categoryId : null,
     scope: (typeof body.scope === "string" && Object.values(MarketScope).includes(body.scope as MarketScope))
       ? (body.scope as MarketScope) : MarketScope.ALL,
+    priceRiyal: body.priceRiyal == null ? null : typeof body.priceRiyal === "number" ? body.priceRiyal : NaN,
   };
 }
 

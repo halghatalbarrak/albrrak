@@ -55,4 +55,5 @@ export const kidRu = {
   loadFailed: "Экран не загрузился. Проверьте интернет.",
   retry: "Повторить",
   simple: "Мой простой экран",
+  baydar: "Аль-Байдар",
 } as const;

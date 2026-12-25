@@ -55,4 +55,5 @@ export const kidAr = {
   loadFailed: "لم تُحمَّل الشاشة. تحقق من الإنترنت.",
   retry: "أعد المحاولة",
   simple: "شاشتي المبسطة",
+  baydar: "البيدر",
 } as const;

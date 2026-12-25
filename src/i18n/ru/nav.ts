@@ -84,7 +84,6 @@ export const navRu: Record<NavKey, string> = {
   grpMuddakirExam: "Чтение Аль-Муддакир",
   grpSettings: "Настройки",
   grpTrash: "Архив",
-  grpMarket: "Аль-Байдар",
   grpLearn: "Учёба",
   grpMessages: "Сообщения",
   grpDonor: "Спонсор",

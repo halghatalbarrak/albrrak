@@ -31,7 +31,7 @@ export function CodeSection({ hasOwnStudent }: { hasOwnStudent: boolean }) {
       const t = await token();
       if (!t) return;
       const res = await fetch("/api/me/guarded", { headers: { authorization: `Bearer ${t}` } });
-      if (res.ok) setGuarded(((await res.json()) as { students: Guarded[] }).students);
+      if (res.ok) setGuarded(((await res.json()) as { students?: Guarded[] }).students ?? []);
     })();
   }, []);
 

@@ -28,8 +28,8 @@ const MOCK_CATS = [
 ];
 
 const MOCK_ITEMS = [
-  { id: "item-1", nameAr: "قلم رصاص", descriptionAr: "قلم جيّد", imageUrl: null, imageUrls: [], pricePoints: 10, stock: 5, categoryId: "cat-1", sortOrder: 0, scope: "ALL", active: true },
-  { id: "item-2", nameAr: "كتاب قصص", descriptionAr: "", imageUrl: null, imageUrls: [], pricePoints: 50, stock: null, categoryId: "cat-2", sortOrder: 1, scope: "ALL", active: true },
+  { id: "item-1", nameAr: "قلم رصاص", descriptionAr: "قلم جيّد", imageUrl: null, imageUrls: [], pricePoints: 10, stock: 5, categoryId: "cat-1", category: "قرطاسية", sortOrder: 0, scope: "ALL", active: true },
+  { id: "item-2", nameAr: "كتاب قصص", descriptionAr: "", imageUrl: null, imageUrls: [], pricePoints: 50, stock: null, categoryId: "cat-2", category: "كتب", sortOrder: 1, scope: "ALL", active: true },
 ];
 
 function mockSession(session: string) {

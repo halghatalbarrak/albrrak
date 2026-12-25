@@ -348,12 +348,12 @@ export function NextEvent({ data }: P) {
 
 type RequestKind = AdminHomeData["requests"][number]["kind"];
 const REQUEST_HREF: Record<RequestKind, string> = {
-  application: "/admin/applications", approval: "/admin/approvals", purchase: "/admin/market/orders", gift: "/admin/market",
+  application: "/admin/applications", approval: "/admin/approvals", purchase: "/admin/market/orders", gift: "/admin/market", suggestion: "/admin/market",
 };
 
 /** الأنواع التي فيها ما ينتظر، بأعدادها. نوعٌ واحد ⟵ المؤشّر يفتح صفحته؛ أكثر ⟵ يفتح قائمتها هنا. */
 function waitingKinds({ kpis: { requests: r } }: AdminHomeData): { kind: RequestKind; count: number }[] {
-  const all: [RequestKind, number][] = [["application", r.applications], ["approval", r.approvals], ["purchase", r.deliveries], ["gift", r.gifts]];
+  const all: [RequestKind, number][] = [["application", r.applications], ["approval", r.approvals], ["purchase", r.deliveries], ["gift", r.gifts], ["suggestion", r.suggestions]];
   return all.filter(([, count]) => count > 0).map(([kind, count]) => ({ kind, count }));
 }
 

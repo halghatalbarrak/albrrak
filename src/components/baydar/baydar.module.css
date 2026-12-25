@@ -1,0 +1,50 @@
+/* البيدر: شبكة الثمار، والرصيد، والاقتراحات، وقوائم الإدارة. */
+.page { display:flex; flex-direction:column; gap:16px; max-width:980px; }
+.page h2 { margin:0; font:700 17px var(--font-sans); }
+.page p { margin:0; }
+.page button:not([role="switch"]), .box button { min-height:44px !important; }
+.hero { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 18px; border-radius:18px; background:var(--color-primary); color:var(--color-on-primary); }
+.hero small { display:block; font-size:14px; opacity:.85; }
+.hero b { font-size:34px; line-height:1.2; font-weight:700; }
+.acts { display:flex; gap:8px; flex-wrap:wrap; }
+.acts > a, .acts > button, .tap { min-height:44px !important; }
+.between { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+.card { position:relative; box-sizing:border-box; width:100%; height:100%; display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); color:var(--color-text); font:15px var(--font-sans); text-align:start; text-decoration:none; }
+button.card { cursor:pointer; }
+button.card:disabled { cursor:not-allowed; opacity:.55; }
+.card b { font-weight:700; overflow-wrap:anywhere; }
+.picture, .thumb { flex:none; display:grid; place-items:center; overflow:hidden; border-radius:12px; background:var(--color-soft); color:var(--color-bronze-hover); }
+.picture { width:100%; height:110px; }
+.picture svg { width:56px; height:56px; }
+.thumb { width:48px; height:48px; }
+.thumb svg { width:28px; height:28px; }
+.picture img, .thumb img { width:100%; height:100%; object-fit:cover; }
+.points { font-weight:700; color:var(--color-bronze-hover); white-space:nowrap; }
+.foot { margin-top:auto; display:flex; flex-direction:column; gap:6px; }
+.bar { height:8px; border-radius:999px; background:var(--color-soft); overflow:hidden; }
+.bar > i { display:block; height:100%; border-radius:999px; background:var(--color-bronze); }
+.bar > .full { background:var(--color-success); }
+.bar > .over { background:var(--color-danger); }
+.sub { font-size:13px; color:var(--color-muted); overflow-wrap:anywhere; }
+.good { font-size:13px; font-weight:600; color:var(--color-success); }
+.list { list-style:none; margin:0; padding:0; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); overflow:hidden; }
+.list > li { padding:12px; display:flex; flex-direction:column; gap:8px; }
+.list > li + li { border-top:1px solid var(--color-border); }
+.row { display:flex; align-items:center; gap:12px; min-width:0; }
+.row > .grow { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.grow b { overflow-wrap:anywhere; }
+.tags { display:flex; gap:4px; flex-wrap:wrap; }
+.box { padding:14px 16px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-surface); display:flex; flex-direction:column; gap:10px; }
+.alert { border-color:var(--color-success); background:var(--color-ok-bg); }
+.reason { font-size:14px; padding:8px 12px; border-radius:10px; background:var(--color-soft); overflow-wrap:anywhere; }
+.fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; align-items:end; }
+.big { font-size:20px; font-weight:700; }
+.unset { font-size:13px; font-weight:700; color:var(--color-danger); white-space:nowrap; }
+.link { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; box-sizing:border-box; padding:10px 14px; margin-bottom:12px; border:1px solid var(--color-border); border-radius:14px; background:var(--color-surface); color:var(--color-text); font-weight:700; text-decoration:none; }
+.scan { width:100%; max-width:320px; border-radius:16px; overflow:hidden; }
+.codeInput { direction:ltr; text-align:center; text-transform:uppercase; letter-spacing:.25em; font-size:20px !important; min-height:52px; }
+.change { display:flex; align-items:center; gap:10px; font-size:15px; }
+.change input { width:20px; height:20px; flex:none; accent-color:var(--color-success); }
+.change > span { flex:1; min-width:0; overflow-wrap:anywhere; }
+.confirm { position:sticky; bottom:calc(12px + env(safe-area-inset-bottom)); border-color:var(--color-success); }

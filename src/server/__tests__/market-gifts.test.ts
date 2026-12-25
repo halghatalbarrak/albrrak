@@ -46,14 +46,16 @@ async function makeCode(studentId: string): Promise<string> {
 }
 
 describe("إضافة ثمرة الوليّ (م6ب-2) — GUARDIAN ولأبنائه فقط", () => {
-  it("الوليّ يضيف ثمرةً لابنه ← تبدأ PENDING بقيمةٍ مقترحة، مصدرها الوليّ", async () => {
+  it("الوليّ يضيف ثمرةً لابنه ← تبدأ PENDING بنقاطٍ مقترحةٍ من سعرها (السعر + 200)، مصدرها الوليّ", async () => {
     const { guardian, child } = await scaffold();
     const gift = await addGuardianGift(guardian.id, {
-      nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id,
+      nameAr: "دراجة", priceRiyal: 50, stock: 2, targetStudentId: child.id,
     });
     expect(gift.approvalStatus).toBe(MarketItemApproval.PENDING);
-    expect(gift.pricePoints).toBe(50);
-    expect(gift.proposedPricePoints).toBe(50);
+    expect(gift.priceRiyal).toBe(50);
+    expect(gift.stock).toBe(2);
+    expect(gift.pricePoints).toBe(250);
+    expect(gift.proposedPricePoints).toBe(250);
     expect(gift.addedByUserId).toBe(guardian.id);
     expect(gift.targetStudentId).toBe(child.id);
   });
@@ -61,21 +63,21 @@ describe("إضافة ثمرة الوليّ (م6ب-2) — GUARDIAN ولأبنائ
   it("غير GUARDIAN يضيف ثمرة وليّ ← يُرفض", async () => {
     const { manager, child } = await scaffold();
     await expect(
-      addGuardianGift(manager.id, { nameAr: "x", proposedPricePoints: 10, targetStudentId: child.id }),
+      addGuardianGift(manager.id, { nameAr: "x", priceRiyal: 10, targetStudentId: child.id }),
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 
   it("وليٌّ يضيف ثمرةً لغير ابنه ← يُرفض", async () => {
     const { guardian, other } = await scaffold();
     await expect(
-      addGuardianGift(guardian.id, { nameAr: "x", proposedPricePoints: 10, targetStudentId: other.id }),
+      addGuardianGift(guardian.id, { nameAr: "x", priceRiyal: 10, targetStudentId: other.id }),
     ).rejects.toBeInstanceOf(AuthorizationError);
   });
 
-  it("قيمةٌ مقترحةٌ غير موجبة ← تُرفض", async () => {
+  it("سعرٌ غير موجب ← يُرفض", async () => {
     const { guardian, child } = await scaffold();
     await expect(
-      addGuardianGift(guardian.id, { nameAr: "x", proposedPricePoints: 0, targetStudentId: child.id }),
+      addGuardianGift(guardian.id, { nameAr: "x", priceRiyal: 0, targetStudentId: child.id }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
 });
@@ -83,7 +85,7 @@ describe("إضافة ثمرة الوليّ (م6ب-2) — GUARDIAN ولأبنائ
 describe("عرض البيدر للطالب — المعتمَد فقط، بلا كشف المصدر", () => {
   it("ثمرة PENDING لا تظهر في بيدر الطالب؛ وبعد الاعتماد تظهر", async () => {
     const { manager, guardian, child, childUser } = await scaffold();
-    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });
+    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", priceRiyal: 50, targetStudentId: child.id });
 
     // PENDING ⟵ لا تظهر.
     expect((await listBidderForStudent(childUser.id, child.id)).map((i) => i.id)).not.toContain(gift.id);
@@ -98,42 +100,44 @@ describe("عرض البيدر للطالب — المعتمَد فقط، بلا 
 
   it("ثمرةٌ موجَّهةٌ لطالبٍ لا تظهر في بيدر طالبٍ آخر", async () => {
     const { manager, guardian, child, other, otherUser } = await scaffold();
-    const gift = await addGuardianGift(guardian.id, { nameAr: "خاصّة", proposedPricePoints: 20, targetStudentId: child.id });
+    const gift = await addGuardianGift(guardian.id, { nameAr: "خاصّة", priceRiyal: 20, targetStudentId: child.id });
     await approveGuardianGift(manager.id, gift.id, 20);
     expect((await listBidderForStudent(otherUser.id, other.id)).map((i) => i.id)).not.toContain(gift.id);
   });
 
   it("الثمرة العامّة المعتمَدة تظهر لكلّ الطلاب", async () => {
     const { manager, guardian, other, otherUser } = await scaffold();
-    const gift = await addGuardianGift(guardian.id, { nameAr: "عامّة", proposedPricePoints: 15 }); // بلا target
+    const gift = await addGuardianGift(guardian.id, { nameAr: "عامّة", priceRiyal: 15 }); // بلا target
     await approveGuardianGift(manager.id, gift.id, 15);
     expect((await listBidderForStudent(otherUser.id, other.id)).map((i) => i.id)).toContain(gift.id);
   });
 
   it("لا يكشف المصدر: عناصر البيدر لا تحمل addedBy إطلاقًا", async () => {
     const { manager, guardian, child, childUser } = await scaffold();
-    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });
+    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", priceRiyal: 50, targetStudentId: child.id });
     await approveGuardianGift(manager.id, gift.id, 50);
     const item = (await listBidderForStudent(childUser.id, child.id)).find((i) => i.id === gift.id)!;
-    expect(Object.keys(item).sort()).toEqual(["categoryId", "descriptionAr", "id", "imageUrl", "imageUrls", "nameAr", "pricePoints", "stock"]);
+    expect(Object.keys(item).sort()).toEqual(["category", "categoryId", "descriptionAr", "id", "imageUrl", "imageUrls", "nameAr", "pricePoints", "stock"]);
   });
 });
 
 describe("اعتماد/رفض الإدارة", () => {
   it("قائمة المعلّقة للإدارة تحمل المقترِح والطالب المستهدف؛ وغير الإدارة يُرفض", async () => {
     const { manager, guardian, child } = await scaffold();
-    await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });
+    await addGuardianGift(guardian.id, { nameAr: "دراجة", priceRiyal: 50, targetStudentId: child.id });
     const pending = await listPendingGuardianGifts(manager.id);
     expect(pending).toHaveLength(1);
     expect(pending[0].proposedByName).toBeTruthy();
-    expect(pending[0].targetStudentName).toBeTruthy();
+    expect(pending[0]).toMatchObject({ audience: "STUDENT", suggestedPoints: 250 });
+    expect(pending[0].only).toBeTruthy();
     await expect(listPendingGuardianGifts(guardian.id)).rejects.toBeInstanceOf(AuthorizationError);
   });
 
   it("الرفض ← REJECTED فلا تظهر في البيدر", async () => {
     const { manager, guardian, child, childUser } = await scaffold();
-    const gift = await addGuardianGift(guardian.id, { nameAr: "x", proposedPricePoints: 10, targetStudentId: child.id });
-    await rejectGuardianGift(manager.id, gift.id);
+    const gift = await addGuardianGift(guardian.id, { nameAr: "x", priceRiyal: 10, targetStudentId: child.id });
+    await expect(rejectGuardianGift(manager.id, gift.id, " ")).rejects.toBeInstanceOf(ValidationError); // السبب مطلوب
+    await rejectGuardianGift(manager.id, gift.id, "غير مناسبة");
     expect((await listBidderForStudent(childUser.id, child.id)).map((i) => i.id)).not.toContain(gift.id);
   });
 
@@ -148,7 +152,7 @@ describe("الجَنْي يحترم الاعتماد والتوجيه", () => {
   it("لا تُجنى ثمرةٌ PENDING", async () => {
     const { seller, guardian, child } = await scaffold();
     await fund(child.id, 100);
-    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });
+    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", priceRiyal: 50, targetStudentId: child.id });
     const code = await makeCode(child.id);
     await expect(
       sellToStudentByCode({ sellerUserId: seller.id, code, marketItemId: gift.id }),
@@ -159,7 +163,7 @@ describe("الجَنْي يحترم الاعتماد والتوجيه", () => {
   it("لا يجني طالبٌ ثمرةً موجَّهةً لطالبٍ آخر", async () => {
     const { manager, seller, guardian, child, other } = await scaffold();
     await fund(other.id, 100);
-    const gift = await addGuardianGift(guardian.id, { nameAr: "خاصّة", proposedPricePoints: 20, targetStudentId: child.id });
+    const gift = await addGuardianGift(guardian.id, { nameAr: "خاصّة", priceRiyal: 20, targetStudentId: child.id });
     await approveGuardianGift(manager.id, gift.id, 20);
     const code = await makeCode(other.id); // كود الطالب الآخر
     await expect(
@@ -170,7 +174,7 @@ describe("الجَنْي يحترم الاعتماد والتوجيه", () => {
   it("الجَنْي الناجح لثمرة الوليّ المعتمَدة الموجَّهة لابنه — خصمٌ في دفتر م6أ", async () => {
     const { manager, seller, guardian, child } = await scaffold();
     await fund(child.id, 60);
-    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", proposedPricePoints: 50, targetStudentId: child.id });
+    const gift = await addGuardianGift(guardian.id, { nameAr: "دراجة", priceRiyal: 50, targetStudentId: child.id });
     await approveGuardianGift(manager.id, gift.id, 40); // الإدارة عدّلت القيمة
     const code = await makeCode(child.id);
     const res = await sellToStudentByCode({ sellerUserId: seller.id, code, marketItemId: gift.id });

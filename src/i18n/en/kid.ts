@@ -55,4 +55,5 @@ export const kidEn = {
   loadFailed: "The screen did not load. Check your internet.",
   retry: "Try again",
   simple: "My simple screen",
+  baydar: "Al-Baydar",
 } as const;
