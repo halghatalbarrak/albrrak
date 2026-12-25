@@ -1,3 +1,5 @@
+import type { AdminMode } from "@/lib/admin-mode";
+import { studentIn } from "./admin-modes";
 import { AttendanceStatus, AutoEventType, QaidahEvalResult, Role, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -55,7 +57,7 @@ async function savedDays(db: PrismaClient, circleIds?: string[]): Promise<Map<st
 }
 
 /** الكشف مرتّباً حسب الحلقة ثمّ اليوم: المعلّم حلقاته وحدها، والإدارة كلّها. */
-export async function getAbsenceReview(actorId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<AbsenceReview> {
+export async function getAbsenceReview(actorId: string, mode: AdminMode, db: PrismaClient = prisma, now: Date = new Date()): Promise<AbsenceReview> {
   const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
   if (!actor) throw aerr("attendanceUserNotFound");
   const mine = actor.roles.some((r) => MANAGERS.includes(r))
@@ -68,7 +70,7 @@ export async function getAbsenceReview(actorId: string, db: PrismaClient = prism
   const pairs = [...saved].flatMap(([circleId, days]) => [...days].map((date) => ({ circleId, date: new Date(`${date}T00:00:00Z`) })));
   const calendar = await classCalendar(db, now);
   const all = (await db.attendance.findMany({
-    where: { OR: pairs },
+    where: { OR: pairs, student: studentIn(mode) },
     select: { studentId: true, circleId: true, date: true, status: true, student: { select: { user: { select: { nameAsInId: true } } } } },
   })).filter((a) => calendar.isClassDay(a.date));
   const decisions = await db.event.findMany({

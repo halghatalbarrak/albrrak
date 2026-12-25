@@ -1,3 +1,5 @@
+import type { AdminMode } from "@/lib/admin-mode";
+import { enrolledIn, studentIn } from "./admin-modes";
 import { Prisma, StudentState, ProgramKey, type PrismaClient, type Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
@@ -61,19 +63,21 @@ export interface AdminStudentRow {
 const ADULT_AGE = 18;
 const SETTLED: readonly StudentState[] = [StudentState.WITHDRAWN, StudentState.COMPLETED, StudentState.GRADUATED, StudentState.REJECTED];
 
+/** طلاب الجانب بقيدهم فيه. بلا جانبٍ ⟵ الكلّ. */
 export async function listStudentsForAdmin(
+  mode?: AdminMode,
   db: PrismaClient = prisma,
   asOf: Date = new Date(),
 ): Promise<AdminStudentRow[]> {
   const [rows, pendings] = await Promise.all([
     db.student.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, ...(mode ? studentIn(mode) : {}) },
       select: {
         id: true,
         state: true,
         user: { select: { nameAsInId: true, birthDate: true, gender: true } },
         enrollments: {
-          where: { endedAt: null },
+          where: mode ? enrolledIn(mode) : { endedAt: null },
           select: { id: true, suspendedAt: true, circle: { select: { nameAr: true } }, program: { select: { key: true } } },
           take: 1,
         },

@@ -95,7 +95,7 @@ describe("«مستأذن» بلا خصم", () => {
   it("من لم يُرصد، ومن رُصد «غائب»، يُحفظ «مستأذن» بلا خصم؛ ومن حضر فهو حاضر", async () => {
     const s = await scaffold();
     await s.approve((await s.ask("2026-05-11", "2026-05-14")).id);
-    expect((await getSessionRoster(s.circle.id, "2026-05-11", prisma))[0].status).toBe(AttendanceStatus.PRE_EXCUSED);
+    expect((await getSessionRoster(s.circle.id, "2026-05-11", "circles", prisma))[0].status).toBe(AttendanceStatus.PRE_EXCUSED);
     const save = (day: string, exceptions: { studentId: string; status: AttendanceStatus }[]) => recordSession({ circleId: s.circle.id, date: day, exceptions, recorderId: s.teacher.id, now: at(day) }, prisma);
     await save("2026-05-11", []);
     await save("2026-05-13", [{ studentId: s.student.id, status: AttendanceStatus.ABSENT_UNEXCUSED }]);

@@ -11,7 +11,8 @@ import { addDays, hijriMonthDays } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { pointOfKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
-import { notMuddakirOnly } from "./admin-modes";
+import type { AdminMode } from "@/lib/admin-mode";
+import { enrolledIn } from "./admin-modes";
 import { classCalendar } from "./class-days";
 import { aerr, verr } from "./errors";
 import { assertGuardianOwnsStudent } from "./guardian-summary";
@@ -29,10 +30,10 @@ const iso = (d: Date): string => d.toISOString().slice(0, 10);
 
 export interface JourneyListRow { id: string; name: string; circleId: string | null; circleName: string | null }
 
-/** الأسماء وحلقاتها فقط. المعلّم: طلاب حلقاته. الإدارة: كلّ المقيَّدين، ما عدا من قيده في المُدَّكِر وحده (تقريره في وضعه). */
-export async function listJourneyStudents(actor: JourneyActor, db: PrismaClient = prisma): Promise<JourneyListRow[]> {
+/** الأسماء وحلقاتها فقط. المعلّم: طلاب حلقاته. الإدارة: كلّ المقيَّدين. وكلّ جانبٍ (الحلقات أو المُدَّكِر) طلابه وحدهم. */
+export async function listJourneyStudents(actor: JourneyActor, mode: AdminMode, db: PrismaClient = prisma): Promise<JourneyListRow[]> {
   const rows = await db.enrollment.findMany({
-    where: { endedAt: null, student: { deletedAt: null, ...(isManager(actor) ? notMuddakirOnly : {}) }, ...(isManager(actor) ? {} : { circle: teaches(actor.id) }) },
+    where: { ...enrolledIn(mode), student: { deletedAt: null }, ...(isManager(actor) ? {} : { circle: teaches(actor.id) }) },
     select: { circle: { select: { id: true, nameAr: true } }, student: { select: { id: true, user: { select: { nameAsInId: true } } } } },
   });
   return rows

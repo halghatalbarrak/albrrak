@@ -1,7 +1,7 @@
 import { type Prisma, type PrismaClient, AttendanceStatus, MuddakirDayStatus, QaidahEvalResult } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
-import { CIRCLES_MODE } from "./admin-modes";
+import { CIRCLES_MODE, enrolledIn } from "./admin-modes";
 import { classCalendar } from "./class-days";
 import { approvedLeaves } from "./leave";
 import { suspendedDays } from "./quran-day-suspension";
@@ -42,7 +42,7 @@ const circlesOf = (teacherId: string | null) =>
 
 /** عدد ما يعرضه التقرير: حلقاتٌ فيها طلاب. */
 export const countCirclesDay = (teacherId: string | null, db: PrismaClient = prisma): Promise<number> =>
-  db.circle.count({ where: { ...circlesOf(teacherId), enrollments: { some: { endedAt: null, student: { deletedAt: null } } } } });
+  db.circle.count({ where: { ...circlesOf(teacherId), enrollments: { some: { ...enrolledIn("circles"), student: { deletedAt: null } } } } });
 
 /** حلقات المعلّم وحده، أو كلّ الحلقات للإدارة (teacherId = null). */
 export async function getCirclesDay(teacherId: string | null, date: string, db: PrismaClient = prisma): Promise<CirclesDayReport> {
@@ -52,7 +52,7 @@ export async function getCirclesDay(teacherId: string | null, date: string, db: 
     orderBy: { nameAr: "asc" },
     select: {
       id: true, nameAr: true,
-      enrollments: { where: { endedAt: null, student: { deletedAt: null } }, select: { studentId: true, student: { select: { user: { select: { nameAsInId: true } } } } } },
+      enrollments: { where: { ...enrolledIn("circles"), student: { deletedAt: null } }, select: { studentId: true, student: { select: { user: { select: { nameAsInId: true } } } } } },
     },
   });
   const ids = [...new Set(circles.flatMap((c) => c.enrollments.map((e) => e.studentId)))];

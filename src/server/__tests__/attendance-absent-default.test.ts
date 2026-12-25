@@ -86,9 +86,9 @@ describe("الأيّام الجديدة — الأصل غياب", () => {
 
   it("قائمة العرض (getSessionRoster): الفراغ يظهر غيابًا بعد العتبة، حاضرًا قبلها", async () => {
     const { circle, student } = await scaffold();
-    const rAfter = await getSessionRoster(circle.id, AFTER, prisma);
+    const rAfter = await getSessionRoster(circle.id, AFTER, "circles", prisma);
     expect(rAfter.find((r) => r.studentId === student.id)?.status).toBe(AttendanceStatus.ABSENT_UNEXCUSED);
-    const rBefore = await getSessionRoster(circle.id, BEFORE, prisma);
+    const rBefore = await getSessionRoster(circle.id, BEFORE, "circles", prisma);
     expect(rBefore.find((r) => r.studentId === student.id)?.status).toBe(AttendanceStatus.PRESENT);
   });
 });

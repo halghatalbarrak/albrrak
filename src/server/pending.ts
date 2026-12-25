@@ -2,6 +2,8 @@
  * «ما ينتظرني»: المصدر الواحد لعدّاد «طلبات تنتظرك» وللصفحات التي يُبَتّ فيها.
  * كلّ قائمةٍ هنا هي القائمة نفسها التي تعرضها صفحتها، فالعدد طولُها ولا يُعدّ في مكانٍ آخر.
  */
+import type { AdminMode } from "@/lib/admin-mode";
+import { idsIn } from "./admin-modes";
 import { ApprovalKind, ApprovalStatus, Role, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -36,9 +38,9 @@ export interface PendingApprovals {
 
 const text = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
-/** كلّ اعتمادٍ معلَّق بلا استثناء نوعٍ: ما لا يدخل الجدولين يظهر في «أخرى»، فلا يُعَدّ شيءٌ لا يُرى. */
-export async function listPendingApprovals(db: PrismaClient = prisma): Promise<PendingApprovals> {
-  const [transitions, graduations, rows] = await Promise.all([
+/** كلّ اعتمادٍ معلَّق في الجانب بلا استثناء نوعٍ (وفتح يوم الحضور للحلقات): ما لا يدخل الجدولين يظهر في «أخرى»، فلا يُعَدّ شيءٌ لا يُرى. */
+export async function listPendingApprovals(mode: AdminMode, db: PrismaClient = prisma): Promise<PendingApprovals> {
+  const [allTransitions, allGraduations, rows] = await Promise.all([
     listPendingStageTransitions(db),
     listPendingGraduations(db),
     db.approval.findMany({
@@ -47,14 +49,20 @@ export async function listPendingApprovals(db: PrismaClient = prisma): Promise<P
       select: { id: true, kind: true, subjectId: true, payload: true, proposedAt: true },
     }),
   ]);
-  const listed = new Set([...transitions, ...graduations].map((r) => r.approvalId));
-  const rest = rows
+  const listed = new Set([...allTransitions, ...allGraduations].map((r) => r.approvalId));
+  const others = rows
     .filter((r) => !listed.has(r.id))
-    .map((r) => ({ ...r, p: (r.payload ?? {}) as Record<string, unknown> }));
+    .map((r) => ({ ...r, p: (r.payload ?? {}) as Record<string, unknown> }))
+    .map((r) => ({ ...r, studentId: r.kind === ApprovalKind.ATTENDANCE_UNLOCK ? null : text(r.p.studentId) ?? r.subjectId }));
+  // «الحلقات» ما عدا حفّاظ المُدَّكِر، فلا يضيع اعتمادٌ حُذف صاحبه.
+  const hafiz = await idsIn("muddakir", [...allTransitions, ...allGraduations, ...others].flatMap((r) => r.studentId ?? []), db);
+  const both = mode === "circles" ? await idsIn("circles", [...hafiz], db) : hafiz;
+  const here = (r: { studentId: string | null }) => (mode === "muddakir" ? !!r.studentId && hafiz.has(r.studentId) : !r.studentId || !hafiz.has(r.studentId) || both.has(r.studentId));
+  const [transitions, graduations, rest] = [allTransitions.filter(here), allGraduations.filter(here), others.filter(here)];
   const [holidays, students, circles] = await Promise.all([
     listAnnualHolidays(db),
     db.student.findMany({
-      where: { id: { in: rest.map((r) => text(r.p.studentId) ?? r.subjectId) } },
+      where: { id: { in: rest.flatMap((r) => r.studentId ?? []) } },
       select: { id: true, user: { select: { nameAsInId: true } } },
     }),
     db.circle.findMany({ where: { id: { in: rest.flatMap((r) => text(r.p.circleId) ?? []) } }, select: { id: true, nameAr: true } }),
@@ -71,7 +79,7 @@ export async function listPendingApprovals(db: PrismaClient = prisma): Promise<P
       approvalId: r.id, kind: r.kind,
       name: (r.kind === ApprovalKind.ATTENDANCE_UNLOCK
         ? circleName.get(text(r.p.circleId) ?? "")
-        : studentName.get(text(r.p.studentId) ?? r.subjectId)) ?? "—",
+        : studentName.get(r.studentId ?? "")) ?? "—",
       date: text(r.p.date), reason: text(r.p.reason) ?? text(r.p.notes),
       leave: r.kind === ApprovalKind.ABSENCE_EXCUSE ? leave(r.payload) : null,
       proposedAt: r.proposedAt.toISOString(),
@@ -89,7 +97,7 @@ export async function listPendingFor(viewer: PendingViewer, db: PrismaClient = p
     decides ? listApplicationsForReview(db) : [],
     decides ? listUndeliveredPurchases(db) : [],
     decides ? listPendingGuardianGifts(viewer.id, db) : [],
-    decides ? listPendingApprovals(db) : { transitions: [], graduations: [], others: [] },
+    decides ? listPendingApprovals("circles", db) : { transitions: [], graduations: [], others: [] },
     caps.manage ? listPendingRequests(db) : [],
   ]);
   return { applications, deliveries, gifts, approvals, muddakir };

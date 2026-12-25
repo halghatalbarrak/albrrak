@@ -1,3 +1,4 @@
+import { studentIn } from "./admin-modes";
 import { QaidahEvalResult, type PrismaClient } from "@prisma/client";
 import { addDays, hijriMonthDays } from "@/lib/hijri-month";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -34,7 +35,7 @@ export async function getCirclesComparison(circles: { id: string; nameAr: string
   const calendar = await classCalendar(db, now);
 
   const enrollments = await db.enrollment.findMany({
-    where: { circleId: { in: circles.map((c) => c.id) }, student: { deletedAt: null }, OR: [{ endedAt: null }, { endedAt: { gte: range.gte } }] },
+    where: { circleId: { in: circles.map((c) => c.id) }, student: { deletedAt: null, ...studentIn("circles") }, OR: [{ endedAt: null }, { endedAt: { gte: range.gte } }] },
     select: { studentId: true, circleId: true, startedAt: true, endedAt: true },
   });
   const where = { studentId: { in: [...new Set(enrollments.map((e) => e.studentId))] }, date: calendar.dates(range) };

@@ -1,3 +1,4 @@
+import { enrolledIn, studentIn } from "./admin-modes";
 import {
   type PrismaClient,
   Role,
@@ -73,11 +74,11 @@ export async function getSummary(actor: Pick<Actor, "id" | "roles">, db: PrismaC
 async function managerSummary(db: PrismaClient, today: Date, off: boolean): Promise<Summary> {
   const t = await serverText();
   const [students, circlesTotal, { pending: pendingApps }, pendingApprovals, recordedRows] = await Promise.all([
-    db.student.count({ where: { deletedAt: null, state: { in: ACTIVE_STUDENT_STATES } } }),
+    db.student.count({ where: { deletedAt: null, ...studentIn("circles"), state: { in: ACTIVE_STUDENT_STATES } } }),
     db.circle.count({ where: { deletedAt: null } }),
     countPendingApplications(db),
-    listPendingApprovals(db).then((a) => a.transitions.length + a.graduations.length + a.others.length),
-    db.attendance.findMany({ where: { date: today }, select: { circleId: true }, distinct: ["circleId"] }),
+    listPendingApprovals("circles", db).then((a) => a.transitions.length + a.graduations.length + a.others.length),
+    db.attendance.findMany({ where: { date: today, student: studentIn("circles") }, select: { circleId: true }, distinct: ["circleId"] }),
   ]);
   const recorded = recordedRows.length;
   const missing = off ? 0 : Math.max(0, circlesTotal - recorded);
@@ -110,9 +111,9 @@ async function teacherSummary(db: PrismaClient, teacherId: string, today: Date, 
   const circleIds = myCircles.map((c) => c.circleId);
 
   const [studentsCount, recordedRows, sessionsToday] = await Promise.all([
-    db.enrollment.count({ where: { circleId: { in: circleIds }, endedAt: null } }),
-    db.attendance.findMany({ where: { circleId: { in: circleIds }, date: today }, select: { circleId: true }, distinct: ["circleId"] }),
-    db.dailySession.count({ where: { circleId: { in: circleIds }, date: today } }),
+    db.enrollment.count({ where: { circleId: { in: circleIds }, ...enrolledIn("circles") } }),
+    db.attendance.findMany({ where: { circleId: { in: circleIds }, date: today, student: studentIn("circles") }, select: { circleId: true }, distinct: ["circleId"] }),
+    db.dailySession.count({ where: { circleId: { in: circleIds }, date: today, student: studentIn("circles") } }),
   ]);
   const recorded = recordedRows.length;
   const missing = off ? 0 : Math.max(0, circleIds.length - recorded);

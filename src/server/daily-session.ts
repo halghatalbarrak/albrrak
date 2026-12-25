@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { serverText, type ServerText } from "@/i18n/server";
 import {
   AutoEventType,
@@ -767,7 +768,7 @@ export async function listCircleStudents(
   db: PrismaClient = prisma,
 ): Promise<{ id: string; name: string }[]> {
   const rows = await db.enrollment.findMany({
-    where: { circleId, endedAt: null },
+    where: { circleId, ...enrolledIn("circles") },
     select: { student: { select: { id: true, user: { select: { nameAsInId: true } } } } },
   });
   return rows

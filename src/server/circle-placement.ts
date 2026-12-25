@@ -1,3 +1,5 @@
+import type { AdminMode } from "@/lib/admin-mode";
+import { idsIn, studentIn } from "./admin-modes";
 import { MuddakirStaffRole, ProgramHistoryReason, ProgramKey, ProgressState, Role, StageKind, StudentState, type Gender, type Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
@@ -121,8 +123,8 @@ export interface PlacementBoard {
   recent: PlacementLog[];
 }
 
-/** ما يلزم للتسكين وحده: الاسم والعمر والبرنامج، بلا وليٍّ ولا جوالٍ ولا هويّة. */
-export async function getPlacementBoard(actorId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<PlacementBoard> {
+/** تسكين الجانب: ما يلزم وحده: الاسم والعمر والبرنامج، بلا وليٍّ ولا جوالٍ ولا هويّة. */
+export async function getPlacementBoard(actorId: string, mode: AdminMode, db: PrismaClient = prisma, now: Date = new Date()): Promise<PlacementBoard> {
   const scope = await requireScope(db, actorId);
   const disabled = await getDisabledCircles(db);
   const circles = (await db.circle.findMany({
@@ -130,8 +132,8 @@ export async function getPlacementBoard(actorId: string, db: PrismaClient = pris
   })).filter((c) => !disabled.has(c.id));
   const select = { id: true, state: true, user: { select: { nameAsInId: true, birthDate: true, gender: true } }, enrollments: { where: { endedAt: null }, select: { suspendedAt: true, program: { select: { key: true } }, circle: { select: { nameAr: true } } } } } as const;
   const [loose, needy, events] = await Promise.all([
-    db.student.findMany({ where: { deletedAt: null, state: { notIn: [...LEFT] }, enrollments: { none: { endedAt: null, circleId: { not: null } } } }, select }),
-    withoutPosition(db, { circleId: scope.full ? { not: null } : { in: scope.own } }).then((ids) => db.student.findMany({ where: { id: { in: ids } }, select })),
+    db.student.findMany({ where: { deletedAt: null, ...studentIn(mode), state: { notIn: [...LEFT] }, enrollments: { none: { endedAt: null, circleId: { not: null } } } }, select }),
+    (mode === "muddakir" ? Promise.resolve([]) : withoutPosition(db, { circleId: scope.full ? { not: null } : { in: scope.own } })).then((ids) => db.student.findMany({ where: { id: { in: ids } }, select })),
     db.event.findMany({ where: { type: "STUDENT_ENROLLED" }, orderBy: { createdAt: "desc" }, take: 200, select: { subjectId: true, actorId: true, createdAt: true, payload: true } }),
   ]);
   type Row = (typeof loose)[number];
@@ -146,7 +148,8 @@ export async function getPlacementBoard(actorId: string, db: PrismaClient = pris
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "ar");
 
   const circleName = new Map(circles.map((c) => [c.id, c.nameAr]));
-  const log = events.flatMap((e) => {
+  const here = await idsIn(mode, events.map((e) => e.subjectId), db);
+  const log = events.filter((e) => here.has(e.subjectId)).flatMap((e) => {
     const circleId = (e.payload as { circleId?: string } | null)?.circleId;
     return circleId && circleName.has(circleId) && (own.some((c) => c.id === circleId) || e.actorId === actorId) ? [{ ...e, circleId }] : [];
   }).slice(0, 10);

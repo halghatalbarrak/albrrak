@@ -1,3 +1,4 @@
+import { modeOf } from "@/server/admin-modes";
 import { requireAuth } from "@/server/auth";
 import { getPlacementBoard, placeInCircle } from "@/server/circle-placement";
 import { verr } from "@/server/errors";
@@ -7,7 +8,7 @@ import { errorResponse } from "@/server/http";
 export async function GET(req: Request) {
   try {
     const actor = await requireAuth(req);
-    return Response.json(await getPlacementBoard(actor.id));
+    return Response.json(await getPlacementBoard(actor.id, modeOf(req)));
   } catch (e) {
     return errorResponse(e);
   }

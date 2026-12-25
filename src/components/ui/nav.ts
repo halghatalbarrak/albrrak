@@ -39,6 +39,8 @@ export interface NavOptions {
   /** أله سجلّ طالب؟ «صفحتي» و«رحلتي» لصاحب السجلّ وحده. غير معروفٍ ⟵ يُحكم بالدور. */
   hasStudent?: boolean;
   locale?: Locale;
+  /** معلّمٌ في حلقته حفّاظ: حضورهم وتقاريرهم في «المُدَّكِر». */
+  teachesMuddakir?: boolean;
   /** وضع من له الجانبان: تظهر أقسامه وحده. غير مذكورٍ ⟵ لا يُحجب شيء. */
   mode?: AdminMode;
 }
@@ -46,7 +48,7 @@ export interface NavOptions {
 /** أقسام كلّ جانب؛ وما عداها (الإدارة والأسرة والبيدر…) مشترك. «الرئيسية» للحلقات، والمُدَّكِر رئيسيّته أوّل تبويباته. */
 const SIDE: Record<AdminMode, string[]> = {
   circles: ["home", "operate", "follow", "motivate"],
-  muddakir: ["muddakirAdmin", "muddakir", "muddakirExam"],
+  muddakir: ["muddakirAdmin", "muddakir", "muddakirCircle", "muddakirExam"],
 };
 
 /** أقسام الشريط بحسب الدور — اتّحاد الأدوار لا إقصاء. المجموعة الفارغة تُخفى. */
@@ -120,6 +122,9 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     ]);
   }
 
+  // نظائر صفحات الحلقات لطلاب المُدَّكِر وحدهم.
+  const hafizAttendance = [tab("tabAttendance", "/admin/muddakir/attendance"), tab("tabCirclePeriod", "/admin/muddakir/attendance/period"), tab("tabJourney", "/admin/muddakir/journey")];
+
   // ── مُدَّكِر ── (صفحاته القائمة تبويباتٌ إلى أن يعيد §٤٤ ترتيبها)
   if (supervises || hasStaff("MANAGER") || hasStaff("ADMIN")) {
     const full = supervises || hasStaff("MANAGER");
@@ -128,10 +133,9 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabMuddakirOverview", MUDDAKIR_HOME),
         tab("tabMuddakirHafiz", "/admin/muddakir"),
         ...(full ? [tab("tabQuranDay", "/admin/muddakir/quran-day"), tab("tabQuranDayAbsence", "/admin/muddakir/absence"), tab("tabMuddakirListeners", "/admin/muddakir/listeners")] : []),
-        ...(mode === "muddakir" && supervises ? [tab("tabMuddakirRecords", "/admin/students")] : []),
         ...(full && (mode === "muddakir" || !supervises) ? [tab("tabGamification", "/admin/gamification")] : []),
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
-        ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/placement")] : []),
+        ...(hasStaff("MANAGER") && !supervises && !teacher ? [tab("tabPlacement", "/admin/muddakir/placement")] : []),
         ...(hasStaff("MANAGER") && !managesUsers ? [tab("tabLoginLinks", "/admin/login-links")] : []),
         ...(supervises ? [tab("tabMuddakirSupervisors", "/admin/muddakir/supervisors"), tab("tabMuddakirExaminers", "/admin/muddakir/examiners")] : []),
         ...(full ? [tab("tabMuddakirStaff", "/admin/muddakir/staff")] : []),
@@ -139,6 +143,9 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         tab("tabMuddakirSettings", "/admin/muddakir/tathbit"),
         ...(supervises ? [tab("tabMuddakirTilawa", "/admin/muddakir/tilawa")] : []),
       ]),
+      ...(mode === "muddakir" && supervises ? group("tabMuddakirRecords", [
+        tab("tabMuddakirRecords", "/admin/muddakir/students"), tab("tabPlacement", "/admin/muddakir/placement"), tab("tabApprovals", "/admin/muddakir/approvals"), ...hafizAttendance,
+      ]) : []),
       ...(full ? [
         { label: L("tabMuddakirMeeting"), href: "/muddakir/supervisor" },
         { label: L("muddakirRecitation"), href: "/muddakir/recitation" },
@@ -153,6 +160,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ...(hasStaff("MANAGER") ? [] : [tab("tabGamification", "/admin/gamification")]),
     ]));
   }
+  if (options?.teachesMuddakir && mode === "muddakir" && !supervises) push("muddakirCircle", "grpMuddakir", "book", group("tabMuddakirRecords", hafizAttendance));
   if ((reciter || hasStaff("EXAMINER")) && !supervises)
     push("muddakirExam", "grpMuddakirExam", "book", [{ label: L("muddakirRecitation"), href: "/muddakir/recitation" }]);
   if (options?.isHafiz) push("muddakirHafiz", "grpMuddakir", "book", [{ label: L("muddakirHafiz"), href: "/muddakir" }]);

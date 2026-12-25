@@ -12,7 +12,7 @@ async function login(page: Page, counts: () => object | null, locale = "ar") {
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/**", (r) => r.fulfill({ status: 500, json: {} }));
   await page.route("**/api/me", (r) => r.fulfill({ json: { id: "u1", name: "مدير تجريبي", roles: ["SUPER_ADMIN"], muddakirStaff: [], student: null } }));
-  await page.route("**/api/admin/students", (r) => r.fulfill({ json: { students: [] } }));
+  await page.route("**/api/admin/students?mode=*", (r) => r.fulfill({ json: { students: [] } }));
   await page.route("**/api/admin/circles", (r) => r.fulfill({ json: { circles: [] } }));
   await page.route("**/api/nav-counts?*", (r) => { const c = counts(); return c ? r.fulfill({ json: { counts: c } }) : r.fulfill({ status: 500, json: {} }); });
 }

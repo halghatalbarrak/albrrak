@@ -40,7 +40,7 @@ export interface NewStudentForm {
 export async function getNewStudentForm(actorId: string, db: PrismaClient = prisma): Promise<NewStudentForm> {
   const active = { where: { isActive: true }, select: { id: true, nameAr: true }, orderBy: [{ ordinal: "asc" as const }, { nameAr: "asc" as const }] };
   const [mine, programs, lessons, nationalities, schoolStages, profile] = await Promise.all([
-    listRecordableCircles(actorId, db),
+    Promise.all([listRecordableCircles(actorId, "circles", db), listRecordableCircles(actorId, "muddakir", db)]).then((x) => x.flat()),
     listPrograms(db),
     getQaidahLessons(db),
     db.nationality.findMany(active),

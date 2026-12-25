@@ -4,20 +4,21 @@ import { ADMIN_HOME, MUDDAKIR_HOME, isAdminHome, runsProgram } from "./home-for"
 
 export const ADMIN_MODES = ["circles", "muddakir"] as const;
 export type AdminMode = (typeof ADMIN_MODES)[number];
-export interface ModeUser { roles: readonly string[]; muddakirStaff?: readonly string[] }
+export interface ModeUser { roles: readonly string[]; muddakirStaff?: readonly string[]; /** معلّمٌ في حلقته حفّاظ. */ teachesMuddakir?: boolean }
 
 const supervises = (u: ModeUser) => u.roles.includes("SUPER_ADMIN") || u.roles.includes("CIRCLE_MANAGER");
 
 /** الأوضاع التي له فيها عمل. المفتاح يظهر لمن له الاثنان. */
 export function modesFor(u: ModeUser): AdminMode[] {
   const circles = supervises(u) || u.roles.includes("TEACHER");
-  const muddakir = supervises(u) || u.roles.includes("ARIF") || (u.muddakirStaff ?? []).some((r) => r !== "EXAMINER");
+  const muddakir = supervises(u) || u.roles.includes("ARIF") || !!u.teachesMuddakir || (u.muddakirStaff ?? []).some((r) => r !== "EXAMINER");
   return ADMIN_MODES.filter((m) => (m === "circles" ? circles : muddakir));
 }
 
 export function modeHome(mode: AdminMode, u: ModeUser): string {
   if (mode === "circles") return isAdminHome(u.roles) ? ADMIN_HOME : "/admin/unified";
-  return supervises(u) || runsProgram(u.muddakirStaff ?? []) ? MUDDAKIR_HOME : "/admin/muddakir";
+  if (supervises(u) || runsProgram(u.muddakirStaff ?? [])) return MUDDAKIR_HOME;
+  return modesFor({ ...u, teachesMuddakir: false }).includes("muddakir") ? "/admin/muddakir" : "/admin/muddakir/attendance";
 }
 
 const MUDDAKIR_PATHS = ["/admin/muddakir", "/muddakir"];
@@ -27,10 +28,14 @@ const CIRCLES_PATHS = [
   "/admin/economy", "/admin/market", "/admin/display", "/programs",
 ];
 
-/** وضع الصفحة نفسها، أو null لصفحةٍ مشتركة (الطلاب، التلعيب، الفعاليّات، المستخدمون، الإجازات…) تتبع آخر اختيار. */
+/** قائمة الطلاب للحلقات (ونظيرها في المُدَّكِر /admin/muddakir/students)، وصفحة الطالب الواحد مشتركة. */
+const CIRCLES_EXACT = ["/admin/students", "/admin/students/new", "/admin/students/import"];
+
+/** وضع الصفحة نفسها، أو null لصفحةٍ مشتركة (التلعيب، الفعاليّات، المستخدمون، الإجازات…) تتبع آخر اختيار. */
 export function pathMode(path: string): AdminMode | null {
   const under = (list: string[]) => list.some((p) => path === p || path.startsWith(`${p}/`));
   if (under(MUDDAKIR_PATHS)) return "muddakir";
+  if (CIRCLES_EXACT.includes(path)) return "circles";
   return path === ADMIN_HOME || under(CIRCLES_PATHS) ? "circles" : null;
 }
 

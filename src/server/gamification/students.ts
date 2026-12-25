@@ -3,7 +3,7 @@ import { MuddakirRecitationKind, MuddakirPhase, ProgramKey, ProgressState, Stage
 import type { AdminMode } from "@/lib/admin-mode";
 import { prisma } from "@/lib/prisma";
 import { maraqiKey } from "@/lib/maraqi-order";
-import { notMuddakirOnly } from "../admin-modes";
+import { studentIn } from "../admin-modes";
 import { aerr } from "../errors";
 import { HASAD_RESTARTED, loadMaraqiPhases, maraqiFrontierKey, phaseForFrontier } from "../maraqi-phase";
 import { listTathbitLadder } from "../muddakir-config";
@@ -23,7 +23,7 @@ interface Actor { id: string; roles: Role[] }
  */
 async function scope(actor: Actor, mode: AdminMode | undefined, db: PrismaClient) {
   const platform = isPlatformManagerRoles(actor.roles);
-  if (platform && mode !== "muddakir") return mode === "circles" ? notMuddakirOnly : {};
+  if (platform && mode !== "muddakir") return mode === "circles" ? studentIn("circles") : {};
   const caps = await muddakirCaps(db, actor);
   if (!caps.manage && !caps.supervise) return null;
   const huffaz = await enrolledHafizIds(db);

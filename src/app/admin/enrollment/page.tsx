@@ -41,7 +41,7 @@ export default function EnrollmentPage() {
     if (!t) { setErr(tr("needLogin")); return; }
     const auth = { authorization: `Bearer ${t}` };
     const [rs, rc] = await Promise.all([
-      fetch("/api/admin/students", { headers: auth }),
+      fetch("/api/admin/students?mode=circles", { headers: auth }),
       fetch("/api/admin/circles", { headers: auth }),
     ]);
     if (rs.ok) setStudents(((await rs.json()) as { students?: StudentRow[] }).students ?? []);

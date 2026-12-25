@@ -89,9 +89,9 @@ describe("صلاحية البديل: قبل المدّة وأثناءها وبع
 
   it("يرى الحلقة بعلامتها ومدّتها أثناءها فقط", async () => {
     const s = await scaffold();
-    expect((await listRecordableCircles(s.b.teacher.id, prisma)).map((c) => c.id)).toEqual([s.b.circle.id]);
+    expect((await listRecordableCircles(s.b.teacher.id, "circles", prisma)).map((c) => c.id)).toEqual([s.b.circle.id]);
     await assign(s, TODAY, shift(TODAY, 2));
-    expect((await listRecordableCircles(s.b.teacher.id, prisma))[1]).toEqual({
+    expect((await listRecordableCircles(s.b.teacher.id, "circles", prisma))[1]).toEqual({
       id: s.a.circle.id, nameAr: "حلقة أ", substitute: { startsOn: TODAY, endsOn: shift(TODAY, 2), teacherName: s.a.teacher.nameAsInId },
     });
   });

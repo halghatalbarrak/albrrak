@@ -33,9 +33,9 @@ async function login(page: Page, roles: string[], muddakirStaff: string[] = [], 
   await page.route("**/api/muddakir/overview", (r) => r.fulfill({ json: OVERVIEW }));
   await page.route("**/api/muddakir/hafiz/*/report", (r) => r.fulfill({ json: REPORT }));
   await page.route("**/api/admin/circles", (r) => r.fulfill({ json: { circles: [] } }));
-  await page.route("**/api/admin/students", (r) => r.fulfill({ json: { students: [
-    student("a", "طالب حلقة", { circle: "حلقة تجريبية" }), student("b", "حافظ بلا حلقة", { program: "MUDDAKIR" }), student("c", "حافظ له حلقة", { program: "MUDDAKIR", circle: "حلقة تجريبية" }),
-  ] } }));
+  await page.route("**/api/admin/students?mode=*", (r) => r.fulfill({ json: { students: r.request().url().endsWith("=muddakir")
+    ? [student("b", "حافظ بلا حلقة", { program: "MUDDAKIR" }), student("c", "حافظ له حلقة", { program: "MUDDAKIR", circle: "حلقة تجريبية" })]
+    : [student("a", "طالب حلقة", { circle: "حلقة تجريبية" })] } }));
 }
 const modes = (page: Page) => page.getByTestId("mode-switch").getByRole("link");
 
@@ -83,16 +83,15 @@ test("المفتاح يبقى ظاهراً عند التمرير على الجو
   expect((await modes(page).first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
-test("الطلاب: كلّ وضعٍ بمن فيه، ومن له الاثنان يظهر فيهما", async ({ page }) => {
+test("الطلاب: كلّ جانبٍ بمن فيه، والحافظ في «المدكر» وحده ولو كانت له حلقة", async ({ page }) => {
   await login(page, ["SUPER_ADMIN"]);
   await page.goto("/admin/students");
   const rows = page.getByTestId("student-row");
-  await expect(rows).toHaveCount(2, { timeout: 10_000 });
-  await expect(rows.filter({ hasText: "حافظ بلا حلقة" })).toHaveCount(0);
+  await expect(rows).toHaveCount(1, { timeout: 10_000 });
+  await expect(rows.filter({ hasText: "حافظ" })).toHaveCount(0);
   await expect(page.getByTestId("open-add-student")).toBeVisible();
 
-  await page.evaluate(() => localStorage.setItem("albrrak.mode", "muddakir"));
-  await page.goto("/admin/students");
+  await page.goto("/admin/muddakir/students");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("بيانات الحفّاظ (2)", { timeout: 10_000 });
   await expect(rows.filter({ hasText: "طالب حلقة" })).toHaveCount(0);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSide } from "@/lib/useAdminMode";
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -45,6 +46,7 @@ export default function ApprovalsPage() {
   const { surahName } = useFormat();
   const tr = useT("approvals");
   const { me } = useMe();
+  const { base, q: sideQ } = useSide();
   const tk = useT("adminHome");
   const [transitions, setTransitions] = useState<Transition[]>([]);
   const [graduations, setGraduations] = useState<Graduation[]>([]);
@@ -58,14 +60,14 @@ export default function ApprovalsPage() {
     try {
       const t = await token();
       if (!t) { setStatus("unauth"); return; }
-      const res = await fetch("/api/approvals", { headers: { authorization: `Bearer ${t}` } });
+      const res = await fetch(`/api/approvals${sideQ}`, { headers: { authorization: `Bearer ${t}` } });
       if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
       if (!res.ok) { setStatus("error"); return; }
       const d = (await res.json()) as { transitions: Transition[]; graduations: Graduation[]; others: Other[] };
       setTransitions(d.transitions); setGraduations(d.graduations); setOthers(d.others);
       setStatus("ready");
     } catch { setStatus("error"); }
-  }, []);
+  }, [sideQ]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -128,7 +130,7 @@ export default function ApprovalsPage() {
   const pending = transitions.length + graduations.length + others.length;
 
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/approvals"
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref={`${base}/approvals`}
       title={tr("title")} crumbs={[{ label: tr("crumbHome"), href: "/" }, { label: tr("crumbAdmin") }, { label: tr("crumbApprovals") }]}>
 
       {status === "loading" && <p style={{ color: ui.color.muted }}>{tr("loading")}</p>}

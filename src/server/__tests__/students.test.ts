@@ -32,13 +32,13 @@ describe("قائمة الطلاب للمدير", () => {
     // إنهاء الانتساب ثم حذف
     await prisma.enrollment.updateMany({ where: { studentId: student.id, endedAt: null }, data: { endedAt: new Date() } });
     await prisma.student.update({ where: { id: student.id }, data: { deletedAt: new Date() } });
-    const rows = await listStudentsForAdmin(prisma, new Date("2026-01-01"));
+    const rows = await listStudentsForAdmin(undefined, prisma, new Date("2026-01-01"));
     expect(rows.find((r) => r.id === student.id)).toBeUndefined();
   });
 
   it("كل سطر يحمل العمر (محسوب) والحلقة والولي، وبلا رقم هوية", async () => {
     const { student, circle } = await acceptedStudent();
-    const rows = await listStudentsForAdmin(prisma, new Date("2026-01-01"));
+    const rows = await listStudentsForAdmin(undefined, prisma, new Date("2026-01-01"));
     const row = rows.find((r) => r.id === student.id);
     expect(row?.age).toBe(14); // ٢٠١٢ ← ٢٠٢٦
     expect(row?.circle).toBe(circle.nameAr);
@@ -56,7 +56,7 @@ describe("بيانات القائمة والتعديل (§4)", () => {
     const put = async (programId: string, state: "IN_MARAQI" | "IN_QAIDAH") => {
       await prisma.enrollment.updateMany({ where: { studentId: student.id }, data: { programId } });
       await prisma.student.update({ where: { id: student.id }, data: { state } });
-      return (await listStudentsForAdmin(prisma)).find((r) => r.id === student.id);
+      return (await listStudentsForAdmin(undefined, prisma)).find((r) => r.id === student.id);
     };
     expect(await put(maraqi.id, "IN_MARAQI")).toMatchObject({ program: "MARAQI", needsPlacement: true });
     expect(await put(qaidah.id, "IN_QAIDAH")).toMatchObject({ program: "QAIDAH_MADANIYYAH", needsPlacement: false });
@@ -69,7 +69,7 @@ describe("بيانات القائمة والتعديل (§4)", () => {
     await prisma.enrollment.updateMany({ where: { studentId: student.id }, data: { programId: muddakir.id, circleId: null } });
     const born = async (birthDate: string) => {
       await prisma.user.update({ where: { id: user.id }, data: { birthDate: new Date(birthDate) } });
-      return (await listStudentsForAdmin(prisma, new Date("2026-05-10"))).find((r) => r.id === student.id);
+      return (await listStudentsForAdmin(undefined, prisma, new Date("2026-05-10"))).find((r) => r.id === student.id);
     };
     expect(await born("2008-05-10")).toMatchObject({ age: 18, lacksGuardian: false, needsPlacement: false });
     expect(await born("2008-05-11")).toMatchObject({ age: 17, lacksGuardian: true, needsPlacement: true });

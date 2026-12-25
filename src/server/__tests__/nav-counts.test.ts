@@ -64,9 +64,9 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     await seed();
     const { call, counts } = await login([role]);
     const c = await counts("/admin/students", "circles");
-    const { students } = await call<{ students: { program: string | null; circle: string | null }[] }>(studentsGET);
-    expect(c["/admin/students"]).toEqual({ n: students.filter((s) => s.program !== "MUDDAKIR" || s.circle).length });
-    expect(c["/admin/students"]).toEqual({ n: 2 });
+    const { students } = await call<{ students: { program: string | null; circle: string | null }[] }>(studentsGET, "http://t/x?mode=circles");
+    expect(c["/admin/students"]).toEqual({ n: students.length });
+    expect(students.map((s) => s.program)).toEqual(["MARAQI"]);
     expect(c["/admin/enrollment"]).toEqual({ n: students.length });
     expect(c["/admin/applications"]).toEqual({ pending: (await call<{ applications: unknown[] }>(applicationsGET)).applications.length });
     const a = await call<{ transitions: unknown[]; graduations: unknown[]; others: unknown[] }>(approvalsGET);
@@ -85,9 +85,11 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
   it("الوضع يغيّر العدد: سجلّات المدّكر حفّاظُه وحدهم", async () => {
     await seed();
     const { call, counts } = await login([Role.SUPER_ADMIN]);
-    const c = await counts("/admin/students", "muddakir");
-    expect(c["/admin/students"]).toEqual({ n: 2 });
-    expect(c["/admin/muddakir"]).toEqual({ n: (await call<{ hafiz: unknown[] }>(muddakirGET)).hafiz.length });
+    const c = await counts("/admin/muddakir/students", "muddakir");
+    expect(c["/admin/muddakir/students"]).toEqual({ n: 2 });
+    expect(c).not.toHaveProperty("/admin/students");
+    // «الحفّاظ» في مجموعة تبويبات البرنامج.
+    expect((await counts("/admin/muddakir", "muddakir"))["/admin/muddakir"]).toEqual({ n: (await call<{ hafiz: unknown[] }>(muddakirGET)).hafiz.length });
     expect(c).not.toHaveProperty("/admin/applications");
     expect(c).not.toHaveProperty("/admin/muddakir/add-hafiz");
     expect((await counts("/admin/users"))["/admin/users"]).toEqual({ n: (await prisma.user.count({ where: { deletedAt: null } })) });
@@ -101,7 +103,8 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     const c = await counts("/admin/attendance");
     expect(c["/admin/attendance"]).toEqual({ n: 1 });
     expect(c).not.toHaveProperty("/admin/attendance-lock");
-    expect((await counts("/admin/report"))["/admin/report"]).toEqual({ n: 2 });
+    expect((await counts("/admin/report"))["/admin/report"]).toEqual({ n: 1 });
+    expect((await counts("/admin/muddakir/journey", "muddakir"))["/admin/muddakir/journey"]).toEqual({ n: 1 });
     expect(await counts("/admin/students")).toEqual({}); // صفحةٌ ليست له
     expect(await counts("/admin/users")).toEqual({});
   });

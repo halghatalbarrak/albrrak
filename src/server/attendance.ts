@@ -1,3 +1,5 @@
+import type { AdminMode } from "@/lib/admin-mode";
+import { circleIn, enrolledIn } from "./admin-modes";
 import {
   ApprovalKind,
   ApprovalStatus,
@@ -231,6 +233,8 @@ export interface RecordSessionArgs {
   recorderId: string;
   /** اللحظة المرجعيّة لحساب قفل اليوم (اختبارات) — افتراضها الآن. */
   now?: Date;
+  /** جانب القائمة المرصودة. من في الجانب الآخر لا يُكتب له شيءٌ ما لم يُذكر باسمه: لم يظهر للراصد. */
+  mode?: AdminMode;
 }
 
 export interface RecordSessionResult {
@@ -257,9 +261,9 @@ export async function recordSession(
   // §٣ (قفل الحضور): الرصد اللحظيّ يُرفض في يومٍ مقفل — في الخادم لا الواجهة.
   await assertAttendanceDayOpen(args.circleId, args.date, db, args.now);
 
-  // قائمة الحلقة = المنتسبون نشطًا (endedAt = null).
+  // قائمة الحلقة = المنتسبون نشطًا في هذا الجانب، ومن ذُكر من أهلها (رصدٌ محفوظٌ في الجهاز قبل الفصل).
   const enrollments = await db.enrollment.findMany({
-    where: { circleId: args.circleId, endedAt: null },
+    where: { circleId: args.circleId, OR: [enrolledIn(args.mode ?? "circles"), { endedAt: null, studentId: { in: args.exceptions.map((m) => m.studentId) } }] },
     select: { studentId: true },
   });
   const roster = new Set(enrollments.map((e) => e.studentId));
@@ -409,9 +413,10 @@ export interface RecordableCircle {
   substitute?: SubstitutePeriod & { teacherName: string };
 }
 
-/** الحلقات التي يحقّ للفاعل رصدها: المعلم حلقاته ثمّ ما هو موكَّلٌ عليه اليوم، والمدير/المشرف كلّها (§٣٫٢). */
+/** حلقات الجانب التي يحقّ للفاعل رصدها: المعلم حلقاته ثمّ ما هو موكَّلٌ عليه اليوم، والمدير/المشرف كلّها (§٣٫٢). */
 export async function listRecordableCircles(
   actorId: string,
+  mode: AdminMode,
   db: PrismaClient = prisma,
 ): Promise<RecordableCircle[]> {
   const actor = await db.user.findUnique({
@@ -421,18 +426,25 @@ export async function listRecordableCircles(
   if (!actor) return [];
   if (actor.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER)) {
     return db.circle.findMany({
-      where: { deletedAt: null },
+      where: { deletedAt: null, ...circleIn(mode) },
       select: { id: true, nameAr: true },
       orderBy: { nameAr: "asc" },
     });
   }
   const links = await db.circleTeacher.findMany({
-    where: { teacherId: actorId, endedAt: null },
+    where: { teacherId: actorId, endedAt: null, circle: circleIn(mode) },
     select: { circle: { select: { id: true, nameAr: true } } },
   });
   const own: RecordableCircle[] = links.map((l) => l.circle).sort((a, b) => a.nameAr.localeCompare(b.nameAr, "ar"));
-  return [...own, ...(await listSubstituteCircles(actorId, db)).filter((c) => !own.some((o) => o.id === c.id))];
+  const covered = (await listSubstituteCircles(actorId, db)).filter((c) => !own.some((o) => o.id === c.id));
+  if (!covered.length) return own;
+  const here = new Set((await db.circle.findMany({ where: { id: { in: covered.map((c) => c.id) }, ...circleIn(mode) }, select: { id: true } })).map((c) => c.id));
+  return [...own, ...covered.filter((c) => here.has(c.id))];
 }
+
+/** معلّمٌ في حلقته (أو ما هو موكَّلٌ عليه) حفّاظ، فله حضورهم وتقاريرهم في «المُدَّكِر». */
+export const teachesMuddakir = async (user: { id: string; roles: Role[] }, db: PrismaClient = prisma): Promise<boolean> =>
+  user.roles.includes(Role.TEACHER) && (await listRecordableCircles(user.id, "muddakir", db)).length > 0;
 
 // ═══════════════ عرض قائمة الرصد (للشاشة) ═══════════════
 
@@ -449,11 +461,12 @@ export interface RosterRow {
 export async function getSessionRoster(
   circleId: string,
   date: string | Date,
+  mode: AdminMode,
   db: PrismaClient = prisma,
 ): Promise<RosterRow[]> {
   const d = toDateOnly(date);
   const enrollments = await db.enrollment.findMany({
-    where: { circleId, endedAt: null },
+    where: { circleId, ...enrolledIn(mode) },
     select: {
       program: { select: { key: true } },
       student: { select: { id: true, user: { select: { nameAsInId: true } } } },

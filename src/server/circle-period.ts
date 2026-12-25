@@ -1,4 +1,6 @@
 /** استعراض الحلقة خلال مدّة: حضور كلّ طالبٍ في كلّ يوم حلقة، ونسب إنجازه. قراءةٌ فقط. */
+import type { AdminMode } from "@/lib/admin-mode";
+import { circleIn, enrolledIn } from "./admin-modes";
 import { AttendanceStatus, QaidahEvalResult, Role, type PrismaClient } from "@prisma/client";
 
 import { dayColumns } from "@/lib/date-order";
@@ -38,17 +40,17 @@ export interface CirclePeriod {
 const iso = (d: Date): string => d.toISOString().slice(0, 10);
 const rate = (done: number, of: number): PeriodRate => ({ done, of, pct: of ? Math.round((done / of) * 100) : null });
 
-/** حلقاته: المعلّم حلقاته الحاليّة، والمشرف والمدير كلّها. */
-export function periodCircles(actor: { id: string; roles: Role[] }, db: PrismaClient = prisma) {
+/** حلقات الجانب: المعلّم حلقاته الحاليّة، والمشرف والمدير كلّها. */
+export function periodCircles(actor: { id: string; roles: Role[] }, mode: AdminMode, db: PrismaClient = prisma) {
   const manager = actor.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER);
   return db.circle.findMany({
-    where: { deletedAt: null, ...(manager ? {} : { teachers: { some: { teacherId: actor.id, endedAt: null } } }) },
+    where: { deletedAt: null, ...circleIn(mode), ...(manager ? {} : { teachers: { some: { teacherId: actor.id, endedAt: null } } }) },
     select: { id: true, nameAr: true }, orderBy: { nameAr: "asc" },
   });
 }
 
-export async function getCirclePeriod(actor: { id: string; roles: Role[] }, circle: string | null, period: Period, db: PrismaClient = prisma, now: Date = new Date()): Promise<CirclePeriod> {
-  const circles = await periodCircles(actor, db);
+export async function getCirclePeriod(actor: { id: string; roles: Role[] }, circle: string | null, period: Period, mode: AdminMode, db: PrismaClient = prisma, now: Date = new Date()): Promise<CirclePeriod> {
+  const circles = await periodCircles(actor, mode, db);
   if (circle && !circles.some((c) => c.id === circle)) throw aerr("sessionOwnStudentsOnly");
   const circleId = circle ?? circles[0]?.id ?? null;
   const today = makkahDayDate(now);
@@ -59,7 +61,7 @@ export async function getCirclePeriod(actor: { id: string; roles: Role[] }, circ
   if (!circleId) return out;
 
   const enrollments = await db.enrollment.findMany({
-    where: { circleId, student: { deletedAt: null, enrollments: { some: { circleId, endedAt: null } } } },
+    where: { circleId, student: { deletedAt: null, enrollments: { some: { circleId, ...enrolledIn(mode) } } } },
     select: { studentId: true, startedAt: true, student: { select: { user: { select: { nameAsInId: true } } } } },
   });
   // أوّل يومٍ له في هذه الحلقة: ما قبله ليس من سجلّها.

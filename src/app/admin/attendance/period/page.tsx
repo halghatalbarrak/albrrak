@@ -9,6 +9,7 @@ import m from "@/components/ui/manage.module.css";
 import { splitDisplayName } from "@/lib/display-name";
 import { hijriParts } from "@/lib/hijri-month";
 import { fill, fullDate, hijriDayMonth, num, percent, weekday } from "@/lib/ui-format";
+import { useSide } from "@/lib/useAdminMode";
 import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
 import { useLocale, useT } from "@/i18n/useT";
@@ -27,11 +28,14 @@ type Column = (typeof COLUMNS)[number];
 const LOW = 60;
 /** أوّل الأسبوع (الأحد) الذي فيه اليوم. */
 const weekOf = (d: string) => Math.floor((Date.parse(d) / 86_400_000 + 4) / 7);
-const reportOf = (id: string) => `/admin/report?student=${id}`;
+
+/** تقرير الطالب في جانبه. */
+const useReport = () => { const { side } = useSide(); return (id: string) => `${side === "muddakir" ? "/admin/muddakir/journey" : "/admin/report"}?student=${id}`; };
 
 /** استعراض الحلقة خلال مدّة. الاختيار في الرابط، فالرجوع من تقرير الطالب يعيد إلى المكان نفسه. */
 export default function CirclePeriodPage() {
   const { me } = useMe();
+  const { base } = useSide();
   const t = useT("circlePeriod");
   const [pick, setPick] = useState<{ circle: string; period: Period; done: boolean } | null>(null);
   useEffect(() => {
@@ -44,7 +48,7 @@ export default function CirclePeriodPage() {
     window.history.replaceState(null, "", `?${new URLSearchParams({ circle: v.circle, period: v.period, ...(v.done ? { tab: "done" } : {}) })}`);
   };
   return (
-    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/admin/attendance/period" title={t("title")}
+    <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref={`${base}/attendance/period`} title={t("title")}
       crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbCircles") }, { label: t("title") }]}>
       {pick ? <Review pick={pick} choose={choose} /> : <Skeleton height={320} />}
     </AppShell>
@@ -54,7 +58,8 @@ export default function CirclePeriodPage() {
 function Review({ pick, choose }: { pick: { circle: string; period: Period; done: boolean }; choose: (x: Partial<{ circle: string; period: Period; done: boolean }>) => void }) {
   const t = useT("circlePeriod");
   const locale = useLocale();
-  const { data, state, retry } = useLoad<CirclePeriod>(`/api/attendance/period?${new URLSearchParams({ circle: pick.circle, period: pick.period })}`);
+  const { and: sideAnd } = useSide();
+  const { data, state, retry } = useLoad<CirclePeriod>(`/api/attendance/period?${new URLSearchParams({ circle: pick.circle, period: pick.period })}${sideAnd}`);
   const total = data?.students.reduce((a, x) => ({ done: a.done + x.attendance.done, of: a.of + x.attendance.of }), { done: 0, of: 0 });
 
   return (
@@ -96,6 +101,7 @@ function Review({ pick, choose }: { pick: { circle: string; period: Period; done
 }
 
 function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
+  const reportOf = useReport();
   const t = useT("circlePeriod");
   const locale = useLocale();
   const [open, setOpen] = useState<number | null>(null);
@@ -158,6 +164,7 @@ function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
 }
 
 function Day({ data, at, go }: { data: CirclePeriod; at: number; go: (i: number | null) => void }) {
+  const reportOf = useReport();
   const t = useT("circlePeriod");
   const locale = useLocale();
   const { hijri, gregorian } = fullDate(data.days[at], locale);
@@ -187,6 +194,7 @@ function Day({ data, at, go }: { data: CirclePeriod; at: number; go: (i: number 
 }
 
 function Achievement({ students }: { students: PeriodStudent[] }) {
+  const reportOf = useReport();
   const t = useT("circlePeriod");
   const locale = useLocale();
   const [sort, setSort] = useState<{ by: Column | "name"; down: boolean }>({ by: "name", down: false });
