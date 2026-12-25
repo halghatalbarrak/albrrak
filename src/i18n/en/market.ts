@@ -185,6 +185,8 @@ export const marketEn: Record<string, string> = {
   leftN: "{n} left",
   needN: "{n} points to go",
   soldOut: "Sold out",
+  notShown: "Hidden from students",
+  toStudents: "Show to students",
   setPoints: "Set points",
   showFruit: "Show {name}",
   deleteQ: "Delete “{name}”?",

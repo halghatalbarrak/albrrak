@@ -185,6 +185,8 @@ export const marketRu: Record<string, string> = {
   leftN: "Осталось: {n}",
   needN: "Не хватает {n} баллов",
   soldOut: "Закончилось",
+  notShown: "Не видно ученикам",
+  toStudents: "Показывать ученикам",
   setPoints: "Задать баллы",
   showFruit: "Показывать: {name}",
   deleteQ: "Удалить «{name}»?",

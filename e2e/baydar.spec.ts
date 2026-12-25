@@ -102,6 +102,7 @@ test("الإدارة: الميزانية وما ينتظر و«حدد النقا
   }, "/admin/market");
   await expect(page.getByTestId("budget")).toContainText("450 ريال من 10,000");
   await expect(page.getByTestId("admin-fruit").nth(3).getByRole("link", { name: "حدد النقاط" })).toBeVisible();
+  await expect(page.getByTestId("admin-fruit").nth(3)).toContainText("لا تظهر للطلاب"); // بلا نقاطٍ لا يراها الطالب
   await fits(page, "admin");
 
   await page.getByTestId("pending-gifts").getByRole("button").click();
