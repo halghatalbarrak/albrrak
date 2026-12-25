@@ -23,6 +23,7 @@ import { TilawaLocator } from "./TilawaLocator";
 import { CountScreen } from "./CountScreen";
 import { Hero, LinkingAyah, OnlineState, Steps, type StepItem } from "./parts";
 import { WardHome, type WardView } from "./WardHome";
+import { SimpleScreenLink } from "@/components/kid/SimpleScreenLink";
 import { MushafButton } from "@/components/mushaf/MushafButton";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { QuranDayMine } from "@/components/QuranDayMine";
@@ -182,7 +183,7 @@ export default function MuddakirHafizPage() {
   const shell = (children: React.ReactNode, after?: React.ReactNode) => (
     <div className={css.theme}>
       <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" title={t("programName")} headerExtra={<OnlineState online={online} />}>
-        {children}{after}
+        {children}<SimpleScreenLink />{after}
       </AppShell>
     </div>
   );

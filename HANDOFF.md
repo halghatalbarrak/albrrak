@@ -530,3 +530,5 @@
 - مدموج ✅ PR #383: عددٌ بجانب كلّ تبويب (`src/server/nav-counts.ts`، تُضاف له كلّ تبويبةٍ جديدة ويحرسه اختبارها)، والقائمة الجانبيّة على الجوّال تتحرّك كلّها والحساب تحت الشعار. بلا ترحيل.
 - مدموج ✅ PR #384: أداة بناء صفحات المصحف بخطوط المجمع والتحقّق من الصفحات 604 (`scripts/mushaf/build_pages.py`، `.github/workflows/mushaf-fonts.yml`). بلا ترحيل.
 - مدموج ✅ PR #385: المصحف في التسميع: التظليل على الكلمة، و«مواضع أخطائي»، وزرّ «المصحف» في كلّ شاشة تسميعٍ وورد (`src/components/mushaf/`، `src/server/mushaf-marks.ts`، `mushaf-fonts.ts`). ترحيل إضافةٍ طُبّق: `MushafMark` و`MushafReview`.
+- مدموج ✅ PR #387: الاستماع في المصحف (`src/lib/mushaf/audio.ts`، `player.ts`، `src/components/mushaf/Listen.tsx`): 11 قارئاً من everyayah.com. بلا ترحيل.
+- مدموج ✅ PR #388: «تمت المتابعة» في «يحتاجون متابعة» (`src/server/follow-ups.ts`، `follow-up-done.ts`). ترحيل إضافةٍ طُبّق: `FollowUpDone`.

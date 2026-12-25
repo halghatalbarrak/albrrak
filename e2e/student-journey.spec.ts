@@ -13,7 +13,7 @@ const STUDENTS = [
 const PROFILE = {
   joinedOn: "2026-02-01", circleName: "حلقة تجريبية 1", teachers: ["معلّم تجريبي"], program: "MARAQI", trackName: null, position: { surah: 2, ayah: 141 }, lesson: null, points: 120,
   notes: [{ id: "n1", on: "2026-05-11", category: "BEHAVIOR", body: "ملاحظة تجريبية", author: "معلّم تجريبي" }],
-  badges: [], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب 1", result: "PASS", decision: null, errors: 2 }],
+  badges: [], followUps: [{ id: "f1", on: "2026-05-03", by: "مشرف تجريبي", note: "اتّصلنا بوليّه", reasons: ["ABSENT_CONSECUTIVE"] }], hasad: [{ id: "h1", on: "2026-05-01", label: "الحزب 1", result: "PASS", decision: null, errors: 2 }],
   khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
 };
 const empty = { attendance: null, lateMinutes: null as number | null, note: null, deferred: false, lesson: null, tarseekh: null, tarseekhGrade: null as string | null, murajaah: null, murajaahGrade: null as string | null, errors: 0 };
@@ -77,6 +77,8 @@ test("الملفّ والشهر: المحفوظ يظهر، والناقص «غي
   const file = page.getByTestId("student-file");
   await expect(file).toContainText("تاريخ تسجيله في المنصة");
   await expect(file).toContainText("البقرة، آية 141");
+  await expect(file.getByTestId("follow-ups")).toContainText("اتّصلنا بوليّه");
+  await expect(file.getByTestId("follow-ups")).toContainText("بواسطة مشرف تجريبي");
   await expect(file.locator("dl div", { hasText: "المسار" })).toContainText("غير مسجّل");
   await expect(file.getByText("رقم الهوية")).toHaveCount(0); // للأدمن وحده
   const days = page.getByTestId("journey-day");

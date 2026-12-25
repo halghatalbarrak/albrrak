@@ -18,7 +18,7 @@ const RANK_TONE = { EXCELLENT: s.good, PASS: s.good, FAIL: s.bad };
 
 /** ملفّ الطالب تحت اسمه. يُحمَّل عند فتحه فقط. */
 export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean }) {
-  const t = useT("journey"), tn = useT("nav"), tu = useT("unified"), th = useT("hasad");
+  const t = useT("journey"), tn = useT("nav"), tu = useT("unified"), tf = useT("followUp"), ta = useT("adminHome"), th = useT("hasad");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
   const { data: p, state, retry } = useLoad<JourneyProfile>(`/api/students/${id}/journey`);
@@ -61,6 +61,15 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
         {p.notes.length === 0 ? <p className={s.muted} style={{ margin: 0 }}>{t("noNotes")}</p> : (
           <ul className={s.rows}>{p.notes.map((x) => (
             <li key={x.id}><b>{tu(`note${x.category}`)}</b>: {x.body}<div className={s.muted}>{x.author} · {day(x.on)}</div></li>
+          ))}</ul>
+        )}
+      </section>
+
+      <section data-testid="follow-ups">
+        <h2>{tf("history")}</h2>
+        {!p.followUps?.length ? <p className={s.muted} style={{ margin: 0 }}>{tf("none")}</p> : (
+          <ul className={s.rows}>{p.followUps.map((x) => (
+            <li key={x.id}><b>{x.reasons.map((r) => ta(`f${r}`)).join(" · ")}</b>{x.note && <div>{x.note}</div>}<div className={s.muted}>{fill(tf("by"), { name: x.by })} · {day(x.on)}</div></li>
           ))}</ul>
         )}
       </section>
