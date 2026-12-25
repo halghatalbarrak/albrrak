@@ -3,6 +3,7 @@ import { GuardianLinkStatus, Role, type Prisma, type PrismaClient } from "@prism
 import { prisma } from "@/lib/prisma";
 import { canSubstitute } from "./circle-substitute";
 import { aerr } from "./errors";
+import { muddakirCaps } from "./muddakir-staff";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 export interface Reader { id: string; roles: readonly string[] }
@@ -23,6 +24,22 @@ export async function canReadStudent(reader: Reader, studentId: string, all: rea
   if (!substitutes) return false;
   const enrollment = await db.enrollment.findFirst({ where: { studentId, endedAt: null, circleId: { not: null } }, select: { circleId: true } });
   return !!enrollment?.circleId && canSubstitute(reader.id, enrollment.circleId, new Date(), db);
+}
+
+/** من يرى بطاقة ختمة الطالب: من سبق، ومشرف المُدَّكِر لحفّاظه، وإدارة المُدَّكِر لكلّ حفّاظه. ٤٠٣ إن كان فيهم من ليس له. */
+export async function assertReadsKhatm(reader: { id: string; roles: Role[] }, ids: string[], all: readonly Role[], db: PrismaClient = prisma): Promise<void> {
+  if (reader.roles.some((r) => all.includes(r))) return;
+  const mine = { studentId: { in: ids } };
+  const [own, taught, guarded, supervised, caps] = await Promise.all([
+    db.student.findMany({ where: { id: { in: ids }, userId: reader.id }, select: { id: true } }),
+    db.enrollment.findMany({ where: { ...mine, endedAt: null, circle: { teachers: { some: { teacherId: reader.id, endedAt: null } } } }, select: { studentId: true } }),
+    db.guardianLink.findMany({ where: { ...mine, guardianId: reader.id, status: { not: GuardianLinkStatus.UNLINKED } }, select: { studentId: true } }),
+    db.muddakirSupervision.findMany({ where: { ...mine, supervisorId: reader.id, endedAt: null }, select: { studentId: true } }),
+    muddakirCaps(db, reader),
+  ]);
+  const huffaz = caps.manage || caps.admin ? await db.muddakirProfile.findMany({ where: mine, select: { studentId: true } }) : [];
+  const allowed = new Set([...own.map((s) => s.id), ...[...taught, ...guarded, ...supervised, ...huffaz].map((x) => x.studentId)]);
+  for (const id of ids) if (!allowed.has(id) && !(await canReadStudent(reader, id, all, db))) throw aerr("studentOutOfScope");
 }
 
 export async function assertReadsStudent(reader: Reader, studentId: string, all: readonly Role[], db: Db = prisma): Promise<void> {

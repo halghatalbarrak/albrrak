@@ -1,5 +1,6 @@
 "use client";
 
+import { KhatmLine } from "@/components/Khatm";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { AdminStudentRow } from "@/server/students";
@@ -169,7 +170,7 @@ export default function AdminStudentsPage() {
           </div>
 
           {shown.length === 0 ? <div className={`${c.card} ${c.empty}`}>{t(muddakir ? "emptyHafiz" : "empty")}</div> : (
-            <Rows rows={shown} head={[t("colName"), t("colState"), t("colCircle"), t("colGuardian")]} noCircle={t("noCircle")} age={age} badges={badges} menu={menu} />
+            <Rows rows={shown} head={[t("colName"), t("colState"), t("colCircle"), t("colGuardian")]} noCircle={t("noCircle")} age={age} badges={badges} menu={menu} khatm={manages || records} />
           )}
         </>
       )}
@@ -181,13 +182,14 @@ export default function AdminStudentsPage() {
 
 type Cell = (r: Row) => React.ReactNode;
 
-function Rows({ rows, head, noCircle, age, badges, menu }: { rows: Row[]; head: string[]; noCircle: string; age: Cell; badges: Cell; menu: Cell }) {
+function Rows({ rows, head, noCircle, age, badges, menu, khatm }: { khatm: boolean; rows: Row[]; head: string[]; noCircle: string; age: Cell; badges: Cell; menu: Cell }) {
   if (useNarrow()) {
     return (
       <div className={c.grid}>
         {rows.map((r) => (
           <article key={r.id} className={c.card} data-testid="student-row">
             <div className={c.cardTop}><span>{r.name}</span>{menu(r)}</div>
+            {khatm && <KhatmLine studentId={r.id} />}
             <div className={c.line}><span className={c.grow}>{[age(r), r.circle ?? noCircle, r.guardian].filter(Boolean).join(" · ")}</span></div>
             {badges(r)}
           </article>
@@ -202,7 +204,7 @@ function Rows({ rows, head, noCircle, age, badges, menu }: { rows: Row[]; head: 
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} data-testid="student-row">
-              <td><span className={c.name}>{r.name}</span> <span className={c.sub}>{age(r)}</span></td>
+              <td><span className={c.name}>{r.name}</span> <span className={c.sub}>{age(r)}</span>{khatm && <KhatmLine studentId={r.id} />}</td>
               <td>{badges(r)}</td>
               <td>{r.circle ?? <span className={c.sub}>{noCircle}</span>}</td>
               <td className={c.sub}>{r.guardian ?? "—"}</td>

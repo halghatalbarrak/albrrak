@@ -116,10 +116,10 @@ test("يومٌ رفعه البديل: علامةٌ في الجدول واسمه 
 test("تاريخ الختمة في الرئيسيّة: هجريٌّ وميلاديٌّ كاملان مع التنبيه", async ({ page }) => {
   await open(page, "/login", ["SUPER_ADMIN"]);
   await page.unroute("**/api/admin/home");
-  const khatm = { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null };
+  const khatm = { kind: "DATE", date: "2028-05-24", remainingUnits: 300, previousDate: null, donePct: 40, holidaysThrough: null };
   await page.route("**/api/admin/home", (r) => r.fulfill({ json: { ...HOME, khatmah: [{ studentId: "s1", name: "طالب تجريبي", circleName: "حلقة تجريبية", teacherName: "معلّم تجريبي", trackName: "مسار", juz: 20, remainingFaces: 200, khatm }] } }));
   await page.goto("/admin");
-  const date = page.getByTestId("khatm-date");
+  const date = page.getByTestId("khatm-card");
   await expect(date).toContainText("الأربعاء 29 ذو الحجة 1449هـ", { timeout: 10_000 });
   await expect(date).toContainText("24 مايو 2028م");
   await expect(date).toContainText("لم تُحسب الإجازات السنوية");

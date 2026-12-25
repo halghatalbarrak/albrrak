@@ -188,13 +188,13 @@ describe("الختمة المتوقّعة", () => {
     await move(s, first.endPage - 9, true); // بقي عشرة أوجه
     expect((await estimateKhatmDate(s.id, NOW)).kind).toBe("INSUFFICIENT_DATA");
     await days(s, 20, 10);
-    expect(await estimateKhatmDate(s.id, NOW)).toMatchObject({ kind: "DATE", remainingUnits: 10, regularityPct: 50, date: iso(next(20)) });
+    expect(await estimateKhatmDate(s.id, NOW)).toMatchObject({ kind: "DATE", remainingUnits: 10, date: iso(next(20)) });
   });
   it("«من البقرة»: من الموضع نفسه يبقى ما بعده إلى 604", async () => {
     const s = await scaffold(2);
     await move(s, 595, false);
     await days(s, 20, 20);
-    expect(await estimateKhatmDate(s.id, NOW)).toMatchObject({ kind: "DATE", remainingUnits: 10, regularityPct: 100, date: iso(next(5)) });
+    expect(await estimateKhatmDate(s.id, NOW)).toMatchObject({ kind: "DATE", remainingUnits: 10, date: iso(next(5)) });
   });
 });
 

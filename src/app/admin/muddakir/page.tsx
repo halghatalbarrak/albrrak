@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { KhatmLine } from "@/components/Khatm";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Select, Table, EmptyState, ui, sp, type Column } from "@/components/ui";
 import { tMuddakir, stageLabel, supervisorLoadLabel } from "@/i18n/ar/muddakir";
@@ -104,7 +105,7 @@ export default function MuddakirAdminPage() {
 
   // manager columns: stage, supervisor (lazy-loaded, full=disabled except current), meeting mode.
   const manageColumns: Column<Hafiz>[] = [
-    { key: "name", header: tMuddakir("colHafiz"), cell: (h) => <strong>{h.name}</strong> },
+    { key: "name", header: tMuddakir("colHafiz"), cell: (h) => <div style={{ minWidth: 180 }}><strong>{h.name}</strong><KhatmLine studentId={h.studentId} /></div> },
     { key: "stage", header: tMuddakir("colStage"), cell: (h) => stageLabel(h.stage) },
     { key: "position", header: tMuddakir("positionCol"), cell: (h) => (
       <Button type="button" size="sm" variant="ghost" onClick={() => setPositionOf(h)}>{tMuddakir("positionEdit")}</Button>
@@ -155,7 +156,7 @@ export default function MuddakirAdminPage() {
 
   // أعمدة المشرف (للقراءة فقط): بلا اختيار مشرف.
   const readColumns: Column<Hafiz>[] = [
-    { key: "name", header: tMuddakir("colHafiz"), cell: (h) => <strong>{h.name}</strong> },
+    { key: "name", header: tMuddakir("colHafiz"), cell: (h) => <div style={{ minWidth: 180 }}><strong>{h.name}</strong><KhatmLine studentId={h.studentId} /></div> },
     { key: "stage", header: tMuddakir("colStage"), cell: (h) => stageLabel(h.stage) },
     { key: "delivery", header: tMuddakir("colDelivery"), cell: (h) => deliveryLabel(h.deliveryMode) },
     { key: "track", header: tMuddakir("track"), cell: (h) => tMuddakir(h.track === 1 ? "track1" : h.track === 2 ? "track2" : "track3") },

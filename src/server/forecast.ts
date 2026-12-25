@@ -77,6 +77,6 @@ export async function getStudentForecast(
 /** تنبؤ المستخدم عن نفسه (من هويّته). */
 export async function getMyForecast(userId: string, db: PrismaClient = prisma): Promise<Forecast> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { student: { select: { id: true } } } });
-  if (!user?.student) return { hasPace: false, pacePerDay: null, hizbDoneDate: null, khatm: { kind: "NO_TRACK" }, note: "" };
+  if (!user?.student) return { hasPace: false, pacePerDay: null, hizbDoneDate: null, khatm: { kind: "NO_TRACK", donePct: null }, note: "" };
   return getStudentForecast(user.student.id, db);
 }

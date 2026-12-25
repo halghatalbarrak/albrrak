@@ -118,7 +118,7 @@ export async function getGuardianChildrenData(
     const [points, roadmaps, khatmEstimate] = await Promise.all([
       getBalance(student.id, db),
       roadmapsForStudent(student.id, db).catch(() => []),
-      estimateKhatmDate(student.id, ref, db).catch(() => null),
+      estimateKhatmDate(student.id, new Date(), db).catch(() => null),
     ]);
 
     const currentStation = roadmaps.flatMap((r) =>

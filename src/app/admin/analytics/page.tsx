@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, useReducer } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { arNum } from "@/lib/format";
-import { KhatmDate } from "@/components/KhatmDate";
+import { KhatmLine } from "@/components/Khatm";
 import { AppShell, Card, Skeleton, ui, sp } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { FollowedBefore, useFollowDone } from "@/components/FollowDone";
@@ -47,6 +47,7 @@ function reasonLabel(code: FollowUpCode): string {
     NO_GUARDIAN: tD("reasonNoGuardian"),
     NO_TRACK: tD("reasonNoTrack"),
     AWAITING_PACE: tD("reasonPaceTest"),
+    KHATM_DELAYED: tD("reasonKhatmDelayed"),
   };
   return map[code] ?? code;
 }
@@ -87,6 +88,9 @@ function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[];
       list.push(r);
       map.set(primary, list);
     }
+    // قائمةٌ كاملةٌ لمن تأخّر موعد ختمته، ولو كان له سببٌ أسبق.
+    const late = rows.filter((r) => r.reasons.includes("KHATM_DELAYED"));
+    if (late.length) map.set("KHATM_DELAYED", late);
     return [...map.entries()].sort(([a], [b]) => {
       // الأسباب العاجلة أوّلاً
       const au = URGENT_CODES.has(a) ? 0 : 1;
@@ -142,6 +146,7 @@ function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[];
                               <b data-testid="followup-name">{r.name}</b>
                               <span className={j.muted}>{r.circleName} · {r.teacherName}</span>
                               <div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div>
+                              {r.khatm && <KhatmLine khatm={r.khatm} />}
                               <FollowedBefore last={r.followed} />
                               {openButton(r)}
                             </article>
@@ -156,7 +161,7 @@ function FollowUpSection({ rows, onOpen, onChanged }: { rows: FollowUpStudent[];
                           <tbody>
                             {groupRows.map((r) => (
                               <tr key={r.studentId} data-testid={`followup-row-${r.studentId}`}>
-                                <td data-testid="followup-name"><b>{r.name}</b></td>
+                                <td data-testid="followup-name"><b>{r.name}</b>{r.khatm && <KhatmLine khatm={r.khatm} />}</td>
                                 <td>{r.circleName}</td>
                                 <td>{r.teacherName}</td>
                                 <td><div className={f.reasons}>{r.reasons.map((c) => <ReasonBadge key={c} code={c} />)}</div><FollowedBefore last={r.followed} /></td>
@@ -338,7 +343,7 @@ function StudentsSection({ rows }: { rows: StudentRow[] }) {
                       </td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{pct(s.attendancePct)}</td>
                       <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}>{pct(s.masteryFirstAttemptPct)}</td>
-                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}><div style={{ minWidth: 200 }}><KhatmDate khatm={s.khatm} /></div></td>
+                      <td style={{ padding: `${sp(2)} ${sp(2)}`, borderBottom: `1px solid ${ui.color.border}` }}><div style={{ minWidth: 200 }}><KhatmLine khatm={s.khatm} /></div></td>
                     </tr>
                   );
                 })}

@@ -124,7 +124,7 @@ test("لوحة العمل — 360 بكسل: القسم قابل للقراءة �
 
 const PROFILE = {
   joinedOn: "2026-02-01", circleName: "حلقة الفجر", teachers: ["أبو محمد"], program: "MARAQI", trackName: null, position: { surah: 2, ayah: 141 }, lesson: null, points: 120,
-  notes: [], badges: [], hasad: [], khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, regularityPct: 90, holidaysThrough: null },
+  notes: [], badges: [], hasad: [], khatm: { kind: "DATE", date: "2028-05-24", remainingUnits: 300, previousDate: null, donePct: 40, holidaysThrough: null },
 };
 const MONTH = {
   first: "2026-04-18", prev: null, next: null, days: [],

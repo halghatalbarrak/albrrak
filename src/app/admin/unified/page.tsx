@@ -16,6 +16,7 @@ import type { Circle, DayLock, GrantItem, MarkAttFn, PanelDetail, PointValues, P
 import { AutoAssignMissingBtn } from "./_AutoAssignMissingBtn";
 import { BulkCorrectDialog } from "./_BulkCorrectDialog";
 import type { KhatmResult } from "@/server/estimate-khatm";
+import { fetchKhatm } from "@/lib/useKhatm";
 import { StudentList } from "./_List";
 import { isHere, signed } from "./_lib";
 import { StudentPanel } from "./_StudentPanel";
@@ -59,7 +60,8 @@ export default function UnifiedPage() {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [checked, setChecked] = useState<ReadonlySet<string> | null>(null);
   const [bulkItem, setBulkItem] = useState("");
-  const [khatm, setKhatm] = useState<ReadonlyMap<string, KhatmResult> | null>(null);
+  const [khatm, setKhatm] = useState<ReadonlyMap<string, KhatmResult | "failed">>(new Map());
+  const [byKhatm, setByKhatm] = useState(false);
   const [showBulkCorrect, setShowBulkCorrect] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   // رقم آخر تأشير حضور: ردُّ قراءةٍ بدأت قبله قديمٌ فلا يمحو ما أشّره المعلّم بعدها.
@@ -144,6 +146,10 @@ export default function UnifiedPage() {
     if (!narrow && !selected && students?.length) setSelected(students[0].studentId);
   }, [narrow, selected, students]);
 
+  const loadKhatm = useCallback((id: string) => void fetchKhatm(id).then((k) => setKhatm((p) => new Map(p).set(id, k))), []);
+  const ids = board?.noClass ? "" : students?.map((s) => s.studentId).join(",") ?? "";
+  useEffect(() => { if (ids) ids.split(",").forEach(loadKhatm); }, [ids, loadKhatm]);
+
   const index = students?.findIndex((s) => s.studentId === selected) ?? -1;
   const cur = index >= 0 && !board?.noClass ? students![index] : null;
   const curId = cur?.studentId;
@@ -189,6 +195,7 @@ export default function UnifiedPage() {
     say(okMsg);
     await load(circleId);
     // تفاصيل الطالب تُقرأ من جديد، وتبقى القديمة معروضةً حتّى تصل.
+    if (studentId) loadKhatm(studentId);
     if (studentId) void loadDetail(studentId, students?.find((s) => s.studentId === studentId)?.program ?? null);
     return { ok: true };
   };
@@ -230,16 +237,6 @@ export default function UnifiedPage() {
     void load(circleId);
   };
 
-  const toggleKhatm = async () => {
-    if (khatm) { setKhatm(null); return; }
-    setKhatm(new Map());
-    const rows = await Promise.all((students ?? []).map(async (s): Promise<[string, KhatmResult][]> => {
-      const res = await apiFetch(`/api/students/${s.studentId}/khatm-estimate`).catch(() => null);
-      return res?.ok ? [[s.studentId, (await res.json()) as KhatmResult]] : [];
-    }));
-    setKhatm((k) => (k ? new Map(rows.flat()) : k));
-  };
-
   const shell = (children: React.ReactNode) => (
     <AppShell roles={roles} userName={me?.name} activeHref="/admin/unified" title={t("title")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbOperate") }, { label: t("title") }]}>
       {!curId && <AbsenceReviewBanner />}
@@ -258,8 +255,8 @@ export default function UnifiedPage() {
 
   const uniform = items.filter((i) => i.requiresPresent).map((i) => i.id);
   const presentIds = (students ?? []).filter(isHere).map((s) => s.studentId);
-  const khatmDay = (id: string) => { const k = khatm?.get(id); return k?.kind === "DATE" ? k.date : "9999"; };
-  const sorted = students && khatm
+  const khatmDay = (id: string) => { const k = khatm.get(id); return k && k !== "failed" && k.kind === "DATE" ? k.date : "9999"; };
+  const sorted = students && byKhatm
     ? [...students].sort((a, b) => khatmDay(a.studentId).localeCompare(khatmDay(b.studentId)))
     : students;
   const at = sorted?.findIndex((s) => s.studentId === curId) ?? -1;
@@ -275,7 +272,7 @@ export default function UnifiedPage() {
         <div className={c.tabs}>
           {circles.map((x) => (
             <button key={x.id} type="button" aria-pressed={x.id === circleId} className={`${c.tab} ${x.id === circleId ? c.tabOn : ""}`}
-              onClick={() => { if (x.id === circleId) return; setBoard(null); setChecked(null); setKhatm(null); setCircleId(x.id); select(null); }}>{x.nameAr}{x.substitute && <small> · {ts("onBehalf")}</small>}</button>
+              onClick={() => { if (x.id === circleId) return; setBoard(null); setChecked(null); setByKhatm(false); setCircleId(x.id); select(null); }}>{x.nameAr}{x.substitute && <small> · {ts("onBehalf")}</small>}</button>
           ))}
         </div>
         <div className={c.acts}>
@@ -287,7 +284,7 @@ export default function UnifiedPage() {
             <div className={c.menu}>
               {tool(t(checked ? "bulkCancel" : "bulkSelect"), () => { setChecked(checked ? null : new Set()); setBulkItem(""); }, { pressed: !!checked })}
               {uniform.length > 0 && presentIds.length > 0 && tool(t("grantUniform"), () => void grantBulk(presentIds, uniform), { testId: "grant-uniform-btn" })}
-              {tool(t("khatmSort"), () => void toggleKhatm(), { pressed: !!khatm, testId: "khatm-sort-btn" })}
+              {tool(t("khatmSort"), () => setByKhatm((x) => !x), { pressed: byKhatm, testId: "khatm-sort-btn" })}
               {isAdmin && !!students?.length && tool(t("bulkFixTitle"), () => setShowBulkCorrect(true), { testId: "bulk-correct-positions-btn" })}
             </div>
           </details>}
@@ -326,7 +323,7 @@ export default function UnifiedPage() {
           <section className={c.panelBox}>
             {cur ? (
               <StudentPanel
-                key={cur.studentId} s={cur} circleId={circleId} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
+                key={cur.studentId} s={cur} khatm={khatm.get(cur.studentId)} circleId={circleId} circleName={circles.find((x) => x.id === circleId)?.nameAr ?? ""} date={date} items={behalf ? NO_ITEMS : items} behalf={!!behalf}
                 values={board?.pointValues ?? NO_VALUES} absentDefault={!!board?.absentDefault} post={post}
                 detail={details.get(cur.studentId) ?? null} detailLoading={detailLoading.has(cur.studentId)}
                 markAtt={markAtt} isPending={pending.has(cur.studentId)} grantManual={grantManual}

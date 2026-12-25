@@ -3,6 +3,9 @@ import { AttendanceStatus, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
 import { getConsolidation, getWeeklyReview } from "./tarseekh";
+import { khatmAr, type KhatmKey } from "@/i18n/ar/khatm";
+import { khatmMessageLine } from "@/lib/khatm-text";
+import { estimateKhatmDate } from "./estimate-khatm";
 import { arNum } from "@/lib/format";
 import { classCalendar } from "./class-days";
 
@@ -100,6 +103,8 @@ export async function renderWeeklyReport(studentId: string, weekStart: Date, db:
     `• الترسيخ: ${tarLine}`,
     `• المراجعة: ${revLine}`,
   ];
+  const khatm = khatmMessageLine(await estimateKhatmDate(studentId, new Date(), db), (k) => khatmAr[k as KhatmKey]);
+  if (khatm) lines.push(`• ${khatm}`);
   if (noteRow?.note) lines.push(`• ملاحظة المعلّم: ${noteRow.note}`);
   lines.push("", "نسأل الله أن يجعله من أهل القرآن وخاصّته.", "", SIGN);
   return { subject, body: lines.join("\n"), present };

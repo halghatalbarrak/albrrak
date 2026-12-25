@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { KhatmCard } from "@/components/Khatm";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Stat, BadgeMedallion, ui, sp } from "@/components/ui";
@@ -59,6 +60,7 @@ export default function JourneyPage() {
     if (status !== "ready" || !data) return null;
     return (
       <>
+        <KhatmCard studentId="me" />
         {/* لحظة الاحتفاء بوسامٍ جديد */}
         {data.justAwarded.length > 0 && (
           <Card style={{ padding: sp(3), marginBottom: sp(3), border: `2px solid ${ui.color.bronze}`, textAlign: "center", background: `color-mix(in srgb, ${ui.color.bronze} 10%, transparent)` }}>

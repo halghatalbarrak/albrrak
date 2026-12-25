@@ -14,7 +14,7 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { surahName } from "@/lib/surah-names";
 import type { ChildAttendance, ChildData, ChildSession, GuardianChildrenResponse } from "@/server/guardian-page";
 import type { ChildSummary } from "@/server/guardian-summary";
-import { KhatmDate } from "@/components/KhatmDate";
+import { KhatmCard } from "@/components/Khatm";
 import { StudentRecord } from "@/components/StudentRecord";
 import { isClassDay } from "@/lib/circle-days";
 import { LeaveSection } from "@/components/LeaveSection";
@@ -141,6 +141,7 @@ function ChildCard({ child }: { child: ChildData }) {
           {status ? ATTENDANCE[status].label : tG(child.attendance.noClass ? "noClass" : "notRecorded")}
         </Badge>
       </div>
+      {child.khatmEstimate && <KhatmCard khatm={child.khatmEstimate} />}
       <div
         style={{
           display: "grid",
@@ -165,12 +166,6 @@ function ChildCard({ child }: { child: ChildData }) {
         </span>
         <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("nextStation")}</span>
         <span>{child.nextStationLabel ?? tG("noNextStation")}</span>
-        {child.khatmEstimate && (
-          <>
-            <span style={{ color: ui.color.muted, fontWeight: 600 }}>{tG("khatmTitle")}</span>
-            <KhatmDate khatm={child.khatmEstimate} />
-          </>
-        )}
       </div>
       <KidButtons studentId={child.studentId} name={child.name} />
       <GuardianNotesSection studentId={child.studentId} />
