@@ -506,7 +506,6 @@ export const muddakirAr = {
   hafizLinkWhatsapp:    "واتساب",
   hafizLinkCopy:        "نسخ الرابط",
   hafizLinkCopied:      "نُسخ",
-  hafizLinkMessage:     "السلام عليكم {name}. هذا رابط تفعيل حسابك في المُدَّكِر، تختار به كلمة سرّك، ثم تدخل برقم جوالك {phone}: {url}",
   hafizLinkNO_PHONE:    "لا يستطيع الدخول بعد: لم يُسجَّل جواله.",
   hafizLinkNO_BIRTHDATE: "لا يستطيع الدخول بعد: لم يُسجَّل تاريخ ميلاده، ولا حساب لمن دون 13.",
   hafizLinkFAILED:      "أُضيف الحافظ، وتعذّر إنشاء رابط دخوله. أعِد المحاولة من «المستخدمون» ← إعادة تعيين كلمة السرّ.",

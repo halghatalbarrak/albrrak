@@ -68,3 +68,4 @@ export { trashAr as trash } from "./trash";
 export { dailyRecorderAr as dailyRecorder } from "./daily-recorder";
 export { homeAr as home } from "./home";
 export { pagesAr as pages } from "./pages";
+export { analyticsAr as analytics } from "./analytics";

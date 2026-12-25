@@ -1,7 +1,7 @@
 // English UI dictionaries — placeholder that re-exports the Arabic dictionaries until PR-2
 // populates real translations. Reference: docs/I18N_GLOSSARY.md.
 // CI guards (glossary-guards.test.ts) forbid transliterating the primer name, and commerce terms in economy.
-export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
+export { muddakirEn as muddakir } from "./muddakir";
 export { gamificationEn as gamification } from "./gamification";
 export { attendanceLockEn as attendanceLock } from "./attendance-lock";
 export { displayEn as display } from "./display";
@@ -15,9 +15,9 @@ export { economyEn as economy } from "./economy";
 export { enrollmentEn as enrollment } from "./enrollment";
 export { grantPointsEn as grantPoints } from "./grant-points";
 export { hasadEn as hasad } from "./hasad";
-export { marketAr as market } from "@/i18n/ar/market";
+export { marketEn as market } from "./market";
 export { programsEn as programs } from "./programs";
-export { sessionAr as session } from "@/i18n/ar/session";
+export { sessionEn as session } from "./session";
 export { studentsEn as students } from "./students";
 export { studentImportEn as studentImport } from "./student-import";
 export { pwaEn as pwa } from "./pwa";
@@ -38,7 +38,7 @@ export { errorsAr as errors } from "@/i18n/ar/errors";
 export { appshellEn as appshell } from "./appshell";
 export { messagesEn as messages } from "./messages";
 export { setupEn as setup } from "./setup";
-export { eventsAr as events } from "@/i18n/ar/events";
+export { eventsEn as events } from "./events";
 export { adminHomeEn as adminHome } from "./admin-home";
 export { attendanceEn as attendance } from "./attendance";
 export { studentNewEn as studentNew } from "./student-new";
@@ -69,3 +69,4 @@ export { trashEn as trash } from "./trash";
 export { dailyRecorderEn as dailyRecorder } from "./daily-recorder";
 export { homeEn as home } from "./home";
 export { pagesEn as pages } from "./pages";
+export { analyticsEn as analytics } from "./analytics";

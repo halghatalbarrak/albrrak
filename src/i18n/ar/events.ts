@@ -101,7 +101,6 @@ export const eventsAr = {
   invitesLoading: "جارٍ جلب قائمة الأولياء…",
   invitesEmpty: "لا أولياء أمور مرتبطون بالحلقات المستهدفة.",
   invitesMsgTemplate: "نصّ رسالة واتساب",
-  invitesMsgDefault: "السلام عليكم {الولي}، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
   inviteColGuardian: "وليّ الأمر",
   inviteColChildren: "الأبناء",
   inviteColStatus: "الحالة",
@@ -124,7 +123,6 @@ export const eventsAr = {
   inviteSectionNoPhone: "بلا جوال في طلب القيد",
   invitePhoneResolved: "دخل ✓",
   invitePhonePending: "لم يُفتَح",
-  inviteMsgPhoneDefault: "السلام عليكم، هذا رابط الموافقة على فعالية «{الفعالية}» للطالب {الطالب}: {الرابط}",
 
   // ── برنامج الرحلة ──
   fieldProgram: "برنامج الرحلة والأنشطة (اختياريّ)",

@@ -1,7 +1,7 @@
 // Русские словари интерфейса — заглушка, реэкспортирующая арабские словари до PR-3
 // (реальные переводы). Справочник: docs/I18N_GLOSSARY.md.
 // Стражи CI (glossary-guards.test.ts): без транслитерации названия азбуки и без торговых терминов в экономике.
-export { muddakirAr as muddakir } from "@/i18n/ar/muddakir";
+export { muddakirRu as muddakir } from "./muddakir";
 export { gamificationRu as gamification } from "./gamification";
 export { attendanceLockRu as attendanceLock } from "./attendance-lock";
 export { displayRu as display } from "./display";
@@ -15,9 +15,9 @@ export { economyRu as economy } from "./economy";
 export { enrollmentRu as enrollment } from "./enrollment";
 export { grantPointsRu as grantPoints } from "./grant-points";
 export { hasadRu as hasad } from "./hasad";
-export { marketAr as market } from "@/i18n/ar/market";
+export { marketRu as market } from "./market";
 export { programsRu as programs } from "./programs";
-export { sessionAr as session } from "@/i18n/ar/session";
+export { sessionRu as session } from "./session";
 export { studentsRu as students } from "./students";
 export { studentImportRu as studentImport } from "./student-import";
 export { pwaRu as pwa } from "./pwa";
@@ -38,7 +38,7 @@ export { errorsAr as errors } from "@/i18n/ar/errors";
 export { appshellRu as appshell } from "./appshell";
 export { messagesRu as messages } from "./messages";
 export { setupRu as setup } from "./setup";
-export { eventsAr as events } from "@/i18n/ar/events";
+export { eventsRu as events } from "./events";
 export { adminHomeRu as adminHome } from "./admin-home";
 export { attendanceRu as attendance } from "./attendance";
 export { studentNewRu as studentNew } from "./student-new";
@@ -69,3 +69,4 @@ export { trashRu as trash } from "./trash";
 export { dailyRecorderRu as dailyRecorder } from "./daily-recorder";
 export { homeRu as home } from "./home";
 export { pagesRu as pages } from "./pages";
+export { analyticsRu as analytics } from "./analytics";

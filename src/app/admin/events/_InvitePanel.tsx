@@ -1,5 +1,6 @@
 "use client";
 
+import { inviteAccountMessage, invitePhoneMessage } from "@/i18n/ar/outgoing";
 import { useEffect, useState, useCallback } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Button, ui, sp } from "@/components/ui";
@@ -70,8 +71,8 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
   const t = useT("events");
   const [rows, setRows] = useState<InviteRowV2[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [msgTpl, setMsgTpl] = useState(t("invitesMsgDefault"));
-  const [phoneMsgTpl, setPhoneMsgTpl] = useState(t("inviteMsgPhoneDefault"));
+  const [msgTpl, setMsgTpl] = useState(inviteAccountMessage);
+  const [phoneMsgTpl, setPhoneMsgTpl] = useState(invitePhoneMessage);
   const [copied, setCopied] = useState<string | null>(null);
 
   const fetchRows = useCallback(async () => {
@@ -246,7 +247,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
             <label style={{ display: "block", fontSize: ui.text.xs, color: ui.color.muted, marginBottom: sp(1) }}>
               {t("invitesMsgTemplate")}
             </label>
-            <textarea
+            <textarea lang="ar" dir="rtl"
               value={phoneMsgTpl}
               onChange={(e) => setPhoneMsgTpl(e.target.value)}
               rows={2}
@@ -322,7 +323,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
             <label style={{ display: "block", fontSize: ui.text.xs, color: ui.color.muted, marginBottom: sp(1) }}>
               {t("invitesMsgTemplate")}
             </label>
-            <textarea
+            <textarea lang="ar" dir="rtl"
               value={msgTpl}
               onChange={(e) => setMsgTpl(e.target.value)}
               rows={2}

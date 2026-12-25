@@ -1,5 +1,6 @@
 "use client";
 
+import { hafizLinkMessage } from "@/i18n/ar/outgoing";
 import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -261,7 +262,7 @@ export default function AddHafizPage() {
               <bdi dir="ltr" style={{ overflowWrap: "anywhere", fontSize: ui.text.xs }}>{login.url}</bdi>
               <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir("hafizLinkHint")}</span>
               <div style={{ display: "flex", gap: sp(2) }}>
-                <a target="_blank" rel="noreferrer" href={`https://wa.me/${login.phone.replace(/\D/g, "")}?text=${encodeURIComponent(fill(tMuddakir("hafizLinkMessage"), { name: login.name, phone: login.phone, url: login.url }))}`}>
+                <a target="_blank" rel="noreferrer" href={`https://wa.me/${login.phone.replace(/\D/g, "")}?text=${encodeURIComponent(fill(hafizLinkMessage, { name: login.name, phone: login.phone, url: login.url }))}`}>
                   <Button type="button" size="sm">{tMuddakir("hafizLinkWhatsapp")}</Button>
                 </a>
                 <Button type="button" size="sm" variant="ghost" onClick={() => void navigator.clipboard.writeText(login.url).then(() => setCopied(true))}>
