@@ -1,9 +1,12 @@
-import { MuddakirFaceState, type PrismaClient } from "@prisma/client";
+import { MuddakirFaceState, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { foldHizb, type HizbState, liveMarks, MARKS, QURAN_DAY_TYPES, type QuranDayType, toRanges } from "@/lib/muddakir";
 import { makkahDayDate } from "@/lib/makkah-day";
+import { parsePos } from "@/lib/mushaf/marks";
+import { pageOf } from "@/lib/mushaf/pages";
 import { aerr } from "./errors";
+import { day, validPos } from "./mushaf-mark-store";
 import { enrolledHafizIds } from "./muddakir-profile";
 import { isListener } from "./muddakir-listeners";
 import { type HizbPages, loadHizb } from "./muddakir-order";
@@ -122,7 +125,9 @@ function parse(raw: unknown): Incoming | null {
   return {
     id: e.clientEventId as string, dayId: p.dayId as string, studentId: p.studentId as string, hizb: p.hizb as number, type, occurredAt,
     targetId: needsTarget ? (p.targetId as string) : null,
-    text: type === "NOTE" ? (typeof p.text === "string" ? p.text.trim().slice(0, NOTE_MAX) : "") : null,
+    // مع «خطأ» و«شكّ»: موضعه على المصحف «سورة:آية:كلمة» إن ظُلِّل.
+    text: type === "NOTE" ? (typeof p.text === "string" ? p.text.trim().slice(0, NOTE_MAX) : "")
+      : (type === "ERROR" || type === "DOUBT") && typeof p.text === "string" && parsePos(p.text) ? p.text : null,
   };
 }
 
@@ -170,9 +175,23 @@ export async function recordQuranDay(userId: string, raw: unknown[], db: PrismaC
   if (accepted.length) await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 FROM "QuranDay" WHERE "id" = ANY(${dayIds}) FOR SHARE`;
     await tx.quranDayEvent.createMany({ data: accepted.map((e) => ({ ...e, listenerUserId: userId })), skipDuplicates: true });
+    await markHeard(tx, accepted, userId);
     await liftIfHeard(tx, dayIds, ids, userId);
   });
   return { rejected };
+}
+
+/** مواضع المصحف من ضغطات المسمّع: «شكّ» تردّد، ومن لم يستدرك فخطأ، والتراجع يزيلها. */
+async function markHeard(tx: Prisma.TransactionClient, events: Incoming[], by: string): Promise<void> {
+  const data = events.flatMap((e) => {
+    const pos = e.type === "ERROR" || e.type === "DOUBT" ? parsePos(e.text) : null;
+    return pos && validPos(pos) ? [{ id: `qd-${e.id}`, refId: e.id, studentId: e.studentId, source: "QURAN_DAY", kind: e.type === "ERROR" ? "ERROR" : "HESITATION", ...pos, page: pageOf(pos.surah, pos.ayah), date: day(makkahDayDate(e.occurredAt)), recordedBy: by }] : [];
+  });
+  if (data.length) await tx.mushafMark.createMany({ data, skipDuplicates: true });
+  const refs = (type: QuranDayType) => events.flatMap((e) => (e.type === type && e.targetId ? [e.targetId] : []));
+  const missed = refs("MISSED"), undone = refs("UNDO");
+  if (missed.length) await tx.mushafMark.updateMany({ where: { refId: { in: missed } }, data: { kind: "ERROR" } });
+  if (undone.length) await tx.mushafMark.updateMany({ where: { refId: { in: undone }, removedAt: null }, data: { removedAt: new Date() } });
 }
 
 // ── تقرير المدير ──

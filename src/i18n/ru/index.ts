@@ -36,7 +36,6 @@ export { activateAr as activate } from "@/i18n/ar/activate";
 // сообщения об ошибках сервера (PR-1e) — откат к арабскому до перевода.
 export { errorsAr as errors } from "@/i18n/ar/errors";
 export { appshellRu as appshell } from "./appshell";
-export { mushafAr as mushaf } from "@/i18n/ar/mushaf";
 export { messagesAr as messages } from "@/i18n/ar/messages";
 export { setupAr as setup } from "@/i18n/ar/setup";
 export { eventsAr as events } from "@/i18n/ar/events";
@@ -59,3 +58,4 @@ export { listenersRu as listeners } from "./listeners";
 export { muddakirOverviewRu as muddakirOverview } from "./muddakir-overview";
 export { placementRu as placement } from "./placement";
 export { guardianMessageRu as guardianMessage } from "./guardian-message";
+export { mushafRu as mushaf } from "./mushaf";

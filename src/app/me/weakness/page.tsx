@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, EmptyState, Skeleton, FaceHeatmap, ui, sp } from "@/components/ui";
 import { tMe } from "@/i18n/ar/me";
@@ -30,6 +31,7 @@ export default function MyWeaknessPage() {
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/me"
       title="مواضع تحتاج مراجعة" crumbs={[{ label: "الرئيسة", href: "/" }, { label: "التعلّم" }, { label: "صفحتي", href: "/me" }, { label: "مواضع تحتاج مراجعة" }]}>
 
+      <MistakeSpots studentId="me" />
       {err && <p style={{ color: ui.color.danger }}>{err}</p>}
       {!err && !map && <div style={{ display: "flex", flexDirection: "column", gap: sp(3) }}><Skeleton height={40} /><Skeleton height={200} /></div>}
 

@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { MarkTap } from "@/components/mushaf/Mushaf";
+import { MushafButton } from "@/components/mushaf/MushafButton";
 import type { HafizHizb, SessionEvent } from "@/server/quran-day";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
+import { makkahDayDate } from "@/lib/makkah-day";
 import { DOUBT_SECONDS, foldHizb, isClosed, liveMarks, MAX_DOUBTS, MAX_ERRORS, type QuranDayType } from "@/lib/muddakir";
+import { parsePos, posKey, type MarkKind, type MushafMarkAt } from "@/lib/mushaf/marks";
+import { pageOf } from "@/lib/mushaf/pages";
 import { surahName } from "@/lib/surah-names";
 import { fill, num } from "@/lib/ui-format";
 import s from "./listener.module.css";
@@ -14,7 +19,7 @@ const MARK = { new: "", active: "…", stopped: "✕", done: "✓" } as const;
 const stateOf = (events: readonly SessionEvent[], hizb: number) => foldHizb(events.filter((e) => e.hizb === hizb));
 
 /** تسميع حافظٍ في اليوم القرآنيّ: أجزاء محفوظه، وكلّ جزءٍ حزبان، وعدّادا الخطأ والشكّ. */
-export function Session({ name, hizbs, events, emit, onClose }: { name: string; hizbs: HafizHizb[]; events: SessionEvent[]; emit: Emit; onClose: () => void }) {
+export function Session({ studentId, name, hizbs, events, emit, onClose }: { studentId: string; name: string; hizbs: HafizHizb[]; events: SessionEvent[]; emit: Emit; onClose: () => void }) {
   const t = useT("listeners");
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
@@ -38,6 +43,9 @@ export function Session({ name, hizbs, events, emit, onClose }: { name: string; 
     const next = [...events, emit(hizb.hizb, type, targetId ? { targetId } : {})];
     setSaid(null);
     if (type === "DOUBT") { setTimer({ id: next.at(-1)!.id, endsAt: Date.now() + DOUBT_SECONDS * 1000 }); setLeft(DOUBT_SECONDS); return; }
+    settle(next);
+  };
+  const settle = (next: SessionEvent[]) => {
     const after = stateOf(next, hizb.hizb);
     if (!isClosed(after.status)) return;
     const open = hizbs.filter((h) => !isClosed(stateOf(next, h.hizb).status)).map((h) => h.hizb);
@@ -45,6 +53,25 @@ export function Session({ name, hizbs, events, emit, onClose }: { name: string; 
     const ended = after.status === "done" ? fill(t("doneMsg"), { n: n(hizb.hizb) }) : fill(t("stoppedMsg"), { n: n(hizb.hizb), e: n(after.errors), d: n(after.doubts) });
     setSaid(`${ended} ${to ? fill(t("movedMsg"), { n: n(to) }) : t("allDone")}`);
     if (to) setCur(to);
+  };
+  // المصحف: علامات المسمّع هي ضغطاته نفسها بموضعها. «تردد» شكٌّ استدركه، ومن لم يستدرك يُظلَّل «خطأ».
+  const missed = new Set(events.filter((e) => e.type === "MISSED").map((e) => e.targetId));
+  const placed = liveMarks(events).flatMap((e) => {
+    const pos = e.mine ? parsePos(e.text) : null;
+    return pos ? [{ id: e.id, ...pos, kind: (e.type === "ERROR" || missed.has(e.id) ? "ERROR" : "HESITATION") as MarkKind }] : [];
+  });
+  const mark = ({ pos, page, now }: MarkTap) => {
+    if (!hizb.ranges.some(([a, b]) => page >= a && page <= b)) return;
+    const next = [...events];
+    const was = placed.find((p) => posKey(p) === posKey(pos));
+    if (was) next.push(emit(hizb.hizb, "UNDO", { targetId: was.id }));
+    if (now) {
+      const e = emit(hizb.hizb, now === "ERROR" ? "ERROR" : "DOUBT", { text: posKey(pos) });
+      next.push(e);
+      if (now === "HESITATION") next.push(emit(hizb.hizb, "RECOVERED", { targetId: e.id }));
+    }
+    setSaid(null);
+    settle(next);
   };
   const undo = () => { if (last) { emit(last.hizb, "UNDO", { targetId: last.id }); setCur(last.hizb); setSaid(null); setTimer(null); } };
 
@@ -98,6 +125,8 @@ export function Session({ name, hizbs, events, emit, onClose }: { name: string; 
           <div data-testid="errors"><span>{t("errors")}</span><b>{fill(t("ofMax"), { n: n(state.errors), max: n(MAX_ERRORS) })}</b></div>
           <div data-testid="doubts"><span>{t("doubts")}</span><b>{fill(t("ofMax"), { n: n(state.doubts), max: n(MAX_DOUBTS) })}</b></div>
         </div>
+        <MushafButton className={`${c.btn} ${s.full}`} page={pageOf(hizb.surah, hizb.ayah)} studentId={studentId} day={makkahDayDate(new Date())} onOpen={() => setSaid(null)}
+          marking={{ marks: placed satisfies MushafMarkAt[], onTap: mark, closed: said ?? (isClosed(state.status) ? t(status[state.status]) : state.pending ? t("unresolved") : null), note: `${fill(t("hizb"), { n: n(hizb.hizb) })} · ${t("errors")} ${n(state.errors)} · ${t("doubts")} ${n(state.doubts)}` }} />
         {!isClosed(state.status) && (state.pending ? (
           <div className={s.wait}>
             {counting ? <p><output data-testid="countdown">{n(left)}</output> {t("seconds")} · {t("waiting")}</p> : <p>{t("unresolved")}</p>}

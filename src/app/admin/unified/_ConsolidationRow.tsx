@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { fill, num } from "@/lib/ui-format";
+import { ReciteMushaf, type UnitCount } from "@/components/mushaf/ReciteMushaf";
 import { rangeText, type Result } from "./_lib";
 import { TaskCard } from "./_TaskCard";
 import { QuickPick } from "./_QuickPick";
@@ -13,8 +14,8 @@ import c from "./unified.module.css";
 const GRADES: Grade[] = ["EXCELLENT", "GOOD", "WEAK"];
 
 /** بطاقة الترسيخ أو المراجعة: تمّ/لم يتمّ، و«+ زيادة»، وأخطاء الوحدات. */
-export function ConsolidationRow({ title, hint, bounds, studentId, date, active, result, points, grade, onGrade, onDone, onExtra }: {
-  title: string; hint: string; bounds: Bound[];
+export function ConsolidationRow({ source, title, hint, bounds, studentId, date, active, result, points, grade, onGrade, onDone, onExtra }: {
+  source: "TARSEEKH" | "MURAJAAH"; title: string; hint: string; bounds: Bound[];
   studentId: string; date: string;
   active: boolean;
   result: Result;
@@ -39,8 +40,13 @@ export function ConsolidationRow({ title, hint, bounds, studentId, date, active,
     if (!bounds[i].sessionId) return;
     const res = await apiFetch(`/api/students/${studentId}/unit-errors`, { method: "POST", body: { sessionId: bounds[i].sessionId, errorCount: next, date } });
     if (!res.ok) return;
-    const j = (await res.json()) as { reverted?: boolean; undidRevert?: boolean };
-    setNote((p) => ({ ...p, [i]: j.reverted && !j.undidRevert ? "reverted" : "saved" }));
+    told(i, (await res.json()) as UnitCount);
+  };
+  const told = (i: number, j: Pick<UnitCount, "reverted" | "undidRevert">) => setNote((p) => ({ ...p, [i]: j.reverted && !j.undidRevert ? "reverted" : "saved" }));
+  const marked = (i: number, saved: UnitCount) => {
+    if (saved.count === null) return;
+    setErrors((p) => ({ ...p, [i]: saved.count! }));
+    told(i, saved);
   };
 
   const addExtra = async () => {
@@ -57,9 +63,12 @@ export function ConsolidationRow({ title, hint, bounds, studentId, date, active,
         yesId: "consol-btn-done", noId: "consol-btn-not-done", onSet: (v) => { if (v !== result) onDone(v); },
       }}
       actions={
-        <button type="button" className={c.plus} data-testid="consol-btn-extra" disabled={!active || extra === "busy"} onClick={() => void addExtra()}>
-          {t("addMore")}
-        </button>
+        <>
+          <button type="button" className={c.plus} data-testid="consol-btn-extra" disabled={!active || extra === "busy"} onClick={() => void addExtra()}>
+            {t("addMore")}
+          </button>
+          {bounds.length > 0 && <ReciteMushaf studentId={studentId} date={date} source={source} units={bounds} onCount={marked} className={c.plus} />}
+        </>
       }
     >
       {((active && result === true) || extra === "done" || bounds.length > 0) && (

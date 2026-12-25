@@ -82,11 +82,7 @@ export interface WeaknessMap {
  */
 export async function getStudentWeaknessMap(studentId: string, db: PrismaClient = prisma): Promise<WeaknessMap> {
   const s = await db.student.findUnique({ where: { id: studentId }, select: { user: { select: { nameAsInId: true } } } });
-  const rows = await db.hasadPageError.findMany({
-    where: { hasad: { studentId }, surah: { not: null }, ayah: { not: null } },
-    select: { pageNo: true, surah: true, ayah: true },
-  });
-  const tally = tallyAyahErrors(rows.map((r) => ({ pageNo: r.pageNo, surah: r.surah as number, ayah: r.ayah as number })));
+  const tally = await getStudentErrorTally(studentId, db);
 
   const pages = [...new Set(tally.map((t) => t.pageNo))].sort((a, b) => a - b);
   const faces: WeaknessFace[] = [];
@@ -112,7 +108,16 @@ export async function getStudentErrorTally(studentId: string, db: PrismaClient =
     where: { hasad: { studentId }, surah: { not: null }, ayah: { not: null } },
     select: { pageNo: true, surah: true, ayah: true },
   });
-  return tallyAyahErrors(rows.map((r) => ({ pageNo: r.pageNo, surah: r.surah as number, ayah: r.ayah as number })));
+  return tallyAyahErrors([...rows.map((r) => ({ pageNo: r.pageNo, surah: r.surah as number, ayah: r.ayah as number })), ...(await markedErrors([studentId], db))]);
+}
+
+/** أخطاءٌ ظُلِّلت على المصحف في غير الحصاد (وأخطاء الحصاد في جدولها فلا تُعدّ مرّتين). */
+async function markedErrors(studentIds: string[], db: PrismaClient) {
+  const rows = await db.mushafMark.findMany({
+    where: { studentId: { in: studentIds }, kind: "ERROR", removedAt: null, source: { not: "HASAD" } },
+    select: { studentId: true, page: true, surah: true, ayah: true },
+  });
+  return rows.map(({ page, ...r }) => ({ ...r, pageNo: page }));
 }
 
 /** خريطة المستخدم عن نفسه فقط — المعرّف من هويّته لا من المسار (لا يرى غيره). */
@@ -161,7 +166,7 @@ export async function getCircleWeaknessMap(circleId: string, db: PrismaClient = 
     where: { hasad: { studentId: { in: studentIds } }, surah: { not: null }, ayah: { not: null } },
     select: { pageNo: true, surah: true, ayah: true, hasad: { select: { studentId: true } } },
   });
-  const tally = tallyAyahStudentCounts(rows.map((r) => ({ studentId: r.hasad.studentId, pageNo: r.pageNo, surah: r.surah as number, ayah: r.ayah as number })));
+  const tally = tallyAyahStudentCounts([...rows.map((r) => ({ studentId: r.hasad.studentId, pageNo: r.pageNo, surah: r.surah as number, ayah: r.ayah as number })), ...(await markedErrors(studentIds, db))]);
 
   const pages = [...new Set(tally.map((t) => t.pageNo))].sort((a, b) => a - b);
   const faces: WeaknessFace[] = [];

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useT } from "@/i18n/useT";
 import { num } from "@/lib/ui-format";
+import { ReciteMushaf } from "@/components/mushaf/ReciteMushaf";
 import { rangeText, type Result } from "./_lib";
 import { TaskCard } from "./_TaskCard";
 import type { Bound, PointValues } from "./_types";
@@ -11,8 +12,8 @@ import c from "./unified.module.css";
 export interface HifzSave extends Pick<Bound, "fromSurah" | "fromAyah" | "toSurah" | "toAyah"> { attempts: number; mastered: boolean }
 
 /** بطاقة الحفظ: المقرّر ثابتٌ لا يُعدَّل، والمحاولات ثلاثٌ (الحكم ١). */
-export function HifzCard({ bound, repeat, active, result, saving, error, values, onSave }: {
-  bound: Bound; repeat: boolean; active: boolean; result: Result; saving: boolean; error: string | null;
+export function HifzCard({ studentId, date, bound, repeat, active, result, saving, error, values, onSave }: {
+  studentId: string; date: string; bound: Bound; repeat: boolean; active: boolean; result: Result; saving: boolean; error: string | null;
   values: PointValues; onSave: (s: HifzSave) => void;
 }) {
   const t = useT("unified");
@@ -27,6 +28,7 @@ export function HifzCard({ bound, repeat, active, result, saving, error, values,
         yesId: "hifz-btn-mastered", noId: "hifz-btn-not-mastered",
         onSet: (mastered) => onSave({ fromSurah, fromAyah, toSurah, toAyah, attempts, mastered }),
       }}
+      actions={<ReciteMushaf studentId={studentId} date={date} source="HIFZ" units={[bound]} className={c.plus} />}
     >
       {repeat && <p className={c.notice}>{t("repeatNotice")}</p>}
       <div className={c.tries}>

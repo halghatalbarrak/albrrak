@@ -23,6 +23,7 @@ import { getProgramSetting } from "./settings";
 import { emitEvent } from "./events";
 import { canExamine } from "./examiner-eligibility";
 import { isExaminerCapable } from "./muddakir-staff";
+import { examinerErrors, type RecitationErrorInput } from "./mushaf-mark-store";
 import { verr, aerr } from "./errors";
 import { suspendedDays } from "./quran-day-suspension";
 
@@ -288,7 +289,7 @@ export interface RecordTathbitFinalResult { recitationId: string; passed: boolea
  * (RECITER/مدير، وليس معلّمَ الحافظ ولا عريفَ حلقته).
  */
 export async function recordTathbitFinal(
-  args: { examinerUserId: string; studentId: string; passed: boolean; errors?: { page: number; lineNo: number }[] },
+  args: { examinerUserId: string; studentId: string; passed: boolean; errors?: RecitationErrorInput[] },
   db: PrismaClient = prisma,
   now: Date = new Date(),
 ): Promise<RecordTathbitFinalResult> {
@@ -304,7 +305,7 @@ export async function recordTathbitFinal(
   }
 
   const today = makkahDayDate(now);
-  const errors = args.errors ?? [];
+  const errors = await examinerErrors(db, args.studentId, args.examinerUserId, args.errors ?? [], today);
   for (const e of errors) {
     if (!Number.isInteger(e.page) || !Number.isInteger(e.lineNo)) throw verr("invalidPosition");
     const line = await db.mushafLine.findUnique({ where: { page_lineNo: { page: e.page, lineNo: e.lineNo } }, select: { page: true } });

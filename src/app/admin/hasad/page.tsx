@@ -18,9 +18,10 @@ import s from "./hasad.module.css";
 
 const MODES: { key: HasadKind; icon: string }[] = [{ key: "AUTO", icon: "⟳" }, { key: "STAGE", icon: "◆" }, { key: "DRAW", icon: "◎" }];
 
-interface Open { kind: HasadKind; name: string; scope: string; faces: SessionFace[]; submit: (r: SessionResult) => Promise<Response> }
+interface Open { kind: HasadKind; studentId?: string; name: string; scope: string; faces: SessionFace[]; submit: (r: SessionResult) => Promise<Response> }
 
-const plain = (e: SessionResult["errors"][number]) => ({ pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah });
+const plain = (e: SessionResult["errors"][number]) => ({ pageNo: e.pageNo, errorType: e.errorType, surah: e.surah, ayah: e.ayah, word: e.word });
+const plainHes = (h: SessionResult["hesitations"][number]) => ({ faceNo: h.faceNo, surah: h.surah, ayah: h.ayah, word: h.word });
 
 /** الحصاد (§١٤): ثلاثة أوضاع، وشاشة جلسةٍ واحدة، وقرارٌ إلزاميّ. */
 export default function HasadPage() {
@@ -64,10 +65,10 @@ export default function HasadPage() {
     setOpen({ ...rest, faces });
   };
   const single = (b: unknown) => (b as { pages: number[] }).pages.map((page) => ({ page, group: 0, label: "" }));
-  const body = (r: SessionResult) => ({ errors: r.errors.map(plain), hesitations: r.hesitations.map((h) => ({ faceNo: h.faceNo })), decision: r.decision, restartFrom: r.restartFrom });
+  const body = (r: SessionResult) => ({ errors: r.errors.map(plain), hesitations: r.hesitations.map(plainHes), decision: r.decision, restartFrom: r.restartFrom });
 
   const startAuto = (r: HasadAutoRow) => void begin(`/api/hasad/faces/${r.stageId}`, single, {
-    kind: "AUTO", name: r.name, scope: `${r.circle} · ${r.stageLabel}`,
+    kind: "AUTO", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${r.stageLabel}`,
     submit: (x) => apiFetch(`/api/students/${r.studentId}/hasad`, { method: "POST", body: { stageId: r.stageId, ...body(x) } }),
   });
 
@@ -78,22 +79,22 @@ export default function HasadPage() {
       ids = hizbs.map((h) => h.stageId);
       return hizbs.flatMap((h, group) => h.pages.map((page) => ({ page, group, label: h.label })));
     }, {
-      kind: "STAGE", name: r.name, scope: `${r.circle} · ${r.label}`,
+      kind: "STAGE", studentId: r.studentId, name: r.name, scope: `${r.circle} · ${r.label}`,
       submit: (x) => apiFetch(`/api/students/${r.studentId}/stage-exam`, {
         method: "POST",
         body: {
           mainStageId: r.mainStageId, startedOn: makkahDayDate(new Date()), decision: x.decision, restartFrom: x.restartFrom,
           hizbs: ids.map((stageId, g) => ({
             stageId, errors: x.errors.filter((e) => e.group === g).map(plain),
-            hesitations: x.hesitations.filter((h) => h.group === g).map((h) => ({ faceNo: h.faceNo })),
+            hesitations: x.hesitations.filter((h) => h.group === g).map(plainHes),
           })),
         },
       }),
     });
   };
 
-  const startDraw = (lotId: string, name: string, circle: string) => void begin(`/api/hasad/draw/${lotId}`, single, {
-    kind: "DRAW", name, scope: circle, submit: (x) => apiFetch(`/api/hasad/draw/${lotId}`, { method: "POST", body: body(x) }),
+  const startDraw = (lotId: string, studentId: string, name: string, circle: string) => void begin(`/api/hasad/draw/${lotId}`, single, {
+    kind: "DRAW", studentId, name, scope: circle, submit: (x) => apiFetch(`/api/hasad/draw/${lotId}`, { method: "POST", body: body(x) }),
   });
 
   const defer = async (r: HasadStageRow) => {

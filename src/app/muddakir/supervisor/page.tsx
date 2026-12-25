@@ -7,6 +7,8 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { arNum, formatAyah } from "@/lib/format";
 import { ui, sp, Button, Card, Modal, Input, Badge, AppShell } from "@/components/ui";
 import { tMuddakir as t, faceSpan, stageLabel } from "@/i18n/ar/muddakir";
+import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
+import { MeetingMushaf } from "./MeetingMushaf";
 import { useMe } from "@/lib/useMe";
 
 // شاشة المشرف واللقاء الأسبوعيّ (المرحلة ٦، §٦) — للجوّال أوّلاً. المشرف يرى حفّاظه المُسندين
@@ -192,6 +194,7 @@ export default function MuddakirSupervisorPage() {
           <Section title={t("facesToHearTitle")}>
             {detail.facesToHear.length === 0 ? <Muted>{t("noFacesToHear")}</Muted> : detail.facesToHear.map((f) => (
               <Row key={f.page} label={<span>{t("face")} {arNum(f.page)} {f.weak && <Badge tone="danger">{t("weakWord")}</Badge>}</span>}>
+                <MeetingMushaf page={f.page} studentId={detail.studentId} onChanged={() => void loadDetail(detail.studentId)} />
                 <Button size="sm" onClick={() => void act({ action: "markHeard", studentId: detail.studentId, page: f.page }, t("heardBtn"))}>{t("heardBtn")}</Button>
               </Row>
             ))}
@@ -199,7 +202,10 @@ export default function MuddakirSupervisorPage() {
           </Section>
 
           {/* تسجيل موضع خطأ (مصدره المشرف) */}
-          <Button variant="ghost" size="sm" style={{ alignSelf: "flex-start" }} onClick={() => setErrModal(true)}>{t("recordErrorPos")}</Button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: sp(2) }}>
+            {detail.facesToHear.length === 0 && <MeetingMushaf page={detail.heardThisWeek[0] ?? 1} studentId={detail.studentId} onChanged={() => void loadDetail(detail.studentId)} />}
+            <Button variant="ghost" size="sm" onClick={() => setErrModal(true)}>{t("recordErrorPos")}</Button>
+          </div>
 
           {/* مواضع العلاج المفتوحة */}
           <Section title={t("openTreatmentsTitle")}>
@@ -209,6 +215,8 @@ export default function MuddakirSupervisorPage() {
               </Row>
             ))}
           </Section>
+
+          <MistakeSpots key={detail.studentId} studentId={detail.studentId} fold />
 
           {/* دورة المراجعة */}
           <Card style={{ padding: sp(3), display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>

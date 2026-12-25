@@ -37,7 +37,7 @@ export default function ListenerPage() {
           <div className={c.form}>
             {lost > 0 && <p role="alert" className={c.error}>{fill(t("lost"), { n: n(lost) })}</p>}
             {(view.dayId || unsent > 0) && <p className={s.save} role="status" data-testid="save-state" style={{ margin: 0 }}>{unsent ? fill(t("unsent"), { n: n(unsent) }) : t("saved")}</p>}
-            {chosen ? <Session key={chosen.id} name={chosen.name} hizbs={chosen.hizbs!} events={events.get(chosen.id) ?? []} onClose={close} emit={(...a) => emit(chosen.id, ...a)} /> : (
+            {chosen ? <Session key={chosen.id} studentId={chosen.id} name={chosen.name} hizbs={chosen.hizbs!} events={events.get(chosen.id) ?? []} onClose={close} emit={(...a) => emit(chosen.id, ...a)} /> : (
               <>
                 <p className={c.note}>{t(view.dayId ? "dayOpen" : "dayClosed")}</p>
                 {view.hafiz.length === 0 && <p className={c.empty}>{t("mineNone")}</p>}

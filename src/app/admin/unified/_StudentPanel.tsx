@@ -140,7 +140,7 @@ export function StudentPanel({ s, circleId, circleName, date, items, values, abs
         {newHifz?.kind === "NO_TRACK" && !behalf && <TrackAssignInline studentId={sid} post={post} />}
         {newHifz?.bound && (newHifz.kind === "NEW" || newHifz.kind === "REPEAT") && (
           <HifzCard
-            bound={newHifz.bound} repeat={newHifz.kind === "REPEAT"} active={here} result={hifz} saving={hifzSaving} values={values}
+            studentId={sid} date={date} bound={newHifz.bound} repeat={newHifz.kind === "REPEAT"} active={here} result={hifz} saving={hifzSaving} values={values}
             error={hifzError === "BLOCKED" ? null : hifzError} onSave={(h) => void saveHifz(h)}
           />
         )}
@@ -152,7 +152,7 @@ export function StudentPanel({ s, circleId, circleName, date, items, values, abs
         )}
         {hasTarsikh && (
           <ConsolidationRow
-            title={t("tarseekh")} hint={t("tarseekhHint")} bounds={tarseekh} studentId={sid} date={date} active={here}
+            source="TARSEEKH" title={t("tarseekh")} hint={t("tarseekhHint")} bounds={tarseekh} studentId={sid} date={date} active={here}
             result={saved.tarseekh ?? s.tarseekhDone}
             points={{ yes: values.TARSEEKH_DONE, no: values.TARSEEKH_MISSED, extra: values.TARSEEKH_EXTRA }}
             grade={s.tarseekhGrade ?? null} onGrade={setGrade("tarseekh")}
@@ -163,7 +163,7 @@ export function StudentPanel({ s, circleId, circleName, date, items, values, abs
           ? <p className={c.hint}>{t("noReviewStock")}</p>
           : (
             <ConsolidationRow
-              title={t("murajaah")} hint={murajaah?.dayNo ? fill(t("murajaahHint"), { n: n(murajaah.dayNo) }) : t("murajaahHintPlain")}
+              source="MURAJAAH" title={t("murajaah")} hint={murajaah?.dayNo ? fill(t("murajaahHint"), { n: n(murajaah.dayNo) }) : t("murajaahHintPlain")}
               bounds={slice} studentId={sid} date={date} active={here}
               result={saved.murajaah ?? s.murajaahDone ?? null}
               points={{ yes: values.MURAJAAH_DONE, no: values.MURAJAAH_MISSED, extra: values.MURAJAAH_EXTRA }}
