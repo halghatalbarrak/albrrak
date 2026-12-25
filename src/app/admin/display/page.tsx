@@ -3,12 +3,13 @@
 import { useDataText } from "@/i18n/useDataText";
 import { useFormat } from "@/i18n/useFormat";
 import { fill } from "@/lib/ui-format";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useOpenedInView } from "@/lib/useListPlace";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Input, Select, Badge, SectionTitle, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Input, Select, Badge, SectionTitle, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { useT } from "@/i18n/useT";
 
@@ -36,6 +37,7 @@ export default function DisplayAdminPage() {
   const t = useT("display");
   const { me } = useMe();
   const [screens, setScreens] = useState<ScreenRow[]>([]);
+  const [deleted, setDeleted] = useState(0);
   const [programs, setPrograms] = useState<Program[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const opened = useOpenedInView<HTMLDivElement>(detail?.id ?? null);
@@ -63,13 +65,15 @@ export default function DisplayAdminPage() {
     return res;
   }, []);
 
+  // القائمة السابقة تبقى أثناء التحديث؛ و«لا شاشات» لا تُقال إلا بعد تحميلٍ ناجح.
   const load = useCallback(async () => {
     setStatus("loading"); setMsg(null);
-    const res = await api("/api/admin/display");
+    const res = await api("/api/admin/display").catch(() => undefined);
+    if (res === undefined) { setStatus("error"); return; }
     if (!res) return;
     if (!res.ok) { setStatus("error"); return; }
-    const j = (await res.json()) as { screens: ScreenRow[]; programs: Program[] };
-    setScreens(j.screens); setPrograms(j.programs); setStatus("ready");
+    const j = (await res.json()) as { screens: ScreenRow[]; programs: Program[]; deleted: number };
+    setDeleted(j.deleted); setScreens(j.screens); setPrograms(j.programs); setStatus("ready");
   }, [api]);
   useEffect(() => { void load(); }, [load]);
 
@@ -161,7 +165,17 @@ export default function DisplayAdminPage() {
 
       {/* قائمة الشاشات */}
       <SectionTitle>{t("screens")}</SectionTitle>
-      {screens.length === 0 ? <p style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{t("noScreens")}</p> : screens.map((s) => (
+      {status === "error" && (
+        <div role="alert" style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap", marginBottom: sp(2), color: ui.color.danger }}>
+          <span>{t("loadFailed")}</span>
+          <Button size="sm" variant="ghost" style={{ minHeight: 44 }} onClick={() => void load()}>{t("retry")}</Button>
+        </div>
+      )}
+      {screens.length === 0 && (status === "loading" || status === "idle") && <div aria-busy="true"><Skeleton height={72} /></div>}
+      {screens.length === 0 && status === "ready" && (
+        <p style={{ color: ui.color.muted }}>{t("noScreens")}{deleted > 0 && <>{" "}<Link href="/admin/trash" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("inTrash")}</Link></>}</p>
+      )}
+      {screens.map((s) => (
         <Card key={s.id} ref={detail?.id === s.id ? opened : undefined} style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
           <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
             <strong>{s.nameAr}</strong>
@@ -173,7 +187,7 @@ export default function DisplayAdminPage() {
             {s.copy === "legacy" && <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("renewForCopy")}</span>}
             {s.copy === "keyMissing" && <Button size="sm" variant="ghost" disabled title={t("copyKeyMissing")}>{t("copyLink")}</Button>}
             {s.hasActiveToken && <Button size="sm" variant="ghost" onClick={() => void act({ action: "revokeToken", screenId: s.id })}>{t("revokeLink")}</Button>}
-            <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(fill(tp("actionNameQ"), { p0: t("delete"), p1: s.nameAr }))) void act({ action: "deleteScreen", screenId: s.id }); }}>{t("delete")}</Button>
+            <Button size="sm" variant="ghost" style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(fill(t("deleteScreenQ"), { p0: s.nameAr }))) void act({ action: "deleteScreen", screenId: s.id }); }}>{t("delete")}</Button>
             <label style={{ fontSize: ui.text.xs, color: ui.color.muted, display: "flex", alignItems: "center", gap: 4 }}>
               {s.kind === "MOSQUE" ? t("uploadMosqueBg") : t("uploadHomeBg")}
               <input type="file" accept="image/*,video/mp4" style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadFile(f, { target: "background", screenKind: s.kind }); }} />

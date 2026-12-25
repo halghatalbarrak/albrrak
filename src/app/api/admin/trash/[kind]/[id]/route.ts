@@ -8,7 +8,7 @@ const MANAGERS = [Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
 const SUPER_ONLY = [Role.SUPER_ADMIN];
 
 function parseKind(k: string): TrashKind | null {
-  if (k === "user" || k === "circle" || k === "student") return k;
+  if (k === "user" || k === "circle" || k === "student" || k === "screen") return k;
   return null;
 }
 
@@ -38,7 +38,7 @@ export async function DELETE(
     const actor = await requireRoles(req, SUPER_ONLY);
     const { kind: kindRaw, id } = await ctx.params;
     const kind = parseKind(kindRaw);
-    if (!kind) throw verr("invalidInput");
+    if (!kind || kind === "screen") throw verr("invalidInput");
     await hardDeleteItem(actor.id, kind, id);
     return new Response(null, { status: 204 });
   } catch (e) {

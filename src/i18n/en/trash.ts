@@ -13,6 +13,7 @@ export const trashEn: Record<keyof typeof trashAr, string> = {
   kindUser: "User",
   kindCircle: "Circle",
   kindStudent: "Student",
+  kindScreen: "Display",
   restoreBtn: "Restore",
   hardDeleteBtn: "Delete permanently",
   hardDeleteConfirmBtn: "Confirm permanent deletion",
@@ -28,4 +29,5 @@ export const trashEn: Record<keyof typeof trashAr, string> = {
   filterUsers: "Users",
   filterCircles: "Circles",
   filterStudents: "Students",
+  filterScreens: "Displays",
 };
