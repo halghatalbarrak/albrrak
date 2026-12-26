@@ -552,4 +552,5 @@
 - مدموج ✅ PR #412: نظام الحصاد (MARAQI_RULES «الحكم ١٠»: `hasad-cases.ts`، `hasad-hold.ts`، `hasad-scope.ts`، `hasad-open.ts`)، وصفحة الحفّاظ والتعليق المؤقّت و«نظرة عامّة» وبطاقة الباب.
 - مدموج ✅ PR #413: نقاط مُدَّكِر والحصاد و«كشف نقاطي» (`src/server/points-*.ts`). ترحيل إضافة: `point_entry_setup` (شُغّل). أُغلق #410 و#411 بلا دمج لأنّهما ضُمّا.
 - مدموج ✅ PR #414: اسم البرنامج «مُدَّكِر» بلا «ال» في كلّ النصوص.
-- ينتظر الإذن: الفصل النهائيّ من مُدَّكِر (MUDDAKIR_RULES §١٦، `src/server/muddakir-expel.ts`، `/admin/muddakir/expel`). بلا ترحيل.
+- مدموج ✅ PR #415: الفصل النهائيّ من مُدَّكِر (MUDDAKIR_RULES §١٦، `src/server/muddakir-expel.ts`، `/admin/muddakir/expel`). بلا ترحيل.
+- ينتظر الإذن: محادثة الإدارة والحافظ الموقوف (MUDDAKIR_RULES §١٤، `src/server/suspension-chat.ts`). بلا ترحيل.

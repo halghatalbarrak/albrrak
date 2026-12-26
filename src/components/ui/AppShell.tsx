@@ -21,6 +21,7 @@ import { DECOR } from "@/lib/brand-assets";
 import { SectionHero } from "./SectionHero";
 import { Skeleton } from "./Skeleton";
 import { TabCount } from "./TabCount";
+import { ChatAlert } from "./ChatAlert";
 import { CommandPalette } from "./CommandPalette";
 import { ThemeToggle } from "./ThemeToggle";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -374,6 +375,7 @@ export function AppShell({
             </nav>
           )}
           {!noHero && <SectionHero section={activeEntry?.section.key} />}
+          {me && !me.impersonating && (me.isMuddakirHafiz || me.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER")) && <ChatAlert activeHref={activeHref} />}
           {children}
         </div>
       </main>

@@ -16,6 +16,12 @@ async function setup(page: Page, me: object, locale = "ar") {
   await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مستخدم تجريبي", roles: [], muddakirStaff: [], ...me } }));
 }
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+/** لقطةٌ للمراجعة، حين يُطلب مكانها. */
+async function shot(page: Page, name: string) {
+  if (!process.env.SHOTS) return;
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+}
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
 
 const SUM = { attended: 3, apologised: 1, absent: 1, suspended: 1 };
@@ -23,11 +29,11 @@ const VIEW = (admin: boolean) => ({
   admin,
   apologies: [{ id: "a1", studentId: "h3", name: "حافظ تجريبي ثالث", status: "PENDING", at: "2026-12-24T08:00:00.000Z", reason: admin ? "سفرٌ مع الأهل" : null, summary: SUM }],
   suspended: [
-    { id: "s1", studentId: "h1", name: "حافظ تجريبي أول", at: "2026-12-25T15:00:00.000Z", hasExcuse: true, excuse: admin ? "كنت مريضاً ذلك اليوم" : null, apology: null, summary: SUM },
-    { id: "s2", studentId: "h2", name: "حافظ تجريبي ثانٍ", at: "2026-12-25T15:00:00.000Z", hasExcuse: false, excuse: null, apology: admin ? "عندي اختبار" : null, summary: SUM },
+    { id: "s1", studentId: "h1", name: "حافظ تجريبي أول", at: "2026-12-25T15:00:00.000Z", hasExcuse: true, excuse: admin ? "كنت مريضاً ذلك اليوم" : null, apology: null, messages: admin ? 2 : 0, fresh: admin ? 2 : 0, summary: SUM },
+    { id: "s2", studentId: "h2", name: "حافظ تجريبي ثانٍ", at: "2026-12-25T15:00:00.000Z", hasExcuse: false, excuse: null, apology: admin ? "عندي اختبار" : null, messages: 0, fresh: 0, summary: SUM },
   ],
   owed: [{ id: "s3", studentId: "h4", name: "حافظ تجريبي رابع", makeupDate: null, listenerId: "l1", listener: "مسمّع تجريبي أول" }, { id: "s5", studentId: "h6", name: "حافظ تجريبي سادس", makeupDate: "2026-01-01", listenerId: "l1", listener: "مسمّع تجريبي أول" }],
-  decided: [{ id: "s4", studentId: "h5", name: "حافظ تجريبي خامس", decision: "EXPELLED", at: "2026-12-20T15:00:00.000Z", by: "إداريّ تجريبي", reason: "غيابٌ متكرّر" }],
+  decided: [{ id: "s4", studentId: "h5", name: "حافظ تجريبي خامس", decision: "EXPELLED", at: "2026-12-20T15:00:00.000Z", by: "إداريّ تجريبي", reason: "غيابٌ متكرّر", chat: false }],
   listeners: [{ id: "l1", name: "مسمّع تجريبي أول" }, { id: "l2", name: "مسمّع تجريبي ثانٍ" }],
 });
 const RECORD = (admin: boolean) => ({
@@ -103,41 +109,135 @@ test("مدير البرنامج يحدّد الموعد والمسمّع، وي�
   await expect(modal).not.toContainText("كنت مريضاً");
 });
 
-const MINE = { suspension: null as object | null, apology: null as object | null, canApologise: false, makeup: null as { date: string | null } | null };
+const MINE = { suspension: null as object | null, apology: null as object | null, canApologise: false, pastChat: false, makeup: null as { date: string | null } | null };
 /** خادمٌ وهميّ: يغيّر حال الحافظ بما يُرسَل. */
 async function mine(page: Page, start: Partial<typeof MINE>) {
   let current = { ...MINE, ...start };
   const sent: unknown[] = [];
   await page.route("**/api/muddakir/quran-day/mine", (r) => {
     if (r.request().method() === "POST") {
-      const body = r.request().postDataJSON() as { action: string };
-      sent.push(body);
-      current = body.action === "excuse" ? { ...current, suspension: { excuseSent: true } } : { ...current, apology: { status: "PENDING" }, canApologise: false };
+      sent.push(r.request().postDataJSON());
+      current = { ...current, apology: { status: "PENDING" }, canApologise: false };
       return r.fulfill({ json: { ok: true } });
     }
     return r.fulfill({ json: current });
   });
   return sent;
 }
-async function hafiz(page: Page, locale = "ar") {
+
+type Line = { id: string; at: string; kind: string; from: string; mine: boolean; by: string | null; body: string | null; fresh: boolean };
+/** محادثةٌ وهميّة: ما يُرسَل يُضاف إليها. */
+async function chatServer(page: Page, asAdmin: boolean, lines: Line[] = []) {
+  const chat = { id: "s1", studentId: "h1", name: "حافظ تجريبي أول", suspendedAt: "2026-12-25T15:00:00.000Z", decision: null as string | null, decidedAt: null, lines };
+  const sent: unknown[] = [];
+  await page.route("**/api/muddakir/quran-day/chat**", (r) => {
+    if (r.request().url().includes("alert=")) return r.fulfill({ json: { admin: asAdmin ? 2 : 0, mine: asAdmin ? 0 : 1 } });
+    if (r.request().method() === "POST") {
+      const body = r.request().postDataJSON() as { text?: string; action?: string };
+      sent.push(body);
+      chat.lines = [...chat.lines, { id: `n${sent.length}`, at: "2026-12-26T18:30:00.000Z", kind: body.action === "keep" ? "KEPT" : chat.lines.length ? "MESSAGE" : "EXCUSE", from: asAdmin ? "ADMIN" : "HAFIZ", mine: true, by: asAdmin ? "إداريّ تجريبي" : null, body: body.text ?? null, fresh: false }];
+      return r.fulfill({ json: { ok: true } });
+    }
+    return r.fulfill({ json: { chat } });
+  });
+  return { sent, chat };
+}
+const EXCUSE: Line = { id: "s1", at: "2026-12-25T18:00:00.000Z", kind: "EXCUSE", from: "HAFIZ", mine: false, by: null, body: "كنت مريضاً ذلك اليوم", fresh: true };
+const REPLY: Line = { id: "m1", at: "2026-12-26T09:15:00.000Z", kind: "MESSAGE", from: "ADMIN", mine: false, by: null, body: "سلامتك. هل تستطيع الحضور يوم الجمعة؟", fresh: true };
+
+async function hafiz(page: Page, locale = "ar", lines: Line[] = []) {
   await setup(page, { isMuddakirHafiz: true }, locale);
   await page.route("**/api/muddakir/today", (r) => r.fulfill({ status: 403, json: { key: "hafizSuspended" } }));
-  const sent = await mine(page, { suspension: { excuseSent: false } });
+  await mine(page, { suspension: { excuseSent: false } });
+  const server = await chatServer(page, false, lines);
   await page.goto("/muddakir");
-  return sent;
+  return server;
 }
 
-test("الموقوف يرى رسالته، ويكتب عذره ويرسله مرّة", async ({ page }) => {
-  const sent = await hafiz(page);
+test("الموقوف يكتب عذره، ثمّ يردّ من الشاشة نفسها مراراً، ويُنبَّه إلى ردّ الإدارة", async ({ page }) => {
+  const { sent, chat } = await hafiz(page);
   const box = page.getByTestId("quran-day-suspended");
   await expect(box.getByRole("heading")).toHaveText("تم إيقافك لأنك لم تحضر اليوم القرآني");
   await expect(box.getByRole("button", { name: "إرسال" })).toBeDisabled();
   await box.getByLabel("اكتب عذرك").fill("كنت مريضاً");
   await fits(page);
   await box.getByRole("button", { name: "إرسال" }).click();
-  await expect(box.getByRole("status")).toHaveText("وصل العذر إلى الإدارة، وتنتظر قرارها.");
-  await expect(box.getByRole("textbox")).toHaveCount(0);
-  expect(sent).toEqual([{ action: "excuse", text: "كنت مريضاً" }]);
+  await expect(box.getByRole("listitem")).toHaveCount(1);
+  for (const text of ["نعم أستطيع", "ومعي تقرير"]) {
+    await box.getByLabel("اكتب رسالتك").fill(text);
+    await box.getByRole("button", { name: "إرسال" }).click();
+    await expect(box.getByRole("textbox")).toHaveValue("");
+  }
+  chat.lines = [...chat.lines, { ...REPLY, at: "2026-12-26T18:40:00.000Z" }];
+  await expect(box.getByRole("listitem")).toHaveCount(4, { timeout: 14_000 }); // تتحدّث وحدها كلّ 10 ثوانٍ
+  await expect(box.getByRole("status")).toHaveText("وصلت رسالة جديدة.");
+  await fits(page);
+  await shot(page, "chat-hafiz");
+  expect(sent).toEqual([{ text: "كنت مريضاً" }, { text: "نعم أستطيع" }, { text: "ومعي تقرير" }]);
+});
+
+test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبقاؤه، ثمّ إعادته فاختيار الموعد والمسمّع فوراً", async ({ page }) => {
+  await setup(page, { roles: ["SUPER_ADMIN"] });
+  let restored = false;
+  const actions: unknown[] = [];
+  const server = await chatServer(page, true, [EXCUSE, { ...REPLY, id: "m2", from: "HAFIZ", body: "وأعتذر عن التأخّر في الكتابة" }]);
+  await page.route("**/api/muddakir/quran-day/record?**", (r) => r.fulfill({ json: RECORD(true) }));
+  await page.route("**/api/muddakir/quran-day/absence", (r) => {
+    if (r.request().method() === "POST") {
+      const body = r.request().postDataJSON() as { action: string };
+      actions.push(body);
+      if (body.action === "restore") { restored = true; server.chat.decision = "RESTORED"; }
+      return r.fulfill({ json: { ok: true } });
+    }
+    const v = VIEW(true);
+    return r.fulfill({ json: restored ? { ...v, suspended: v.suspended.slice(1), owed: [{ id: "s1", studentId: "h1", name: "حافظ تجريبي أول", makeupDate: null, listenerId: "l1", listener: "مسمّع تجريبي أول" }, ...v.owed] } : v });
+  });
+  await page.goto("/admin/muddakir/absence");
+  await expect(page.getByText("أُعيدوا ولم يُحدَّد لهم موعد تعويضي: 1.")).toBeVisible();
+  const open = page.getByTestId("suspended").first().getByRole("button", { name: "محادثة" });
+  await expect(open).toContainText("2 جديدة");
+  await fits(page);
+  await shot(page, "chat-list");
+  await open.click();
+  const chat = page.getByTestId("suspension-chat");
+  await expect(chat.getByRole("listitem").first()).toContainText("كنت مريضاً ذلك اليوم");
+  await chat.getByText("ردود جاهزة").click();
+  await chat.getByRole("button", { name: "نحتاج توضيحاً أكثر عن سبب غيابك." }).click();
+  await chat.getByRole("textbox").fill("نحتاج توضيحاً أكثر. هل راجعت الطبيب؟");
+  await chat.getByRole("button", { name: "إرسال" }).click();
+  await expect(chat.getByRole("listitem")).toHaveCount(3);
+  const box = page.getByTestId("chat-decision");
+  await expect(box.getByRole("link", { name: "فصله" })).toHaveAttribute("href", "/admin/muddakir/expel?hafiz=h1");
+  await box.getByRole("button", { name: "إبقاؤه موقوفاً" }).click();
+  await expect(chat.getByRole("listitem").nth(3)).toContainText("قررت الإدارة إبقاء الإيقاف");
+  await fits(page);
+  await shot(page, "chat-admin");
+  expect(server.sent).toEqual([{ id: "s1", text: "نحتاج توضيحاً أكثر. هل راجعت الطبيب؟" }, { id: "s1", action: "keep" }]);
+  await box.getByRole("button", { name: "إعادته" }).click();
+  const modal = page.getByRole("dialog");
+  await modal.getByRole("button", { name: "إعادته" }).click();
+  await expect(modal.getByLabel("المسمّع")).toHaveValue("l1");
+  await shot(page, "chat-date");
+  await modal.getByLabel("موعد اليوم التعويضيّ").fill("2099-01-02");
+  await modal.getByRole("button", { name: "حفظ الموعد" }).click();
+  await expect(modal).toHaveCount(0);
+  expect(actions).toEqual([{ action: "restore", id: "s1", reason: "" }, { action: "schedule", id: "s1", date: "2099-01-02", listenerId: "l1" }]);
+  await expect(chat).toContainText("انتهت المحادثة بعد القرار، وهي للقراءة.");
+  await expect(chat.getByRole("textbox")).toHaveCount(0);
+  await expect(box).toHaveCount(0);
+});
+
+test("تنبيه الرسالة الجديدة في غير صفحتها، ولا زرّ محادثةٍ لمدير البرنامج", async ({ page }) => {
+  await setup(page, { roles: ["SUPER_ADMIN"] });
+  await chatServer(page, true);
+  await page.goto("/admin/muddakir/expel");
+  await expect(page.getByTestId("chat-alert")).toHaveText("رسائل جديدة من الموقوفين: 2");
+  await expect(page.getByTestId("chat-alert")).toHaveAttribute("href", "/admin/muddakir/absence");
+  await fits(page);
+  await admin(page, false);
+  await expect(page.getByTestId("suspended")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "محادثة" })).toHaveCount(0);
+  await expect(page.getByTestId("chat-alert")).toHaveCount(0);
 });
 
 test("الحافظ يعتذر قبل اليوم من صفحته، ويرى أنّ عليه يوماً تعويضيّاً", async ({ page }) => {
@@ -180,10 +280,11 @@ for (const locale of ["en", "ru"]) {
     expect((await page.getByTestId("suspended").first().innerText()).replace("حافظ تجريبي أول", "")).not.toMatch(/[\u0600-\u06FF]/);
   });
   test(`شاشة الموقوف بلغة ${locale} على 360`, async ({ page }) => {
-    await hafiz(page, locale);
+    await hafiz(page, locale, [{ ...EXCUSE, mine: true, fresh: false }, REPLY]);
     const box = page.getByTestId("quran-day-suspended");
     await expect(box.getByRole("textbox")).toBeVisible();
-    expect(await box.innerText()).not.toMatch(/[\u0600-\u06FF]/);
+    await expect(box.getByRole("listitem")).toHaveCount(2);
+    expect((await box.innerText()).replace(REPLY.body!, "").replace(EXCUSE.body!, "")).not.toMatch(/[\u0600-\u06FF]/);
     await fits(page);
   });
 }
