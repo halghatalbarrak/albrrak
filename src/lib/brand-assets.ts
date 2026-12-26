@@ -39,6 +39,7 @@ export const BRAND_ASSETS = {
 export const DECOR = {
   sidebarMosque: "/brand/sidebar-mosque.webp",
   homeRehal: "/brand/hero-rehal.webp",
+  divider: "/brand/divider.webp",
   homeScreen: "/brand/display-home-bg.webp",
 } as const;
 

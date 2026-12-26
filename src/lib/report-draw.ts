@@ -9,11 +9,12 @@ import { fill, hijriDayMonth, hijriMonthYear, num, percent, weekday } from "./ui
 
 export const REPORT_W = 1080, REPORT_H = 1920;
 const SCALE = 2, PAD = 48, INNER = 88, GAP = 23, BOTTOM = 1807, WIDTH = REPORT_W - PAD * 2;
-const C = {
-  page: "#F7F1E3", card: "#FFFFFF", night: "#1D1238", ink: "#2B1A4D", tile: "#2C1B4D", tileText: "#E9DFF7", gold: "#F5D58A", goldText: "#EFCB7B",
-  soft: "#7A6A45", label: "#6A5C80", bar: "#DDD3F0", goldA: "#E6BE62", goldB: "#B88A2B", track: "#F0EADC",
-  green: "#2F7F55", amber: "#CFA13D", red: "#B0604F", grey: "#B9B3C6", upBg: "#E3F2E9", upText: "#1F6B45", flatBg: "#F0EADC", flatText: "#6E5A2C",
-} as const;
+// ألوانه متغيّرات ‎--r-*‎ في reports.module.css، تُقرأ قبل كلّ رسم.
+const COLORS = [
+  "page", "card", "night", "ink", "tile", "tileText", "gold", "goldText", "soft", "label", "bar", "goldA", "goldB", "track", "green", "amber", "red", "grey", "upBg", "upText", "flatBg", "flatText", "hero", "logo", "shadow", "veil1", "veil2", "veil3", "veil4", "veil5",
+] as const;
+let C = {} as Record<(typeof COLORS)[number], string>;
+const readColors = (style: CSSStyleDeclaration) => { C = Object.fromEntries(COLORS.map((k) => [k, style.getPropertyValue(`--r-${k.replace(/[A-Z]/g, (x) => `-${x.toLowerCase()}`)}`).trim()])) as typeof C; };
 
 type Txt = (k: ReportsKey) => string;
 type Align = "start" | "center" | "end";
@@ -23,7 +24,7 @@ interface Block { h: number; max: number; draw: (y: number, h: number) => void }
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("image")); i.src = src; });
 let art: Promise<[HTMLImageElement, HTMLImageElement, HTMLImageElement]> | null = null;
-const loadArt = () => (art ??= Promise.all([load(DECOR.homeRehal), load("/png/logo.png"), load("/brand/divider.webp")]).catch((e) => { art = null; throw e; }));
+const loadArt = () => (art ??= Promise.all([load(DECOR.homeRehal), load("/png/logo.png"), load(DECOR.divider)]).catch((e) => { art = null; throw e; }));
 
 /** قلمٌ يعرف اتّجاه اللغة: المواضع من جهة البداية (اليمين في العربيّة)، ويجمع ما كتبه نصّاً لقارئ الشاشة. */
 class Pen {
@@ -48,7 +49,7 @@ class Pen {
   }
   card(y: number, h: number, shadow = false) {
     this.c.save();
-    if (shadow) { this.c.shadowColor = "rgba(29,18,56,.22)"; this.c.shadowBlur = 90; this.c.shadowOffsetY = 28; }
+    if (shadow) { this.c.shadowColor = C.shadow; this.c.shadowBlur = 90; this.c.shadowOffsetY = 28; }
     this.box(PAD, y, WIDTH, h, 40, C.card);
     this.c.restore();
   }
@@ -89,15 +90,15 @@ function hero({ p, t, art: [photo, logo] }: Ctx, title: string, sub: string) {
   c.beginPath(); c.rect(0, 0, REPORT_W, h); c.clip();
   c.drawImage(photo, 0, -150, REPORT_W, ph);
   const shade = c.createLinearGradient(0, 0, 0, h);
-  shade.addColorStop(0, "rgba(33,20,62,.3)"); shade.addColorStop(0.2, "rgba(33,20,62,.22)"); shade.addColorStop(0.55, "rgba(33,20,62,.6)"); shade.addColorStop(0.8, "rgba(33,20,62,.86)"); shade.addColorStop(1, "rgba(33,20,62,1)");
+  shade.addColorStop(0, C.veil1); shade.addColorStop(0.2, C.veil2); shade.addColorStop(0.55, C.veil3); shade.addColorStop(0.8, C.veil4); shade.addColorStop(1, C.veil5);
   c.fillStyle = shade; c.fillRect(0, 0, REPORT_W, h);
   c.restore();
   // يميناً في كلّ لغة: في اليسار الفانوس.
   const right = (d: number, w = 0) => (p.rtl ? d : REPORT_W - d - w);
-  p.box(right(PAD, 84), 40, 84, 84, 22, "#FFFAF0");
+  p.box(right(PAD, 84), 40, 84, 84, 22, C.logo);
   c.drawImage(logo, 208, 4, 232, 306, REPORT_W - PAD - 68, 47.5, 52, 69); // رمز الشعار بلا كتابته الصغيرة
-  p.text(t("brand"), right(PAD + 102), 82, { size: 30, weight: 500, color: "#FFFFFF", align: p.rtl ? "start" : "end" });
-  p.text(title, REPORT_W / 2, 326, { size: 84, weight: 700, color: "#FFFFFF", align: "center", max: 940 });
+  p.text(t("brand"), right(PAD + 102), 82, { size: 30, weight: 500, color: C.hero, align: p.rtl ? "start" : "end" });
+  p.text(title, REPORT_W / 2, 326, { size: 84, weight: 700, color: C.hero, align: "center", max: 940 });
   p.text(sub, REPORT_W / 2, 408, { size: 31, color: C.goldText, align: "center", max: 940 });
 }
 
@@ -266,7 +267,7 @@ const second = (r: ProgramReport): r is MonthReport => r.kind === "month" && !!(
 function monthNext(k: Ctx, r: MonthReport) {
   const { p, t, locale } = k;
   p.c.fillStyle = C.night; p.c.fillRect(0, 0, REPORT_W, 250);
-  p.text(t("page2"), REPORT_W / 2, 100, { size: 60, weight: 700, color: "#FFFFFF", align: "center", max: 960 });
+  p.text(t("page2"), REPORT_W / 2, 100, { size: 60, weight: 700, color: C.hero, align: "center", max: 960 });
   p.text(`${t("monthTitle")} · ${monthTitle(r, k)}`, REPORT_W / 2, 163, { size: 28, color: C.goldText, align: "center", max: 960 });
   flow([
     ...(r.exams ? [rings(k, t("exams"), counted(r.exams.excellent + r.exams.pass + r.exams.fail, "exam", locale), r.exams)] : []),
@@ -280,9 +281,10 @@ export const reportPages = (r: ProgramReport): number => (second(r) ? 2 : 1);
 
 /** يرسم صفحةً، ويعيد ما كُتب فيها نصّاً. `live`: يعود false إن بدأ رسمٌ أحدث. */
 export async function drawReport(canvas: HTMLCanvasElement, r: ProgramReport, page: number, t: Txt, locale: Locale, live: () => boolean): Promise<string | null> {
-  const font = getComputedStyle(canvas).fontFamily, sample = `${t("brand")} 0123456789 ▲%`;
+  const style = getComputedStyle(canvas), font = style.fontFamily, sample = `${t("brand")} 0123456789 ▲%`;
   const [pictures] = await Promise.all([loadArt(), ...[400, 500, 700].map((w) => document.fonts.load(`${w} 40px ${font}`, sample).catch(() => []))]);
   if (!live()) return null;
+  readColors(style);
   canvas.width = REPORT_W * SCALE; canvas.height = REPORT_H * SCALE;
   const c = canvas.getContext("2d")!;
   c.scale(SCALE, SCALE);
