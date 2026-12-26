@@ -29,6 +29,7 @@ import { listPendingApprovals } from "./pending";
 import { absencePending } from "./quran-day-absence";
 import { countCirclesDay } from "./report-daily";
 import { listJourneyStudents } from "./student-journey";
+import { freshChatMessages } from "./suspension-chat";
 import { listTrashItems } from "./trash";
 
 /** n: عناصر القائمة. pending: ما ينتظر القرار (شارةٌ بارزة). */
@@ -95,7 +96,7 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/muddakir": list(huffaz),
   "/muddakir/supervisor": list(huffaz),
   "/admin/muddakir/quran-day": list(({ db }) => db.quranDay.count()),
-  "/admin/muddakir/absence": waiting(({ roles, db }) => absencePending(roles, db)),
+  "/admin/muddakir/absence": waiting(async ({ id, roles, db }) => (await absencePending(roles, db)) + (await freshChatMessages({ id, roles }, db))),
   "/admin/muddakir/listeners": list(async ({ db }) => db.user.count({ where: { deletedAt: null, id: { in: (await db.muddakirListener.findMany({ select: { userId: true } })).map((x) => x.userId) } } })),
   "/admin/muddakir/supervisors": staffOf("SUPERVISOR"),
   "/admin/muddakir/examiners": staffOf("EXAMINER"),

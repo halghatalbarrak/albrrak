@@ -135,7 +135,7 @@ export default function MuddakirHafizPage() {
       if (!res.ok) throw new Error(`today-${res.status}`);
       setView((await res.json()) as TodayView);
       setStatus("ready");
-    } catch { setStatus((s) => (s === "ready" ? s : "error")); } // تعذّر التحديث: تبقى الشاشة المعروضة
+    } catch { setStatus((s) => (s === "ready" || s === "suspended" ? s : "error")); } // تعذّر التحديث: تبقى الشاشة المعروضة
   }, []);
 
   useEffect(() => {
@@ -191,7 +191,7 @@ export default function MuddakirHafizPage() {
 
   const shell = (children: React.ReactNode, after?: React.ReactNode) => (
     <div className={css.theme}>
-      <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" title={t("programName")} headerExtra={<OnlineState online={online} />}>
+      <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" noHero={status === "suspended"} title={t("programName")} headerExtra={<OnlineState online={online} />}>
         <QuranDayTurn />{children}<PointsLink /><BaydarLink /><SimpleScreenLink />{after}
       </AppShell>
     </div>

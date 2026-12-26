@@ -109,6 +109,10 @@ async function planOf(tx: Tx, studentId: string) {
   await find("MuddakirListener", "people", { userId });
   for (const m of ["QuranDayAttendance", "QuranDayTurn", "QuranDayApology", "QuranDaySuspension", "QuranDayEvent"]) await find(m, "quran");
   await find("QuranDayBoard", "quran", { listenerUserId: userId });
+  // محادثات إيقافه كاملةً، بما كتبته الإدارة فيها: معرّف المحادثة معرّف الإيقاف.
+  const stops = idsOf("QuranDaySuspension");
+  await find("Conversation", "quran", { id: { in: stops } });
+  for (const m of ["Message", "ConversationMember"]) await find(m, "quran", { conversationId: { in: stops } });
 
   // نقاط البرنامج: بنود الدفتر الجديد، وبنود أحداث مُدَّكِر القديمة بما عُكس منها.
   const events = [...MUDDAKIR_AUTO_EVENTS];
@@ -214,6 +218,7 @@ export async function expelForever(actor: Actor, input: { studentId: string; typ
     // ما يشير إليه عند غيره: ينتهي إسناده، ولا يُحذف سجلّ أحد.
     const now = new Date();
     await tx.muddakirListening.updateMany({ where: { listenerUserId: user.id, endedAt: null }, data: { endedAt: now } });
+    for (const model of ["Message", "QuranDaySuspension", "AuditLog"]) for (const ids of chunks([...(doomed.get(model)?.keys() ?? [])])) await tx.messageRead.deleteMany({ where: { messageId: { in: ids } } });
     if (wipe) {
       await tx.muddakirSupervision.updateMany({ where: { supervisorId: user.id, endedAt: null }, data: { endedAt: now } });
       for (const id of giveBack) await tx.marketItem.updateMany({ where: { id, stock: { not: null } }, data: { stock: { increment: 1 } } });
@@ -223,7 +228,7 @@ export async function expelForever(actor: Actor, input: { studentId: string; typ
         else await tx.phoneInvite.delete({ where: { id: p.id } });
       }
       await tx.phoneInvite.updateMany({ where: { resolvedUserId: user.id }, data: { resolvedUserId: null } });
-      await tx.messageRead.deleteMany({ where: { OR: [{ userId: user.id }, { messageId: { in: [...(doomed.get("Message")?.keys() ?? [])] } }] } });
+      await tx.messageRead.deleteMany({ where: { userId: user.id } });
       await tx.kidCode.deleteMany({ where: { subjectId: { in: [studentId, user.id] } } });
     }
 

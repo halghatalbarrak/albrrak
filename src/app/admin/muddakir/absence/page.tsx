@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AbsenceView } from "@/server/quran-day-absence";
 import type { RecordSummary } from "@/server/quran-day-record";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
+import { SuspensionChat } from "@/components/SuspensionChat";
 import { QuranDayRecord } from "@/components/QuranDayRecord";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -15,7 +16,7 @@ import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
 import s from "./absence.module.css";
 
-const API = "/api/muddakir/quran-day/absence";
+const API = "/api/muddakir/quran-day/absence", CHAT = "/api/muddakir/quran-day/chat";
 const APOLOGY = { PENDING: ["stPENDING", c.warn], ACCEPTED: ["stACCEPTED", c.ok], REJECTED: ["stREJECTED", c.no] } as const;
 const DECISION = { RESTORED: ["dRESTORED", c.ok], EXPELLED: ["dEXPELLED", c.no], ATTENDED: ["dATTENDED", ""] } as const;
 
@@ -32,31 +33,76 @@ export default function QuranDayAbsencePage() {
   const [asked, setAsked] = useState<{ action: "restore" | "attended" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
   const [value, setValue] = useState("");
   const [listener, setListener] = useState("");
+  const [chat, setChat] = useState<{ id: string; studentId: string; name: string; decision: string | null } | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [kept, setKept] = useState(false);
+  const [restored, setRestored] = useState<string | null>(null);
   const n = (x: number) => num(x, locale);
   const today = makkahDayDate(new Date());
   const date = (iso: string) => bothCalendars(iso.length > 10 ? makkahDayDate(new Date(iso)) : iso, locale);
 
-  const send = async (body: object) => {
+  const send = async (body: { action: string; id?: string; [x: string]: unknown }) => {
     setBusy(true); setFailed(false);
     const res = await apiFetch(API, { method: "POST", body }).catch(() => null);
     setBusy(false);
     setFailed(!res?.ok);
-    if (res?.ok) setAsked(null);
+    if (res?.ok) {
+      setAsked(null); setTurn((x) => x + 1);
+      if (body.action === "restore") setRestored(body.id ?? null); // موعده ومسمّعه يُطلبان فوراً
+    }
     retry();
   };
   const ask = (action: "restore" | "attended" | "schedule" | "record", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
     setValue(day); setListener(by); setFailed(false); setAsked({ action, id: x.id, studentId: x.studentId, name: x.name });
   };
+  const back = restored ? data?.owed.find((x) => x.id === restored) : undefined;
+  useEffect(() => {
+    if (!back) return;
+    setRestored(null); setValue(back.makeupDate ?? ""); setListener(back.listenerId ?? ""); setFailed(false);
+    setAsked({ action: "schedule", id: back.id, studentId: back.studentId, name: back.name });
+  }, [back]);
+  // الرسائل الجديدة تظهر على البطاقات وحدها.
+  useEffect(() => {
+    if (chat || asked) return;
+    const timer = setInterval(() => { if (document.visibilityState === "visible") retry(); }, 30_000);
+    return () => clearInterval(timer);
+  }, [chat, asked, retry]);
+  const openChat = (x: { id: string; studentId: string; name: string }, decision: string | null) => { setKept(false); setFailed(false); setChat({ id: x.id, studentId: x.studentId, name: x.name, decision }); window.scrollTo(0, 0); };
+  const keep = async () => {
+    setBusy(true); setFailed(false);
+    const res = await apiFetch(CHAT, { method: "POST", body: { id: chat!.id, action: "keep" } }).catch(() => null);
+    setBusy(false); setFailed(!res?.ok); setKept(!!res?.ok); setTurn((x) => x + 1);
+  };
+  const undated = data?.owed.filter((x) => !x.makeupDate).length ?? 0;
   const summary = (x: RecordSummary) => <p className={c.sub}>{fill(t("summary"), { attended: n(x.attended), apologised: n(x.apologised), absent: n(x.absent), suspended: n(x.suspended) })}</p>;
   const recordButton = (x: { id: string; studentId: string; name: string }) => <button type="button" className={c.btn} onClick={() => ask("record", x)}>{t("record")}</button>;
   const error = failed && <p role="alert" className={c.error}>{t("failed")}</p>;
 
   return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/absence" title={t("absTitle")} crumbs={[{ label: t("crumb") }]}>
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/absence" noHero={!!chat || undated > 0} title={t("absTitle")} crumbs={[{ label: t("crumb") }]}>
       {state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
       {!asked && error}
-      {!data ? state !== "failed" && <Skeleton height={320} /> : (
+      {chat && (
         <div className={`${c.form} ${s.page}`}>
+          <button type="button" className={c.btn} onClick={() => { setChat(null); retry(); }}>{t("chatBack")}</button>
+          <h2>{fill(t("chatTitle"), { name: chat.name })}</h2>
+          <SuspensionChat id={chat.id} turn={turn} onLoad={(x) => { if (x && x.decision !== chat.decision) setChat({ ...chat, decision: x.decision }); }} />
+          {!chat.decision && (
+            <section className={c.card} data-testid="chat-decision">
+              <h3>{t("chatDecide")}</h3>
+              {kept && <p role="status" className={c.note}>{t("chatKeptDone")}</p>}
+              <div className={s.decide}>
+                <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => ask("restore", chat)}>{t("restore")}</button>
+                <button type="button" className={c.btn} disabled={busy} onClick={() => void keep()}>{t("chatKeep")}</button>
+                <Link className={`${c.btn} ${s.expel}`} href={`/admin/muddakir/expel?hafiz=${chat.studentId}`}>{t("expel")}</Link>
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+      {!data ? state !== "failed" && <Skeleton height={320} /> : !chat && (
+        <div className={`${c.form} ${s.page}`}>
+          {undated > 0 && <p role="status" className={`${c.note} ${s.alert}`}>{fill(t("owedAlert"), { n: n(undated) })}</p>}
           {!data.admin && <p className={c.note}>{t("absReadOnly")}</p>}
 
           {data.owed.length > 0 && <h2>{fill(t("owedTitle"), { n: n(data.owed.length) })}</h2>}
@@ -88,7 +134,8 @@ export default function QuranDayAbsencePage() {
               {x.apology && <p className={`${c.sub} ${s.text}`}>{fill(t("apologyBefore"), { text: x.apology })}</p>}
               {summary(x.summary)}
               <div className={c.acts}>
-                {data.admin && <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>}
+                {data.admin && <button type="button" className={c.btnPrimary} onClick={() => openChat(x, null)}>{t("chat")}{x.fresh > 0 && <span className={s.fresh}>{fill(t("chatNew"), { n: n(x.fresh) })}</span>}</button>}
+                {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>}
                 {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}
                 {data.admin && <Link className={c.btn} href={`/admin/muddakir/expel?hafiz=${x.studentId}`}>{t("expel")}</Link>}
                 {recordButton(x)}
@@ -126,7 +173,7 @@ export default function QuranDayAbsencePage() {
               <ul className={`${c.card} ${s.list}`}>
                 {data.decided.map((x) => {
                   const [label, tone] = DECISION[x.decision as keyof typeof DECISION];
-                  return <li key={x.id}><b>{x.name}</b><span className={`${c.badge} ${tone} ${s.wrap}`}>{t(label)}</span><span className={c.sub}>{[date(x.at), x.by && fill(t("decidedBy"), { name: x.by }), x.reason].filter(Boolean).join(" · ")}</span><button type="button" className={c.link} onClick={() => ask("record", x)}>{t("record")}</button>{data.admin && x.decision === "RESTORED" && <button type="button" className={c.link} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}</li>;
+                  return <li key={x.id}><b>{x.name}</b><span className={`${c.badge} ${tone} ${s.wrap}`}>{t(label)}</span><span className={c.sub}>{[date(x.at), x.by && fill(t("decidedBy"), { name: x.by }), x.reason].filter(Boolean).join(" · ")}</span><button type="button" className={c.link} onClick={() => ask("record", x)}>{t("record")}</button>{x.chat && <button type="button" className={c.link} onClick={() => openChat(x, x.decision)}>{t("chatRead")}</button>}{data.admin && x.decision === "RESTORED" && <button type="button" className={c.link} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}</li>;
                 })}
               </ul>
             </>

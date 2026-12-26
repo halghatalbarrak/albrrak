@@ -9,3 +9,8 @@
 .list li { display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; padding:6px 0; overflow-wrap:anywhere; }
 .list li + li { border-top:1px solid var(--color-border); }
 .wrap { white-space:normal; }
+.alert { background:var(--color-warn-bg); font-weight:600; }
+.fresh { margin-inline-start:8px; padding:1px 9px; border-radius:99px; background:var(--color-surface); color:var(--color-text); font-size:13px; }
+.decide { display:grid; gap:8px; }
+.decide > * { min-height:48px; }
+.decide .expel { color:var(--color-danger); }

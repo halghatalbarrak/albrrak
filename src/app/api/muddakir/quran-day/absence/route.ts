@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // GET /api/muddakir/quran-day/absence — المعتذرون والموقوفون. النصوص لإدارة المنصّة وحدها، ومدير البرنامج يطّلع على الحال.
 export async function GET(req: Request): Promise<Response> {
   try {
-    const { roles } = await requireMuddakir(req, "manage");
-    return Response.json(await absenceView(roles), { headers: { "Cache-Control": "private, no-store" } });
+    const actor = await requireMuddakir(req, "manage");
+    return Response.json(await absenceView(actor), { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }
