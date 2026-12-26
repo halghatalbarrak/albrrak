@@ -27,8 +27,5 @@ jobs:
         run: npm ci
       - name: Generate Prisma client
         run: npx prisma generate
-      - name: Run muddakir stats (read-only)
-        run: node scripts/muddakir-stats.mjs
-      # من لا يستطيع الدخول ولماذا — أعدادٌ فقط.
-      - name: Run login stats (read-only)
-        run: node scripts/login-stats.mjs
+      - name: Report check (read-only)
+        run: npx tsx scripts/ops/report-check.ts
