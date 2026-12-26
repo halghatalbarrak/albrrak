@@ -1,0 +1,37 @@
+/* الشاشة الافتراضيّة بالتصميم المعتمد (1920×1080). الأبعاد نسبةٌ من المسرح: ‎--u‎ من ارتفاعه و‎--w‎ من عرضه. */
+.board{--night:#1d1337;--gold:#f5d58a;--cream:#fbf1df;--lilac:#c3b6e3;position:absolute;inset:0;background:var(--night);color:var(--cream)}
+.board ul,.board ol,.board p,.board h1{margin:0;padding:0;list-style:none}
+.photo{position:absolute;top:0;left:0;width:calc(var(--w)*46.4);height:calc(var(--u)*76);object-fit:cover;object-position:34% 50%;-webkit-mask-image:linear-gradient(90deg,#000 78%,transparent),linear-gradient(180deg,#000 86%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#000 78%,transparent),linear-gradient(180deg,#000 86%,transparent);mask-composite:intersect}
+.head{position:absolute;top:calc(var(--u)*4.5);right:calc(var(--w)*3.33);display:flex;align-items:center;gap:calc(var(--w)*1.25)}
+.logo{position:relative;overflow:hidden;width:calc(var(--u)*10);height:calc(var(--u)*10);border-radius:calc(var(--u)*2);background:#fffaf0}
+/* رمز الشعار وحده: كتابته الصغيرة لا تُقرأ من بعيد، والاسم بجانبه كبير. */
+.logo img{position:absolute;top:calc(var(--u)*1.1);left:calc(var(--u)*-3);width:calc(var(--u)*16.3);max-width:none;height:auto;clip-path:inset(0 0 33% 0)}
+.head h1{font-size:calc(var(--u)*5.2);font-weight:700;line-height:1.15;white-space:nowrap}
+.head p{margin-top:calc(var(--u)*.7);font-size:calc(var(--u)*2.7);line-height:1.4;color:var(--lilac)}
+.now{position:absolute;top:calc(var(--u)*18.6);right:calc(var(--w)*3.33);height:calc(var(--u)*20);display:flex;align-items:center;gap:calc(var(--w)*2.4)}
+.clock{font-size:calc(var(--u)*21);font-weight:700;line-height:1;color:var(--gold);white-space:nowrap}
+.next{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;padding-right:calc(var(--w)*1.6);border-right:calc(var(--u)*.35) solid #d4a54a;font-size:calc(var(--u)*2.9);line-height:1.5;color:var(--lilac);white-space:nowrap}
+.next b{font-size:calc(var(--u)*5.8);font-weight:700;line-height:1.2;color:#fff}
+.verse{position:absolute;top:calc(var(--u)*40.6);right:calc(var(--w)*3.33);width:calc(var(--w)*52);text-align:center}
+.verse p{font-size:calc(var(--u)*4.1);font-weight:500;line-height:1.9;white-space:nowrap}
+.verse small{display:block;font-size:calc(var(--u)*2.2);line-height:1.6;color:var(--lilac)}
+.verse img{display:block;width:calc(var(--w)*27);height:calc(var(--u)*5);margin:calc(var(--u)*.6) auto 0;object-fit:cover}
+.shows{position:absolute;top:calc(var(--u)*59.9);right:calc(var(--w)*3.33);width:calc(var(--w)*52.1);height:calc(var(--u)*13.4);display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--w)*.94)}
+.shows li{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:calc(var(--u)*2.2);background:var(--cream);color:#2c1a4d;white-space:nowrap}
+.shows b{font-size:calc(var(--u)*3.8);font-weight:700;line-height:1.5}
+.shows span{font-size:calc(var(--u)*2.45);line-height:1.6;color:#7a6242}
+.prayers{position:absolute;inset:auto calc(var(--w)*3.33);top:calc(var(--u)*76.5);height:calc(var(--u)*11.3);display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--w)*.86)}
+.prayers li{display:flex;flex-direction:column;align-items:center;justify-content:center;border:calc(var(--u)*.2) solid rgba(214,170,90,.38);border-radius:calc(var(--u)*2.2);background:rgba(255,255,255,.05)}
+.prayers span{font-size:calc(var(--u)*2.6);line-height:1.5;color:var(--lilac)}
+.prayers b{font-size:calc(var(--u)*4.6);font-weight:700;line-height:1.2}
+.prayers li[data-next]{border-color:transparent;background:linear-gradient(135deg,#f8de9b,#cf9f42);color:#2c1a4d}
+.prayers li[data-next] span{font-weight:700;color:inherit}
+.bar{position:absolute;inset:auto calc(var(--w)*3.33) calc(var(--u)*3.2);height:calc(var(--u)*7);box-sizing:border-box;display:flex;align-items:center;gap:calc(var(--w)*1.35);padding:0 calc(var(--w)*1.04);border-radius:calc(var(--u)*1.7);background:#37235f}
+.board .bar{padding:0 calc(var(--w)*1.04)}
+.bar b{flex:none;padding:calc(var(--u)*.3) calc(var(--w)*1.55);border-radius:calc(var(--u)*1.1);background:var(--gold);color:#2c1a4d;font-size:calc(var(--u)*2.9);line-height:1.5}
+.bar span{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:calc(var(--u)*2.95);line-height:1.5;white-space:nowrap}
+.bar span[data-long]{font-size:calc(var(--u)*2.3);line-height:1.35;white-space:normal;max-height:2.7em}
+/* بلا إعلان: تنزل المواقيت إلى مكان الشريط وتكبر. */
+.board[data-bar=false] .prayers{height:calc(var(--u)*17)}
+.board[data-bar=false] .prayers span{font-size:calc(var(--u)*3.4)}
+.board[data-bar=false] .prayers b{font-size:calc(var(--u)*6.4)}

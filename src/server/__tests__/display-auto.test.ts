@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { barAd, nextPrayer, withBoard } from "@/lib/display-board";
+import { spanAr } from "@/i18n/ar/display-board";
 import { segments, showWindows } from "@/lib/display-auto";
 import { activeSeasons, buildFrames, hijriOf, pickImages, type FrameImage, type LibraryImage } from "@/lib/display-seasons";
 import { addDays } from "@/lib/hijri-month";
 import { makkahDayBounds } from "@/lib/makkah-day";
-import { madinahPrayerMs } from "../display/prayer-times";
+import { madinahPrayerMs, prayerDays } from "../display/prayer-times";
 
 // الجدول التلقائيّ وأولويّة الصور عند حدود الأوقات (بند ١٠) — دوالّ نقيّة بتواريخ ثابتة.
 
@@ -134,5 +136,34 @@ describe("دورة الصور والإعلانات", () => {
   });
   it("مدّة الصورة بعينها تغلب مدّة العام", () => {
     expect(buildFrames([{ url: "a", durationSec: 60 }, { url: "b", durationSec: null }], [], 1, 20).map((f) => f.durationSec)).toEqual([60, 20]);
+  });
+});
+
+describe("الشاشة الافتراضيّة", () => {
+  const days = prayerDays(WED, 3), p = prayers(WED);
+  it("الشروق بين الفجر والظهر، ومواقيتها مواقيت الجدول نفسها", () => {
+    expect(days.map((d) => d.day)).toEqual([WED, THU, FRI]);
+    expect(days[0]!.at).toMatchObject(p);
+    for (const d of days) { expect(d.at.SUNRISE).toBeGreaterThan(d.at.FAJR); expect(d.at.SUNRISE).toBeLessThan(d.at.DHUHR); }
+  });
+  it("الصلاة القادمة عند الحدود: الشروق ليس صلاة، وبعد العشاء فجر الغد", () => {
+    expect(nextPrayer(days, p.ASR - 23 * 60_000)).toEqual({ prayer: "ASR", minutes: 23 });
+    expect(nextPrayer(days, p.ASR - 1)).toEqual({ prayer: "ASR", minutes: 1 });
+    expect(nextPrayer(days, p.ASR)!.prayer).toBe("MAGHRIB");
+    expect(nextPrayer(days, p.FAJR)!.prayer).toBe("DHUHR");
+    expect(nextPrayer(days, p.ISHA)).toEqual({ prayer: "FAJR", minutes: Math.ceil((prayers(THU).FAJR - p.ISHA) / 60_000) });
+    expect(nextPrayer([], p.ISHA)).toBeNull();
+  });
+  it("ما بقي بالعربيّة", () => {
+    expect([1, 2, 5, 23, 60, 62, 125, 185, 660].map(spanAr)).toEqual(["دقيقة", "دقيقتين", "5 دقائق", "23 دقيقة", "ساعة", "ساعة ودقيقتين", "ساعتين و5 دقائق", "3 ساعات و5 دقائق", "11 ساعة"]);
+  });
+  it("الإعلان القصير في الشريط، والطويل وما فيه صورةٌ شاشةٌ وحده، واللوحة تعود بعد كلّ صورة", () => {
+    const ad = (text: string | null, url: string | null = null) => ({ url, text, durationSec: null, everyN: 1 });
+    const ads = [ad("أ"), ad("ب"), ad("ط".repeat(111)), ad(null, "/x.webp")];
+    expect([0, 9_999, 10_000, 20_000].map((ms) => barAd(ads, ms))).toEqual(["أ", "أ", "ب", "أ"]);
+    expect(barAd(ads.slice(2), 0)).toBeNull();
+    const one = buildFrames([{ url: "/a.webp", durationSec: 10 }, { url: "/b.webp", durationSec: 10 }], [], 1, 10);
+    expect(withBoard(one).map((f) => f.type)).toEqual(["board", "images", "board", "images"]);
+    expect(withBoard([]).map((f) => f.type)).toEqual(["board"]);
   });
 });

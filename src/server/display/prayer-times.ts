@@ -1,6 +1,7 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from "adhan";
 
 import { addDays, hijriParts } from "@/lib/hijri-month";
+import type { PrayerDay } from "@/lib/display-board";
 import { PRAYERS, type Prayer } from "@/lib/display-schedule";
 
 // ═══════════════ مواقيت الصلاة للمدينة المنوّرة (DISPLAY_SCREEN_RULES §١٠) ═══════════════
@@ -39,4 +40,13 @@ export function madinahPrayerTimes(dateISO: string, hijriAdjust = 0): Record<Pra
 export function madinahPrayerMs(dateISO: string, hijriAdjust = 0): Record<Prayer, number> {
   const t = madinahPrayerTimes(dateISO, hijriAdjust);
   return Object.fromEntries(PRAYERS.map((p) => [p, t[p].getTime()])) as Record<Prayer, number>;
+}
+
+/** مواقيت أيّامٍ متتالية بالشروق، للشاشة الافتراضيّة. */
+export function prayerDays(from: string, days: number, hijriAdjust = 0): PrayerDay[] {
+  return Array.from({ length: days }, (_, i) => {
+    const day = addDays(from, i), [y, m, d] = day.split("-").map(Number);
+    const sunrise = new PrayerTimes(MADINAH, new Date(y, m - 1, d, 12), CalculationMethod.UmmAlQura()).sunrise.getTime();
+    return { day, at: { ...madinahPrayerMs(day, hijriAdjust), SUNRISE: sunrise } };
+  });
 }

@@ -37,6 +37,39 @@ test("التلفاز: صورٌ ثمّ إعلانٌ ثمّ حلقات العصر 
   await expect(tv.getByText("منافسة حلقات العصر")).toBeVisible();
 });
 
+const DAY = 86_400_000, at = (hhmm: string, d = 0) => Date.parse(`2026-12-26T${hhmm}:00+03:00`) + d * DAY;
+const prayers = [0, 1, 2].map((d) => ({ day: `2026-12-${26 + d}`, at: { FAJR: at("05:42", d), SUNRISE: at("07:03", d), DHUHR: at("12:24", d), ASR: at("15:28", d), MAGHRIB: at("17:46", d), ISHA: at("19:16", d) } }));
+const board = (nowMs: number, p: object) => ({ ...payload(nowMs), nameAr: "حلقات مسجد البراك", prayers, shows: {}, segments: [{ startMs: at("00:00"), endMs: at("00:00", 2), show: null, plan: p }] });
+
+test("الشاشة الافتراضيّة: الساعة والصلاة القادمة والمواقيت والإعلان، ثمّ الصورة، ثمّ تعود", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const text = "التسجيل في الحلقات مفتوح، راجعوا الإدارة بعد صلاة المغرب", ad = { url: null, text, durationSec: 10, everyN: 1 };
+  const open = async (hhmm: string, p: object) => { await page.clock.install({ time: at(hhmm) }); await page.unroute("**/api/display/tok"); await page.route("**/api/display/tok", (r) => r.fulfill({ json: board(at(hhmm), p) })); await page.goto("/display/tok"); };
+  await open("15:05", plan([], [ad]));
+  const tv = page.getByTestId("tv-board"), next = page.getByTestId("tv-next");
+  await expect(tv).toContainText("السبت 17 رجب 1448");
+  await expect(tv).toContainText("3:05");
+  await expect(next).toHaveText("الصلاة القادمةالعصربعد 23 دقيقة");
+  await expect(tv.locator("[data-next]")).toHaveText("العصر3:28");
+  await expect(page.getByTestId("tv-bar")).toContainText(text);
+  for (const el of [next, page.getByTestId("tv-bar"), ...(await tv.locator("li").all())]) {
+    await expect(el).toBeInViewport({ ratio: 1 });
+    expect(await el.evaluate((x) => x.scrollWidth <= x.clientWidth + 1)).toBe(true);
+  }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/board.png` });
+  await page.clock.runFor(61_000);
+  await expect(next).toContainText("بعد 22 دقيقة"); // وحدها، عند الدقيقة
+
+  await open("19:20", plan([PIC2]));
+  await expect(next).toHaveText("الصلاة القادمةالفجربعد 10 ساعات و22 دقيقة"); // بعد العشاء: فجر الغد
+  await expect(page.getByTestId("tv-bar")).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/board-night.png` });
+  await page.clock.runFor(20_500);
+  await expect(page.getByTestId("tv").locator("img").last()).toHaveAttribute("src", PIC2);
+  await page.clock.runFor(10_000);
+  await expect(tv).toBeVisible();
+});
+
 const students = (n: number, from = 1) => Array.from({ length: n }, (_, i) => ({ rank: from + i, name: `طالب ${from + i}`, circle: `حلقة ${from + i}`, points: 900 - (from + i) * 10, badges: [] }));
 const only = (r: object[]) => payload(ASR, { shows: { ASR: [{ type: "program", programNameAr: "مراقي · حلقات العصر", durationSec: 20, ranking: r }] } });
 

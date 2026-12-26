@@ -553,4 +553,5 @@
 - مدموج ✅ PR #413: نقاط مُدَّكِر والحصاد و«كشف نقاطي» (`src/server/points-*.ts`). ترحيل إضافة: `point_entry_setup` (شُغّل). أُغلق #410 و#411 بلا دمج لأنّهما ضُمّا.
 - مدموج ✅ PR #414: اسم البرنامج «مُدَّكِر» بلا «ال» في كلّ النصوص.
 - مدموج ✅ PR #415: الفصل النهائيّ من مُدَّكِر (MUDDAKIR_RULES §١٦، `src/server/muddakir-expel.ts`، `/admin/muddakir/expel`). بلا ترحيل.
-- ينتظر الإذن: محادثة الإدارة والحافظ الموقوف (MUDDAKIR_RULES §١٤، `src/server/suspension-chat.ts`). بلا ترحيل.
+- مدموج ✅ PR #416: محادثة الإدارة والحافظ الموقوف (MUDDAKIR_RULES §١٤، `src/server/suspension-chat.ts`). بلا ترحيل.
+- ينتظر الإذن: الشاشة الافتراضيّة لشاشة المسجد (`src/components/display/MosqueBoard.tsx`). بلا ترحيل.
