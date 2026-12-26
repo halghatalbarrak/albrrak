@@ -40,6 +40,7 @@ export const DECOR = {
   sidebarMosque: "/brand/sidebar-mosque.webp",
   homeRehal: "/brand/hero-rehal.webp",
   homeScreen: "/brand/display-home-bg.webp",
+  divider: "/brand/divider.webp",
 } as const;
 
 export type BrandAssetKey = keyof typeof BRAND_ASSETS;
