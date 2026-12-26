@@ -6,11 +6,13 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { ui } from "@/components/ui/tokens";
 import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة عربيّةٌ دائماً: جمهورها أهل المسجد
 import { BadgeIcon } from "@/components/BadgeIcon";
-import { buildFrames, type Frame } from "@/lib/display-seasons";
+import { barAd, inBar, withBoard } from "@/lib/display-board";
+import { buildFrames, type FrameAd } from "@/lib/display-seasons";
 import type { HomeTop, Payload, Slide, Son } from "@/lib/display-payload";
 import { pickBackground, stepAt, stepsOf } from "@/lib/display-tv";
 import { pickActiveWindow } from "@/lib/display-schedule";
 import { arNum } from "@/lib/format";
+import { MosqueBoard } from "./MosqueBoard";
 import { MosqueSlide } from "./MosqueSlide";
 import m from "./mosque.module.css";
 import s from "./tv.module.css";
@@ -25,13 +27,14 @@ const u = (n: number): string => `calc(var(--u) * ${n})`;
 const w = (n: number): string => `calc(var(--w) * ${n})`;
 
 /** ما يُعرض في لحظة: مفتاحه وشرائحه وبدايته وحدُّه. */
-function playlist(data: Payload, nowMs: number): { key: string; items: (Slide | Frame)[]; startMs: number; endMs: number } {
+function playlist(data: Payload, nowMs: number): { key: string; items: (Slide | ReturnType<typeof withBoard>[number])[]; ads?: FrameAd[]; startMs: number; endMs: number } {
   if (data.kind === "HOME") return { key: "home", items: data.slides, startMs: 0, endMs: 0 };
   // انقطع الاتّصال حتى انتهى الجدول ⟵ آخر مقطعٍ معروف، فلا تظهر فارغة.
   const seg = pickActiveWindow(data.segments, nowMs) ?? data.segments[data.segments.length - 1]!;
   if (seg.show) return { key: seg.show, items: data.shows[seg.show] ?? [], startMs: seg.startMs, endMs: seg.endMs };
   const p = seg.plan!;
-  return { key: JSON.stringify(p), items: buildFrames(p.images, p.ads, p.perView, p.durationSec), startMs: 0, endMs: seg.endMs };
+  return { key: JSON.stringify(p), ads: p.ads, startMs: 0,
+    items: data.prayers ? withBoard(buildFrames(p.images, p.ads.filter((a) => !inBar(a)), p.perView, p.durationSec)) : buildFrames(p.images, p.ads, p.perView, p.durationSec), endMs: seg.endMs };
 }
 
 /** موضع الشاشة في دورتها، والانتقال إلى ما قبله أو بعده بلا انتظار. */
@@ -99,20 +102,22 @@ export function DisplayTv({ load, live = true, still = false, stage, onStep }: P
   // eslint-disable-next-line react-hooks/exhaustive-deps -- go يتبع الموضع والشرائح وحدهما
   useEffect(() => { if (steps.length) onStep?.({ at, total: steps.length, go }); }, [at, steps, onStep]);
 
-  // ── الساعة: عند حدّ الشريحة أو العرض تماماً، وإلّا كلّ نصف دقيقة ──
+  // ── الساعة: عند حدّ الشريحة أو العرض أو الدقيقة تماماً، وعند تبدّل إعلان الشريط ──
+  const bar = cur?.type === "board" ? now?.ads?.filter(inBar).length ?? 0 : 0;
   useEffect(() => {
     if (!nowMs) return;
     const real = () => Date.now() + (skew.current ?? 0);
     const late = real() - nowMs, end = endMs > nowMs ? endMs - nowMs : Infinity;
-    const id = setTimeout(() => setNowMs(real()), Math.max(20, Math.min(MAX_WAIT_MS, leftMs, end) - late + 20));
+    const id = setTimeout(() => setNowMs(real()), Math.max(20, Math.min(MAX_WAIT_MS, 60_000 - nowMs % 60_000, bar > 1 ? 10_000 - nowMs % 10_000 : Infinity, leftMs, end) - late + 20));
     return () => clearTimeout(id);
-  }, [nowMs, endMs, leftMs]);
+  }, [nowMs, endMs, leftMs, bar]);
 
   const size = stage ? ({ width: stage.width, height: stage.height, "--u": `${stage.height / 100}px`, "--w": `${stage.width / 100}px` } as CSSProperties) : {};
   if (!data || data.kind === "MOSQUE") return (
     <main dir="rtl" lang="ar" data-testid="tv" data-look={LOOK[key] ?? "night"} className={`${s.stage} ${m.stage} ${m[LOOK[key] ?? "night"]} ${stage ? s.framed : ""}`} style={{ fontFamily: ui.font, ...size }}>
-      {data ? <MosqueSlide key={`${key}:${idx}`} cur={cur} page={page} pageInMs={still ? null : inMs} nameAr={data.nameAr} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />
-        : <div className={s.body}><p style={{ fontSize: u(3) }}>{failed ? t.unavailable : t.loadingTv}</p></div>}
+      {!data ? <div className={s.body}><p style={{ fontSize: u(3) }}>{failed ? t.unavailable : t.loadingTv}</p></div>
+        : cur?.type === "board" ? <MosqueBoard prayers={data.prayers!} ad={barAd(now?.ads ?? [], nowMs)} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />
+        : <MosqueSlide key={`${key}:${idx}`} cur={cur} page={page} pageInMs={still ? null : inMs} nameAr={data.nameAr} nowMs={nowMs} hijriAdjust={data.hijriAdjust} />}
     </main>
   );
 

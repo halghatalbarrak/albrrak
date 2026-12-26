@@ -1,5 +1,6 @@
 // ما يصل صفحةَ العرض من الخادم (public.ts وhome.ts) — أنواعٌ يشترك فيها العرضُ والاستعراض.
 import type { Show } from "./display-auto";
+import type { PrayerDay } from "./display-board";
 import type { FrameAd, FrameImage } from "./display-seasons";
 
 export interface BadgeMark { nameAr: string; emoji: string | null; /** نوع شرطه، ومنه صورته */ kind?: string }
@@ -17,6 +18,6 @@ export interface TvSegment { startMs: number; endMs: number; show: Show | null; 
 
 interface Common { nameAr: string; refreshSec: number; background: { url: string; type: "IMAGE" | "VIDEO" } | null; serverNowMs: number; build: string; slides: Slide[] }
 export type Payload = Common & (
-  | { kind: "MOSQUE"; hijriAdjust: number; segments: TvSegment[]; shows: Partial<Record<Show, Slide[]>> }
+  | { kind: "MOSQUE"; hijriAdjust: number; /** تغيب في استعراض خانة صورٍ وحدها: بلا لوحة المواقيت */ prayers?: PrayerDay[]; segments: TvSegment[]; shows: Partial<Record<Show, Slide[]>> }
   | { kind: "HOME" }
 );
