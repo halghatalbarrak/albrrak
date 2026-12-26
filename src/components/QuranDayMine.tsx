@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { MyQuranDay } from "@/server/quran-day-absence";
-import { SuspensionChat } from "@/components/SuspensionChat";
+import { ChatHead, SuspensionChat } from "@/components/SuspensionChat";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -46,14 +46,21 @@ export function QuranDayMine({ suspended = false, onChange }: { suspended?: bool
   );
 
   const stopped = me?.suspension;
-  if (suspended || stopped)
+  if (me && stopped)
+    return (
+      <div data-testid="quran-day-suspended">
+        <SuspensionChat onLoad={(chat) => { if (chat?.decision) { if (onChange) onChange(); else retry(); } }}
+          head={<ChatHead title={t("chatMine")} sub={t("chatMineSub")} state={t("chatMineState")} />}
+          intro={<>{t("meSuspended")}<br />{t("suspendedInfo")}</>} />
+      </div>
+    );
+  if (suspended)
     return (
       <section className={`${c.card} ${s.box}`} data-testid="quran-day-suspended">
         <h2>{t("meSuspended")}</h2>
         <p className={c.sub}>{t("suspendedInfo")}</p>
-        {!me ? state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>
-          : !stopped ? <button type="button" className={c.btn} onClick={onChange}>{t("refresh")}</button>
-          : <SuspensionChat onLoad={(chat) => { if (chat?.decision) { if (onChange) onChange(); else retry(); } }} />}
+        {me ? <button type="button" className={c.btn} onClick={onChange}>{t("refresh")}</button>
+          : state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
       </section>
     );
   if (!me || !(me.makeup || me.apology || me.canApologise || me.pastChat)) return null;
@@ -62,7 +69,7 @@ export function QuranDayMine({ suspended = false, onChange }: { suspended?: bool
       {me.makeup && <p className={c.note}>{me.makeup.date ? fill(t("makeupOn"), { date: bothCalendars(me.makeup.date, locale) }) : t("makeupWait")}</p>}
       {me.apology && <p role="status">{fill(t("apologyState"), { state: t(STATE[me.apology.status as keyof typeof STATE]) })}</p>}
       {me.canApologise && (open ? form(t("apologyReason"), () => setOpen(false)) : <button type="button" className={c.btn} onClick={() => setOpen(true)}>{t("apologise")}</button>)}
-      {me.pastChat && (reading ? <><h2>{t("chatMine")}</h2><SuspensionChat /></> : <button type="button" className={c.btn} onClick={() => setReading(true)}>{t("chatRead")}</button>)}
+      {me.pastChat && (reading ? <SuspensionChat head={<ChatHead title={t("chatMine")} />} /> : <button type="button" className={c.btn} onClick={() => setReading(true)}>{t("chatRead")}</button>)}
     </section>
   );
 }

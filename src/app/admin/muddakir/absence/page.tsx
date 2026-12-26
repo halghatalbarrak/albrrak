@@ -6,12 +6,12 @@ import type { AbsenceView } from "@/server/quran-day-absence";
 import type { RecordSummary } from "@/server/quran-day-record";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
-import { SuspensionChat } from "@/components/SuspensionChat";
+import { ChatDecision, ChatHead, SuspensionChat } from "@/components/SuspensionChat";
 import { QuranDayRecord } from "@/components/QuranDayRecord";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
-import { bothCalendars, fill, num } from "@/lib/ui-format";
+import { bothCalendars, fill, hijriDayMonth, num } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
 import s from "./absence.module.css";
@@ -33,9 +33,8 @@ export default function QuranDayAbsencePage() {
   const [asked, setAsked] = useState<{ action: "restore" | "attended" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
   const [value, setValue] = useState("");
   const [listener, setListener] = useState("");
-  const [chat, setChat] = useState<{ id: string; studentId: string; name: string; decision: string | null } | null>(null);
+  const [chat, setChat] = useState<{ id: string; studentId: string; name: string; decision: string | null; at: string; summary?: RecordSummary } | null>(null);
   const [turn, setTurn] = useState(0);
-  const [kept, setKept] = useState(false);
   const [restored, setRestored] = useState<string | null>(null);
   const n = (x: number) => num(x, locale);
   const today = makkahDayDate(new Date());
@@ -67,11 +66,11 @@ export default function QuranDayAbsencePage() {
     const timer = setInterval(() => { if (document.visibilityState === "visible") retry(); }, 30_000);
     return () => clearInterval(timer);
   }, [chat, asked, retry]);
-  const openChat = (x: { id: string; studentId: string; name: string }, decision: string | null) => { setKept(false); setFailed(false); setChat({ id: x.id, studentId: x.studentId, name: x.name, decision }); window.scrollTo(0, 0); };
+  const openChat = (x: { id: string; studentId: string; name: string; at: string; summary?: RecordSummary }, decision: string | null) => { setFailed(false); setChat({ id: x.id, studentId: x.studentId, name: x.name, decision, at: x.at, summary: x.summary }); };
   const keep = async () => {
     setBusy(true); setFailed(false);
     const res = await apiFetch(CHAT, { method: "POST", body: { id: chat!.id, action: "keep" } }).catch(() => null);
-    setBusy(false); setFailed(!res?.ok); setKept(!!res?.ok); setTurn((x) => x + 1);
+    setBusy(false); setFailed(!res?.ok); setTurn((x) => x + 1);
   };
   const undated = data?.owed.filter((x) => !x.makeupDate).length ?? 0;
   const summary = (x: RecordSummary) => <p className={c.sub}>{fill(t("summary"), { attended: n(x.attended), apologised: n(x.apologised), absent: n(x.absent), suspended: n(x.suspended) })}</p>;
@@ -79,26 +78,15 @@ export default function QuranDayAbsencePage() {
   const error = failed && <p role="alert" className={c.error}>{t("failed")}</p>;
 
   return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/absence" noHero={!!chat || undated > 0} title={t("absTitle")} crumbs={[{ label: t("crumb") }]}>
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/absence" noHero={undated > 0} title={t("absTitle")} crumbs={[{ label: t("crumb") }]}>
       {state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
-      {!asked && error}
+      {!asked && !chat && error}
       {chat && (
-        <div className={`${c.form} ${s.page}`}>
-          <button type="button" className={c.btn} onClick={() => { setChat(null); retry(); }}>{t("chatBack")}</button>
-          <h2>{fill(t("chatTitle"), { name: chat.name })}</h2>
-          <SuspensionChat id={chat.id} turn={turn} onLoad={(x) => { if (x && x.decision !== chat.decision) setChat({ ...chat, decision: x.decision }); }} />
-          {!chat.decision && (
-            <section className={c.card} data-testid="chat-decision">
-              <h3>{t("chatDecide")}</h3>
-              {kept && <p role="status" className={c.note}>{t("chatKeptDone")}</p>}
-              <div className={s.decide}>
-                <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => ask("restore", chat)}>{t("restore")}</button>
-                <button type="button" className={c.btn} disabled={busy} onClick={() => void keep()}>{t("chatKeep")}</button>
-                <Link className={`${c.btn} ${s.expel}`} href={`/admin/muddakir/expel?hafiz=${chat.studentId}`}>{t("expel")}</Link>
-              </div>
-            </section>
-          )}
-        </div>
+        <SuspensionChat id={chat.id} turn={turn} onLoad={(x) => { if (x && x.decision !== chat.decision) setChat({ ...chat, decision: x.decision }); }}
+          head={<ChatHead title={chat.name} onBack={() => { setChat(null); retry(); }}
+            sub={[t("chatHafiz"), t("crumb"), ...(chat.summary ? [fill(t("chatSummary"), { attended: n(chat.summary.attended), apologised: n(chat.summary.apologised), absent: n(chat.summary.absent) })] : [])].join(" · ")}
+            state={chat.decision ? t(DECISION[chat.decision as keyof typeof DECISION][0]) : fill(t("chatState"), { date: hijriDayMonth(makkahDayDate(new Date(chat.at)), locale) })} />}
+          foot={<ChatDecision busy={busy} error={!asked && error} onRestore={() => ask("restore", chat)} onKeep={() => void keep()} expelHref={`/admin/muddakir/expel?hafiz=${chat.studentId}`} />} />
       )}
       {!data ? state !== "failed" && <Skeleton height={320} /> : !chat && (
         <div className={`${c.form} ${s.page}`}>

@@ -10,7 +10,7 @@ async function setup(page: Page, me: object, locale = "ar") {
   await page.context().addCookies([{ name: "albrrak.locale", value: locale, domain: "localhost", path: "/" }]);
   await page.addInitScript((s) => {
     const orig = Storage.prototype.getItem;
-    Storage.prototype.getItem = function (key: string) { return key.startsWith("sb-") && key.endsWith("-auth-token") ? s : orig.call(this, key); };
+    Storage.prototype.getItem = function (key: string) { return key === "albrrak.theme" ? "light" : key.startsWith("sb-") && key.endsWith("-auth-token") ? s : orig.call(this, key); };
   }, SESSION);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/me", (r) => r.fulfill({ json: { name: "مستخدم تجريبي", roles: [], muddakirStaff: [], ...me } }));
@@ -157,20 +157,22 @@ async function hafiz(page: Page, locale = "ar", lines: Line[] = []) {
 test("الموقوف يكتب عذره، ثمّ يردّ من الشاشة نفسها مراراً، ويُنبَّه إلى ردّ الإدارة", async ({ page }) => {
   const { sent, chat } = await hafiz(page);
   const box = page.getByTestId("quran-day-suspended");
-  await expect(box.getByRole("heading")).toHaveText("تم إيقافك لأنك لم تحضر اليوم القرآني");
+  await expect(box.getByRole("heading")).toHaveText("رسائل الإدارة");
+  await expect(box).toContainText("تم إيقافك لأنك لم تحضر اليوم القرآني");
   await expect(box.getByRole("button", { name: "إرسال" })).toBeDisabled();
   await box.getByLabel("اكتب عذرك").fill("كنت مريضاً");
   await fits(page);
   await box.getByRole("button", { name: "إرسال" }).click();
-  await expect(box.getByRole("listitem")).toHaveCount(1);
+  await expect(box.locator("[data-line]")).toHaveCount(1);
   for (const text of ["نعم أستطيع", "ومعي تقرير"]) {
     await box.getByLabel("اكتب رسالتك").fill(text);
     await box.getByRole("button", { name: "إرسال" }).click();
     await expect(box.getByRole("textbox")).toHaveValue("");
   }
   chat.lines = [...chat.lines, { ...REPLY, at: "2026-12-26T18:40:00.000Z" }];
-  await expect(box.getByRole("listitem")).toHaveCount(4, { timeout: 14_000 }); // تتحدّث وحدها كلّ 10 ثوانٍ
+  await expect(box.locator("[data-line]")).toHaveCount(4, { timeout: 14_000 }); // تتحدّث وحدها كلّ 10 ثوانٍ
   await expect(box.getByRole("status")).toHaveText("وصلت رسالة جديدة.");
+  await expect(box).toContainText("سلامتك. هل تستطيع الحضور يوم الجمعة؟");
   await fits(page);
   await shot(page, "chat-hafiz");
   expect(sent).toEqual([{ text: "كنت مريضاً" }, { text: "نعم أستطيع" }, { text: "ومعي تقرير" }]);
@@ -200,16 +202,18 @@ test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبق
   await shot(page, "chat-list");
   await open.click();
   const chat = page.getByTestId("suspension-chat");
-  await expect(chat.getByRole("listitem").first()).toContainText("كنت مريضاً ذلك اليوم");
-  await chat.getByText("ردود جاهزة").click();
-  await chat.getByRole("button", { name: "نحتاج توضيحاً أكثر عن سبب غيابك." }).click();
+  await expect(chat.locator("[data-line]").first()).toContainText("كنت مريضاً ذلك اليوم");
+  await expect(chat).toContainText("حافظ · مُدَّكِر · حضر 3 · اعتذر 1 · غاب 1");
+  await expect(chat).toContainText("موقوف منذ 16 رجب · ينتظر القرار");
+  await chat.getByRole("button", { name: "متى تستطيع الحضور؟" }).click();
+  await expect(chat.getByRole("textbox")).toHaveValue("متى تستطيع الحضور؟");
   await chat.getByRole("textbox").fill("نحتاج توضيحاً أكثر. هل راجعت الطبيب؟");
   await chat.getByRole("button", { name: "إرسال" }).click();
-  await expect(chat.getByRole("listitem")).toHaveCount(3);
+  await expect(chat.locator("[data-line]")).toHaveCount(3);
   const box = page.getByTestId("chat-decision");
   await expect(box.getByRole("link", { name: "فصله" })).toHaveAttribute("href", "/admin/muddakir/expel?hafiz=h1");
   await box.getByRole("button", { name: "إبقاؤه موقوفاً" }).click();
-  await expect(chat.getByRole("listitem").nth(3)).toContainText("قررت الإدارة إبقاء الإيقاف");
+  await expect(chat.locator("[data-line]").nth(3)).toContainText("قررت الإدارة إبقاء الإيقاف");
   await fits(page);
   await shot(page, "chat-admin");
   expect(server.sent).toEqual([{ id: "s1", text: "نحتاج توضيحاً أكثر. هل راجعت الطبيب؟" }, { id: "s1", action: "keep" }]);
@@ -283,7 +287,7 @@ for (const locale of ["en", "ru"]) {
     await hafiz(page, locale, [{ ...EXCUSE, mine: true, fresh: false }, REPLY]);
     const box = page.getByTestId("quran-day-suspended");
     await expect(box.getByRole("textbox")).toBeVisible();
-    await expect(box.getByRole("listitem")).toHaveCount(2);
+    await expect(box.locator("[data-line]")).toHaveCount(2);
     expect((await box.innerText()).replace(REPLY.body!, "").replace(EXCUSE.body!, "")).not.toMatch(/[\u0600-\u06FF]/);
     await fits(page);
   });
