@@ -41,6 +41,32 @@ const UNITS = {
     ar: { one: "محطة واحدة", two: "محطتان", few: "{n} محطات", many: "{n} محطة", other: "{n} محطة" },
     en: { one: "{n} station", other: "{n} stations" }, ru: { one: "{n} станция", few: "{n} станции", many: "{n} станций", other: "{n} станции" },
   },
+  juz: {
+    ar: { one: "جزءاً", two: "جزءين", few: "{n} أجزاء", many: "{n} جزءاً", other: "{n} جزء" },
+    en: { one: "{n} juz", other: "{n} juz" }, ru: { one: "{n} джуз", few: "{n} джуза", many: "{n} джузов", other: "{n} джуза" },
+  },
+  exam: {
+    ar: { one: "اختبار واحد", two: "اختباران", few: "{n} اختبارات", many: "{n} اختباراً", other: "{n} اختبار" },
+    en: { one: "{n} exam", other: "{n} exams" }, ru: { one: "{n} экзамен", few: "{n} экзамена", many: "{n} экзаменов", other: "{n} экзамена" },
+  },
+  hafiz: {
+    ar: { one: "حافظ واحد", two: "حافظان", few: "{n} حفّاظ", many: "{n} حافظاً", other: "{n} حافظ" },
+    en: { one: "{n} hafiz", other: "{n} huffaz" }, ru: { one: "{n} хафиз", few: "{n} хафиза", many: "{n} хафизов", other: "{n} хафиза" },
+  },
+  // بعد «من»: «17 من 20 حافظاً».
+  ofHafiz: {
+    ar: { one: "حافظ واحد", two: "حافظين", few: "{n} حفّاظ", many: "{n} حافظاً", other: "{n} حافظ" },
+    en: { one: "{n} hafiz", other: "{n} huffaz" }, ru: { one: "{n} хафиза", other: "{n} хафизов" },
+  },
+  // بلا العدد: يُكتب كبيراً وحده.
+  juzHeard: {
+    ar: { one: "جزء من القرآن", two: "جزءان من القرآن", few: "أجزاء من القرآن", many: "جزءاً من القرآن", other: "جزء من القرآن" },
+    en: { other: "juz of the Quran" }, ru: { one: "джуз Корана", few: "джуза Корана", many: "джузов Корана", other: "джуза Корана" },
+  },
+  newFace: {
+    ar: { one: "وجه جديد", two: "وجهان جديدان", few: "أوجه جديدة", many: "وجهاً جديداً", other: "وجه جديد" },
+    en: { one: "new page", other: "new pages" }, ru: { one: "новая страница", few: "новые страницы", many: "новых страниц", other: "новой страницы" },
+  },
 } satisfies Record<string, Record<Locale, Forms>>;
 
 export type CountedUnit = keyof typeof UNITS;

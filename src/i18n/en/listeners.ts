@@ -111,6 +111,7 @@ export const listenersEn: Record<ListenersKey, string> = {
   toListeners: "Listeners and assignment",
   report: "Report for {date}",
   pickDay: "Day",
+  shareReport: "Numbers report to publish",
   print: "Print",
   refresh: "Refresh",
   reportNone: "No huffaz on this day. Assign huffaz to listeners first.",

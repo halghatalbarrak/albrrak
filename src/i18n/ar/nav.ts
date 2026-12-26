@@ -19,6 +19,7 @@ export const navAr = {
   circlesMine: "حلقتي",
   students: "الطلاب",
   reports: "التقارير",
+  programReports: "تقارير الحلقات",
   hasad: "الحصاد",
   curricula: "المناهج",
   pointsBadges: "النقاط والأوسمة",

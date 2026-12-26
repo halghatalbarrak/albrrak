@@ -15,6 +15,7 @@ export const navRu: Record<NavKey, string> = {
   circlesMine: "Мой кружок",
   students: "Ученики",
   reports: "Отчёты",
+  programReports: "Отчёты кружков",
   hasad: "Жатва",
   curricula: "Учебные программы",
   pointsBadges: "Баллы и значки",

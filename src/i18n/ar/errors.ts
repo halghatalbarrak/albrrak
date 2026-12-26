@@ -372,6 +372,8 @@ export const errorsAr = {
   gradeInvalid: "درجةٌ غير معروفة.",
   gradeNeedsDone: "الدرجة لما سُجِّل «تمّ» فقط.",
   lateMinutesInvalid: "دقائق التأخّر 5 أو 10 أو 15 أو 30، مع «متأخّر» فقط.",
+  reportNotFound: "التقرير غير موجود أو لم يُنشر.",
+  reportMonthOpen: "يُنشر تقرير الشهر بعد انتهائه.",
   murajaahAmountInvalid: "مقدار المراجعة غير صالح (عددٌ صحيحٌ ≥ 0).",
   murajaahErrorsInvalid: "عدد أخطاء المراجعة غير صالح.",
   savedSegmentNotFound: "مقطعٌ محفوظٌ غير موجود.",

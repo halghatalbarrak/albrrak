@@ -15,6 +15,7 @@ export const navEn: Record<NavKey, string> = {
   circlesMine: "My circle",
   students: "Students",
   reports: "Reports",
+  programReports: "Circle reports",
   hasad: "Harvest",
   curricula: "Curricula",
   pointsBadges: "Points & badges",

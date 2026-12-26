@@ -111,6 +111,7 @@ export const listenersRu: Record<ListenersKey, string> = {
   toListeners: "Слушающие и назначение",
   report: "Отчёт: {date}",
   pickDay: "День",
+  shareReport: "Отчёт с числами для публикации",
   print: "Печать",
   refresh: "Обновить",
   reportNone: "В этот день хафизов нет. Сначала назначьте их слушающим.",

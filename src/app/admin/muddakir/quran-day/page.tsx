@@ -96,6 +96,7 @@ function Director() {
                 {data.days.length > 1 && <select aria-label={t("pickDay")} value={shown.id} onChange={(e) => setDay(e.target.value)}>{data.days.map((d) => <option key={d.id} value={d.id}>{date(d.openedAt)}{d.makeup ? ` · ${t("dayStateMakeup")}` : ""}</option>)}</select>}
                 <button type="button" className={c.btn} onClick={retry}>{t("refresh")}</button>
                 <button type="button" className={c.btn} disabled={!data.hafiz.length} onClick={() => window.print()}>{t("print")}</button>
+                {shown.closedAt && <Link className={c.btnPrimary} href={`/reports?day=${shown.id}`}>{t("shareReport")}</Link>}
               </div>
               <h2 className={s.title}>{fill(t("report"), { date: date(shown.openedAt) })}</h2>
               {data.hafiz.length === 0 && <p className={c.empty}>{t(shown.live ? "liveReportNone" : "reportNone")}</p>}

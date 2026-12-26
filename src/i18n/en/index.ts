@@ -73,3 +73,4 @@ export { dataEn as data } from "./data";
 export { sectionHeroEn as sectionHero } from "./section-hero";
 export { brandImagesEn as brandImages } from "./brand-images";
 export { pointsEn as points } from "./points";
+export { reportsEn as reports } from "./reports";

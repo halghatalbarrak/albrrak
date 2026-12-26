@@ -556,3 +556,4 @@
 - مدموج ✅ PR #416: محادثة الإدارة والحافظ الموقوف (MUDDAKIR_RULES §١٤، `src/server/suspension-chat.ts`). بلا ترحيل.
 - مدموج ✅ PR #417: مطابقة شاشتي المحادثة بالتصميم المعتمد (`src/components/SuspensionChat.tsx`). شكلٌ فقط، بلا ترحيل.
 - مدموج ✅ PR #418: الشاشة الافتراضيّة لشاشة المسجد (`src/components/display/MosqueBoard.tsx`). بلا ترحيل.
+- مدموج ✅ PR #419: تقريرا اليوم القرآنيّ والشهر (`docs/PROGRAM_REPORTS.md`، `src/server/program-reports.ts`، `/reports`): أرقامٌ بلا أسماء، ونشرٌ من المدير، وPDF. بلا ترحيل.
