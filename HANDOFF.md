@@ -554,4 +554,5 @@
 - مدموج ✅ PR #414: اسم البرنامج «مُدَّكِر» بلا «ال» في كلّ النصوص.
 - مدموج ✅ PR #415: الفصل النهائيّ من مُدَّكِر (MUDDAKIR_RULES §١٦، `src/server/muddakir-expel.ts`، `/admin/muddakir/expel`). بلا ترحيل.
 - مدموج ✅ PR #416: محادثة الإدارة والحافظ الموقوف (MUDDAKIR_RULES §١٤، `src/server/suspension-chat.ts`). بلا ترحيل.
-- ينتظر الإذن: الشاشة الافتراضيّة لشاشة المسجد (`src/components/display/MosqueBoard.tsx`). بلا ترحيل.
+- مدموج ✅ PR #417: مطابقة شاشتي المحادثة بالتصميم المعتمد (`src/components/SuspensionChat.tsx`). شكلٌ فقط، بلا ترحيل.
+- مدموج ✅ PR #418: الشاشة الافتراضيّة لشاشة المسجد (`src/components/display/MosqueBoard.tsx`). بلا ترحيل.
