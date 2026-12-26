@@ -1,0 +1,13 @@
+/* الفصل: التعليق أوّلاً، ثمّ القائمة، ثمّ التأكيد. عمودٌ واحد. */
+.page { display:flex; flex-direction:column; gap:14px; max-width:640px; margin:0 auto; }
+.page h2 { margin:0; font-size:17px; }
+.page p { margin:0; font-size:15px; line-height:1.8; overflow-wrap:anywhere; }
+.page button, .page input, .page a { min-height:48px; }
+.page input { width:100%; box-sizing:border-box; }
+.page .name { font-size:20px; overflow-wrap:anywhere; }
+.wide { width:100%; font-size:16px; white-space:normal; }
+.quiet { align-self:center; padding:0 12px; border:0; background:none; color:var(--color-danger); font:600 15px var(--font-sans); text-decoration:underline; cursor:pointer; }
+.list { list-style:none; margin:0; padding:0; }
+.list li { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid var(--color-border); font-size:15px; }
+.list li b { white-space:nowrap; }
+.why { margin:0; padding-inline-start:20px; font-size:15px; line-height:1.9; }

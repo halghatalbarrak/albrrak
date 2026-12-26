@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 
+import { DELETED_PERSON } from "@/lib/deleted-person";
 import { prisma } from "@/lib/prisma";
 import { foldHizb, type HizbStatus, liveMarks, type QuranDayType } from "@/lib/muddakir";
 
@@ -41,7 +42,7 @@ export async function quranDayRecords(studentIds: string[], admin: boolean, db: 
         dayId: day.id, at: day.openedAt.toISOString(), makeup: day.makeup, status,
         hizbs: [...new Set(live.map((e) => e.hizb))].sort((a, b) => a - b).map((hizb) => {
           const s = foldHizb(marks.filter((e) => e.hizb === hizb));
-          return { hizb, errors: s.errors, doubts: s.doubts, status: s.status, listeners: [...new Set(live.filter((e) => e.hizb === hizb).map((e) => by(e.listenerUserId) ?? ""))].filter(Boolean) };
+          return { hizb, errors: s.errors, doubts: s.doubts, status: s.status, listeners: [...new Set(live.filter((e) => e.hizb === hizb).map((e) => by(e.listenerUserId) ?? DELETED_PERSON))] };
         }),
         apologies: asked.map((a) => ({ id: a.id, status: a.status, reason: admin ? a.reason : null, by: by(a.decidedBy), at: a.decidedAt?.toISOString() ?? null })),
         suspension: stop ? {

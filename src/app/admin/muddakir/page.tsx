@@ -96,6 +96,7 @@ export default function MuddakirAdminPage() {
     );
 
   const canManage = data?.canManage ?? false;
+  const expels = !!me?.roles?.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER");
   const all = data?.hafiz ?? [];
   const q = normalizeArabic(search);
   const shown = all.filter((h) => FILTERS[filter].of(h) && (!q || normalizeArabic(h.name).includes(q)));
@@ -122,7 +123,7 @@ export default function MuddakirAdminPage() {
           {shown.length === 0 ? <p className={c.empty}>{t(all.length ? "hafizNoMatch" : "noHafizYet")}</p> : (
             <ul className={s.list}>
               {shown.map((h) => (
-                <HafizCard key={h.studentId} hafiz={h} open={openId === h.studentId} onToggle={() => setOpenId(openId === h.studentId ? null : h.studentId)} act={canManage ? act(h) : null} busy={busy} />
+                <HafizCard key={h.studentId} hafiz={h} open={openId === h.studentId} onToggle={() => setOpenId(openId === h.studentId ? null : h.studentId)} act={canManage ? act(h) : null} busy={busy} expels={expels} />
               ))}
             </ul>
           )}

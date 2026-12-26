@@ -8,6 +8,7 @@ import type { ClosingRow } from "@/server/quran-day-absence";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { QuranDayRecord } from "@/components/QuranDayRecord";
+import { useDataText } from "@/i18n/useDataText";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -35,7 +36,7 @@ export default function QuranDayPage() {
 
 /** اليوم القرآنيّ عند المدير: فتحه وإغلاقه، وتقرير كلّ حافظٍ بأحزابه، وطباعته. */
 function Director() {
-  const t = useT("listeners");
+  const t = useT("listeners"), td = useDataText();
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
   const [day, setDay] = useState("");
@@ -103,7 +104,7 @@ function Director() {
                 return (
                   <section key={h.studentId} className={`${c.card} ${s.hafiz}`} data-testid="report-hafiz">
                     <h3>{h.name}</h3>
-                    <p className={c.sub}>{h.listener && <>{fill(t("withListener"), { name: h.listener })}<br /></>}{h.hizbs.length ? fill(t("totals"), { done: count("done"), stopped: count("stopped"), active: count("active"), fresh: count("new") }) : t("noPages")}</p>
+                    <p className={c.sub}>{h.listener && <>{fill(t("withListener"), { name: td(h.listener) })}<br /></>}{h.hizbs.length ? fill(t("totals"), { done: count("done"), stopped: count("stopped"), active: count("active"), fresh: count("new") }) : t("noPages")}</p>
                     <div className="no-print"><button type="button" className={c.btn} onClick={() => setRecord(h)}>{t("record")}</button></div>
                     {h.hizbs.length > 0 && (
                       <table className={s.table}>
@@ -116,7 +117,7 @@ function Director() {
                                 <td>{z.status === "new" ? "—" : n(z.errors)}</td>
                                 <td>{z.status === "new" ? "—" : n(z.doubts)}</td>
                                 <td><span className={`${c.badge} ${STATUS[z.status][1]}`}>{t(STATUS[z.status][0])}</span></td>
-                                <td>{z.listeners.join(" · ") || "—"}</td>
+                                <td>{z.listeners.map(td).join(" · ") || "—"}</td>
                               </tr>
                               {(z.note || z.pending) && <tr className={s.note}><td colSpan={5}>{[z.pending && t("pendingDoubt"), z.note].filter(Boolean).join(" · ")}</td></tr>}
                             </Fragment>

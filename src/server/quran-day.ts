@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
+import { DELETED_PERSON } from "@/lib/deleted-person";
 import { prisma } from "@/lib/prisma";
 import { foldHizb, type HizbState, liveMarks, MARKS, QURAN_DAY_TYPES, type QuranDayType } from "@/lib/muddakir";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -220,11 +221,11 @@ export async function quranDayReport(dayId: string | null, db: PrismaClient = pr
       const shown = new Set([...hizb.of(s.id), ...mine].map((h) => h.hizb));
       const holder = assigned.filter((a) => a.studentId === s.id).at(-1);
       return {
-        studentId: s.id, name: s.user.nameAsInId, listener: holder ? nameOf.get(holder.listenerUserId) ?? null : null,
+        studentId: s.id, name: s.user.nameAsInId, listener: holder ? nameOf.get(holder.listenerUserId) ?? DELETED_PERSON : null,
         hizbs: hizb.all.filter((h) => shown.has(h.hizb)).map(({ hizb: no, juz, surah, ayah }) => {
           const of = mine.filter((e) => e.hizb === no);
           const state = foldHizb(of);
-          return { hizb: no, juz, surah, ayah, ...state, pending: !!state.pending, listeners: [...new Set(liveMarks(of).map((e) => nameOf.get(e.listenerUserId) ?? ""))].filter(Boolean) };
+          return { hizb: no, juz, surah, ayah, ...state, pending: !!state.pending, listeners: [...new Set(liveMarks(of).map((e) => nameOf.get(e.listenerUserId) ?? DELETED_PERSON))] };
         }),
       };
     }).sort((a, b) => a.name.localeCompare(b.name, "ar")),

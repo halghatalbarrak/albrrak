@@ -1,5 +1,6 @@
 import { MuddakirFaceState, MuddakirPhase, type MuddakirDeliveryMode, type MuddakirErrorSource, type MuddakirMode, type MuddakirRecitationKind, type PrismaClient } from "@prisma/client";
 
+import { DELETED_PERSON } from "@/lib/deleted-person";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, toRanges, type FaceRange } from "@/lib/muddakir";
 import { verr } from "./errors";
@@ -79,8 +80,8 @@ export async function getHafizReport(studentId: string, db: PrismaClient = prism
     },
     ward: ward && ward.active ? { degree: ward.degreeNo, dailyJuz: ward.dailyJuz, khatmat: ward.cumulativeKhatmat, raises: raises.map((r) => ({ on: makkahDayDate(r.createdAt), from: r.fromDegree, to: r.toDegree })) } : null,
     errors: { open: errors.filter((e) => !e.resolvedAt).map((e) => ({ page: e.page, line: e.lineNo, source: e.source, on: isoOf(e.openedOn) })), resolved: errors.filter((e) => e.resolvedAt).length },
-    recitations: recitations.map((r) => ({ id: r.id, on: r.isLegacy ? null : isoOf(r.recitedOn), kind: r.kind, stage: r.stage, passed: r.passed, examiner: r.isLegacy ? null : nameOf.get(r.examinerId) ?? null })),
+    recitations: recitations.map((r) => ({ id: r.id, on: r.isLegacy ? null : isoOf(r.recitedOn), kind: r.kind, stage: r.stage, passed: r.passed, examiner: r.isLegacy ? null : nameOf.get(r.examinerId) ?? DELETED_PERSON })),
     weeks: weeks.map((w) => ({ from: isoOf(w.weekStart), heard: w.heardCount, confirmed: !!w.regularityConfirmedAt })),
-    supervisors: supervisions.map((x) => ({ name: nameOf.get(x.supervisorId) ?? "—", from: makkahDayDate(x.startedAt), to: x.endedAt && makkahDayDate(x.endedAt) })),
+    supervisors: supervisions.map((x) => ({ name: nameOf.get(x.supervisorId) ?? DELETED_PERSON, from: makkahDayDate(x.startedAt), to: x.endedAt && makkahDayDate(x.endedAt) })),
   };
 }

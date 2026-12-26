@@ -157,8 +157,6 @@ export const listenersRu: Record<ListenersKey, string> = {
   fixNote: "Отметка исправляется, приостановка снимается без дополнительного дня, снятые баллы возвращаются.",
   fixYes: "Он был",
   makeupDate: "Дата дополнительного дня",
-  expelTitle: "Отчислить: {name}",
-  expelNote: "Его участие в «Муддакир» завершится. Записи останутся.",
   reason: "Причина",
   owedTitle: "Ожидают дополнительного дня ({n})",
   decidedTitle: "Решённые",

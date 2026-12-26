@@ -2,6 +2,7 @@
 
 import type { DayPresence, QuranDayRecord as Data } from "@/server/quran-day-record";
 import c from "@/components/ui/manage.module.css";
+import { useDataText } from "@/i18n/useDataText";
 import { useLocale, useT } from "@/i18n/useT";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { bothCalendars, fill, num } from "@/lib/ui-format";
@@ -15,7 +16,7 @@ const HIZB = { new: "sNew", active: "sActive", stopped: "sStopped", done: "sDone
 
 /** سجلّ أيّام الحافظ القرآنيّة بخلاصته. نصوص الأعذار لا تصل من الخادم إلّا لإدارة المنصّة. */
 export function QuranDayRecord({ studentId }: { studentId: string }) {
-  const t = useT("listeners");
+  const t = useT("listeners"), td = useDataText();
   const locale = useLocale();
   const n = (x: number) => num(x, locale);
   const { data, state, retry } = useLoad<Data>(`/api/muddakir/quran-day/record?student=${encodeURIComponent(studentId)}`);
@@ -35,7 +36,7 @@ export function QuranDayRecord({ studentId }: { studentId: string }) {
             <span className={`${c.badge} ${TONE[d.status]}`}>{t(`p${d.status}`)}</span>
             {d.makeup && <span className={c.badge}>{t("pMakeup")}</span>}
           </div>
-          {d.hizbs.length > 0 && <ul>{d.hizbs.map((h) => <li key={h.hizb}>{join(fill(t("recHizb"), { n: n(h.hizb), e: n(h.errors), d: n(h.doubts) }), t(HIZB[h.status]), h.listeners.join(" · "))}</li>)}</ul>}
+          {d.hizbs.length > 0 && <ul>{d.hizbs.map((h) => <li key={h.hizb}>{join(fill(t("recHizb"), { n: n(h.hizb), e: n(h.errors), d: n(h.doubts) }), t(HIZB[h.status]), h.listeners.map(td).join(" · "))}</li>)}</ul>}
           {d.apologies.map((a) => <p key={a.id}>{join(fill(t("recApology"), { text: a.reason ?? t(STATE[a.status as keyof typeof STATE]) }), a.reason !== null && t(STATE[a.status as keyof typeof STATE]), a.by && fill(t("decidedBy"), { name: a.by }))}</p>)}
           {d.suspension && (
             <>

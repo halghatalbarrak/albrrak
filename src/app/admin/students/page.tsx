@@ -110,7 +110,7 @@ export default function AdminStudentsPage() {
         when(manages && active,
           ...(r.suspendedAt
             ? [{ label: t("aResume"), onSelect: () => void call(`/api/admin/students/${r.id}/actions`, { action: "resume" }) }]
-            : [{ label: t("aTransfer"), onSelect: open("transfer") }, { label: t("aSuspend"), onSelect: open("suspend") }, { label: t("aExpel"), onSelect: open("expel"), danger: true }])),
+            : [{ label: t("aTransfer"), onSelect: open("transfer") }, { label: t("aSuspend"), onSelect: open("suspend") }, r.program === "MUDDAKIR" ? { label: t("aExpel"), href: `/admin/muddakir/expel?hafiz=${r.id}` } : { label: t("aExpel"), onSelect: open("expel"), danger: true }])),
         when(manages && !r.enrollmentId && r.state === "WITHDRAWN", { label: t("aDelete"), onSelect: open("delete"), danger: true }),
       ]} />
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { AbsenceView } from "@/server/quran-day-absence";
 import type { RecordSummary } from "@/server/quran-day-record";
@@ -18,7 +19,7 @@ const API = "/api/muddakir/quran-day/absence";
 const APOLOGY = { PENDING: ["stPENDING", c.warn], ACCEPTED: ["stACCEPTED", c.ok], REJECTED: ["stREJECTED", c.no] } as const;
 const DECISION = { RESTORED: ["dRESTORED", c.ok], EXPELLED: ["dEXPELLED", c.no], ATTENDED: ["dATTENDED", ""] } as const;
 
-const TITLE = { restore: "restoreTitle", attended: "fixTitle", expel: "expelTitle" } as const;
+const TITLE = { restore: "restoreTitle", attended: "fixTitle" } as const;
 
 /** المعتذرون عن اليوم القرآنيّ والموقوفون: إدارة المنصّة تقرأ وتبتّ، ومدير البرنامج يطّلع ويحدّد اليوم التعويضيّ. */
 export default function QuranDayAbsencePage() {
@@ -28,7 +29,7 @@ export default function QuranDayAbsencePage() {
   const { data, state, retry } = useLoad<AbsenceView>(API);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [asked, setAsked] = useState<{ action: "restore" | "attended" | "expel" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
+  const [asked, setAsked] = useState<{ action: "restore" | "attended" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
   const [value, setValue] = useState("");
   const [listener, setListener] = useState("");
   const n = (x: number) => num(x, locale);
@@ -43,7 +44,7 @@ export default function QuranDayAbsencePage() {
     if (res?.ok) setAsked(null);
     retry();
   };
-  const ask = (action: "restore" | "attended" | "expel" | "schedule" | "record", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
+  const ask = (action: "restore" | "attended" | "schedule" | "record", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
     setValue(day); setListener(by); setFailed(false); setAsked({ action, id: x.id, studentId: x.studentId, name: x.name });
   };
   const summary = (x: RecordSummary) => <p className={c.sub}>{fill(t("summary"), { attended: n(x.attended), apologised: n(x.apologised), absent: n(x.absent), suspended: n(x.suspended) })}</p>;
@@ -89,7 +90,7 @@ export default function QuranDayAbsencePage() {
               <div className={c.acts}>
                 {data.admin && <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>}
                 {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}
-                {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("expel", x)}>{t("expel")}</button>}
+                {data.admin && <Link className={c.btn} href={`/admin/muddakir/expel?hafiz=${x.studentId}`}>{t("expel")}</Link>}
                 {recordButton(x)}
               </div>
             </section>
@@ -150,13 +151,13 @@ export default function QuranDayAbsencePage() {
             ) : asked.action === "attended" ? <p>{t("fixNote")}</p> : (
               <>
                 <QuranDayRecord studentId={asked.studentId} />
-                <p>{t(asked.action === "restore" ? "restoreNote" : "expelNote")}</p>
-                <label className={c.field}>{t(asked.action === "restore" ? "reasonOptional" : "reason")}<textarea required={asked.action === "expel"} maxLength={500} rows={3} value={value} onChange={(e) => setValue(e.target.value)} /></label>
+                <p>{t("restoreNote")}</p>
+                <label className={c.field}>{t("reasonOptional")}<textarea maxLength={500} rows={3} value={value} onChange={(e) => setValue(e.target.value)} /></label>
               </>
             )}
             {error}
             <div className={c.acts}>
-              <button type="submit" className={asked.action === "expel" ? c.btnDanger : c.btnPrimary} disabled={busy || ((asked.action === "expel" || asked.action === "schedule") && !value.trim()) || (asked.action === "schedule" && !listener)}>{asked.action === "schedule" ? t("makeupSave") : t(asked.action === "attended" ? "fixYes" : asked.action)}</button>
+              <button type="submit" className={c.btnPrimary} disabled={busy || (asked.action === "schedule" && (!value.trim() || !listener))}>{asked.action === "schedule" ? t("makeupSave") : t(asked.action === "attended" ? "fixYes" : asked.action)}</button>
               <button type="button" className={c.btn} disabled={busy} onClick={() => setAsked(null)}>{t("cancel")}</button>
             </div>
           </form>

@@ -50,7 +50,7 @@ async function admin(page: Page, isAdmin: boolean, locale = "ar") {
   return sent;
 }
 
-test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد بلا موعد، وتفصل بسبب، وتقبل الاعتذار", async ({ page }) => {
+test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد بلا موعد، وتنتقل إلى الفصل، وتقبل الاعتذار", async ({ page }) => {
   const sent = await admin(page, true);
   const first = page.getByTestId("suspended").first();
   await expect(first).toContainText("كنت مريضاً ذلك اليوم");
@@ -65,14 +65,9 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
   await expect(modal.locator('input[type="date"]')).toHaveCount(0);
   await modal.getByRole("button", { name: "إعادته" }).click();
   await expect(modal).toHaveCount(0);
-  await first.getByRole("button", { name: "فصله" }).click();
-  await expect(record).toBeVisible();
-  await expect(modal.getByRole("button", { name: "فصله" })).toBeDisabled();
-  await modal.getByLabel("السبب").fill("غيابٌ متكرّر");
-  await modal.getByRole("button", { name: "فصله" }).click();
-  await expect(modal).toHaveCount(0);
+  await expect(first.getByRole("link", { name: "فصله" })).toHaveAttribute("href", "/admin/muddakir/expel?hafiz=h1");
   await page.getByTestId("apology").getByRole("button", { name: "قبول" }).click();
-  await expect.poll(() => sent).toEqual([{ action: "restore", id: "s1", reason: "" }, { action: "expel", id: "s1", reason: "غيابٌ متكرّر" }, { action: "accept", id: "a1" }]);
+  await expect.poll(() => sent).toEqual([{ action: "restore", id: "s1", reason: "" }, { action: "accept", id: "a1" }]);
 });
 
 test("«خطأ في التحضير»: يشرح أثره ويُرسل، ولا يظهر لمدير البرنامج", async ({ page }) => {

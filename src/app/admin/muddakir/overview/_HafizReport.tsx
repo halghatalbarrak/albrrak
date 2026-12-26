@@ -5,6 +5,7 @@ import type { HafizReport } from "@/server/muddakir-report";
 import type { HafizDayStatus } from "@/server/muddakir-history";
 import { Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
+import { useDataText } from "@/i18n/useDataText";
 import { useLocale, useT } from "@/i18n/useT";
 import { fill, fullDate, hijriMonthYear, num, percent } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
@@ -34,7 +35,7 @@ function usePrintLight() {
 
 /** تقرير الحافظ كاملاً: من يوم التحاقه إلى اليوم. */
 export function HafizReportView({ id }: { id: string }) {
-  const t = useT("hafizReport");
+  const t = useT("hafizReport"), td = useDataText();
   const locale = useLocale();
   const { data: r, state, retry } = useLoad<HafizReport>(`/api/muddakir/hafiz/${id}/report`);
   usePrintLight();
@@ -63,7 +64,7 @@ export function HafizReportView({ id }: { id: string }) {
       <section>
         <p className={s.period}>{r.enrolledOn ? f("period", { from: day(r.enrolledOn), to: day(r.today) }) : t("missing")}</p>
         <dl className={j.facts}>
-          {fact(t("supervisor"), r.supervisors.find((x) => !x.to)?.name ?? null)}
+          {fact(t("supervisor"), td(r.supervisors.find((x) => !x.to)?.name ?? "") || null)}
           {fact(t("stageL"), r.phase === "MEMORIZE" ? n(r.stage) : t(`ph${r.phase}`))}
           {r.phase === "MEMORIZE" && fact(t("track"), f("trackV", { n: n(r.track) }))}
           {fact(t("direction"), t(r.fromNas ? "fromNas" : "fromBaqarah"))}
@@ -119,7 +120,7 @@ export function HafizReportView({ id }: { id: string }) {
             {r.recitations.map((x) => (
               <li key={x.id}>
                 <b>{f(`r${x.kind}`, { n: n(x.stage) })}</b> <span className={x.passed ? j.good : j.bad}>{t(x.passed ? "passed" : "failed")}</span><br />
-                <span className={j.muted}>{x.on ? [day(x.on), x.examiner && f("examiner", { name: x.examiner })].filter(Boolean).join(" · ") : t("legacy")}</span>
+                <span className={j.muted}>{x.on ? [day(x.on), x.examiner && f("examiner", { name: td(x.examiner) })].filter(Boolean).join(" · ") : t("legacy")}</span>
               </li>
             ))}
           </ul>
@@ -142,7 +143,7 @@ export function HafizReportView({ id }: { id: string }) {
       <section>
         <h2>{t("supTitle")}</h2>
         {r.supervisors.length === 0 ? none : (
-          <ul className={j.rows}>{r.supervisors.map((x, i) => <li key={i}><b>{x.name}</b><br /><span className={j.muted}>{x.to ? f("supSpan", { from: day(x.from), to: day(x.to) }) : f("supNow", { from: day(x.from) })}</span></li>)}</ul>
+          <ul className={j.rows}>{r.supervisors.map((x, i) => <li key={i}><b>{td(x.name)}</b><br /><span className={j.muted}>{x.to ? f("supSpan", { from: day(x.from), to: day(x.to) }) : f("supNow", { from: day(x.from) })}</span></li>)}</ul>
         )}
       </section>
     </div>

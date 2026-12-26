@@ -6,7 +6,7 @@ const hafiz = (i: number, x: object = {}) => ({ studentId: `h${i}`, name: `حا�
 const HUFFAZ = [hafiz(1), hafiz(2, { supervisorId: null, supervisorName: null, deliveryMode: "REMOTE", track: 2 }), hafiz(3, { mode: "REVIEW_ONLY" }), hafiz(4, { supervisorId: null, supervisorName: null, paused: { since: "2026-12-10T09:00:00Z", reason: "سفر" } })];
 const KHATM = { kind: "DATE", date: "2028-06-10", previousDate: "2028-07-01", remainingUnits: 400, holidaysThrough: "2028-06-10", donePct: 16 };
 
-async function open(page: Page, o: { canManage?: boolean; locale?: string; width?: number } = {}): Promise<object[]> {
+async function open(page: Page, o: { roles?: string[]; canManage?: boolean; locale?: string; width?: number } = {}): Promise<object[]> {
   const sent: object[] = [], canManage = o.canManage ?? true;
   await page.setViewportSize({ width: o.width ?? 390, height: 844 });
   await page.context().addCookies([{ name: "albrrak.locale", value: o.locale ?? "ar", domain: "localhost", path: "/" }]);
@@ -16,7 +16,7 @@ async function open(page: Page, o: { canManage?: boolean; locale?: string; width
   }, SESSION);
   await page.route("**supabase**", (r) => r.fulfill({ json: {} }));
   await page.route("**/api/**", (r) => r.fulfill({ status: 500, json: {} }));
-  await page.route("**/api/me", (r) => r.fulfill({ json: { id: "u1", name: "مدير تجريبي", roles: [], muddakirStaff: [canManage ? "MANAGER" : "SUPERVISOR"], student: null } }));
+  await page.route("**/api/me", (r) => r.fulfill({ json: { id: "u1", name: "مدير تجريبي", roles: o.roles ?? [], muddakirStaff: [canManage ? "MANAGER" : "SUPERVISOR"], student: null } }));
   await page.route("**/api/khatm?*", (r) => r.fulfill({ json: Object.fromEntries(HUFFAZ.map((h) => [h.studentId, KHATM])) }));
   await page.route("**/api/muddakir", (r) => {
     if (r.request().method() === "POST") { sent.push(r.request().postDataJSON() as object); return r.fulfill({ json: { ok: true } }); }
@@ -111,3 +111,14 @@ for (const locale of ["en", "ru"])
     expect((await page.locator("main").innerText()).replace(/تجريبي|حافظ|مشرف|مدير/g, "")).not.toMatch(/[\u0600-\u06FF]/);
     await noScroll(page);
   });
+
+test("«فصل من البرنامج» لإدارة المنصّة وحدها", async ({ page }) => {
+  await open(page);
+  await cards(page).first().getByRole("button").first().click();
+  await expect(page.getByRole("link", { name: "فصل من البرنامج" })).toHaveCount(0);
+  await open(page, { roles: ["SUPER_ADMIN"] });
+  await cards(page).first().getByRole("button").first().click();
+  await expect(page.getByRole("link", { name: "فصل من البرنامج" })).toHaveAttribute("href", "/admin/muddakir/expel?hafiz=h1");
+  await noScroll(page);
+  await shot(page, "expel-0", true);
+});
