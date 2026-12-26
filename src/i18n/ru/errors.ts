@@ -344,6 +344,8 @@ export const errorsRu: Record<keyof typeof errorsAr, string> = {
   gradeInvalid: "Неизвестная оценка.",
   gradeNeedsDone: "Оценка ставится только за сделанное.",
   lateMinutesInvalid: "Опоздание — 5, 10, 15 или 30 минут, только с отметкой «Опоздал».",
+  reportNotFound: "Отчёт не найден или не опубликован.",
+  reportMonthOpen: "Отчёт за месяц публикуется после его окончания.",
   murajaahAmountInvalid: "Неверный объём повторения (целое число ≥ 0).",
   murajaahErrorsInvalid: "Неверное число ошибок при повторении.",
   savedSegmentNotFound: "Заученный отрывок не найден.",

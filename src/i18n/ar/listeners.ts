@@ -110,6 +110,7 @@ export const listenersAr = {
   toListeners: "المسمّعون والإسناد",
   report: "تقرير {date}",
   pickDay: "اليوم",
+  shareReport: "تقرير الأرقام للنشر",
   print: "طباعة",
   refresh: "تحديث",
   reportNone: "لا حفّاظ في هذا اليوم. أسند الحفّاظ إلى المسمّعين أوّلاً.",

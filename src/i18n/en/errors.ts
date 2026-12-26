@@ -344,6 +344,8 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   gradeInvalid: "Unknown grade.",
   gradeNeedsDone: "A grade is only for what is recorded as done.",
   lateMinutesInvalid: "Lateness is 5, 10, 15 or 30 minutes, with “Late” only.",
+  reportNotFound: "The report does not exist or is not published.",
+  reportMonthOpen: "A month's report can be published once the month is over.",
   murajaahAmountInvalid: "The review amount is not valid (a whole number ≥ 0).",
   murajaahErrorsInvalid: "The number of review mistakes is not valid.",
   savedSegmentNotFound: "The memorized passage was not found.",

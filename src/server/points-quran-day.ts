@@ -1,6 +1,6 @@
 import type { Prisma, QuranDay } from "@prisma/client";
 
-import { foldHizb, liveMarks, type QuranDayType } from "@/lib/muddakir";
+import { foldHizb, type HizbEvent, liveMarks, type QuranDayType } from "@/lib/muddakir";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { quranDayPoints, type PointEntryDraft } from "@/lib/points";
 import { liveEntries, postPoints, reconcilePoints, reversePoints } from "./points-ledger";
@@ -11,6 +11,19 @@ import { memorizedHizb } from "./quran-day-memorized";
 
 type Tx = Prisma.TransactionClient;
 const counted = async (tx: Tx, day: QuranDay) => { const start = await pointsStart(tx); return !start || makkahDayDate(day.openedAt) >= start; };
+
+/** ما سُمّع لحافظٍ في يومه بالأجزاء، وأخطاؤه. */
+export function heardOf(mine: readonly HizbEvent[], memorized: Awaited<ReturnType<typeof memorizedHizb>>, id: string): { juz: number; errors: number } {
+  let juz = 0, errors = 0;
+  for (const { hizb, ranges } of memorized.of(id)) {
+    const state = foldHizb(mine.filter((e) => e.hizb === hizb));
+    errors += state.errors;
+    if (!state.finished) continue;
+    const { startPage, endPage } = memorized.all.find((h) => h.hizb === hizb)!;
+    juz += ranges.reduce((a, [x, y]) => a + y - x + 1, 0) / (endPage - startPage + 1) / 2;
+  }
+  return { juz, errors };
+}
 
 /**
  * تقييم الحفّاظ على مجموع ما سُمّع لهم، وأجر كلّ مسمّعٍ له حساب طالب عن كلّ حافظٍ مرّة. `only`: حفّاظٌ بعينهم.
@@ -29,14 +42,7 @@ export async function settleQuranDay(tx: Tx, day: QuranDay, actorId: string, onl
   for (const id of ids) {
     const mine = events.filter((e) => e.studentId === id), marks = liveMarks(mine);
     for (const e of marks) pairs.add(`${e.listenerUserId}:${id}`);
-    let juz = 0, errors = 0;
-    for (const { hizb, ranges } of memorized.of(id)) {
-      const state = foldHizb(mine.filter((e) => e.hizb === hizb));
-      errors += state.errors;
-      if (!state.finished) continue;
-      const { startPage, endPage } = memorized.all.find((h) => h.hizb === hizb)!;
-      juz += ranges.reduce((a, [x, y]) => a + y - x + 1, 0) / (endPage - startPage + 1) / 2;
-    }
+    const { juz, errors } = heardOf(mine, memorized, id);
     const wanted: PointEntryDraft[] = marks.length ? [{ rule: "QURAN_DAY", ref: day.id, day: date, ...quranDayPoints(juz, errors, v) }] : [];
     const was = live.filter((r) => r.rule === "QURAN_DAY" && r.studentId === id);
     await reconcilePoints(tx, id, was, wanted, actorId);

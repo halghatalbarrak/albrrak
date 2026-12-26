@@ -172,6 +172,8 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
     ...(student ? group("myJourney", [tab("myJourney", "/me/journey"), tab("myPage", "/me")]) : []),
     ...(student || has("GUARDIAN") ? [{ label: L("messages"), href: "/messages" }] : []),
   ]);
+  // تقارير الأرقام: للإدارة قبل النشر، ولأهل الحلقات بعده.
+  if (supervises || teacher || student || has("GUARDIAN") || options?.isHafiz || hasStaff("MANAGER")) push("programReports", "programReports", "chart", [{ label: L("programReports"), href: "/reports" }]);
   // البيدر لكلّ من يدخل: الطالب يجني، ووليّ الأمر يهدي، ومن سواهما يشاهد. والجني لأمين البيدر وحده.
   const pick = has("SELLER") ? [tab("tabSell", "/sell")] : [];
   push("bidder", "marketBidder", "gift", supervises

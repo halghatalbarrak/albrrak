@@ -76,3 +76,4 @@ export { dataAr as data } from "./data";
 export { sectionHeroAr as sectionHero } from "./section-hero";
 export { brandImagesAr as brandImages } from "./brand-images";
 export { pointsAr as points } from "./points";
+export { reportsAr as reports } from "./reports";
