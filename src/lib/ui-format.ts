@@ -1,6 +1,7 @@
 // تنسيق العرض بحسب اللغة لصفحات الإدارة: أرقامٌ، ونِسَب، وأوقات بتوقيت مكّة، ونصوصٌ بمتغيّرات.
 import { fmtNum } from "./format";
 import type { Locale } from "./locale";
+import { makkahDayDate } from "./makkah-day";
 
 const TZ = "Asia/Riyadh";
 /** وسوم Intl للتاريخ الميلاديّ والهجريّ بلغة القارئ، لمن يحتاج صيغةً خاصّة. */
@@ -58,3 +59,13 @@ export function hijriMonthYear(iso: string, locale: Locale): string {
 /** يملأ {name} في نصٍّ من القاموس. */
 export const fill = (text: string, vars: Record<string, string | number>): string =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+
+/** كم مضى على وقتٍ قريب: دقائق، ثمّ ساعات اليوم نفسه، ثمّ «أمس» فأيّام الأسبوع بتوقيت مكّة، ثمّ تاريخه الهجريّ. null: أقلّ من دقيقة. */
+export function ago(iso: string, now: Date, locale: Locale): string | null {
+  const at = new Date(iso), minutes = Math.floor((now.getTime() - at.getTime()) / 60_000), day = makkahDayDate(at);
+  if (minutes < 1) return null;
+  const say = (n: number, unit: "minute" | "hour" | "day") => new Intl.RelativeTimeFormat(locale === "ar" ? "ar-u-nu-latn" : INTL[locale], { numeric: "auto" }).format(-n, unit).replace(/^(\S+ \S+) واحدة$/, "$1");
+  if (minutes < 60) return say(minutes, "minute");
+  const days = Math.round((Date.parse(makkahDayDate(now)) - Date.parse(day)) / 86_400_000);
+  return days < 1 ? say(Math.floor(minutes / 60), "hour") : days < 7 ? say(days, "day") : hijriDayMonth(day, locale);
+}
