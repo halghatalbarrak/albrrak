@@ -29,8 +29,8 @@ const VIEW = (admin: boolean) => ({
   admin,
   apologies: [{ id: "a1", studentId: "h3", name: "حافظ تجريبي ثالث", status: "PENDING", at: "2026-12-24T08:00:00.000Z", reason: admin ? "سفرٌ مع الأهل" : null, summary: SUM }],
   suspended: [
-    { id: "s1", studentId: "h1", name: "حافظ تجريبي أول", at: "2026-12-25T15:00:00.000Z", hasExcuse: true, excuse: admin ? "كنت مريضاً ذلك اليوم" : null, apology: null, messages: admin ? 2 : 0, fresh: admin ? 2 : 0, summary: SUM },
-    { id: "s2", studentId: "h2", name: "حافظ تجريبي ثانٍ", at: "2026-12-25T15:00:00.000Z", hasExcuse: false, excuse: null, apology: admin ? "عندي اختبار" : null, messages: 0, fresh: 0, summary: SUM },
+    { id: "s1", studentId: "h1", name: "حافظ تجريبي أول", at: "2026-12-25T15:00:00.000Z", hasExcuse: true, excuse: admin ? "كنت مريضاً ذلك اليوم" : null, apology: null, messages: admin ? 2 : 0, fresh: admin ? 2 : 0, chat: admin ? { state: "WAITING", last: { at: "2026-12-25T18:00:00.000Z", kind: "EXCUSE", from: "HAFIZ", mine: false, by: null, body: "كنت مريضاً ذلك اليوم" } } : null, summary: SUM },
+    { id: "s2", studentId: "h2", name: "حافظ تجريبي ثانٍ", at: "2026-12-25T15:00:00.000Z", hasExcuse: false, excuse: null, apology: admin ? "عندي اختبار" : null, messages: 0, fresh: 0, chat: admin ? { state: "NEW", last: null } : null, summary: SUM },
   ],
   owed: [{ id: "s3", studentId: "h4", name: "حافظ تجريبي رابع", makeupDate: null, listenerId: "l1", listener: "مسمّع تجريبي أول" }, { id: "s5", studentId: "h6", name: "حافظ تجريبي سادس", makeupDate: "2026-01-01", listenerId: "l1", listener: "مسمّع تجريبي أول" }],
   decided: [{ id: "s4", studentId: "h5", name: "حافظ تجريبي خامس", decision: "EXPELLED", at: "2026-12-20T15:00:00.000Z", by: "إداريّ تجريبي", reason: "غيابٌ متكرّر", chat: false }],
@@ -60,8 +60,7 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
   const sent = await admin(page, true);
   const first = page.getByTestId("suspended").first();
   await expect(first).toContainText("كنت مريضاً ذلك اليوم");
-  await expect(first).toContainText("حضر 3 · اعتذر 1 · غاب 1 · أُوقف 1");
-  await expect(page.getByTestId("suspended").nth(1)).toContainText("اعتذاره قبل اليوم: عندي اختبار");
+  await expect(page.getByTestId("suspended").nth(1)).toContainText("اعتذاره: عندي اختبار");
   await fits(page);
   await first.getByRole("button", { name: "إعادته" }).click();
   const modal = page.getByRole("dialog"), record = modal.getByTestId("record");
@@ -71,6 +70,7 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
   await expect(modal.locator('input[type="date"]')).toHaveCount(0);
   await modal.getByRole("button", { name: "إعادته" }).click();
   await expect(modal).toHaveCount(0);
+  await first.getByRole("button", { name: "المزيد" }).click();
   await expect(first.getByRole("link", { name: "فصله" })).toHaveAttribute("href", "/admin/muddakir/expel?hafiz=h1");
   await page.getByTestId("apology").getByRole("button", { name: "قبول" }).click();
   await expect.poll(() => sent).toEqual([{ action: "restore", id: "s1", reason: "" }, { action: "accept", id: "a1" }]);
@@ -78,6 +78,7 @@ test("إدارة المنصّة تقرأ العذر والسجلّ، وتعيد 
 
 test("«خطأ في التحضير»: يشرح أثره ويُرسل، ولا يظهر لمدير البرنامج", async ({ page }) => {
   const sent = await admin(page, true);
+  await page.getByTestId("suspended").first().getByRole("button", { name: "المزيد" }).click();
   await page.getByTestId("suspended").first().getByRole("button", { name: "خطأ في التحضير" }).click();
   const modal = page.getByRole("dialog");
   await expect(modal).toContainText("ويُردّ ما خُصم من نقاطه");
@@ -197,7 +198,7 @@ test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبق
   await page.goto("/admin/muddakir/absence");
   await expect(page.getByText("أُعيدوا ولم يُحدَّد لهم موعد تعويضي: 1.")).toBeVisible();
   const open = page.getByTestId("suspended").first().getByRole("button", { name: "محادثة" });
-  await expect(open).toContainText("2 جديدة");
+  await expect(open.getByRole("img", { name: "رسائل لم تقرأها: 2" })).toHaveText("2");
   await fits(page);
   await shot(page, "chat-list");
   await open.click();
@@ -229,6 +230,70 @@ test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبق
   await expect(chat).toContainText("انتهت المحادثة بعد القرار، وهي للقراءة.");
   await expect(chat.getByRole("textbox")).toHaveCount(0);
   await expect(box).toHaveCount(0);
+});
+
+/** المحادثات الأربع كما في التصميم المعتمد. */
+const FOUR = (now: number) => {
+  const row = (id: string, name: string, state: string, minutes: number | null, from: string, by: string | null, body: string, fresh = 0) => ({
+    id, studentId: `h-${id}`, name, at: "2026-12-25T15:00:00.000Z", hasExcuse: false, excuse: null, apology: minutes === null ? body : null, messages: 1, fresh, summary: SUM,
+    chat: { state, last: minutes === null ? null : { at: new Date(now - minutes * 60_000).toISOString(), kind: "MESSAGE", from, mine: from === "ADMIN" && !by, by, body } },
+  });
+  return [
+    row("c1", "حافظ تجريبي أول", "WAITING", 5, "HAFIZ", null, "كنت مريضاً، وأستطيع الحضور الجمعة", 2), row("c2", "حافظ تجريبي ثانٍ", "NEW", null, "", null, "عندي ظرف ما أستطيع الحضور"),
+    row("c3", "حافظ تجريبي ثالث", "UNREAD", 60, "ADMIN", null, "متى تستطيع الحضور؟"), row("c4", "حافظ تجريبي رابع", "READ", 60 * 24, "ADMIN", "إداريّ تجريبي", "اكتب عذرك بالتفصيل"),
+  ];
+};
+for (const locale of ["ar", "en", "ru"]) test(`حالات المحادثات (${locale}): الألوان والتصفية والمزيد`, async ({ page }) => {
+  await admin(page, true, locale);
+  await page.route("**/api/muddakir/quran-day/absence", (r) => r.fulfill({ json: { ...VIEW(true), owed: [], apologies: [], decided: [], suspended: FOUR(Date.now()) } }));
+  await page.reload();
+  const cards = page.getByTestId("suspended"), filters = page.getByTestId("chat-filters").getByRole("button");
+  await expect(cards).toHaveCount(4);
+  expect(await cards.evaluateAll((l) => l.map((x) => (x as HTMLElement).dataset.state))).toEqual(["WAITING", "NEW", "UNREAD", "READ"]);
+  expect(new Set(await cards.evaluateAll((l) => l.map((x) => getComputedStyle(x).borderInlineStartColor))).size).toBe(4);
+  await fits(page);
+  await shot(page, `status-${locale}`);
+  for (const [i, count] of [[1, 1], [2, 2], [3, 1], [0, 4]] as const) { await filters.nth(i).click(); await expect(cards).toHaveCount(count); await expect(filters.nth(i)).toHaveAttribute("aria-pressed", "true"); }
+  await cards.nth(3).getByRole("button").last().click();
+  await expect(cards.nth(3).getByRole("link")).toHaveAttribute("href", "/admin/muddakir/expel?hafiz=h-c4");
+  await expect(cards.nth(3).getByRole("button")).toHaveCount(5);
+  await fits(page);
+  for (const b of await page.locator('[data-testid="suspended"] button, [data-testid="suspended"] a, [data-testid="chat-filters"] button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await shot(page, `status-more-${locale}`);
+  if (locale !== "ar") return;
+  await expect(cards.nth(0)).toContainText("قبل 5 دقائق");
+  await expect(cards.nth(0)).toContainText("هو: كنت مريضاً");
+  await expect(cards.nth(1)).toContainText("—");
+  await expect(cards.nth(2)).toContainText("أنت: متى تستطيع الحضور؟");
+  await expect(cards.nth(3)).toContainText("إداريّ تجريبي: اكتب عذرك بالتفصيل");
+});
+
+test("تتحدّث الحالات وحدها كلّ 30 ثانية وعند الرجوع من المحادثة، وموضع التمرير باقٍ، واسم المرسل في المحادثة", async ({ page }) => {
+  await page.clock.install();
+  await setup(page, { roles: ["SUPER_ADMIN"] });
+  await chatServer(page, true, [EXCUSE, { ...REPLY, fresh: false, by: "إداريّ تجريبي" }]);
+  let rows = FOUR(Date.now()), calls = 0;
+  await page.route("**/api/muddakir/quran-day/absence", (r) => { calls++; return r.fulfill({ json: { ...VIEW(true), suspended: rows } }); });
+  await page.goto("/admin/muddakir/absence");
+  const cards = page.getByTestId("suspended");
+  await expect(cards).toHaveCount(4);
+  await page.evaluate(() => window.scrollTo(0, 420));
+  const top = () => page.evaluate(() => Math.round(window.scrollY)), at = await top();
+  expect(at).toBeGreaterThan(300);
+  rows = rows.map((x) => x.id === "c3" ? { ...x, chat: { ...x.chat, state: "READ" } } : x);
+  await page.clock.runFor(30_500);
+  await expect(cards.nth(2)).toContainText("قرأ رسالتك، ولم يرد");
+  expect(await top()).toBe(at);
+  await cards.nth(2).getByRole("button", { name: "محادثة" }).click();
+  const chat = page.getByTestId("suspension-chat");
+  await expect(chat.locator("[data-line]").nth(1)).toContainText("إداريّ تجريبي");
+  const before = calls;
+  rows = rows.map((x) => x.id === "c3" ? { ...x, chat: { state: "UNREAD", last: { ...x.chat.last!, body: "رسالة أخيرة" } } } : x);
+  await chat.getByRole("button", { name: "رجوع" }).click();
+  await expect(chat).toHaveCount(0);
+  await expect(cards.nth(2)).toContainText("رسالة أخيرة");
+  expect(calls).toBeGreaterThan(before);
+  expect(await top()).toBe(at);
 });
 
 test("تنبيه الرسالة الجديدة في غير صفحتها، ولا زرّ محادثةٍ لمدير البرنامج", async ({ page }) => {

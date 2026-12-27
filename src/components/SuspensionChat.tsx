@@ -69,7 +69,7 @@ export function SuspensionChat({ id, turn = 0, onLoad, head, intro, foot }: { id
   const lines = chat?.lines ?? [];
   const first = !id && !!chat && !chat.decision && lines.every((l) => l.kind !== "EXCUSE");
   const day = (iso: string) => makkahDayDate(new Date(iso));
-  const whose = (l: ChatLine) => l.kind === "EXCUSE" ? t(id ? "chatExcuse" : "chatYou") : l.from === "HAFIZ" ? t(id ? "chatStudent" : "chatYou") : t("chatAdmin");
+  const whose = (l: ChatLine) => l.kind === "EXCUSE" ? t(id ? "chatExcuse" : "chatYou") : l.from === "HAFIZ" ? t(id ? "chatStudent" : "chatYou") : id ? (l.mine ? t("chatYou") : l.by ?? t("chatAdmin")) : t("chatAdmin");
 
   const view = (
     <section className={`${s.screen} ${id ? s.full : s.panel}`} data-testid="suspension-chat">
@@ -81,7 +81,7 @@ export function SuspensionChat({ id, turn = 0, onLoad, head, intro, foot }: { id
         {lines.map((l, i) => (
           <Fragment key={l.id}>
             {(i === 0 || day(lines[i - 1]!.at) !== day(l.at)) && <li className={s.day}>{weekday(day(l.at), locale)} {hijriDayMonth(day(l.at), locale)}</li>}
-            {l.kind === "KEPT" ? <li className={s.mark} data-line title={l.by ?? undefined}>{t("chatKept")}</li> : (
+            {l.kind === "KEPT" ? <li className={s.mark} data-line title={l.by ?? undefined}>{t("chatKept")}{l.by && <> · {l.by}</>}</li> : (
               <li className={`${s.line} ${(id ? l.from === "ADMIN" : l.mine) ? s.mine : ""}`} data-line title={l.by ?? undefined}>
                 <p>{l.body}</p>
                 <small>{whose(l)} · {clock(l.at, locale)}</small>

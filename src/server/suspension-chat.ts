@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient, QuranDaySuspension } from "@prisma/client";
 
+import { newestFirst } from "@/lib/date-order";
 import { prisma } from "@/lib/prisma";
 import type { Actor } from "./auth";
 import { aerr, verr } from "./errors";
@@ -34,6 +35,21 @@ export interface SuspensionChat {
   lines: ChatLine[];
 }
 
+/**
+ * حال المحادثة، واحدةٌ عند الإدارة كلّها: `WAITING` آخرها من الحافظ (وعذره رسالةٌ منه)، `NEW` لم يُكتب فيها شيء،
+ * `UNREAD`/`READ` آخرها من الإدارة ولم يقرأه الحافظ أو قرأه. و«إبقاؤه موقوفاً» ردٌّ من الإدارة.
+ */
+export type ChatState = "WAITING" | "NEW" | "UNREAD" | "READ";
+export interface ChatStatus {
+  state: ChatState;
+  /** آخر ما فيها. النصّ وكاتبه null بحسابٍ منتحَل. */
+  last: Pick<ChatLine, "at" | "kind" | "from" | "mine" | "by" | "body"> | null;
+}
+const RANK: Record<ChatState, number> = { WAITING: 0, NEW: 1, UNREAD: 2, READ: 2 };
+/** من ينتظر الردّ أوّلاً، ثمّ من لم يُراسَل، ثمّ الباقون؛ والأحدث أوّلاً في كلٍّ. */
+export const chatFirst = <T extends { at: string; chat: ChatStatus | null }>(rows: readonly T[]): T[] =>
+  newestFirst(rows, (x) => x.chat?.last?.at ?? x.at).sort((a, b) => (a.chat ? RANK[a.chat.state] : 0) - (b.chat ? RANK[b.chat.state] : 0));
+
 /** ما كُتب في محادثات هؤلاء الموقوفين، بمن كتبه. */
 async function linesOf(db: Db, rows: QuranDaySuspension[], readerId: string): Promise<Map<string, (Omit<ChatLine, "by"> & { senderId: string })[]>> {
   const ids = rows.map((r) => r.id);
@@ -56,9 +72,31 @@ async function linesOf(db: Db, rows: QuranDaySuspension[], readerId: string): Pr
   }));
 }
 
+const countOf = (l: { fresh: boolean; from: string }[]) => ({ total: l.length, fresh: l.filter((x) => x.fresh && x.from === "HAFIZ").length });
+
 /** عدد ما في كلّ محادثة، وما لم يقرأه هذا الإداريّ ممّا كتبه الحافظ. */
 export async function chatCounts(db: Db, rows: QuranDaySuspension[], readerId: string): Promise<Map<string, { total: number; fresh: number }>> {
-  return new Map([...(await linesOf(db, rows, readerId))].map(([id, l]) => [id, { total: l.length, fresh: l.filter((x) => x.fresh && x.from === "HAFIZ").length }]));
+  return new Map([...(await linesOf(db, rows, readerId))].map(([id, l]) => [id, countOf(l)]));
+}
+
+/** العدد وحال كلّ محادثة. لإدارة المنصّة وحدها، والمنع عند من يستدعيها. */
+export async function chatStatuses(db: Db, rows: QuranDaySuspension[], reader: { id: string; impersonating?: boolean }): Promise<Map<string, ChatStatus & { total: number; fresh: number }>> {
+  const lines = await linesOf(db, rows, reader.id);
+  const answered = rows.flatMap((x) => { const last = lines.get(x.id)!.at(-1); return last?.from === "ADMIN" ? [{ studentId: x.studentId, last }] : []; });
+  const [students, writers] = await Promise.all([
+    db.student.findMany({ where: { id: { in: answered.map((a) => a.studentId) } }, select: { id: true, userId: true } }),
+    db.user.findMany({ where: { id: { in: answered.map((a) => a.last.senderId) } }, select: { id: true, nameAsInId: true } }),
+  ]);
+  const reads = await db.messageRead.findMany({ where: { messageId: { in: answered.map((a) => a.last.id) }, userId: { in: students.map((s) => s.userId) } } });
+  const seen = new Set(reads.map((r) => `${r.messageId} ${r.userId}`)), userOf = new Map(students.map((s) => [s.id, s.userId]));
+  return new Map(rows.map((x) => {
+    const l = lines.get(x.id)!, last = l.at(-1);
+    const state: ChatState = !last ? "NEW" : last.from === "HAFIZ" ? "WAITING" : seen.has(`${last.id} ${userOf.get(x.studentId)}`) ? "READ" : "UNREAD";
+    return [x.id, { ...countOf(l), state, last: last ? {
+      at: last.at, kind: last.kind, from: last.from, mine: last.mine,
+      by: reader.impersonating ? null : writers.find((w) => w.id === last.senderId)?.nameAsInId ?? null, body: reader.impersonating ? null : last.body,
+    } : null }];
+  }));
 }
 
 /** رسائل الموقوفين الجديدة على هذا الإداريّ، لعدد التبويب. العذر معدودٌ مع الموقوف نفسه. */
