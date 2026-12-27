@@ -85,7 +85,8 @@ describe("متابعة الحفّاظ", () => {
     expect(j).toMatchObject({ joined: "2026-06-01", today: "2026-06-10", report: true, memorizing: true, learned: ["2026-06-04"] });
     expect(j.marks).toHaveLength(10);
     expect(j.review[5]).toBe("D"); // ٠٥
-    expect(j.quranDays).toEqual([{ on: "2026-06-04", attended: false, juz: 0, errors: 0 }, { on: "2026-06-02", attended: true, juz: 0, errors: 0 }]);
+    expect(j.quranDays).toEqual([{ on: "2026-06-04", attended: false, juz: 0, errors: 0, level: null }, { on: "2026-06-02", attended: true, juz: 0, errors: 0, level: null }]);
+    expect(j.limits).toEqual({ excellent: 2, pass: 10 });
     expect(JSON.stringify(j)).not.toContain("سفر");
   });
 });

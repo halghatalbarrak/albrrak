@@ -1,5 +1,7 @@
 "use client";
 
+import { levelNote, type MasteryLevel } from "@/i18n/mastery";
+import { masteryLimits } from "@/lib/points";
 import { useState } from "react";
 import type { PointsStatement as Data, StatementRow } from "@/server/points-statement";
 import { Skeleton } from "@/components/ui";
@@ -86,12 +88,13 @@ function Row({ row: r }: { row: StatementRow }) {
 }
 
 function HowToEarn({ earn }: { earn: Data["earn"] }) {
-  const t = useT("points");
+  const t = useT("points"), tr = useT("reports");
   const td = useDataText();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const v = earn.values, n = (x: number) => num(x, locale);
-  type Line = { label: string; note?: string; value: number };
+  type Line = { label: string; note?: string; value: number; /** يُذكر ولو كان صفراً. */ always?: boolean };
+  const level = (k: MasteryLevel) => levelNote(k, masteryLimits(v), tr, locale);
   const groups: { title: string; lines: Line[] }[] = [];
   if (earn.groups.includes("daily")) groups.push({ title: "g_daily", lines: [
     { label: t("v_ward"), value: v.ward, note: v.returnPercent === 100 ? undefined : v.returnPercent === 50 ? t("halfRow") : fill(t("percentRow"), { n: n(v.returnPercent) }) },
@@ -100,8 +103,9 @@ function HowToEarn({ earn }: { earn: Data["earn"] }) {
   ] });
   if (earn.groups.includes("quran") || earn.listener) groups.push({ title: "g_quran", lines: [
     ...(earn.groups.includes("quran") ? [
-      { label: t("v_quranExcellent"), note: fill(t("excellentRow"), { n: n(v.excellentPerJuz) }), value: v.quranExcellent },
-      { label: t("v_quranPass"), note: fill(t("passRow"), { n: n(v.passPerJuz) }), value: v.quranPass },
+      { label: t("v_quranExcellent"), note: level("excellent"), value: v.quranExcellent },
+      { label: t("v_quranPass"), note: level("pass"), value: v.quranPass },
+      { label: t("quranFailed"), note: level("fail"), value: 0, always: true },
       { label: t("v_quranAbsent"), value: -v.quranAbsent },
     ] : []),
     ...(earn.listener ? [{ label: t("v_listener"), value: v.listener }] : []),
@@ -115,8 +119,8 @@ function HowToEarn({ earn }: { earn: Data["earn"] }) {
         <div key={g.title}>
           <h3 className={s.group}>{t(g.title)}</h3>
           <ul className={s.earn}>
-            {g.lines.filter((l) => l.value !== 0).map((l, i) => (
-              <li key={i}><span>{l.label}{l.note && <small>{l.note}</small>}</span><span className={`${s.sum} ${l.value > 0 ? s.plus : s.minus}`}><LTR>{`${l.value > 0 ? "+" : "−"}${n(Math.abs(l.value))}`}</LTR></span></li>
+            {g.lines.filter((l) => l.value !== 0 || l.always).map((l, i) => (
+              <li key={i}><span>{l.label}{l.note && <small>{l.note}</small>}</span><span className={`${s.sum} ${l.value > 0 ? s.plus : l.value < 0 ? s.minus : ""}`}><LTR>{`${l.value > 0 ? "+" : l.value < 0 ? "−" : ""}${n(Math.abs(l.value))}`}</LTR></span></li>
             ))}
           </ul>
         </div>

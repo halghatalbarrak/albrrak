@@ -62,12 +62,12 @@ export function makkahDayBounds(date: string): { start: Date; end: Date } {
   return { start, end };
 }
 
-/** فرق الأيّام بين تاريخَين قرآنيّين (YYYY-MM-DD): later − earlier (موجبٌ إن كان later أحدث). */
+/** فرق الأيّام بين تاريخَين (YYYY-MM-DD): later − earlier (موجبٌ إن كان later أحدث). */
 export function dayDiff(laterISO: string, earlierISO: string): number {
   return Math.round((Date.parse(`${laterISO}T00:00:00Z`) - Date.parse(`${earlierISO}T00:00:00Z`)) / MS_PER_DAY);
 }
 
-/** رقم اليوم منذ حقبة يونكس لتاريخٍ قرآنيّ (YYYY-MM-DD) — لدوران الدورات. */
+/** رقم اليوم منذ حقبة يونكس لتاريخٍ (YYYY-MM-DD) — لدوران الدورات. */
 export function epochDay(dateISO: string): number {
   return Math.floor(Date.parse(`${dateISO}T00:00:00Z`) / MS_PER_DAY);
 }

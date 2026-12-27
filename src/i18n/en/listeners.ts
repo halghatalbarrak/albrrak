@@ -105,7 +105,7 @@ export const listenersEn: Record<ListenersKey, string> = {
   dayTitle: "Quran Day",
   dayStateOpen: "Open now",
   dayStateClosed: "Closed",
-  dayNote: "Open it, check in huffaz and listeners, then start. Closing stops listening and keeps the report.",
+  dayNote: "Held once or twice a term, from after Fajr until Asr. Open it, check in huffaz and listeners, then start. Closing stops listening and keeps the report.",
   openDay: "Open the Quran Day",
   closeDay: "Close the Quran Day",
   toListeners: "Listeners and assignment",

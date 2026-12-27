@@ -1,9 +1,11 @@
 // رسم التقرير بالتصميم المعتمد: صفحاتٌ 1080×1920، والمعروض هو المُصدَّر نفسه. ألوانه ثابتةٌ في الليل والنهار.
 import type { ReportsKey } from "@/i18n/ar/reports";
+import { levelNote } from "@/i18n/mastery";
 import { counted } from "@/i18n/plural";
 import { DECOR } from "./brand-assets";
 import { hijriParts } from "./hijri-month";
 import type { Locale } from "./locale";
+import type { MasteryLimits } from "./points";
 import type { DayReport, Marks, MonthReport, ProgramReport } from "./program-reports";
 import { drawLogos, LOGO_SOURCES, logosWidth, type LogoPair } from "./report-logos";
 import { fill, hijriDayMonth, hijriMonthYear, num, percent, weekday } from "./ui-format";
@@ -70,7 +72,7 @@ class Pen {
   }
 }
 
-interface Ctx { p: Pen; t: Txt; locale: Locale; n: (x: number) => string; art: Art }
+interface Ctx { limits: MasteryLimits; p: Pen; t: Txt; locale: Locale; n: (x: number) => string; art: Art }
 const fixed = (x: number, k: Ctx) => k.n(x).match(/[.,]\d$/) ? k.n(x) : k.n(x) + (k.locale === "ru" ? ",0" : ".0");
 
 /** يوزّع ما بقي من الصفحة على الأقسام القابلة للتمدّد بالتساوي. */
@@ -128,7 +130,7 @@ function headline({ p, t, n }: Ctx, value: number, lines: [string, string], chan
   } };
 }
 
-function rings({ p, t, n }: Ctx, title: string, side: string | null, marks: Marks & { short?: number }, max = 560): Block {
+function rings({ p, t, n, locale, limits }: Ctx, title: string, side: string | null, marks: Marks & { short?: number }, max = 560): Block {
   const rows = ([["excellent", marks.excellent, C.green], ["pass", marks.pass, C.amber], ["fail", marks.fail, C.red], ["short", marks.short ?? 0, C.grey]] as const).filter(([k, v]) => k !== "short" || v > 0);
   const total = rows.reduce((a, r) => a + r[1], 0);
   return { h: 424, max, draw: (y, h) => {
@@ -145,11 +147,13 @@ function rings({ p, t, n }: Ctx, title: string, side: string | null, marks: Mark
     }
     p.text(n(marks.excellent + marks.pass), 238, cy - 14, { size: 68, weight: 700, align: "center", max: 170 });
     p.text(t("passed"), 238, cy + 42, { size: 26, color: C.soft, align: "center", max: 170 });
-    const step = rows.length > 3 ? 72 : 87;
+    const step = rows.length > 3 ? 82 : 87;
     rows.forEach(([k, v, color], i) => {
       const ry = cy + (i - (rows.length - 1) / 2) * step;
-      p.box(442, ry - 12, 24, 24, 8, color);
-      p.text(t(k), 483, ry, { size: 33, max: 380 });
+      const note = k === "short" ? null : levelNote(k, limits, t, locale), up = note ? 17 : 0;
+      p.box(442, ry - up - 12, 24, 24, 8, color);
+      p.text(t(k), 483, ry - up, { size: 33, max: 380 });
+      if (note) p.text(note, 483, ry + 20, { size: 25, color: C.label, max: 420 });
       p.text(n(v), REPORT_W - INNER, ry, { size: 44, weight: 700, align: "end" });
     });
   } };
@@ -290,7 +294,7 @@ function monthNext(k: Ctx, r: MonthReport) {
 export const reportPages = (r: ProgramReport): number => (second(r) ? 2 : 1);
 
 /** يرسم صفحةً، ويعيد ما كُتب فيها نصّاً. `live`: يعود false إن بدأ رسمٌ أحدث. */
-export async function drawReport(canvas: HTMLCanvasElement, r: ProgramReport, page: number, t: Txt, locale: Locale, live: () => boolean): Promise<string | null> {
+export async function drawReport(canvas: HTMLCanvasElement, r: ProgramReport, limits: MasteryLimits, page: number, t: Txt, locale: Locale, live: () => boolean): Promise<string | null> {
   const style = getComputedStyle(canvas), font = style.fontFamily, sample = `${t("brand")} 0123456789 ▲%`;
   const [pictures] = await Promise.all([loadArt(), ...[400, 500, 700].map((w) => document.fonts.load(`${w} 40px ${font}`, sample).catch(() => []))]);
   if (!live()) return null;
@@ -299,7 +303,7 @@ export async function drawReport(canvas: HTMLCanvasElement, r: ProgramReport, pa
   const c = canvas.getContext("2d")!;
   c.scale(SCALE, SCALE);
   c.fillStyle = C.page; c.fillRect(0, 0, REPORT_W, REPORT_H);
-  const k: Ctx = { p: new Pen(c, font, locale === "ar"), t, locale, n: (x) => num(x, locale), art: pictures };
+  const k: Ctx = { limits, p: new Pen(c, font, locale === "ar"), t, locale, n: (x) => num(x, locale), art: pictures };
   if (r.kind === "day") dayPage(k, r);
   else if (page === 0) monthPage(k, r);
   else monthNext(k, r);

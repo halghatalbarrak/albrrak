@@ -1,6 +1,8 @@
 // تقريرا الأرقام: اليوم القرآنيّ والشهر الهجريّ. أرقامٌ مجموعة بلا اسمٍ ولا معرّف شخص.
 // null: لا بيانات له، فلا يظهر. وصفرٌ من بياناتٍ فعليّة يظهر صفراً.
 
+import type { MasteryLimits } from "./points";
+
 export interface Marks { excellent: number; pass: number; fail: number }
 export interface DayReport {
   kind: "day"; id: string; date: string; makeup: boolean;
@@ -10,6 +12,8 @@ export interface DayReport {
   attendance: { attended: number; apologised: number; absent: number } | null;
   /** short: حضر ولم يبلغ المقدار الذي يُقيَّم. */
   mastery: (Marks & { short: number }) | null;
+  /** حدود المستويات يوم صدوره. */
+  limits?: MasteryLimits;
   errorsPerJuz: number | null;
   listeners: number;
   faces: number;
@@ -33,6 +37,7 @@ export interface MonthReport {
   /** أجزاءٌ سُمّعت في الأيّام القرآنيّة. */
   juz?: number | null;
   exams: Marks | null;
+  limits?: MasteryLimits;
   /** في تقارير نُشرت قبل أن يُجمع الشهريّ لكلّ البرامج، فتبقى كما نُشرت. */
   muddakir?: { huffaz: number; days: number; juz: number; errorsPerJuz: number | null } | null;
   goals: { date: string; until: string | null; rows: { key: GoalKey; done: number; target: number }[] } | null;
@@ -44,7 +49,7 @@ export interface ReportsList {
   days: { id: string; date: string; makeup: boolean; published: boolean }[];
   months: { id: string; date: string; complete: boolean; published: boolean }[];
 }
-export interface ReportView { report: ProgramReport; published: boolean; /** تغيّرت الأرقام بعد النشر. */ changed: boolean; /** أهداف الشهر التالي كما أُدخلت. */ goals: MonthGoals | null }
+export interface ReportView { report: ProgramReport; /** حدوده المحفوظة معه؛ وما نُشر قبل حفظها فالحدود الجارية. */ limits: MasteryLimits; published: boolean; /** تغيّرت الأرقام بعد النشر. */ changed: boolean; /** أهداف الشهر التالي كما أُدخلت. */ goals: MonthGoals | null }
 
 /** أقلّ من هذا قد يدلّ رقمه على صاحبه: لا تقييم ولا أخطاء. */
 export const MIN_GROUP = 3;

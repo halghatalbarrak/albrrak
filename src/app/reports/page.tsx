@@ -70,13 +70,13 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
-  const report = data?.report;
+  const report = data?.report, limits = data?.limits;
 
   useEffect(() => {
-    if (!report) return;
+    if (!report || !limits) return;
     let live = true;
     setFiles(null);
-    void Promise.all(Array.from({ length: reportPages(report) }, (_, i) => drawReport(sheets.current[i]!, report, i, t, locale, () => live)))
+    void Promise.all(Array.from({ length: reportPages(report) }, (_, i) => drawReport(sheets.current[i]!, report, limits, i, t, locale, () => live)))
       .then(async (said) => {
         if (!live) return;
         setDrawn(said.map((x) => x ?? ""));
@@ -85,7 +85,7 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
         if (live) setFiles(blobs.map((b, i) => new File([b], `${name}${blobs.length > 1 ? `-${i + 1}` : ""}.png`, { type: "image/png" })));
       }).catch(() => { if (live) setNote({ ok: false, text: t("loadFailed") }); });
     return () => { live = false; };
-  }, [report, t, locale]);
+  }, [report, limits, t, locale]);
 
   if (!report) return state === "failed" ? <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p> : <Skeleton height={480} />;
   const pages = reportPages(report), ready = drawn.length === pages, running = report.kind === "month" && !!report.until;

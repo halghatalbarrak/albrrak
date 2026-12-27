@@ -24,10 +24,10 @@ function evenChunks<T>(items: readonly T[], parts: number): T[][] {
 
 /**
  * شريحة مراجعة اليوم: تُرتَّب أوجه المراجعة بترتيب المصحف، وتُقسَم على `cycleDays` شريحةً،
- * وتُختار شريحة اليوم بدوران رقم اليوم القرآنيّ على طول الدورة — فتكتمل الختمة كل `cycleDays`.
+ * وتُختار شريحة اليوم بدوران رقم اليوم على طول الدورة — فتكتمل الختمة كل `cycleDays`.
  * @param reviewFaces الأوجه التي في المراجعة.
  * @param cycleDays عدد أيّام الدورة (من الملفّ/Setting).
- * @param today اليوم القرآنيّ (YYYY-MM-DD بتوقيت مكّة).
+ * @param today اليوم (YYYY-MM-DD بتوقيت مكّة).
  */
 export function reviewSliceForDay(
   reviewFaces: readonly ReviewFaceInput[],

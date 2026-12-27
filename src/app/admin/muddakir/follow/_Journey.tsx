@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { HafizJourney } from "@/server/hafiz-follow";
+import { MasteryNotes } from "@/components/MasteryNotes";
 import { Skeleton } from "@/components/ui";
 import { Arrow } from "@/components/ui/Arrow";
 import c from "@/components/ui/manage.module.css";
@@ -13,7 +14,7 @@ import { useLocale, useT } from "@/i18n/useT";
 import { chartOrder } from "@/lib/date-order";
 import { commitment, countOf, hijriMonths, kindOf, levelOf, marksOf, PERIODS, streakOf, type Period } from "@/lib/hafiz-follow";
 import { addDays, hijriParts } from "@/lib/hijri-month";
-import { fill, fullDate, hijriMonthYear, num, percent, weekday } from "@/lib/ui-format";
+import { fill, fullDate, hijriDayMonth, hijriMonthYear, num, percent, weekday } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
 import { Legend, LEVEL_CLASS, Periods } from "./_parts";
 import s from "./follow.module.css";
@@ -23,7 +24,7 @@ const NOTE = { new: "lnew", excused: "lexcused" } as const;
 
 /** «مسيرة الحافظ»: التزامه في المدّة، وتقويمه الهجريّ يوماً بيوم، وأشهره، ومراجعته، ويومه القرآنيّ. */
 export function Journey({ id, period, setPeriod, onBack }: { id: string; period: Period; setPeriod: (p: Period) => void; onBack: () => void }) {
-  const t = useT("hafizFollow"), td = useDataText(), locale = useLocale();
+  const t = useT("hafizFollow"), tr = useT("reports"), td = useDataText(), locale = useLocale();
   const { data: h, state, retry } = useLoad<HafizJourney>(`/api/muddakir/follow/${id}`);
   const [back, setBack] = useState(0);
   const n = (x: number) => num(x, locale);
@@ -44,14 +45,15 @@ export function Journey({ id, period, setPeriod, onBack }: { id: string; period:
   const { pct } = commitment(marks), level = levelOf(marks), streak = streakOf(h.marks);
   const learned = h.learned.filter((d) => d >= from).length;
   const reviewed = countOf(review, "done"), toReview = reviewed + countOf(review, "none");
-  const quran = h.quranDays.filter((d) => d.on >= from), heard = quran.filter((d) => d.juz > 0);
+  // اليوم القرآنيّ مرّة أو مرّتان في الفصل، فلا يُقصر على المدّة.
+  const quran = h.quranDays, heard = quran.filter((d) => d.juz > 0), last = quran.find((d) => d.level);
   const juz = heard.reduce((a, d) => a + d.juz, 0), errors = heard.reduce((a, d) => a + d.errors, 0);
 
   const months = hijriMonths(h.today, h.joined);
   const month = months[Math.min(back, months.length - 1)]!;
   const cells = marksOf(h.marks, h.today, month);
   const bars = chartOrder(months.slice(0, Math.max(3, wanted)).map((m) => ({ first: m[0]!, pct: commitment(marksOf(h.marks, h.today, m)).pct })), (m) => m.first);
-  const fact = (label: string, value: string | null) => <div key={label}><dt>{label}</dt><dd className={value === null ? s.nothing : undefined}>{value ?? t("nothing")}</dd></div>;
+  const fact = (label: string, value: string | null, none = t("nothing")) => <div key={label}><dt>{label}</dt><dd className={value === null ? s.nothing : undefined}>{value ?? none}</dd></div>;
 
   return (
     <div className={s.page} data-testid="journey">
@@ -104,9 +106,18 @@ export function Journey({ id, period, setPeriod, onBack }: { id: string; period:
       <section className={s.box}>
         <dl className={s.facts}>
           {fact(t("review"), toReview ? fill(t("reviewV"), { n: n(reviewed), days: spanText(days(toReview), locale, "OBL") }) : null)}
-          {fact(t("quranDay"), quran.length ? fill(t("quranDayV"), { n: n(quran.filter((d) => d.attended).length), total: n(quran.length) }) : null)}
-          {fact(t("errors"), juz > 0 ? (errors / juz).toFixed(1) : null)}
         </dl>
+      </section>
+
+      <section className={s.box} data-testid="quran-day">
+        <h3>{t("quranDay")}</h3>
+        <p className={s.sub}>{t("quranDayWhen")}</p>
+        <dl className={s.facts}>
+          {fact(t("attendance"), quran.length ? fill(t("quranDayV"), { n: n(quran.filter((d) => d.attended).length), total: n(quran.length) }) : null, t("noQuranDay"))}
+          {last && fact(fill(t("lastQuranDay"), { date: hijriDayMonth(last.on, locale) }), tr(last.level!))}
+          {juz > 0 && fact(t("errors"), (errors / juz).toFixed(1))}
+        </dl>
+        <MasteryNotes limits={h.limits} />
       </section>
     </div>
   );

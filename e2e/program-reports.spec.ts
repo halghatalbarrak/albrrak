@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Download, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({ access_token: "a.b.c", refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: "u1", email: "t@t.t", role: "authenticated" } });
-const DAY = { kind: "day", id: "d1", date: "2026-12-23", makeup: false, juz: 136, change: 15, attendance: { attended: 17, apologised: 2, absent: 1 }, mastery: { excellent: 7, pass: 9, fail: 1, short: 0 }, errorsPerJuz: 3, listeners: 68, faces: 2720 };
+const DAY = { kind: "day", id: "d1", date: "2026-12-26", makeup: false, juz: 136, change: 15, attendance: { attended: 17, apologised: 2, absent: 1 }, mastery: { excellent: 7, pass: 9, fail: 1, short: 0 }, errorsPerJuz: 3, listeners: 68, faces: 2720 };
 const MONTH = {
   kind: "month", id: "1448-06", date: "2026-11-11", until: null, newFaces: 1240, change: 12, beneficiaries: 206, reviewFaces: 9860, attendance: 91,
   trend: [["2026-06-16", 820], ["2026-07-16", 905], ["2026-08-14", 870], ["2026-09-12", 1010], ["2026-10-12", 1107], ["2026-11-11", 1240]].map(([date, faces]) => ({ date, faces })),
@@ -12,7 +12,7 @@ const MONTH = {
 };
 const DAYS = [{ id: "d1", date: DAY.date, makeup: false, published: false }], MONTHS = [{ id: "1448-07", date: "2026-12-10", complete: false, published: false }, { id: "1448-06", date: MONTH.date, complete: true, published: true }];
 
-async function open(page: Page, o: { roles?: string[]; locale?: string; day?: object; month?: object; list?: object } = {}) {
+async function open(page: Page, o: { roles?: string[]; locale?: string; day?: object; month?: object; limits?: object; list?: object } = {}) {
   const posts: Record<string, unknown>[] = [];
   await page.context().addCookies([{ name: "albrrak.locale", value: o.locale ?? "ar", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000" }]);
   await page.addInitScript((session) => {
@@ -27,7 +27,7 @@ async function open(page: Page, o: { roles?: string[]; locale?: string; day?: ob
     if (r.request().method() === "POST") { posts.push(r.request().postDataJSON() as Record<string, unknown>); return r.fulfill({ json: { ok: true } }); }
     const kind = new URL(r.request().url()).searchParams.get("kind");
     if (!kind) return r.fulfill({ json: o.list ?? { manage: { day: admin, month: admin }, days: DAYS, months: MONTHS } });
-    return r.fulfill({ json: { report: kind === "day" ? o.day ?? DAY : o.month ?? MONTH, published: kind === "month", changed: false, goals: admin && kind === "month" ? { faces: 1300, exams: 70, students: 10 } : null } });
+    return r.fulfill({ json: { report: kind === "day" ? o.day ?? DAY : o.month ?? MONTH, limits: o.limits ?? { excellent: 2, pass: 10 }, published: kind === "month", changed: false, goals: admin && kind === "month" ? { faces: 1300, exams: 70, students: 10 } : null } });
   });
   await page.goto("/reports");
   return posts;
@@ -62,7 +62,7 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   const posts = await open(page);
   await ready(page, 1);
   const day = sheet(page).first();
-  for (const text of ["136", "جزءاً من القرآن", "▲ 15 جزءاً عن اللقاء السابق", "الأربعاء 14 رجب 1448", "17 من 20 حافظاً", "معذور 2", "3.0", "2,720"]) await expect(day).toHaveAttribute("aria-label", new RegExp(text.replace(".", "\\.")));
+  for (const text of ["136", "جزءاً من القرآن", "▲ 15 جزءاً عن اليوم القرآني السابق", "السبت 17 رجب 1448", "17 من 20 حافظاً", "معذور 2", "3.0", "2,720", "سُرِدت في يومٍ قرآني واحد", "خطآن فأقل في الجزء", "أكثر من خطأين إلى 10 في الجزء", "غير متقن", "أكثر من 10 أخطاء في الجزء"]) await expect(day).toHaveAttribute("aria-label", new RegExp(text.replace(".", "\\.")));
   expect((await day.boundingBox())!.width).toBe(360);
   expect(await fits(page)).toBe(true);
   await shot(page, "report-day");
@@ -73,8 +73,8 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   await page.getByRole("button", { name: "الشهري" }).click();
   await ready(page, 2);
   await expect(page.getByRole("combobox")).toHaveValue("1448-06"); // آخر شهرٍ اكتمل
-  await expect(sheet(page).first()).toHaveAttribute("aria-label", /1,240.*▲ 12% عن الشهر السابق.*206.*9,860.*91%.*جمادى 2.*430، أجزاء سُمِّعت/);
-  await expect(sheet(page).last()).toHaveAttribute("aria-label", /نتائج الاختبارات.*71 اختباراً.*أهداف رجب.*حتى 17 رجب.*760 من 1,300/);
+  await expect(sheet(page).first()).toHaveAttribute("aria-label", /1,240.*▲ 12% عن الشهر السابق.*206.*9,860.*91%.*جمادى 2.*430، أجزاء سُرِدت/);
+  await expect(sheet(page).last()).toHaveAttribute("aria-label", /نتائج الاختبارات.*71 اختباراً.*خطآن فأقل في الجزء.*غير متقن.*أهداف رجب.*حتى 17 رجب.*760 من 1,300/);
   for (const x of await sheet(page).all()) await expect(x).toHaveAttribute("aria-label", /جمعية تعلّم للقرآن وعلومه – فرع المدينة المنورة، حلقات مسجد البراك/);
   await shot(page, "report-month");
   const files: Download[] = [];
@@ -114,7 +114,7 @@ test("القلّة والأصفار وأوّل شهر: ما لا بيانات ل
     month: { ...MONTH, newFaces: 0, change: null, reviewFaces: null, attendance: null, trend: [{ date: MONTH.date, faces: 0 }], khatm: 0, stages: 0, gifts: 0, juz: null, exams: null, goals: null },
   });
   await ready(page, 1);
-  for (const gone of ["عن اللقاء السابق", "مستوى الإتقان", "أخطاء في الجزء"]) await expect(sheet(page)).not.toHaveAttribute("aria-label", new RegExp(gone));
+  for (const gone of ["عن اليوم القرآني السابق", "مستوى الإتقان", "أخطاء في الجزء"]) await expect(sheet(page)).not.toHaveAttribute("aria-label", new RegExp(gone));
   await shot(page, "report-day-few");
   await page.getByRole("button", { name: "الشهري" }).click();
   await ready(page, 1); // لا صفحة ثانية بلا قسم
@@ -128,7 +128,7 @@ test("تقريرٌ نُشر قبل جمع البرامج يبقى كما نُش�
   await page.getByRole("button", { name: "الشهري" }).click();
   await ready(page, 2);
   await expect(sheet(page).last()).toHaveAttribute("aria-label", /اختبارات الأحزاب.*71 اختباراً.*مُدَّكِر.*20 حافظاً.*430/);
-  await expect(sheet(page).first()).not.toHaveAttribute("aria-label", /أجزاء سُمِّعت/);
+  await expect(sheet(page).first()).not.toHaveAttribute("aria-label", /أجزاء سُرِدت/);
 });
 
 test("حفّاظٌ كثيرون: كلّ مربّعٍ داخل بطاقته", async ({ page }) => {
@@ -150,6 +150,13 @@ for (const [locale, name] of [["en", "Monthly"], ["ru", "За месяц"]] as c
     for (const x of await sheet(page).all()) await expect(x).not.toHaveAttribute("aria-label", /[ء-ي]/);
     expect(await fits(page)).toBe(true);
   });
+
+test("حدود المستويات من إعدادات النقاط", async ({ page }) => {
+  await open(page, { limits: { excellent: 1, pass: 4 } });
+  await ready(page, 1);
+  await expect(sheet(page)).toHaveAttribute("aria-label", /خطأ واحد فأقل في الجزء.*أكثر من خطأ واحد إلى 4 في الجزء.*أكثر من 4 أخطاء في الجزء/);
+  await expect(sheet(page)).not.toHaveAttribute("aria-label", /يحتاج إلى مراجعة/);
+});
 
 test("المشاركة: صورتا الشهر معاً، وإغلاق اللائحة لا يُعدّ خطأ", async ({ page, context }) => {
   await fakeShare(page, "ok");
@@ -174,7 +181,7 @@ test("متصفّحٌ بلا مشاركة: تُحفظ الصورة ويُقال �
   await open(page);
   await ready(page, 1);
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "مشاركة" }).click()]);
-  expect(file.suggestedFilename()).toBe("albarrak-day-2026-12-23.png");
+  expect(file.suggestedFilename()).toBe("albarrak-day-2026-12-26.png");
   expect(size(readFileSync(await file.path()))).toEqual([1080, 1920]);
   if (process.env.SHOTS) await file.saveAs(`${process.env.SHOTS}/export-day.png`);
   await expect(page.getByRole("status")).toContainText("فحُفظت الصورة لديك");
@@ -187,7 +194,7 @@ test.describe("آيفون", () => {
     await open(page);
     await ready(page, 1);
     await page.getByRole("button", { name: "حفظ صورة" }).click();
-    await expect.poll(async () => (await shared(page)).flat().map((f) => f.name)).toEqual(["albarrak-day-2026-12-23.png"]);
+    await expect.poll(async () => (await shared(page)).flat().map((f) => f.name)).toEqual(["albarrak-day-2026-12-26.png"]);
     await expect(page.getByRole("status")).toContainText("حفظ الصورة");
   });
 });

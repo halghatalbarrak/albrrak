@@ -94,7 +94,7 @@ export const muddakirRu: Record<keyof typeof muddakirAr, string> = {
   online: "Есть связь",
   offlineSaved: "Нет интернета. Сохранено на устройстве",
   syncing: "Отправка…",
-  meetingReminder: "Встреча в среду",
+  meetingReminder: "Встреча в среду после иша",
   meetingWillRead: "Вы прочтёте куратору: {faces}.",
   meetingYourFaces: "Ваши страницы",
   makeupTitle: "Восполнить вчерашнее",

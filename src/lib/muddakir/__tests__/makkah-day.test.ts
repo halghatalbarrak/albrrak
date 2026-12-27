@@ -25,7 +25,7 @@ describe("makkahDayBounds — حدود اليوم عند منتصف الليل",
   });
 });
 
-describe("makkahDayDate — اليوم القرآنيّ للحظة", () => {
+describe("makkahDayDate — يوم اللحظة بمكّة", () => {
   it("لحظةٌ قبل منتصف الليل بمكّة تبقى في يومها، وبعده تنتقل للغد", () => {
     expect(makkahDayDate(new Date("2026-10-04T20:59:59Z"))).toBe("2026-10-04"); // ٢٣:٥٩:٥٩ بمكّة
     expect(makkahDayDate(new Date("2026-10-04T21:00:00Z"))).toBe("2026-10-05"); // ٠٠:٠٠:٠٠ بمكّة
