@@ -300,3 +300,13 @@ export async function drawReport(canvas: HTMLCanvasElement, r: ProgramReport, pa
   footer(k);
   return k.p.said.join("، ");
 }
+
+/** الصفحة المرسومة صورةً بمقاس النشر 1080×1920. تُصنع فور الرسم لا عند الضغط: المتصفّح لا يفتح المشاركة إلّا في لحظة الضغط نفسها. */
+export function reportPng(sheet: HTMLCanvasElement): Promise<Blob> {
+  const out = document.createElement("canvas");
+  out.width = REPORT_W; out.height = REPORT_H;
+  const c = out.getContext("2d")!;
+  c.imageSmoothingQuality = "high";
+  c.drawImage(sheet, 0, 0, REPORT_W, REPORT_H);
+  return new Promise((ok, no) => out.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/png"));
+}

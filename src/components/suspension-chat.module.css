@@ -15,7 +15,7 @@
 .state { display:inline-block; padding:3px 12px; border-radius:99px; background:var(--color-warn-bg); color:var(--color-text); font-size:14px; font-weight:600; line-height:1.6; }
 .back { flex:none; min-width:44px; min-height:44px; border:0; border-radius:12px; background:none; color:var(--color-text); font-size:20px; cursor:pointer; }
 
-.lines { flex:1; min-height:0; overflow-y:auto; margin:0; padding:14px; list-style:none; display:flex; flex-direction:column; gap:10px; }
+.lines { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; margin:0; padding:14px; list-style:none; display:flex; flex-direction:column; gap:10px; }
 .lines > :first-child { margin-top:auto; }
 .day { align-self:center; padding:3px 12px; border-radius:99px; background:var(--color-soft); border:1px solid var(--color-border); color:var(--color-muted); font-size:13px; }
 .line { align-self:flex-end; max-width:84%; box-sizing:border-box; padding:10px 14px; border:1px solid var(--color-border); border-radius:16px; border-start-end-radius:4px; background:var(--color-surface); }

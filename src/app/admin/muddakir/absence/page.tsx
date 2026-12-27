@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { AbsenceView } from "@/server/quran-day-absence";
+import type { ChatState, ChatStatus } from "@/server/suspension-chat";
 import type { RecordSummary } from "@/server/quran-day-record";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
@@ -11,7 +12,7 @@ import { QuranDayRecord } from "@/components/QuranDayRecord";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
-import { bothCalendars, fill, hijriDayMonth, num } from "@/lib/ui-format";
+import { ago, bothCalendars, fill, hijriDayMonth, num } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
 import s from "./absence.module.css";
@@ -20,6 +21,10 @@ const API = "/api/muddakir/quran-day/absence", CHAT = "/api/muddakir/quran-day/c
 const APOLOGY = { PENDING: ["stPENDING", c.warn], ACCEPTED: ["stACCEPTED", c.ok], REJECTED: ["stREJECTED", c.no] } as const;
 const DECISION = { RESTORED: ["dRESTORED", c.ok], EXPELLED: ["dEXPELLED", c.no], ATTENDED: ["dATTENDED", ""] } as const;
 
+type Filter = "ALL" | "WAITING" | "SENT" | "NEW";
+const FILTERS = [["ALL", "fAll"], ["WAITING", "fWAITING"], ["SENT", "fSENT"], ["NEW", "fNEW"]] as const;
+const FILTER_OF: Record<ChatState, Filter> = { WAITING: "WAITING", NEW: "NEW", UNREAD: "SENT", READ: "SENT" };
+const MARK: Record<ChatState, string> = { WAITING: "●", NEW: "", UNREAD: "✓", READ: "✓✓" };
 const TITLE = { restore: "restoreTitle", attended: "fixTitle" } as const;
 
 /** المعتذرون عن اليوم القرآنيّ والموقوفون: إدارة المنصّة تقرأ وتبتّ، ومدير البرنامج يطّلع ويحدّد اليوم التعويضيّ. */
@@ -34,6 +39,8 @@ export default function QuranDayAbsencePage() {
   const [value, setValue] = useState("");
   const [listener, setListener] = useState("");
   const [chat, setChat] = useState<{ id: string; studentId: string; name: string; decision: string | null; at: string; summary?: RecordSummary } | null>(null);
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const [more, setMore] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
   const [restored, setRestored] = useState<string | null>(null);
   const n = (x: number) => num(x, locale);
@@ -60,11 +67,13 @@ export default function QuranDayAbsencePage() {
     setRestored(null); setValue(back.makeupDate ?? ""); setListener(back.listenerId ?? ""); setFailed(false);
     setAsked({ action: "schedule", id: back.id, studentId: back.studentId, name: back.name });
   }, [back]);
-  // الرسائل الجديدة تظهر على البطاقات وحدها.
+  // الحال تتحدّث وحدها كلّ 30 ثانية، والقائمة باقيةٌ في مكانها، فلا يضيع موضع التمرير.
   useEffect(() => {
     if (chat || asked) return;
-    const timer = setInterval(() => { if (document.visibilityState === "visible") retry(); }, 30_000);
-    return () => clearInterval(timer);
+    const again = () => { if (document.visibilityState === "visible") retry(); };
+    const timer = setInterval(again, 30_000);
+    document.addEventListener("visibilitychange", again);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", again); };
   }, [chat, asked, retry]);
   const openChat = (x: { id: string; studentId: string; name: string; at: string; summary?: RecordSummary }, decision: string | null) => { setFailed(false); setChat({ id: x.id, studentId: x.studentId, name: x.name, decision, at: x.at, summary: x.summary }); };
   const keep = async () => {
@@ -72,64 +81,103 @@ export default function QuranDayAbsencePage() {
     const res = await apiFetch(CHAT, { method: "POST", body: { id: chat!.id, action: "keep" } }).catch(() => null);
     setBusy(false); setFailed(!res?.ok); setTurn((x) => x + 1);
   };
+  const closeChat = () => {
+    const id = chat!.id;
+    setChat(null); retry();
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-chat="${id}"]`)?.focus({ preventScroll: true }));
+  };
+  /** آخر ما كُتب وكاتبه. ومن لم يُراسَل فاعتذاره قبل اليوم إن وُجد. */
+  const said = ({ last }: ChatStatus, apology: string | null) => {
+    if (!last) return apology ? <><b>{t("hisApology")}</b> {apology}</> : t("excuseMissing");
+    const who = last.from === "HAFIZ" ? t("byHim") : last.mine ? t("byYou") : last.by ? fill(t("byOther"), { name: last.by }) : null;
+    return <>{who && <b>{who}</b>} {last.kind === "KEPT" ? t("keptShort") : last.body}</>;
+  };
   const undated = data?.owed.filter((x) => !x.makeupDate).length ?? 0;
   const summary = (x: RecordSummary) => <p className={c.sub}>{fill(t("summary"), { attended: n(x.attended), apologised: n(x.apologised), absent: n(x.absent), suspended: n(x.suspended) })}</p>;
   const recordButton = (x: { id: string; studentId: string; name: string }) => <button type="button" className={c.btn} onClick={() => ask("record", x)}>{t("record")}</button>;
   const error = failed && <p role="alert" className={c.error}>{t("failed")}</p>;
 
+  const owed = data && (
+    <>
+      {data.owed.length > 0 && <h2>{fill(t("owedTitle"), { n: n(data.owed.length) })}</h2>}
+      {data.owed.map((x) => (
+        <section key={x.id} className={c.card} data-testid="owed">
+          <h3>{x.name}</h3>
+          <div className={c.badges}>
+            <span className={`${c.badge} ${x.makeupDate ? "" : c.warn} ${s.wrap}`}>{x.makeupDate ? date(x.makeupDate) : t("makeupNoDate")}</span>
+            {x.makeupDate && x.makeupDate < today && <span className={`${c.badge} ${c.no}`}>{t("makeupPassed")}</span>}
+          </div>
+          {x.makeupDate && x.listener && <p className={c.sub}>{fill(t("withListener"), { name: x.listener })}</p>}
+          <div className={c.acts}>
+            <button type="button" className={x.makeupDate ? c.btn : c.btnPrimary} disabled={busy} onClick={() => ask("schedule", x, x.makeupDate ?? "", x.listenerId ?? "")}>{t(x.makeupDate ? "changeMakeup" : "setMakeup")}</button>
+            {recordButton(x)}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+  const shown = data?.suspended.filter((x) => filter === "ALL" || (x.chat && FILTER_OF[x.chat.state] === filter)) ?? [];
+  const suspended = data && (
+    <>
+      <h2 className={data.admin && data.suspended.length ? s.hidden : undefined}>{fill(t("suspendedTitle"), { n: n(data.suspended.length) })}</h2>
+      {data.suspended.length === 0 && <p className={c.sub}>{t("suspendedNone")}</p>}
+      {data.admin && data.suspended.length > 0 && (
+        <div className={s.filters} data-testid="chat-filters">
+          {FILTERS.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{t(label)} <b>{n(key === "ALL" ? data.suspended.length : data.suspended.filter((x) => x.chat && FILTER_OF[x.chat.state] === key).length)}</b></button>)}
+        </div>
+      )}
+      {data.suspended.length > 0 && shown.length === 0 && <p className={c.sub}>{t("fNone")}</p>}
+      {shown.map((x) => x.chat ? (
+        <section key={x.id} className={`${s.chat} ${s[x.chat.state]}`} data-testid="suspended" data-state={x.chat.state}>
+          <div className={s.top}><h3>{x.name}</h3><time dateTime={x.chat.last?.at}>{x.chat.last ? ago(x.chat.last.at, new Date(), locale) ?? t("timeNow") : "—"}</time></div>
+          <p className={s.state}>{MARK[x.chat.state] && <i aria-hidden="true">{MARK[x.chat.state]}</i>}{t(`st${x.chat.state}`)}</p>
+          <p className={s.last}>{said(x.chat, x.apology)}</p>
+          <div className={s.acts}>
+            <button type="button" className={s.talk} data-chat={x.id} onClick={() => openChat(x, null)}>{t("chat")}{x.fresh > 0 && <span className={s.fresh} role="img" aria-label={fill(t("newCount"), { n: n(x.fresh) })}>{n(x.fresh)}</span>}</button>
+            <button type="button" disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>
+            <button type="button" aria-expanded={more === x.id} onClick={() => setMore(more === x.id ? null : x.id)}>{t("more")}</button>
+            {more === x.id && (
+              <div className={s.more}>
+                <button type="button" disabled={busy} onClick={() => ask("attended", x)}>{t("fixMark")}</button>
+                <Link href={`/admin/muddakir/expel?hafiz=${x.studentId}`}>{t("expel")}</Link>
+                <button type="button" onClick={() => ask("record", x)}>{t("record")}</button>
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <section key={x.id} className={c.card} data-testid="suspended">
+          <h3>{x.name}</h3>
+          <p className={c.sub}>{fill(t("suspendedAt"), { date: date(x.at) })}</p>
+          <div className={c.badges}>
+            <span className={`${c.badge} ${x.hasExcuse ? c.ok : ""}`}>{t(x.hasExcuse ? "excuseWritten" : "excuseMissing")}</span>
+          </div>
+          {summary(x.summary)}
+          <div className={c.acts}>
+            {recordButton(x)}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+
   return (
-    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/absence" noHero={undated > 0} title={t("absTitle")} crumbs={[{ label: t("crumb") }]}>
+    <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff} userName={me?.name} activeHref="/admin/muddakir/absence" noHero title={t("absTitle")} crumbs={[{ label: t("crumb") }]}>
       {state === "failed" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p>}
       {!asked && !chat && error}
       {chat && (
         <SuspensionChat id={chat.id} turn={turn} onLoad={(x) => { if (x && x.decision !== chat.decision) setChat({ ...chat, decision: x.decision }); }}
-          head={<ChatHead title={chat.name} onBack={() => { setChat(null); retry(); }}
+          head={<ChatHead title={chat.name} onBack={closeChat}
             sub={[t("chatHafiz"), t("crumb"), ...(chat.summary ? [fill(t("chatSummary"), { attended: n(chat.summary.attended), apologised: n(chat.summary.apologised), absent: n(chat.summary.absent) })] : [])].join(" · ")}
             state={chat.decision ? t(DECISION[chat.decision as keyof typeof DECISION][0]) : fill(t("chatState"), { date: hijriDayMonth(makkahDayDate(new Date(chat.at)), locale) })} />}
           foot={<ChatDecision busy={busy} error={!asked && error} onRestore={() => ask("restore", chat)} onKeep={() => void keep()} expelHref={`/admin/muddakir/expel?hafiz=${chat.studentId}`} />} />
       )}
-      {!data ? state !== "failed" && <Skeleton height={320} /> : !chat && (
-        <div className={`${c.form} ${s.page}`}>
+      {!data ? state !== "failed" && <Skeleton height={320} /> : (
+        <div className={`${c.form} ${s.page}`} inert={!!chat}>
           {undated > 0 && <p role="status" className={`${c.note} ${s.alert}`}>{fill(t("owedAlert"), { n: n(undated) })}</p>}
           {!data.admin && <p className={c.note}>{t("absReadOnly")}</p>}
 
-          {data.owed.length > 0 && <h2>{fill(t("owedTitle"), { n: n(data.owed.length) })}</h2>}
-          {data.owed.map((x) => (
-            <section key={x.id} className={c.card} data-testid="owed">
-              <h3>{x.name}</h3>
-              <div className={c.badges}>
-                <span className={`${c.badge} ${x.makeupDate ? "" : c.warn} ${s.wrap}`}>{x.makeupDate ? date(x.makeupDate) : t("makeupNoDate")}</span>
-                {x.makeupDate && x.makeupDate < today && <span className={`${c.badge} ${c.no}`}>{t("makeupPassed")}</span>}
-              </div>
-              {x.makeupDate && x.listener && <p className={c.sub}>{fill(t("withListener"), { name: x.listener })}</p>}
-              <div className={c.acts}>
-                <button type="button" className={x.makeupDate ? c.btn : c.btnPrimary} disabled={busy} onClick={() => ask("schedule", x, x.makeupDate ?? "", x.listenerId ?? "")}>{t(x.makeupDate ? "changeMakeup" : "setMakeup")}</button>
-                {recordButton(x)}
-              </div>
-            </section>
-          ))}
-
-          <h2>{fill(t("suspendedTitle"), { n: n(data.suspended.length) })}</h2>
-          {data.suspended.length === 0 && <p className={c.sub}>{t("suspendedNone")}</p>}
-          {data.suspended.map((x) => (
-            <section key={x.id} className={c.card} data-testid="suspended">
-              <h3>{x.name}</h3>
-              <p className={c.sub}>{fill(t("suspendedAt"), { date: date(x.at) })}</p>
-              <div className={c.badges}>
-                <span className={`${c.badge} ${x.hasExcuse ? c.ok : ""}`}>{t(x.hasExcuse ? "excuseWritten" : "excuseMissing")}</span>
-              </div>
-              {x.excuse && <p className={`${c.note} ${s.text}`}>{x.excuse}</p>}
-              {x.apology && <p className={`${c.sub} ${s.text}`}>{fill(t("apologyBefore"), { text: x.apology })}</p>}
-              {summary(x.summary)}
-              <div className={c.acts}>
-                {data.admin && <button type="button" className={c.btnPrimary} onClick={() => openChat(x, null)}>{t("chat")}{x.fresh > 0 && <span className={s.fresh}>{fill(t("chatNew"), { n: n(x.fresh) })}</span>}</button>}
-                {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>}
-                {data.admin && <button type="button" className={c.btn} disabled={busy} onClick={() => ask("attended", x)}>{t("fixMark")}</button>}
-                {data.admin && <Link className={c.btn} href={`/admin/muddakir/expel?hafiz=${x.studentId}`}>{t("expel")}</Link>}
-                {recordButton(x)}
-              </div>
-            </section>
-          ))}
+          {data.admin ? <>{suspended}{owed}</> : <>{owed}{suspended}</>}
 
           <h2>{fill(t("apologiesTitle"), { n: n(data.apologies.length) })}</h2>
           {data.apologies.length === 0 && <p className={c.sub}>{t("apologiesNone")}</p>}

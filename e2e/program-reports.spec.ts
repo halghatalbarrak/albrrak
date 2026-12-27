@@ -1,6 +1,6 @@
-/** E2E — تقريرا اليوم القرآنيّ والشهر: الرسم وPDF والنشر، على 360 وباللغات الثلاث، ومع القلّة والأصفار. كلّ الطلبات مُزوَّرة. */
+/** E2E — تقريرا اليوم القرآنيّ والشهر: الرسم والصور والنشر، على 360 وباللغات الثلاث، ومع القلّة والأصفار. كلّ الطلبات مُزوَّرة. */
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Download, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({ access_token: "a.b.c", refresh_token: "r", expires_at: 9999999999, token_type: "bearer", user: { id: "u1", email: "t@t.t", role: "authenticated" } });
 const DAY = { kind: "day", id: "d1", date: "2026-12-23", makeup: false, juz: 136, change: 15, attendance: { attended: 17, apologised: 2, absent: 1 }, mastery: { excellent: 7, pass: 9, fail: 1, short: 0 }, errorsPerJuz: 3, listeners: 68, faces: 2720 };
@@ -42,9 +42,23 @@ async function shot(page: Page, name: string) {
   urls.forEach((u, i) => writeFileSync(`${process.env.SHOTS}/${name}-${i + 1}.png`, Buffer.from(u.split(",")[1]!, "base64")));
 }
 
+/** أبعاد ملفّ PNG من ترويسته. */
+const size = (b: Buffer) => { expect(b.subarray(1, 4).toString("latin1")).toBe("PNG"); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+/** مشاركةٌ وهميّة على الجهاز: تُسجّل ما شُورك. */
+const fakeShare = (page: Page, how: "ok" | "abort" | "none") => page.addInitScript((mode) => {
+  const w = window as unknown as { shared: { name: string; type: string; size: number; tapped: boolean }[][] };
+  w.shared = [];
+  Object.defineProperty(navigator, "canShare", { value: mode === "none" ? undefined : () => true, configurable: true });
+  Object.defineProperty(navigator, "share", { value: mode === "none" ? undefined : async ({ files }: { files: File[] }) => {
+    if (mode === "abort") throw new DOMException("closed", "AbortError");
+    w.shared.push(files.map((f) => ({ name: f.name, type: f.type, size: f.size, tapped: navigator.userActivation.isActive })));
+  }, configurable: true });
+}, how);
+const shared = (page: Page) => page.evaluate(() => (window as unknown as { shared: { name: string; type: string; size: number; tapped: boolean }[][] }).shared);
+
 test.beforeEach(({ page }) => page.setViewportSize({ width: 360, height: 780 }));
 
-test("المدير: يرى اليوم وينشره، والشهر بصفحتيه وأهدافه، ويصدّر PDF", async ({ page }) => {
+test("المدير: يرى اليوم وينشره، والشهر بصفحتيه وأهدافه، ويحفظ صورتيه", async ({ page }) => {
   const posts = await open(page);
   await ready(page, 1);
   const day = sheet(page).first();
@@ -62,14 +76,15 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   await expect(sheet(page).first()).toHaveAttribute("aria-label", /1,240.*▲ 12% عن الشهر السابق.*206.*9,860.*91%.*جمادى 2.*430، أجزاء سُمِّعت/);
   await expect(sheet(page).last()).toHaveAttribute("aria-label", /نتائج الاختبارات.*71 اختباراً.*أهداف رجب.*حتى 17 رجب.*760 من 1,300/);
   await shot(page, "report-month");
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "تصدير PDF" }).click()]);
-  expect(file.suggestedFilename()).toBe("albarrak-month-1448-06.pdf");
-  const pdf = readFileSync(await file.path()), text = pdf.toString("latin1");
-  expect(text.startsWith("%PDF-1.4")).toBe(true);
-  expect(text.match(/\/Type \/Page /g)).toHaveLength(2);
-  const xref = Number(/startxref\n(\d+)/.exec(text)![1]);
-  expect(text.slice(xref, xref + 4)).toBe("xref");
-  if (process.env.SHOTS) await file.saveAs(`${process.env.SHOTS}/report-month.pdf`);
+  const files: Download[] = [];
+  page.on("download", (d) => files.push(d));
+  await page.getByRole("button", { name: "حفظ صورة" }).click();
+  await expect.poll(() => files.map((f) => f.suggestedFilename())).toEqual(["albarrak-month-1448-06-1.png", "albarrak-month-1448-06-2.png"]);
+  for (const [i, f] of files.entries()) {
+    expect(size(readFileSync(await f.path()))).toEqual([1080, 1920]);
+    if (process.env.SHOTS) await f.saveAs(`${process.env.SHOTS}/export-month-${i + 1}.png`);
+  }
+  await expect(page.getByRole("button", { name: /PDF/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "أهداف رجب 1448" }).click();
   await page.getByRole("textbox", { name: "طلاب جدد" }).fill("");
@@ -82,7 +97,7 @@ test("غير الإدارة: يقرأ المنشور ويصدّره، بلا أ�
   await open(page, { roles: ["GUARDIAN"], list: { manage: { day: false, month: false }, days: [{ ...DAYS[0], published: true }], months: [] } });
   await ready(page, 1);
   await expect(page.getByTestId("publish")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "تصدير PDF" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "حفظ صورة" })).toBeEnabled();
   await page.getByRole("button", { name: "الشهري" }).click();
   await expect(page.getByText("لا تقرير هنا بعد.")).toBeVisible();
 });
@@ -134,3 +149,44 @@ for (const [locale, name] of [["en", "Monthly"], ["ru", "За месяц"]] as c
     for (const x of await sheet(page).all()) await expect(x).not.toHaveAttribute("aria-label", /[ء-ي]/);
     expect(await fits(page)).toBe(true);
   });
+
+test("المشاركة: صورتا الشهر معاً، وإغلاق اللائحة لا يُعدّ خطأ", async ({ page, context }) => {
+  await fakeShare(page, "ok");
+  await open(page);
+  await page.getByRole("button", { name: "الشهري" }).click();
+  await ready(page, 2);
+  await page.getByRole("button", { name: "مشاركة" }).click();
+  await expect.poll(async () => (await shared(page)).length).toBe(1);
+  const [files] = await shared(page);
+  expect(files!.map((f) => [f.name, f.type, f.tapped, f.size > 50_000])).toEqual([["albarrak-month-1448-06-1.png", "image/png", true, true], ["albarrak-month-1448-06-2.png", "image/png", true, true]]);
+  const other = await context.newPage();
+  await fakeShare(other, "abort");
+  await open(other);
+  await ready(other, 1);
+  await other.getByRole("button", { name: "مشاركة" }).click();
+  await expect(other.getByRole("button", { name: "مشاركة" })).toBeEnabled();
+  await expect(other.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
+});
+
+test("متصفّحٌ بلا مشاركة: تُحفظ الصورة ويُقال ذلك", async ({ page }) => {
+  await fakeShare(page, "none");
+  await open(page);
+  await ready(page, 1);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "مشاركة" }).click()]);
+  expect(file.suggestedFilename()).toBe("albarrak-day-2026-12-23.png");
+  expect(size(readFileSync(await file.path()))).toEqual([1080, 1920]);
+  if (process.env.SHOTS) await file.saveAs(`${process.env.SHOTS}/export-day.png`);
+  await expect(page.getByRole("status")).toContainText("فحُفظت الصورة لديك");
+});
+
+test.describe("آيفون", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1" });
+  test("«حفظ صورة» يفتح لائحة النظام، ومنها إلى معرض الصور", async ({ page }) => {
+    await fakeShare(page, "ok");
+    await open(page);
+    await ready(page, 1);
+    await page.getByRole("button", { name: "حفظ صورة" }).click();
+    await expect.poll(async () => (await shared(page)).flat().map((f) => f.name)).toEqual(["albarrak-day-2026-12-23.png"]);
+    await expect(page.getByRole("status")).toContainText("حفظ الصورة");
+  });
+});

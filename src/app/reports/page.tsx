@@ -7,9 +7,8 @@ import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { addDays, hijriMonthDays } from "@/lib/hijri-month";
-import { imagePdf } from "@/lib/image-pdf";
 import { GOALS, type MonthGoals, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
-import { drawReport, REPORT_H, REPORT_W, reportPages } from "@/lib/report-draw";
+import { drawReport, REPORT_H, REPORT_W, reportPages, reportPng } from "@/lib/report-draw";
 import { bothCalendars, fill, hijriMonthYear, num } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
@@ -67,6 +66,7 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
   const { data, state, retry } = useLoad<ReportView>(`/api/reports?kind=${kind}&id=${encodeURIComponent(id)}`);
   const sheets = useRef<(HTMLCanvasElement | null)[]>([]);
   const [drawn, setDrawn] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[] | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -75,35 +75,36 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
   useEffect(() => {
     if (!report) return;
     let live = true;
+    setFiles(null);
     void Promise.all(Array.from({ length: reportPages(report) }, (_, i) => drawReport(sheets.current[i]!, report, i, t, locale, () => live)))
-      .then((said) => { if (live) setDrawn(said.map((x) => x ?? "")); }, () => { if (live) setNote({ ok: false, text: t("loadFailed") }); });
+      .then(async (said) => {
+        if (!live) return;
+        setDrawn(said.map((x) => x ?? ""));
+        const blobs = await Promise.all(said.map((_, i) => reportPng(sheets.current[i]!)));
+        const name = `albarrak-${report.kind}-${report.kind === "day" ? report.date : report.id}`;
+        if (live) setFiles(blobs.map((b, i) => new File([b], `${name}${blobs.length > 1 ? `-${i + 1}` : ""}.png`, { type: "image/png" })));
+      }).catch(() => { if (live) setNote({ ok: false, text: t("loadFailed") }); });
     return () => { live = false; };
   }, [report, t, locale]);
 
   if (!report) return state === "failed" ? <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={retry}>{t("retry")}</button></p> : <Skeleton height={480} />;
   const pages = reportPages(report), ready = drawn.length === pages, running = report.kind === "month" && !!report.until;
 
-  const file = async () => {
-    const blobs = await Promise.all(sheets.current.slice(0, pages).map((x) => new Promise<Blob>((ok, no) => x!.toBlob((b) => (b ? ok(b) : no(new Error("blob"))), "image/jpeg", 0.92))));
-    const jpegs = await Promise.all(blobs.map(async (b) => new Uint8Array(await b.arrayBuffer())));
-    const pdf = imagePdf(jpegs.map((jpeg, i) => ({ jpeg, width: sheets.current[i]!.width, height: sheets.current[i]!.height })));
-    return new File([pdf as BlobPart], `albarrak-${kind}-${kind === "day" ? report.date : report.id}.pdf`, { type: "application/pdf" });
+  const save = async () => {
+    const pics = files!;
+    // آيفون: لائحة المشاركة وحدها تحفظ في «الصور»، والتنزيل فيه يذهب إلى «الملفات».
+    if (isApplePhone() && navigator.canShare?.({ files: pics })) { setNote({ ok: true, text: t("saveIos") }); return share(pics); }
+    if (pics.length > 1) setNote({ ok: true, text: t("saveMany") });
+    await download(pics);
   };
-  const download = (f: File) => {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(f); a.download = f.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  const share = async (pics: File[]) => {
+    try { await navigator.share({ files: pics }); } catch (e) {
+      if ((e as Error).name === "AbortError") return; // أغلقها القارئ
+      await download(pics);
+      setNote({ ok: true, text: t("shareOff") });
+    }
   };
-  const run = async (share: boolean) => {
-    setBusy(true); setNote(null);
-    try {
-      const f = await file();
-      if (!share) download(f);
-      else if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }).catch((e: Error) => { if (e.name !== "AbortError") throw e; });
-      else { download(f); setNote({ ok: true, text: t("shareOff") }); }
-    } catch { setNote({ ok: false, text: t("loadFailed") }); }
-    setBusy(false);
-  };
+  const run = async (work: () => Promise<void>) => { setBusy(true); setNote(null); await work(); setBusy(false); };
   const post = async (body: object, done?: string) => {
     setBusy(true); setNote(null);
     const res = await apiFetch("/api/reports", { method: "POST", body: { id, ...body } }).catch(() => null);
@@ -131,8 +132,8 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
       )}
       {note && <p role={note.ok ? "status" : "alert"} className={note.ok ? c.note : c.error}>{note.text}</p>}
       <div className={c.acts}>
-        <button type="button" className={manage ? c.btn : c.btnPrimary} disabled={busy || !ready} onClick={() => void run(false)}>{t("pdf")}</button>
-        <button type="button" className={c.btn} disabled={busy || !ready} onClick={() => void run(true)}>{t("share")}</button>
+        <button type="button" className={manage ? c.btn : c.btnPrimary} disabled={busy || !files} onClick={() => void run(save)}>{t("saveImage")}</button>
+        <button type="button" className={c.btn} disabled={busy || !files} onClick={() => void run(() => share(files!))}>{t("share")}</button>
       </div>
       {Array.from({ length: pages }, (_, i) => (
         <canvas key={i} ref={(x) => { sheets.current[i] = x; }} width={REPORT_W} height={REPORT_H} className={s.sheet} role="img" data-testid="sheet" data-ready={ready}
@@ -141,6 +142,18 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
       {editing && data.goals && <Goals goals={data.goals} month={nextMonth(report.date)} busy={busy} onClose={() => setEditing(false)} onSave={async (goals) => { if (await post({ goals }, t("saved"))) setEditing(false); }} />}
     </>
   );
+}
+
+const isApplePhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+/** بمهلةٍ بين الصورتين: المتصفّح قد يُسقط الثانية إن تلاصقتا. */
+async function download(files: File[]) {
+  for (const [i, f] of files.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 600));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  }
 }
 
 const nextMonth = (iso: string) => addDays(hijriMonthDays(iso).at(-1)!, 1);
