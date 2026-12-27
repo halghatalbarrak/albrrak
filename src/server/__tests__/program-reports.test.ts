@@ -141,7 +141,80 @@ describe("التقرير الشهريّ", () => {
     await exam(HasadResult.EXCELLENT); await exam(HasadResult.PASS);
     expect((await month(boss)).exams).toBeNull(); // أقلّ من ثلاثة
     await exam(HasadResult.FAIL);
-    expect(await month(boss)).toMatchObject({ reviewFaces: 3, attendance: 75, khatm: 2, stages: 1, gifts: 1, exams: { excellent: 1, pass: 1, fail: 1 }, muddakir: null, goals: null });
+    expect(await month(boss)).toMatchObject({ reviewFaces: 3, attendance: 75, khatm: 1, stages: 1, gifts: 1, juz: null, exams: { excellent: 1, pass: 1, fail: 1 }, goals: null }); // الختمة لصاحبها مرّة
+  });
+
+  /** ينقل يوماً قرآنيّاً إلى الشهر. */
+  const move = (id: string, day: string) => prisma.quranDay.update({ where: { id }, data: { openedAt: at(day), closedAt: at(day) } });
+
+  it("مراجعة مُدَّكِر مع مراجعة الحلقات: شريحة اليوم لمن أتمّها، وورد التثبيت بأجزائه", async () => {
+    const boss = await person([Role.SUPER_ADMIN]), a = await student(days[0]!), h = await student(days[0]!, programId), k = await student(days[0]!, programId);
+    await seedMaraqiTrackForStudent(prisma, a, { units: [], linesPerDay: 7.5 });
+    await prisma.dailySession.create({ data: { studentId: a, circleId: "c", date: date(workday(days)), murajaahDone: true, murajaahCount: 6 } }); // 3 أوجه
+    await ensureMuddakirProfile(prisma, h);
+    await prisma.muddakirProfile.update({ where: { studentId: h }, data: { reviewCycleDays: 7 } });
+    await prisma.muddakirFace.createMany({ data: Array.from({ length: 21 }, (_, i) => ({ studentId: h, page: i + 1, state: "IN_REVIEW" as const, reviewEnteredOn: i < 14 ? null : date(days[10]!) })) });
+    const rows: [string, boolean][] = [[days[4]!, true], [days[5]!, false], [days[6]!, true], [days[15]!, true]]; // ومنها الجمعة
+    await prisma.muddakirDay.createMany({ data: rows.map(([d, reviewDone]) => ({ studentId: h, dayDate: date(d), reviewDone })) });
+    const slices = 2 + 2 + 3; // 14 وجهاً على 7 أيّام، ثمّ 21
+    expect((await month(boss)).reviewFaces).toBe(3 + slices);
+    // من ختم: وردان في الشهر، وورد في الشهر السابق لا يُعدّ
+    await ensureMuddakirProfile(prisma, k);
+    await prisma.muddakirProfile.update({ where: { studentId: k }, data: { phase: "TATHBIT" } });
+    await prisma.muddakirTathbitDegree.upsert({ where: { degreeNo: 1 }, create: { degreeNo: 1, dailyJuz: 1, khatmaDays: 30, khatmaCount: 3 }, update: { dailyJuz: 1, khatmaCount: 3, active: true } });
+    await prisma.muddakirRecitation.create({ data: { studentId: k, kind: "FINAL", stage: 6, passed: true, examinerId: "x", recitedOn: date(before[20]!) } });
+    await prisma.muddakirEvent.createMany({ data: [before[25]!, days[1]!, days[2]!].map((d) => ({ clientEventId: randomUUID(), studentId: k, dayDate: date(d), type: "WARD_COMPLETE", occurredAt: at(d) })) });
+    expect((await month(boss)).reviewFaces).toBe(3 + slices + 40);
+  });
+
+  it("الحضور: الحلقات والأيّام القرآنيّة معاً، والمعذور لا له ولا عليه، ومن سُجّل مرّتين في يومٍ يُعدّ مرّة", async () => {
+    const boss = await person([Role.SUPER_ADMIN]), day = workday(days, 3);
+    const [a, b, c, d] = [await student(days[0]!), await student(days[0]!, programId), await student(days[0]!, programId), await student(days[0]!, programId)];
+    const mark = (studentId: string, on: string, status: AttendanceStatus) => prisma.attendance.create({ data: { studentId, circleId: "c", date: date(on), status, recordedBy: "x" } });
+    await mark(a, workday(days), AttendanceStatus.PRESENT); await mark(a, workday(days, 1), AttendanceStatus.ABSENT_UNEXCUSED);
+    await mark(a, workday(days, 2), AttendanceStatus.ABSENT_EXCUSED); await mark(a, day, AttendanceStatus.PRE_EXCUSED);
+    expect((await month(boss)).attendance).toBe(50);
+    const { id: dayId } = await prisma.quranDay.create({ data: { openedBy: "x", openedAt: at(day), closedAt: at(day) } });
+    await prisma.quranDayAttendance.create({ data: { dayId, studentId: b, status: "PRESENT", markedBy: "x" } });
+    await prisma.quranDaySuspension.create({ data: { dayId, studentId: c, suspendedBy: "x" } });
+    await prisma.quranDayApology.create({ data: { dayId, studentId: d, reason: "عذر", submittedBy: "x", status: "ACCEPTED" } });
+    await mark(b, day, AttendanceStatus.ABSENT_UNEXCUSED); // حضر اليوم القرآنيّ نفسه
+    expect((await month(boss)).attendance).toBe(50); // 2 من 4
+    await prisma.quranDaySuspension.deleteMany();
+    expect((await month(boss)).attendance).toBe(67); // 2 من 3
+  });
+
+  it("نتائج الاختبارات والأجزاء والأهداف: حصاد الأحزاب مع الأيّام القرآنيّة", async () => {
+    const t = await team(5), id = await quranDay(t, [2, 3, 11, 0, null]), a = await student(days[0]!);
+    await move(id, days[8]!);
+    await prisma.hasad.create({ data: { studentId: a, stageId: "s", reciterId: "x", fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7, conductedAt: at(days[5]!), result: HasadResult.PASS, kind: HasadType.HIZB } });
+    const r = await month(t.boss);
+    expect(r).toMatchObject({ juz: 4, exams: { excellent: 2, pass: 2, fail: 1 }, attendance: 80 });
+    expect(r).not.toHaveProperty("muddakir");
+    await setGoals(t.boss, ID, { exams: 9 }, prisma, NOW);
+    await move(id, after[1]!);
+    expect((await month(t.boss)).goals!.rows).toEqual([{ key: "exams", done: 4, target: 9 }]);
+  });
+
+  it("لا يُعدّ شخصٌ ولا وجهٌ مرّتين بين البرامج، والمراحل من البرامج كلّها", async () => {
+    const boss = await person([Role.SUPER_ADMIN]), a = await student(before[0]!);
+    await prisma.enrollment.create({ data: { studentId: a, programId, startedAt: at(days[3]!) } });
+    await learn(a, workday(days), [1, 1, 1, 7]); // الوجه الأوّل في مراقي
+    await prisma.muddakirFace.createMany({ data: [1, 2].map((page) => ({ studentId: a, page, state: "IN_REVIEW" as const, firstMemorizedOn: date(days[20]!) })) });
+    for (const template of [CertificateTemplate.QAIDAH, CertificateTemplate.MUDDAKIR_TATHBIT, CertificateTemplate.MUDDAKIR_STAGE, CertificateTemplate.SUB_STAGE]) await prisma.certificate.create({ data: { studentId: a, template, issuedAt: at(days[3]!), verifyToken: randomUUID() } });
+    expect(await month(boss)).toMatchObject({ beneficiaries: 1, newFaces: 2, stages: 3 });
+  });
+
+  it("المنشور لا يتغيّر بتغيّر الحساب حتّى يُعاد نشره", async () => {
+    const boss = await person([Role.SUPER_ADMIN]), reader = await person([Role.TEACHER]);
+    await learn(await student(days[0]!), workday(days), [1, 1, 1, 7]);
+    // تقريرٌ نُشر قبل جمع البرامج
+    const old = { kind: "month", id: ID, date: days[0], until: null, newFaces: 9, change: null, beneficiaries: 5, reviewFaces: null, attendance: null, trend: [], khatm: 0, stages: 0, gifts: 0, exams: null, muddakir: { huffaz: 4, days: 1, juz: 7, errorsPerJuz: 2 }, goals: null };
+    await prisma.setting.create({ data: { key: `report.published:month:${ID}`, value: old } });
+    expect((await readReport(reader, "month", ID, prisma, NOW)).report).toEqual(old);
+    expect(await readReport(boss, "month", ID, prisma, NOW)).toMatchObject({ published: true, changed: true, report: { newFaces: 1 } });
+    await publishReport(boss, "month", ID, true, prisma, NOW);
+    expect((await readReport(reader, "month", ID, prisma, NOW)).report).toMatchObject({ newFaces: 1 });
   });
 
   it("أهداف الشهر التالي: ما أُدخل وحده، بتقدّمه الفعليّ", async () => {

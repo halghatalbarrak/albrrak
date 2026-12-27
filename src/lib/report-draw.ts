@@ -123,10 +123,10 @@ function headline({ p, t, n }: Ctx, value: number, lines: [string, string], chan
   } };
 }
 
-function rings({ p, t, n }: Ctx, title: string, side: string | null, marks: Marks & { short?: number }): Block {
+function rings({ p, t, n }: Ctx, title: string, side: string | null, marks: Marks & { short?: number }, max = 560): Block {
   const rows = ([["excellent", marks.excellent, C.green], ["pass", marks.pass, C.amber], ["fail", marks.fail, C.red], ["short", marks.short ?? 0, C.grey]] as const).filter(([k, v]) => k !== "short" || v > 0);
   const total = rows.reduce((a, r) => a + r[1], 0);
-  return { h: 424, max: 560, draw: (y, h) => {
+  return { h: 424, max, draw: (y, h) => {
     p.card(y, h);
     const top = y + (h - 424) / 2, cx = p.x(238), cy = top + 246, { c } = p;
     p.heading(title, side, top + 54);
@@ -198,15 +198,19 @@ function bars({ p, t, n }: Ctx, trend: MonthReport["trend"]): Block {
   } };
 }
 
-function goals({ p, t, n, locale }: Ctx, g: NonNullable<MonthReport["goals"]>): Block {
-  const name = { faces: "goalFaces", exams: "goalExams", students: "goalStudents" } as const;
+/** نُشر قبل جمع البرامج: قسم مُدَّكِر منفصل، والاختبارات للأحزاب وحدها. */
+const beforeMerge = (r: MonthReport) => r.muddakir !== undefined;
+
+function goals({ p, t, n, locale }: Ctx, g: NonNullable<MonthReport["goals"]>, old: boolean): Block {
+  const name = { faces: "goalFaces", exams: old ? "exams" : "goalExams", students: "goalStudents" } as const;
   const base = 110 + g.rows.length * 87;
-  return { h: base, max: 540, draw: (y, h) => {
+  return { h: base, max: old ? 540 : 850, draw: (y, h) => {
     p.card(y, h);
-    const top = y + (h - base) / 2, w = WIDTH - 80;
+    // ما زاد من الارتفاع يباعد بين الأهداف.
+    const step = old ? 87 : Math.min(180, 87 + ((h - base) * 0.6) / g.rows.length), top = y + (h - base - (step - 87) * g.rows.length) / 2, w = WIDTH - 80;
     p.heading(fill(t("goalsOf"), { month: monthName(g.date, locale) }), g.until && fill(t("until"), { date: hijriDayMonth(g.until, locale) }), top + 53);
     g.rows.forEach((r, i) => {
-      const ry = top + 128 + i * 87, done = Math.min(1, r.done / r.target) * w;
+      const ry = top + 128 + i * step + (step - 87) / 2, done = Math.min(1, r.done / r.target) * w;
       p.text(t(name[r.key]), INNER, ry, { size: 30, max: 560 });
       p.text(fill(t("doneOf"), { n: n(r.done), of: n(r.target) }), REPORT_W - INNER, ry, { size: 27, weight: 700, align: "end", max: 330 });
       p.box(INNER, ry + 28, w, 20, 10, C.track);
@@ -258,7 +262,7 @@ function monthPage(k: Ctx, r: MonthReport) {
     ...(r.newFaces === null ? [] : [headline(k, r.newFaces, [counted(r.newFaces, "newFace", locale), t("memorizedLine")], r.change === null ? null : { value: r.change, text: percent(Math.abs(r.change), locale), since: t("sinceMonth") })]),
     ...strip(k, [r.beneficiaries === null ? null : [n(r.beneficiaries), t("beneficiaries")], r.reviewFaces === null ? null : [n(r.reviewFaces), t("reviewed")], r.attendance === null ? null : [percent(r.attendance, locale), t("attendancePct")]]),
     ...(r.trend.length > 1 && r.trend.some((x) => x.faces) ? [bars(k, r.trend)] : []),
-    ...strip(k, [[n(r.khatm), t("khatm")], [n(r.stages), t("stages")], [n(r.gifts), t("gifts")]]),
+    ...strip(k, [[n(r.khatm), t("khatm")], [n(r.stages), t("stages")], [n(r.gifts), t("gifts")], typeof r.juz === "number" ? [n(r.juz), t("juzTile")] : null]),
   ], r.newFaces === null ? 600 : 500);
 }
 
@@ -270,9 +274,9 @@ function monthNext(k: Ctx, r: MonthReport) {
   p.text(t("page2"), REPORT_W / 2, 100, { size: 60, weight: 700, color: C.hero, align: "center", max: 960 });
   p.text(`${t("monthTitle")} · ${monthTitle(r, k)}`, REPORT_W / 2, 163, { size: 28, color: C.goldText, align: "center", max: 960 });
   flow([
-    ...(r.exams ? [rings(k, t("exams"), counted(r.exams.excellent + r.exams.pass + r.exams.fail, "exam", locale), r.exams)] : []),
+    ...(r.exams ? [rings(k, t(beforeMerge(r) ? "exams" : "results"), counted(r.exams.excellent + r.exams.pass + r.exams.fail, "exam", locale), r.exams, beforeMerge(r) ? 560 : 640)] : []),
     ...(r.muddakir ? [muddakir(k, r.muddakir)] : []),
-    ...(r.goals ? [goals(k, r.goals)] : []),
+    ...(r.goals ? [goals(k, r.goals, beforeMerge(r))] : []),
   ], 290);
 }
 
