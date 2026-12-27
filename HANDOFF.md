@@ -559,3 +559,4 @@
 - مدموج ✅ PR #419: تقريرا اليوم القرآنيّ والشهر (`docs/PROGRAM_REPORTS.md`، `src/server/program-reports.ts`، `/reports`): أرقامٌ بلا أسماء، ونشرٌ من المدير، وPDF. بلا ترحيل.
 - مدموج ✅ PR #420: حال كلّ محادثة في «الاعتذار والإيقاف» (`chatStatuses` في `src/server/suspension-chat.ts`): أربع حالات مشتركة، وتصفية، وتحديثٌ كلّ 30 ثانية. بلا ترحيل.
 - مدموج ✅ PR #421: «حفظ صورة» ومشاركة الصورة بدل PDF في `/reports` (`reportPng` في `src/lib/report-draw.ts`). بلا ترحيل.
+- مدموج ✅ PR #423: شعار جمعية تعلّم ثمّ البراك في كلّ التقارير وما يُطبع أو يُحفظ صورة (`src/lib/report-logos.ts`، `src/components/ReportLogos.tsx`). بلا ترحيل. الملفّ الوارد منخفض الدقّة (217×114). ومعلَّق: خطوط صورة الشهادة `public/fonts` محذوفة منذ #211.
