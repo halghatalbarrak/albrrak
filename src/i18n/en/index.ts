@@ -53,6 +53,7 @@ export { hafizReportEn as hafizReport } from "./hafiz-report";
 export { expelEn as expel } from "./expel";
 export { listenersEn as listeners } from "./listeners";
 export { muddakirOverviewEn as muddakirOverview } from "./muddakir-overview";
+export { hafizFollowEn as hafizFollow } from "./hafiz-follow";
 export { placementEn as placement } from "./placement";
 export { kidEn as kid } from "./kid";
 export { homeScreenEn as homeScreen } from "./homeScreen";

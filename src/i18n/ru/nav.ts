@@ -69,6 +69,7 @@ export const navRu: Record<NavKey, string> = {
   tabMuddakirOverview: "Обзор",
   tabMuddakirRecords: "Данные хафизов",
   tabMuddakirHafiz: "Хафизы",
+  tabMuddakirFollow: "Успехи хафизов",
   tabMuddakirStaff: "Сотрудники",
   tabQuranDay: "День Корана",
   tabQuranDayAbsence: "Извинения",

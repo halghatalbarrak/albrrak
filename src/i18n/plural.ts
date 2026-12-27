@@ -58,7 +58,20 @@ const UNITS = {
     ar: { one: "حافظ واحد", two: "حافظين", few: "{n} حفّاظ", many: "{n} حافظاً", other: "{n} حافظ" },
     en: { one: "{n} hafiz", other: "{n} huffaz" }, ru: { one: "{n} хафиза", other: "{n} хафизов" },
   },
+  // «وجه في اليوم».
+  faceOf: {
+    ar: { one: "وجه", two: "وجهان", few: "{n} أوجه", many: "{n} وجهاً", other: "{n} وجه" },
+    en: { one: "{n} page", other: "{n} pages" }, ru: { one: "{n} страница", few: "{n} страницы", many: "{n} страниц", other: "{n} страницы" },
+  },
   // بلا العدد: يُكتب كبيراً وحده.
+  faceLearned: {
+    ar: { one: "وجه حفظه", two: "وجهان حفظهما", few: "أوجه حفظها", many: "وجهاً حفظها", other: "وجه حفظه" },
+    en: { one: "page memorised", other: "pages memorised" }, ru: { one: "страница выучена", few: "страницы выучено", many: "страниц выучено", other: "страницы выучено" },
+  },
+  dayInRow: {
+    ar: { one: "يوم متتالٍ", two: "يومان متتاليان", few: "أيام متتالية", many: "يوماً متتالياً", other: "يوم متتالٍ" },
+    en: { one: "day in a row", other: "days in a row" }, ru: { one: "день подряд", few: "дня подряд", many: "дней подряд", other: "дня подряд" },
+  },
   juzHeard: {
     ar: { one: "جزء من القرآن", two: "جزءان من القرآن", few: "أجزاء من القرآن", many: "جزءاً من القرآن", other: "جزء من القرآن" },
     en: { other: "juz of the Quran" }, ru: { one: "джуз Корана", few: "джуза Корана", many: "джузов Корана", other: "джуза Корана" },
