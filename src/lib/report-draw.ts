@@ -5,6 +5,7 @@ import { DECOR } from "./brand-assets";
 import { hijriParts } from "./hijri-month";
 import type { Locale } from "./locale";
 import type { DayReport, Marks, MonthReport, ProgramReport } from "./program-reports";
+import { drawLogos, LOGO_SOURCES, logosWidth, type LogoPair } from "./report-logos";
 import { fill, hijriDayMonth, hijriMonthYear, num, percent, weekday } from "./ui-format";
 
 export const REPORT_W = 1080, REPORT_H = 1920;
@@ -23,8 +24,9 @@ interface Style { size: number; weight?: number; color?: string; align?: Align; 
 interface Block { h: number; max: number; draw: (y: number, h: number) => void }
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("image")); i.src = src; });
-let art: Promise<[HTMLImageElement, HTMLImageElement, HTMLImageElement]> | null = null;
-const loadArt = () => (art ??= Promise.all([load(DECOR.homeRehal), load("/png/logo.png"), load(DECOR.divider)]).catch((e) => { art = null; throw e; }));
+interface Art { photo: HTMLImageElement; divider: HTMLImageElement; logos: LogoPair }
+let art: Promise<Art> | null = null;
+const loadArt = () => (art ??= Promise.all([DECOR.homeRehal, DECOR.divider, ...LOGO_SOURCES].map(load)).then(([photo, divider, a, b]): Art => ({ photo: photo!, divider: divider!, logos: [a!, b!] })).catch((e) => { art = null; throw e; }));
 
 /** قلمٌ يعرف اتّجاه اللغة: المواضع من جهة البداية (اليمين في العربيّة)، ويجمع ما كتبه نصّاً لقارئ الشاشة. */
 class Pen {
@@ -68,7 +70,7 @@ class Pen {
   }
 }
 
-interface Ctx { p: Pen; t: Txt; locale: Locale; n: (x: number) => string; art: [HTMLImageElement, HTMLImageElement, HTMLImageElement] }
+interface Ctx { p: Pen; t: Txt; locale: Locale; n: (x: number) => string; art: Art }
 const fixed = (x: number, k: Ctx) => k.n(x).match(/[.,]\d$/) ? k.n(x) : k.n(x) + (k.locale === "ru" ? ",0" : ".0");
 
 /** يوزّع ما بقي من الصفحة على الأقسام القابلة للتمدّد بالتساوي. */
@@ -84,8 +86,15 @@ function flow(blocks: Block[], top: number) {
   blocks.forEach((b, i) => { const h = b.h + extra[i]!; b.draw(y, h); y += h + GAP; });
 }
 
-function hero({ p, t, art: [photo, logo] }: Ctx, title: string, sub: string) {
-  const { c } = p, h = 560, ph = (photo.height / photo.width) * REPORT_W;
+/** شعار «تعلّم» ثمّ البراك من اليمين. `center`: وسط الصفحة، وإلّا في يمينها في كلّ لغة (في اليسار الفانوس). */
+function logos({ p, t, art }: Ctx, y: number, h: number, center = false) {
+  const w = logosWidth(art.logos, h);
+  drawLogos(p.c, art.logos, center ? (REPORT_W - w) / 2 : REPORT_W - PAD - w, y, h, C.logo, C.track);
+  p.said.push(t("taallum"), t("brand"));
+}
+
+function hero(k: Ctx, title: string, sub: string) {
+  const { p, art: { photo } } = k, { c } = p, h = 560, ph = (photo.height / photo.width) * REPORT_W;
   c.save();
   c.beginPath(); c.rect(0, 0, REPORT_W, h); c.clip();
   c.drawImage(photo, 0, -150, REPORT_W, ph);
@@ -93,11 +102,7 @@ function hero({ p, t, art: [photo, logo] }: Ctx, title: string, sub: string) {
   shade.addColorStop(0, C.veil1); shade.addColorStop(0.2, C.veil2); shade.addColorStop(0.55, C.veil3); shade.addColorStop(0.8, C.veil4); shade.addColorStop(1, C.veil5);
   c.fillStyle = shade; c.fillRect(0, 0, REPORT_W, h);
   c.restore();
-  // يميناً في كلّ لغة: في اليسار الفانوس.
-  const right = (d: number, w = 0) => (p.rtl ? d : REPORT_W - d - w);
-  p.box(right(PAD, 84), 40, 84, 84, 22, C.logo);
-  c.drawImage(logo, 208, 4, 232, 306, REPORT_W - PAD - 68, 47.5, 52, 69); // رمز الشعار بلا كتابته الصغيرة
-  p.text(t("brand"), right(PAD + 102), 82, { size: 30, weight: 500, color: C.hero, align: p.rtl ? "start" : "end" });
+  logos(k, 40, 116);
   p.text(title, REPORT_W / 2, 326, { size: 84, weight: 700, color: C.hero, align: "center", max: 940 });
   p.text(sub, REPORT_W / 2, 408, { size: 31, color: C.goldText, align: "center", max: 940 });
 }
@@ -232,7 +237,7 @@ function muddakir(k: Ctx, m: NonNullable<MonthReport["muddakir"]>): Block {
 
 const monthName = (iso: string, locale: Locale) => hijriMonthYear(iso, locale).replace(/\s\d+$/, "");
 
-function footer({ p, t, art: [, , divider] }: Ctx) {
+function footer({ p, t, art: { divider } }: Ctx) {
   const w = 330, h = (divider.height / divider.width) * w;
   p.c.drawImage(divider, (REPORT_W - w) / 2, 1846 - h / 2, w, h);
   p.text(t("issued"), REPORT_W / 2, 1880, { size: 22, color: C.soft, align: "center" });
@@ -266,14 +271,15 @@ const second = (r: ProgramReport): r is MonthReport => r.kind === "month" && !!(
 
 function monthNext(k: Ctx, r: MonthReport) {
   const { p, t, locale } = k;
-  p.c.fillStyle = C.night; p.c.fillRect(0, 0, REPORT_W, 250);
-  p.text(t("page2"), REPORT_W / 2, 100, { size: 60, weight: 700, color: C.hero, align: "center", max: 960 });
-  p.text(`${t("monthTitle")} · ${monthTitle(r, k)}`, REPORT_W / 2, 163, { size: 28, color: C.goldText, align: "center", max: 960 });
+  p.c.fillStyle = C.night; p.c.fillRect(0, 0, REPORT_W, 366);
+  logos(k, 36, 104, true);
+  p.text(t("page2"), REPORT_W / 2, 242, { size: 60, weight: 700, color: C.hero, align: "center", max: 960 });
+  p.text(`${t("monthTitle")} · ${monthTitle(r, k)}`, REPORT_W / 2, 310, { size: 28, color: C.goldText, align: "center", max: 960 });
   flow([
     ...(r.exams ? [rings(k, t("exams"), counted(r.exams.excellent + r.exams.pass + r.exams.fail, "exam", locale), r.exams)] : []),
     ...(r.muddakir ? [muddakir(k, r.muddakir)] : []),
     ...(r.goals ? [goals(k, r.goals)] : []),
-  ], 290);
+  ], 400);
 }
 
 /** كم صفحةً لهذا التقرير. الثانية تُحذف إن لم يبقَ فيها قسم. */

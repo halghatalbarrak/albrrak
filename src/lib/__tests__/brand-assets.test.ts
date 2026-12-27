@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { BadgeConditionKind } from "@prisma/client";
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,8 @@ import { brandImagesAr } from "@/i18n/ar/brand-images";
 import { sectionHeroAr } from "@/i18n/ar/section-hero";
 import { BRAND_ASSETS, BRAND_ASSET_KEYS, badgeAsset, DECOR, fitsAsset, getBrandAsset } from "../brand-assets";
 import { readImageInfo } from "../image-info";
+import { LOGO_SOURCES } from "../report-logos";
+import { buildCertificateHtml } from "@/server/certificate";
 
 const PUBLIC = path.join(process.cwd(), "public");
 
@@ -45,6 +48,21 @@ describe("سجلّ صور المنصّة", () => {
   it("لكلّ نوع وسامٍ صورة، والمجهول يبقى برمزه", () => {
     for (const k of Object.values(BadgeConditionKind)) expect(badgeAsset(k), k).toMatch(/^badge\./);
     for (const k of [undefined, "", "OTHER", "constructor"]) expect(badgeAsset(k)).toBeNull();
+  });
+});
+
+describe("شعارا التقارير", () => {
+  it("«تعلّم» أوّلاً كما ورد (بلا تكبيرٍ ولا قصٍّ آخر)، ثمّ البراك", () => {
+    expect(LOGO_SOURCES).toEqual(["/brand/taallum.png", "/png/logo.png"]);
+    expect(readImageInfo(readFileSync(path.join(PUBLIC, LOGO_SOURCES[0])))).toMatchObject({ width: 217, height: 114 });
+  });
+  it("الشهادة تحمل الشعارين بترتيبهما", async () => {
+    const fontsDir = mkdtempSync(path.join(tmpdir(), "fonts-"));
+    for (const w of ["Regular", "SemiBold", "Bold"]) writeFileSync(path.join(fontsDir, `IBMPlexSansArabic-${w}.ttf`), "");
+    const html = await buildCertificateHtml({ recipientName: "تجربة", template: "KHATM", isExcellent: false, token: "T", verifyUrl: "https://x.test/T", issuedAtIso: "2026-12-27" }, { fontsDir });
+    const [a, b] = LOGO_SOURCES.map((x) => html.indexOf(readFileSync(path.join(PUBLIC, x)).toString("base64")));
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a!);
   });
 });
 

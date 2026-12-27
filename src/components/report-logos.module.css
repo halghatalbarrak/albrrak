@@ -1,0 +1,10 @@
+/* لوحٌ أبيض في الليل والنهار: الشعاران بألوانهما. و«تعلّم» يميناً في كلّ لغة. */
+.logos { direction:rtl; display:flex; align-items:center; gap:12px; width:max-content; max-width:100%; box-sizing:border-box; margin:0 auto 12px; padding:10px 14px; border-radius:14px; background:#fff; break-inside:avoid; break-after:avoid; }
+.logos img { display:block; width:auto; height:60px; }
+.logos i { align-self:stretch; width:1px; margin:6px 0; background:#e3d9c6; }
+.print { display:none; }
+@media print {
+  .logos { padding-block:0; }
+  .logos.print { display:flex; }
+  :global(.appshell):has([data-report-logos]) .print { display:none; }
+}

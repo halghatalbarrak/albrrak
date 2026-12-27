@@ -6,6 +6,7 @@ import { fill, INTL } from "@/lib/ui-format";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
+import { ReportLogos } from "@/components/ReportLogos";
 import { ui, sp } from "@/components/ui";
 import { useT, useLocale } from "@/i18n/useT";
 
@@ -72,6 +73,7 @@ export default function BusListPage() {
 
   return (
     <div style={{ fontFamily: ui.font, padding: "2rem", maxWidth: 900, margin: "0 auto" }}>
+      <ReportLogos />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: sp(5) }}>
         <h1 style={{ margin: 0, fontSize: ui.text.xl, fontWeight: 700 }}>
           {event.nameAr} — {t("busListPageTitle")}

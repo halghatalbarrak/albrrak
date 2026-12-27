@@ -75,6 +75,7 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   await expect(page.getByRole("combobox")).toHaveValue("1448-06"); // آخر شهرٍ اكتمل
   await expect(sheet(page).first()).toHaveAttribute("aria-label", /1,240.*▲ 12% عن الشهر السابق.*206.*9,860.*91%.*جمادى 2/);
   await expect(sheet(page).last()).toHaveAttribute("aria-label", /71 اختباراً.*20 حافظاً.*430.*أهداف رجب.*حتى 17 رجب.*760 من 1,300/);
+  for (const x of await sheet(page).all()) await expect(x).toHaveAttribute("aria-label", /جمعية تعلّم للقرآن وعلومه – فرع المدينة المنورة، حلقات مسجد البراك/);
   await shot(page, "report-month");
   const files: Download[] = [];
   page.on("download", (d) => files.push(d));

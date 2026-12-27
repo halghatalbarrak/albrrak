@@ -75,6 +75,9 @@ function fontFace(fontsDir: string, weight: number, file: string): string {
   return `@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:${weight};src:url(data:font/ttf;base64,${b64}) format('truetype');}`;
 }
 
+/** شعار «تعلّم» مُضمَّناً. إن غاب ملفّه فشل الإصدار بدل شهادةٍ بشعارٍ واحد تُحفظ للأبد. */
+const taallumDataUrl = () => `data:image/png;base64,${readFileSync(path.join(process.cwd(), "public", "brand", "taallum.png")).toString("base64")}`;
+
 /** شعار المنصّة مُضمَّناً (base64) — نُفضّل logo.png (خلفية شفّافة) على logo.jpeg. */
 function logoDataUrl(): string {
   const candidates: ReadonlyArray<readonly [string, string]> = [
@@ -179,7 +182,9 @@ body{font-family:var(--font);color:var(--text);}
 .sec{display:flex;flex-direction:column;align-items:center;width:100%;}
 
 .basmala{font-size:18px;font-weight:700;color:#8C6A3D;margin-bottom:2px;}
-.logo{height:100px;width:auto;object-fit:contain;margin-bottom:2px;}
+.logos{display:flex;align-items:center;gap:16px;background:#fff;border-radius:10px;padding:8px 16px;margin:4px 0 2px;}
+.logos img{height:80px;width:auto;}
+.logos i{align-self:stretch;width:1px;margin:8px 0;background:var(--line);opacity:.5;}
 
 .banner{position:relative;margin:5px 0 1px;background:var(--brown);color:#F3E4C2;
   padding:6px 28px;font-size:22px;font-weight:700;letter-spacing:8px;border-radius:2px;
@@ -233,7 +238,7 @@ body{font-family:var(--font);color:var(--text);}
     <!-- الصدر -->
     <div class="sec">
       <div class="basmala">بسم الله الرحمن الرحيم</div>
-      ${logo ? `<img class="logo" src="${logo}" alt="" />` : ""}
+      <div class="logos"><img src="${taallumDataUrl()}" alt="" />${logo ? `<i></i><img src="${logo}" alt="" />` : ""}</div>
       <div class="banner"><span>شهادة</span></div>
       <div class="headline gold">${esc(headline)}</div>
       <div class="uline"></div>

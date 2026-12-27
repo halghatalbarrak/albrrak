@@ -1,5 +1,6 @@
 import { marketAr } from "@/i18n/ar/market"; // الإعلان عربيٌّ دائماً: يُنشر لأهل الحلقات
 import { arNum } from "./format";
+import { drawLogos, LOGO_SOURCES, logosWidth } from "./report-logos";
 
 // إعلان الثمرة: صورةٌ 1080×1350. ألوانه من صنف ‎.ad‎ في baydar.module.css فلا يتبدّل بوضع الليل.
 
@@ -46,7 +47,7 @@ function text(c: CanvasRenderingContext2D, value: string, o: { y: number; size: 
 export async function drawFruitAd(canvas: HTMLCanvasElement, d: FruitAdData, live: () => boolean): Promise<void> {
   const css = getComputedStyle(canvas), v = (name: string) => css.getPropertyValue(name).trim();
   const font = css.fontFamily;
-  const [logo, photo] = await Promise.all([load("/png/logo.png"), load(d.photo), fontReady(`700 40px ${font}`, d.name), fontReady(`600 40px ${font}`, d.phrase)]);
+  const [photo, first, second] = await Promise.all([load(d.photo), ...LOGO_SOURCES.map(load), fontReady(`700 40px ${font}`, d.name), fontReady(`600 40px ${font}`, d.phrase)]);
   if (!live()) return;
   const c = canvas.getContext("2d")!;
   c.direction = "rtl"; c.textAlign = "center"; c.textBaseline = "middle";
@@ -57,8 +58,8 @@ export async function drawFruitAd(canvas: HTMLCanvasElement, d: FruitAdData, liv
   c.strokeStyle = v("--ad-gold"); c.lineWidth = 4;
   c.beginPath(); c.roundRect(28, 28, AD_W - 56, AD_H - 56, 44); c.stroke();
 
-  const lh = 170, lw = (logo.width / logo.height) * lh;
-  c.drawImage(logo, (AD_W - lw) / 2, 58, lw, lh);
+  const logos = [first!, second!] as const, lh = 122;
+  drawLogos(c, logos, (AD_W - logosWidth(logos, lh)) / 2, 58, lh, v("--ad-card"), v("--ad-bottom"));
 
   // صورة الثمرة كما رُفعت: كاملةً بلا قصٍّ ولا تعديل.
   const box = { x: 90, y: 256, w: AD_W - 180, h: 590 };

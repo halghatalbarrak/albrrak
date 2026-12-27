@@ -184,6 +184,8 @@ test("المدير يفتح اليوم ويغلقه، ويقرأ التقرير 
   await page.emulateMedia({ media: "print" });
   await expect(report).toBeVisible();
   await expect(page.getByTestId("day-state")).toBeHidden();
+  await expect(page.getByTestId("report-logos").getByRole("img")).toHaveCount(2);
+  await expect(page.getByTestId("print-logos")).toBeHidden();
   await page.emulateMedia({ media: "screen" });
   await press(page, "إغلاق اليوم القرآنيّ");
   await expect(page.getByTestId("closing")).toContainText("لن يُوقَف أحد");

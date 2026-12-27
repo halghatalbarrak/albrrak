@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import type { JourneyProfile } from "@/server/student-journey";
 import { BadgeIcon } from "@/components/BadgeIcon";
 import { KhatmCard } from "@/components/Khatm";
+import { ReportLogos } from "@/components/ReportLogos";
 import { StudentRecord } from "@/components/StudentRecord";
 import { useLoad } from "@/lib/useLoad";
 import { Skeleton } from "@/components/ui";
@@ -47,7 +48,7 @@ export function StudentFile({ id, canReveal }: { id: string; canReveal: boolean 
 
   return (
     <div className={s.file} data-testid="student-file">
-      <div style={{ marginTop: 12 }}><KhatmCard khatm={p.khatm} /></div>
+      <div style={{ marginTop: 12 }}><ReportLogos /><KhatmCard khatm={p.khatm} /></div>
       <dl className={s.facts}>
         {fact(t("joinedOn"), p.joinedOn && day(p.joinedOn))}
         {fact(t("circle"), p.circleName)}

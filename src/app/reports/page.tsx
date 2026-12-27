@@ -136,7 +136,7 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
         <button type="button" className={c.btn} disabled={busy || !files} onClick={() => void run(() => share(files!))}>{t("share")}</button>
       </div>
       {Array.from({ length: pages }, (_, i) => (
-        <canvas key={i} ref={(x) => { sheets.current[i] = x; }} width={REPORT_W} height={REPORT_H} className={s.sheet} role="img" data-testid="sheet" data-ready={ready}
+        <canvas key={i} ref={(x) => { sheets.current[i] = x; }} width={REPORT_W} height={REPORT_H} className={s.sheet} role="img" data-testid="sheet" data-report-logos="" data-ready={ready}
           aria-label={`${fill(t("pageOf"), { n: num(i + 1, locale), of: num(pages, locale) })}: ${drawn[i] ?? ""}`} />
       ))}
       {editing && data.goals && <Goals goals={data.goals} month={nextMonth(report.date)} busy={busy} onClose={() => setEditing(false)} onSave={async (goals) => { if (await post({ goals }, t("saved"))) setEditing(false); }} />}

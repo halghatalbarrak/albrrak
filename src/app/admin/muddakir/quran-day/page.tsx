@@ -8,6 +8,7 @@ import type { ClosingRow } from "@/server/quran-day-absence";
 import { AppShell, Modal, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { QuranDayRecord } from "@/components/QuranDayRecord";
+import { ReportLogos } from "@/components/ReportLogos";
 import { useDataText } from "@/i18n/useDataText";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -98,6 +99,7 @@ function Director() {
                 <button type="button" className={c.btn} disabled={!data.hafiz.length} onClick={() => window.print()}>{t("print")}</button>
                 {shown.closedAt && <Link className={c.btnPrimary} href={`/reports?day=${shown.id}`}>{t("shareReport")}</Link>}
               </div>
+              <ReportLogos />
               <h2 className={s.title}>{fill(t("report"), { date: date(shown.openedAt) })}</h2>
               {data.hafiz.length === 0 && <p className={c.empty}>{t(shown.live ? "liveReportNone" : "reportNone")}</p>}
               {data.hafiz.map((h) => {
