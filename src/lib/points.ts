@@ -71,6 +71,10 @@ export function dailyPoints(days: readonly DailyInput[], v: PointsValues): { ent
 
 // ── اليوم القرآنيّ ──
 
+/** أخطاء الجزء: إلى `excellent` مميز، وإلى `pass` ناجح، وما زاد غير متقن. */
+export interface MasteryLimits { excellent: number; pass: number }
+export const masteryLimits = (v: PointsValues): MasteryLimits => ({ excellent: v.excellentPerJuz, pass: v.passPerJuz });
+
 /** تقييم ما سُمّع في اليوم كلّه. الحدّ من عدد الأجزاء. */
 export function quranDayPoints(juz: number, errors: number, v: PointsValues): { code: "EXCELLENT" | "PASS" | "FAIL" | "SHORT"; amount: number; facts: Facts } {
   const heard = Math.round(juz * 100) / 100;

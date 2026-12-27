@@ -65,7 +65,8 @@ test("الحافظ: رصيده ومداومته، وكلّ حركةٍ بسببه
   await fits(page);
   await shot(page, "hafiz");
   await page.getByRole("button", { name: /كيف أكسب/ }).click();
-  await expect(page.getByTestId("points-how")).toContainText("مميز: الأخطاء 2 أو أقل لكل جزء");
+  await expect(page.getByTestId("points-how")).toContainText("خطآن فأقل في الجزء");
+  await expect(page.getByTestId("points-how")).toContainText("اليوم القرآني: غير متقنأكثر من 10 أخطاء في الجزء0");
   await expect(page.getByTestId("points-how")).not.toContainText("حصاد الحزب");
   await fits(page);
   await shot(page, "hafiz-how");

@@ -140,6 +140,7 @@ export default function MuddakirOverviewPage() {
 
         <section className={h.card} data-testid="quran-day">
           <div className={h.head}><h2>{t("qdTitle")}</h2></div>
+          <p className={c.sub}>{t("qdWhen")}</p>
           <div className={s.line}>
             <span>{d.quranDay.open ? t("qdOpen") : d.quranDay.next ? bothCalendars(d.quranDay.next, locale) : t("qdNone")}</span>
             {d.quranDay.open

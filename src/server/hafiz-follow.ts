@@ -1,6 +1,8 @@
 import type { PrismaClient, Role } from "@prisma/client";
 
+import type { MasteryLevel } from "@/i18n/mastery";
 import { MARK, PERIODS } from "@/lib/hafiz-follow";
+import { masteryLimits, quranDayPoints, type MasteryLimits, type PointsValues } from "@/lib/points";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, type QuranDayType } from "@/lib/muddakir";
 import { aerr } from "./errors";
@@ -11,6 +13,7 @@ import { muddakirCaps } from "./muddakir-staff";
 import { dailyInputs } from "./points-daily";
 import { liveEntries } from "./points-ledger";
 import { heardOf } from "./points-quran-day";
+import { pointsValues } from "./points-values";
 import { memorizedHizb } from "./quran-day-memorized";
 import { quranDayRecords } from "./quran-day-record";
 
@@ -35,8 +38,9 @@ export interface HafizJourney {
   review: string;
   /** يوم حفظ كلّ وجهٍ حفظه في البرنامج. */
   learned: string[];
-  /** الأيّام القرآنيّة التي سُئل فيها، الأحدث أوّلاً، بلا ما اعتذر عنه. */
-  quranDays: { on: string; attended: boolean; juz: number; errors: number }[];
+  /** الأيّام القرآنيّة كلّها التي سُئل فيها، الأحدث أوّلاً، بلا ما اعتذر عنه. `level` null: لم يُسمَّع له أو لم يبلغ المقدار. */
+  quranDays: { on: string; attended: boolean; juz: number; errors: number; level: MasteryLevel | null }[];
+  limits: MasteryLimits;
   /** «تقرير الحافظ» الكامل للإدارة وحدها. */
   report: boolean;
 }
@@ -67,18 +71,23 @@ export async function getHafizFollow(actor: Actor, db: PrismaClient = prisma, no
   };
 }
 
-/** ما سُمّع له في كلّ يومٍ قرآنيّ: كما قُيّد في كشف نقاطه، وما لم يُقيَّد فبالقاعدة نفسها. */
-async function heardBy(db: PrismaClient, studentId: string): Promise<(dayId: string) => { juz: number; errors: number }> {
+const LEVEL: Record<string, MasteryLevel | undefined> = { EXCELLENT: "excellent", PASS: "pass", FAIL: "fail" };
+type Heard = Pick<HafizJourney["quranDays"][number], "juz" | "errors" | "level">;
+
+/** ما سُمّع له في كلّ يومٍ قرآنيّ ومستواه: كما قُيّد في كشف نقاطه، وما لم يُقيَّد فبالقاعدة نفسها. */
+async function heardBy(db: PrismaClient, studentId: string, values: PointsValues): Promise<(dayId: string) => Heard> {
   const [events, entries] = await Promise.all([
     db.quranDayEvent.findMany({ where: { studentId }, orderBy: { seq: "asc" } }), liveEntries(db, { studentId, rule: "QURAN_DAY" }),
   ]);
-  const factsOf = new Map(entries.map((e) => [e.ref, e.facts as { juz: number; errors: number }]));
+  const entryOf = new Map(entries.map((e) => [e.ref, e]));
   // الأحزاب لا تُقرأ إلّا لتسميعٍ لم يُقيَّد.
-  const loose = events.filter((e) => !factsOf.has(e.dayId)), memorized = loose.length ? await memorizedHizb(db, [studentId]) : null;
+  const loose = events.filter((e) => !entryOf.has(e.dayId)), memorized = loose.length ? await memorizedHizb(db, [studentId]) : null;
   return (dayId) => {
-    const facts = factsOf.get(dayId), mine = loose.filter((e) => e.dayId === dayId);
-    if (facts) return { juz: facts.juz, errors: facts.errors };
-    return memorized && mine.length ? heardOf(mine.map((e) => ({ ...e, type: e.type as QuranDayType })), memorized, studentId) : { juz: 0, errors: 0 };
+    const entry = entryOf.get(dayId), mine = loose.filter((e) => e.dayId === dayId);
+    if (entry) { const { juz, errors } = entry.facts as { juz: number; errors: number }; return { juz, errors, level: LEVEL[entry.code] ?? null }; }
+    if (!memorized || !mine.length) return { juz: 0, errors: 0, level: null };
+    const { juz, errors } = heardOf(mine.map((e) => ({ ...e, type: e.type as QuranDayType })), memorized, studentId);
+    return { juz, errors, level: LEVEL[quranDayPoints(juz, errors, values).code] ?? null };
   };
 }
 
@@ -86,11 +95,11 @@ export async function getHafizJourney(actor: Actor, studentId: string, db: Prism
   const { manage, rows } = await visible(actor, db);
   const h = rows.find((x) => x.studentId === studentId);
   if (!h) throw aerr("notAuthorizedInMuddakir");
-  const today = makkahDayDate(now);
+  const today = makkahDayDate(now), values = await pointsValues(db);
   const [days, inputs, faces, records, heard, profile, first] = await Promise.all([
     hafizDays(studentId, null, db, now), dailyInputs(db, studentId, now, null),
     db.muddakirFace.findMany({ where: { studentId, firstMemorizedOn: { not: null } }, select: { firstMemorizedOn: true } }),
-    quranDayRecords([studentId], false, db), heardBy(db, studentId),
+    quranDayRecords([studentId], false, db), heardBy(db, studentId, values),
     db.muddakirProfile.findUniqueOrThrow({ where: { studentId }, select: { phase: true } }),
     db.enrollment.findFirst({ where: { studentId, program: { key: "MUDDAKIR" } }, orderBy: { startedAt: "asc" }, select: { startedAt: true } }),
   ]);
@@ -107,6 +116,7 @@ export async function getHafizJourney(actor: Actor, studentId: string, db: Prism
     review: strip(today, length, new Map(review)),
     learned: faces.map((f) => isoOf(f.firstMemorizedOn!)).filter((d) => d >= joined).sort().reverse(),
     quranDays: records.get(studentId)!.days.filter((d) => d.status !== "APOLOGISED").map((d) => ({ on: makkahDayDate(new Date(d.at)), attended: d.status === "ATTENDED", ...heard(d.dayId) })),
+    limits: masteryLimits(values),
     report: manage,
   };
 }

@@ -76,6 +76,19 @@ const UNITS = {
     ar: { one: "جزء من القرآن", two: "جزءان من القرآن", few: "أجزاء من القرآن", many: "جزءاً من القرآن", other: "جزء من القرآن" },
     en: { other: "juz of the Quran" }, ru: { one: "джуз Корана", few: "джуза Корана", many: "джузов Корана", other: "джуза Корана" },
   },
+  // حدّ المستوى: «خطآن فأقل»، و«أكثر من خطأين»، و«إلى 10».
+  mistake: {
+    ar: { one: "خطأ واحد", two: "خطآن", few: "{n} أخطاء", many: "{n} خطأً", other: "{n} خطأ" },
+    en: { one: "{n} mistake", other: "{n} mistakes" }, ru: { one: "{n} ошибки", other: "{n} ошибок" },
+  },
+  mistakeOver: {
+    ar: { one: "خطأ واحد", two: "خطأين", few: "{n} أخطاء", many: "{n} خطأً", other: "{n} خطأ" },
+    en: { one: "{n} mistake", other: "{n} mistakes" }, ru: { one: "{n} ошибки", other: "{n} ошибок" },
+  },
+  mistakeUpTo: {
+    ar: { one: "خطأ واحد", two: "خطأين", other: "{n}" },
+    en: { one: "{n} mistake", other: "{n} mistakes" }, ru: { one: "{n} ошибки", other: "{n} ошибок" },
+  },
   newFace: {
     ar: { one: "وجه جديد", two: "وجهان جديدان", few: "أوجه جديدة", many: "وجهاً جديداً", other: "وجه جديد" },
     en: { one: "new page", other: "new pages" }, ru: { one: "новая страница", few: "новые страницы", many: "новых страниц", other: "новой страницы" },

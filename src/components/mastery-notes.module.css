@@ -1,0 +1,6 @@
+.notes { margin:8px 0 0; padding:0; list-style:none; font-size:15px; line-height:1.9; color:var(--color-muted); }
+.notes li { position:relative; padding-inline-start:20px; }
+.notes li::before { content:""; position:absolute; inset-inline-start:0; top:.62em; width:11px; height:11px; border-radius:3px; background:var(--color-success); }
+.notes .pass::before { background:var(--color-warning); }
+.notes .fail::before { background:var(--color-danger); }
+.notes b { color:var(--color-text); }

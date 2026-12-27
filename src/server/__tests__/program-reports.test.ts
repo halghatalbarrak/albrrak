@@ -270,6 +270,20 @@ describe("النشر والصلاحيات", () => {
     expect((await get(readers[0]!, q)).status).toBe(400);
   });
 
+  it("حدود المستويات من إعدادات النقاط، والمنشور يبقى بحدوده، وما نُشر بلا حدود لا يُعدّ متغيّراً", async () => {
+    const t = await team(3), id = await quranDay(t, [0, 0, 0]), q = `?kind=day&id=${id}`, reader = await person([Role.GUARDIAN]);
+    expect(await json<ReportView>(await get(t.boss, q))).toMatchObject({ limits: { excellent: 2, pass: 10 } });
+    await post(t.boss, { kind: "day", id, publish: true });
+    const row = await prisma.setting.findFirstOrThrow({ where: { key: `report.published:day:${id}` } });
+    const old = { ...(row.value as object), limits: undefined };
+    await prisma.setting.create({ data: { key: "points.values", value: { excellentPerJuz: 3, passPerJuz: 8 } } });
+    expect(await json<ReportView>(await get(t.boss, q))).toMatchObject({ limits: { excellent: 3, pass: 8 }, changed: true });
+    expect(await json<ReportView>(await get(reader, q))).toMatchObject({ limits: { excellent: 2, pass: 10 } });
+    await prisma.setting.update({ where: { id: row.id }, data: { value: JSON.parse(JSON.stringify(old)) } });
+    expect(await json<ReportView>(await get(reader, q))).toMatchObject({ limits: { excellent: 3, pass: 8 } });
+    expect(await json<ReportView>(await get(t.boss, q))).toMatchObject({ changed: false });
+  });
+
   it("مدير مُدَّكِر ينشر اليوم القرآنيّ دون الشهريّ، ومن لا صفة له لا يرى شيئاً", async () => {
     const t = await team(1), id = await quranDay(t, [0]), manager = await person([], "MANAGER");
     expect((await post(manager, { kind: "day", id, publish: true })).status).toBe(200);

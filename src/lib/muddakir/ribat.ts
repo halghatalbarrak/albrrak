@@ -9,7 +9,7 @@ import type { FaceStateInput, ProfileInput } from "./types";
  * أوجه الربط ليومٍ ما، بترتيب المصحف (تصاعديّاً بالصفحة).
  * @param profile ملفّ الحافظ (المسار منه).
  * @param faces حالات أوجه الحافظ.
- * @param today اليوم القرآنيّ (YYYY-MM-DD بتوقيت مكّة).
+ * @param today اليوم (YYYY-MM-DD بتوقيت مكّة).
  * @param windowByTrack نافذة الربط بحسب المسار، من Setting (مثال {"1":20,"2":15,"3":10}).
  */
 export function ribatWindow(

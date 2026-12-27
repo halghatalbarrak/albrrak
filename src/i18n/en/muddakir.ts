@@ -94,7 +94,7 @@ export const muddakirEn: Record<keyof typeof muddakirAr, string> = {
   online: "Online",
   offlineSaved: "No internet. Saved on your device",
   syncing: "Sending…",
-  meetingReminder: "Wednesday meeting",
+  meetingReminder: "Wednesday meeting after Isha",
   meetingWillRead: "You will read {faces} to your supervisor.",
   meetingYourFaces: "Your pages",
   makeupTitle: "Make up yesterday",

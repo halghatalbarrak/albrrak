@@ -6,7 +6,7 @@ import { addDays, hijriMonthDays, hijriParts } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { MARAQI_SURAH_ORDER } from "@/lib/maraqi-order";
 import { liveMarks, type QuranDayType, reviewSliceForDay } from "@/lib/muddakir";
-import { quranDayPoints } from "@/lib/points";
+import { masteryLimits, quranDayPoints } from "@/lib/points";
 import { prisma } from "@/lib/prisma";
 import { changePct, GOALS, MIN_GROUP, perJuz, roundJuz, type DayReport, type Marks, type MonthGoals, type MonthReport, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
 import { classCalendar } from "./class-days";
@@ -121,6 +121,7 @@ async function dayReport(db: PrismaClient, day: QuranDay): Promise<DayReport> {
     change: before ? roundJuz(juz - roundJuz(heard.get(before.id)!.juz)) : null,
     attendance: present.length ? { attended, apologised: count("APOLOGISED"), absent: count("ABSENT") } : null,
     mastery: rated >= MIN_GROUP ? { ...marks, short: attended - rated } : null,
+    limits: masteryLimits(await pointsValues(db)),
     errorsPerJuz: perJuz(h.errors, h.juz, h.people.size),
     listeners: h.listeners.size, faces: Math.round(juz * FACES_PER_JUZ),
   };
@@ -279,6 +280,7 @@ async function monthReport(db: PrismaClient, m: Month, months: Month[], now: Dat
     khatm: earned(KHATM, (c) => c.studentId), stages: earned(STAGES, (c) => `${c.studentId} ${c.template} ${c.stageId}`), gifts: delivered.length,
     juz: quran.ids.length ? roundJuz(sum(quran.heard.map((h) => h.juz))) : null,
     exams: totalOf(exams) >= MIN_GROUP ? exams : null,
+    limits: masteryLimits(await pointsValues(db)),
     goals: wanted.length ? { date: next.from, until: started ? (today < next.to ? today : next.to) : null, rows: await Promise.all(wanted.map(async (key) => ({ key, target: goals![key]!, done: started ? await done[key]() : 0 }))) } : null,
   };
 }
@@ -332,13 +334,14 @@ export async function readReport(actor: Actor, kind: unknown, id: string, db: Pr
   const manage = await access(actor, db);
   if (kind !== "day" && kind !== "month") throw verr("reportNotFound");
   const saved = (await db.setting.findFirst({ where: { programId: null, key: keyOf(kind, id) } }))?.value as unknown as ProgramReport | undefined;
+  const limits = saved?.limits ?? masteryLimits(await pointsValues(db));
   if (!manage[kind]) {
     if (!saved) throw verr("reportNotFound");
-    return { report: saved, published: true, changed: false, goals: null };
+    return { report: saved, limits, published: true, changed: false, goals: null };
   }
   const report = await build(db, kind, id, now);
   const goals = report.kind === "month" ? (await readGoals(db))[following(monthOf(report.date)).id] ?? {} : null;
-  return { report, published: !!saved, changed: !!saved && !isDeepStrictEqual(JSON.parse(JSON.stringify(report)), saved), goals };
+  return { report, limits: report.limits!, published: !!saved, changed: !!saved && !isDeepStrictEqual(JSON.parse(JSON.stringify(report)), { ...saved, limits }), goals };
 }
 
 const log = (tx: Tx, actor: Actor, key: string, value: Prisma.InputJsonValue) => emitEvent(tx, { type: "SETTING_CHANGED", subjectType: "Report", subjectId: key, actorId: actor.id, payload: { key, value } });

@@ -22,7 +22,7 @@ export const sectionHeroAr = {
   muddakir_title: "إدارة مُدَّكِر",
   muddakir_desc: "برنامج الإتقان عن بُعد: كيف يسير الحفّاظ، ومن يحتاج انتباهك، والطاقم والطلبات والإعدادات.",
   muddakirSupervisor_title: "حفّاظي",
-  muddakirSupervisor_desc: "حفّاظك: يوم كل واحد منهم، ولقاء الأربعاء.",
+  muddakirSupervisor_desc: "حفّاظك: يوم كل واحد منهم، ولقاء الأربعاء بعد العشاء.",
   muddakirExaminer_title: "السرد",
   muddakirExaminer_desc: "سرد المراحل والسرد الختامي المسند إليك.",
   muddakirHafiz_title: "يومي",

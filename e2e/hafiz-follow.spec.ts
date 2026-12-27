@@ -15,7 +15,8 @@ const JOURNEY = {
   studentId: "h3", name: "حافظ متذبذب", supervisorName: "مشرف تجريبي", track: 1, memorizing: true, paused: false, today: "2026-12-27", joined: "2026-09-20",
   marks: ("DDDNDNDPNDPDDDDNDDPEDPPDNNNDPD" + "DDNDPDD".repeat(20)).slice(0, 98) + "-", review: ("DDDNDNDDNDDDDDDNDD-" + "DDDDN".repeat(30)).slice(0, 99),
   learned: ["2026-12-20", "2026-12-12", "2026-12-02", "2026-11-02"], report: true,
-  quranDays: [{ on: "2026-12-24", attended: true, juz: 2, errors: 5 }, { on: "2026-12-10", attended: false, juz: 0, errors: 0 }, { on: "2026-10-10", attended: true, juz: 1, errors: 1 }],
+  quranDays: [{ on: "2026-12-24", attended: true, juz: 2, errors: 5, level: "pass" }, { on: "2026-12-10", attended: false, juz: 0, errors: 0, level: null }, { on: "2026-10-10", attended: true, juz: 1, errors: 1, level: "excellent" }],
+  limits: { excellent: 2, pass: 10 },
 };
 
 async function open(page: Page, o: { width?: number; locale?: string; staff?: string; url?: string; journey?: object } = {}) {
@@ -86,16 +87,16 @@ test("المسيرة: التقويم الهجريّ والأرقام والأش�
   await expect(cal.locator("i").nth(17)).toHaveAttribute("aria-label", /أتم ورده/);
   await expect(page.getByTestId("months").getByRole("listitem")).toHaveCount(3);
   await expect(page.getByTestId("months").getByRole("listitem").last()).toContainText("رجب");
-  await expect(page.getByText("حضر 1 من 2")).toBeVisible();
-  await expect(page.getByText("2.5")).toBeVisible();
+  // اليوم القرآنيّ مرّة أو مرّتان في الفصل: سجلّه كلّه مهما كانت المدّة.
+  const quran = page.getByTestId("quran-day");
+  for (const text of ["مرة أو مرتين في الفصل، من بعد صلاة الفجر إلى العصر", "حضر 2 من 3", "2.0", "مستواه في 15 رجبناجح", "مميز: خطآن فأقل في الجزء", "ناجح: أكثر من خطأين إلى 10 في الجزء", "غير متقن: أكثر من 10 أخطاء في الجزء"]) await expect(quran).toContainText(text);
   await expect(page.getByRole("link", { name: "التقرير الكامل" })).toHaveAttribute("href", "/admin/muddakir/overview?hafiz=h3");
   await fits(page);
   await shot(page, "journey-360");
   await page.getByRole("button", { name: "الشهر السابق" }).click();
   await expect(page.getByRole("heading", { name: /جمادى الآخرة/ })).toBeVisible();
   await page.getByRole("button", { name: "3 أشهر" }).click();
-  await expect(page.getByText("حضر 2 من 3")).toBeVisible();
-  await expect(page.getByText("2.0")).toBeVisible();
+  await expect(quran).toContainText("حضر 2 من 3");
   await page.goBack();
   await expect(cards(page).first()).toBeVisible();
 });
@@ -103,7 +104,8 @@ test("المسيرة: التقويم الهجريّ والأرقام والأش�
 test("المشرف: الصفحة في قائمته، والمسيرة بلا رابط تقرير الإدارة", async ({ page }) => {
   await open(page, { staff: "SUPERVISOR", url: "/admin/muddakir/follow?hafiz=h3", journey: { report: false, marks: "WD-", review: "---", learned: [], quranDays: [] }, width: 1280 });
   await expect(page.getByTestId("commitment")).toContainText("جديد");
-  await expect(page.getByText("لا يوجد في هذه المدة")).toHaveCount(3);
+  await expect(page.getByText("لا يوجد في هذه المدة")).toHaveCount(1);
+  await expect(page.getByTestId("quran-day")).toContainText("لا أيام قرآنية بعد");
   await expect(page.getByRole("link", { name: "التقرير الكامل" })).toHaveCount(0);
   await expect(page.locator('a[href="/admin/muddakir/follow"]').first()).toBeAttached();
   await shot(page, "journey-1280");

@@ -123,7 +123,7 @@ export const muddakirAr = {
   online: "متّصل",
   offlineSaved: "بلا إنترنت — محفوظ على جهازك",
   syncing: "جارٍ الإرسال…",
-  meetingReminder: "لقاء الأربعاء",
+  meetingReminder: "لقاء الأربعاء بعد العشاء",
   meetingWillRead: "ستقرأ {faces} على مشرفك.",
   meetingYourFaces: "أوجهك",
   makeupTitle: "قضاء الأمس",
