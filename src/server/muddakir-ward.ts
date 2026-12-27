@@ -116,6 +116,29 @@ export async function wardHistory(db: Db, studentId: string, now: Date): Promise
   return [...await part(MuddakirPhase.TATHBIT, start, last), ...(permanent ? await part(MuddakirPhase.PERMANENT, permanent, today) : [])];
 }
 
+/** أجزاء ما أتمّه من ورد التثبيت والورد الدائم في كلّ يوم. بعد رفع درجته تُعرف حصّة اليوم من الدرجة المسجّلة فيه. */
+export async function wardJuz(db: Db, studentId: string, now: Date): Promise<Map<string, number>> {
+  const out = new Map<string, number>(), today = makkahDayDate(now);
+  const raised = (await db.muddakirProfile.findUnique({ where: { studentId }, select: { wardsRaised: true } }))?.wardsRaised ?? 0;
+  const [first, then] = [await wardCtx(db, studentId, MuddakirPhase.TATHBIT, raised, today), await wardCtx(db, studentId, MuddakirPhase.PERMANENT, 0, today)];
+  const degrees = raised ? new Map((await db.muddakirWardDay.findMany({ where: { studentId, phase: MuddakirPhase.TATHBIT }, select: { dayDate: true, degreeNo: true } })).map((r) => [isoOf(r.dayDate), r.degreeNo])) : null;
+  for (const ctx of [first, then]) {
+    if (!ctx) continue;
+    const last = ctx === first && then ? dayShift(then.start, -1) : today;
+    if (last < ctx.start) continue;
+    for (const d of foldWardDays(await wardEntries(db, studentId, ctx.start, last, now)).days) {
+      const recorded = ctx === first && ctx.ladder.find((x) => x.degreeNo === degrees?.get(d.dayDate))?.dailyJuz;
+      let juz = 0;
+      for (let i = 0; i < d.completed; i++) {
+        const at = ctx.map(d.pointerAfter - d.completed + i + ctx.base);
+        juz += recorded || (at.done ? 0 : at.slot.toJuz - at.slot.fromJuz + 1);
+      }
+      if (juz) out.set(d.dayDate, juz);
+    }
+  }
+  return out;
+}
+
 const toDayStatus = (s: WardDayStatus): MuddakirDayStatus =>
   s === "MADE_UP" ? MuddakirDayStatus.MADE_UP
   : s === "SHORTFALL" ? MuddakirDayStatus.SHORTFALL

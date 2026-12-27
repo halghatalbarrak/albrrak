@@ -7,7 +7,7 @@ const DAY = { kind: "day", id: "d1", date: "2026-12-23", makeup: false, juz: 136
 const MONTH = {
   kind: "month", id: "1448-06", date: "2026-11-11", until: null, newFaces: 1240, change: 12, beneficiaries: 206, reviewFaces: 9860, attendance: 91,
   trend: [["2026-06-16", 820], ["2026-07-16", 905], ["2026-08-14", 870], ["2026-09-12", 1010], ["2026-10-12", 1107], ["2026-11-11", 1240]].map(([date, faces]) => ({ date, faces })),
-  khatm: 2, stages: 11, gifts: 38, exams: { excellent: 22, pass: 42, fail: 7 }, muddakir: { huffaz: 20, days: 4, juz: 430, errorsPerJuz: 3.2 },
+  khatm: 2, stages: 11, gifts: 38, juz: 430, exams: { excellent: 22, pass: 42, fail: 7 },
   goals: { date: "2026-12-10", until: "2026-12-26", rows: [{ key: "faces", done: 760, target: 1300 }, { key: "exams", done: 31, target: 70 }, { key: "students", done: 6, target: 10 }] },
 };
 const DAYS = [{ id: "d1", date: DAY.date, makeup: false, published: false }], MONTHS = [{ id: "1448-07", date: "2026-12-10", complete: false, published: false }, { id: "1448-06", date: MONTH.date, complete: true, published: true }];
@@ -73,8 +73,8 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   await page.getByRole("button", { name: "الشهري" }).click();
   await ready(page, 2);
   await expect(page.getByRole("combobox")).toHaveValue("1448-06"); // آخر شهرٍ اكتمل
-  await expect(sheet(page).first()).toHaveAttribute("aria-label", /1,240.*▲ 12% عن الشهر السابق.*206.*9,860.*91%.*جمادى 2/);
-  await expect(sheet(page).last()).toHaveAttribute("aria-label", /71 اختباراً.*20 حافظاً.*430.*أهداف رجب.*حتى 17 رجب.*760 من 1,300/);
+  await expect(sheet(page).first()).toHaveAttribute("aria-label", /1,240.*▲ 12% عن الشهر السابق.*206.*9,860.*91%.*جمادى 2.*430، أجزاء سُمِّعت/);
+  await expect(sheet(page).last()).toHaveAttribute("aria-label", /نتائج الاختبارات.*71 اختباراً.*أهداف رجب.*حتى 17 رجب.*760 من 1,300/);
   await shot(page, "report-month");
   const files: Download[] = [];
   page.on("download", (d) => files.push(d));
@@ -110,7 +110,7 @@ test("لم يُنشر شيء: رسالةٌ واحدة لغير الإدارة", 
 test("القلّة والأصفار وأوّل شهر: ما لا بيانات له يختفي، ولا مقارنة", async ({ page }) => {
   await open(page, {
     day: { ...DAY, juz: 0, change: null, attendance: { attended: 0, apologised: 1, absent: 1 }, mastery: null, errorsPerJuz: null, listeners: 0, faces: 0 },
-    month: { ...MONTH, newFaces: 0, change: null, reviewFaces: null, attendance: null, trend: [{ date: MONTH.date, faces: 0 }], khatm: 0, stages: 0, gifts: 0, exams: null, muddakir: null, goals: null },
+    month: { ...MONTH, newFaces: 0, change: null, reviewFaces: null, attendance: null, trend: [{ date: MONTH.date, faces: 0 }], khatm: 0, stages: 0, gifts: 0, juz: null, exams: null, goals: null },
   });
   await ready(page, 1);
   for (const gone of ["عن اللقاء السابق", "مستوى الإتقان", "أخطاء في الجزء"]) await expect(sheet(page)).not.toHaveAttribute("aria-label", new RegExp(gone));
@@ -120,6 +120,14 @@ test("القلّة والأصفار وأوّل شهر: ما لا بيانات ل
   await expect(sheet(page)).toHaveAttribute("aria-label", /أوجه جديدة|وجه جديد/);
   await expect(sheet(page)).not.toHaveAttribute("aria-label", /عن الشهر السابق|الحفظ في|رُوجع/);
   await shot(page, "report-month-few");
+});
+
+test("تقريرٌ نُشر قبل جمع البرامج يبقى كما نُشر", async ({ page }) => {
+  await open(page, { month: { ...MONTH, juz: undefined, muddakir: { huffaz: 20, days: 4, juz: 430, errorsPerJuz: 3.2 } } });
+  await page.getByRole("button", { name: "الشهري" }).click();
+  await ready(page, 2);
+  await expect(sheet(page).last()).toHaveAttribute("aria-label", /اختبارات الأحزاب.*71 اختباراً.*مُدَّكِر.*20 حافظاً.*430/);
+  await expect(sheet(page).first()).not.toHaveAttribute("aria-label", /أجزاء سُمِّعت/);
 });
 
 test("حفّاظٌ كثيرون: كلّ مربّعٍ داخل بطاقته", async ({ page }) => {

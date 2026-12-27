@@ -30,8 +30,11 @@ export interface MonthReport {
   /** الأقدم أوّلاً، والشهر نفسه آخرها. */
   trend: { date: string; faces: number }[];
   khatm: number; stages: number; gifts: number;
+  /** أجزاءٌ سُمّعت في الأيّام القرآنيّة. */
+  juz?: number | null;
   exams: Marks | null;
-  muddakir: { huffaz: number; days: number; juz: number; errorsPerJuz: number | null } | null;
+  /** في تقارير نُشرت قبل أن يُجمع الشهريّ لكلّ البرامج، فتبقى كما نُشرت. */
+  muddakir?: { huffaz: number; days: number; juz: number; errorsPerJuz: number | null } | null;
   goals: { date: string; until: string | null; rows: { key: GoalKey; done: number; target: number }[] } | null;
 }
 export type ProgramReport = DayReport | MonthReport;
