@@ -75,7 +75,9 @@ describe("كلّ قائمةٍ بطلاب جانبها وحدهم", () => {
 
   it("التسكين: من ليست له حلقة من طلاب الحلقات، ولا حافظ فيه", async () => {
     const s = await seed();
-    expect(has(await s.get(placementGET, ""), [...s.circlesSide, ...s.hafiz])).toEqual([s.loose]);
+    const board = await s.get(placementGET, "");
+    expect(has(JSON.stringify(JSON.parse(board).waiting), s.circlesSide)).toEqual([s.loose]);
+    expect(has(board, s.hafiz)).toEqual([]);
   });
 
   it("صفحات الحلقات لا تُفتح لمُدَّكِر: الخادم يردّ ٤٠٣", async () => {
