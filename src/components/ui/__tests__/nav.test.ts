@@ -110,7 +110,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
 describe("navSections — أدوار مُدَّكِر المُحصَّرة", () => {
   it("مدير البرنامج (MANAGER) ⟵ كلّ صفحاته", () => {
     expect(keys([], ["MANAGER"])).toEqual(["muddakirAdmin", "programReports", "bidder"]);
-    for (const h of ["/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/staff", "/admin/muddakir/tathbit",
+    for (const h of ["/admin/muddakir", "/admin/muddakir/follow", "/admin/muddakir/requests", "/admin/muddakir/staff", "/admin/muddakir/tathbit",
       "/admin/muddakir/add-hafiz", "/admin/muddakir/import", "/muddakir/supervisor", "/muddakir/recitation", "/admin/events"])
       expect(hrefs([], ["MANAGER"])).toContain(h);
   });
@@ -123,7 +123,7 @@ describe("navSections — أدوار مُدَّكِر المُحصَّرة", () 
   it("المشرف (SUPERVISOR أو ARIF) ⟵ حفّاظي واللقاء الأسبوعيّ", () => {
     for (const a of [[[], ["SUPERVISOR"]], [["ARIF"]]] as Args[]) {
       expect(keys(...a)).toEqual(["muddakir", "bidder"]);
-      expect(hrefs(...a)).toEqual(["/admin/muddakir", "/muddakir/supervisor", "/admin/muddakir/quran-day", "/admin/gamification", "/bidder"]);
+      expect(hrefs(...a)).toEqual(["/admin/muddakir", "/admin/muddakir/follow", "/muddakir/supervisor", "/admin/muddakir/quran-day", "/admin/gamification", "/bidder"]);
     }
   });
 

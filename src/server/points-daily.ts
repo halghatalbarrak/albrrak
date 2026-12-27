@@ -15,9 +15,9 @@ const DAILY = ["WARD", "REVIEW", "STREAK"];
 /** ما قبل هذا من الأسابيع المؤكَّدة ثابتٌ لا يُعاد حسابه. */
 const OPEN_WEEKS_DAYS = 20;
 
-/** أيّامه كما تُحسب لها النقاط. */
-export async function dailyInputs(db: Db, studentId: string, now: Date): Promise<DailyInput[]> {
-  const today = makkahDayDate(now), start = await pointsStart(db);
+/** أيّامه كما تُحسب لها النقاط. `from`: من يومٍ غير بدء النقاط، وnull من التحاقه. */
+export async function dailyInputs(db: Db, studentId: string, now: Date, from?: string | null): Promise<DailyInput[]> {
+  const today = makkahDayDate(now), start = from === undefined ? await pointsStart(db) : from;
   const [days, rows, faces, profile] = await Promise.all([
     hafizDays(studentId, start, db, now),
     db.muddakirDay.findMany({ where: { studentId }, select: { dayDate: true, completedAt: true, reviewDone: true } }),

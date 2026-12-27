@@ -91,6 +91,7 @@ export const navAr = {
   tabMuddakirOverview: "نظرة عامّة",
   tabMuddakirRecords: "بيانات الحفّاظ",
   tabMuddakirHafiz: "الحفّاظ",
+  tabMuddakirFollow: "متابعة الحفّاظ",
   tabMuddakirStaff: "الطاقم",
   tabQuranDay: "اليوم القرآنيّ",
   tabQuranDayAbsence: "الاعتذار والإيقاف",

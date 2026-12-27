@@ -50,7 +50,7 @@ export default function GamificationPage() {
 
   const student = rows?.find((r) => r.id === openId) ?? null;
   // «التقارير» صفحة الإدارة والمعلّم؛ ومشرف مُدَّكِر ومدير برنامجه ليست لهم.
-  const reports = student && student.program !== "MUDDAKIR" && (canSet || me?.roles.includes("TEACHER")) ? `/admin/report?student=${student.id}` : undefined;
+  const reports = student && (canSet || (student.program !== "MUDDAKIR" && me?.roles.includes("TEACHER"))) ? `${student.program === "MUDDAKIR" ? "/admin/muddakir/follow?hafiz" : "/admin/report?student"}=${student.id}` : undefined;
   const showSettings = canSet && !!settings;
   const inside = showSettings || !!student;
   useListPlace(inside);

@@ -94,6 +94,7 @@ const COUNTERS: Record<string, Counter> = {
 
   [MUDDAKIR_HOME]: list(huffaz),
   "/admin/muddakir": list(huffaz),
+  "/admin/muddakir/follow": list(huffaz),
   "/muddakir/supervisor": list(huffaz),
   "/admin/muddakir/quran-day": list(({ db }) => db.quranDay.count()),
   "/admin/muddakir/absence": waiting(async ({ id, roles, db }) => (await absencePending(roles, db)) + (await freshChatMessages({ id, roles }, db))),
