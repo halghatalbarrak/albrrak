@@ -34,7 +34,9 @@ const nextConfig = {
     // نمطٌ عامّ (لا "[id]" حرفيّاً — إذ يُفسَّر صنفَ محارف في picomatch فلا يطابق).
     "/api/certificates/**": [
       "./public/fonts/IBMPlexSansArabic-*.ttf",
+      "./public/png/logo.png",
       "./public/png/logo.jpeg",
+      "./public/brand/taallum.png",
       "./node_modules/@sparticuz/chromium/bin/**",
     ],
   },

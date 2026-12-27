@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportLogos } from "@/components/ReportLogos";
 import { AppShell, Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
@@ -30,6 +31,7 @@ export default function PointsRealityPage() {
       {!data && (state === "failed" ? <p className={m.error} role="alert">{t("realFailed")} <button type="button" className={m.btn} onClick={retry}>{t("retry")}</button></p> : <Skeleton height={320} />)}
       {data && all && recent && (
         <div className={s.report}>
+          <ReportLogos />
           <section data-testid="real-days">
             <h2 className={s.group}>{t("realDay")}</h2>
             <div className={m.wrap}><table className={m.table}>

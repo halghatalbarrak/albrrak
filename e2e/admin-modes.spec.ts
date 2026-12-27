@@ -198,6 +198,11 @@ test("اسم الحافظ يفتح تقريره من أعلاه، والرجوع
   await page.getByRole("button", { name: "عرض الكلّ (12)" }).click({ timeout: 10_000 });
   const rows = page.getByTestId("follow-row");
   await expect(rows).toHaveCount(12);
+  // ما ليس له شعارا تقريرٍ يحملهما عند الطباعة وحدها.
+  await expect(page.getByTestId("print-logos")).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("print-logos")).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
   await rows.nth(9).scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   await rows.nth(9).getByRole("button").first().click();
@@ -216,6 +221,14 @@ test("اسم الحافظ يفتح تقريره من أعلاه، والرجوع
   await expect(report).toBeVisible();
   await expect(page.getByTestId("mode-switch")).toBeHidden();
   await expect(page.getByRole("button", { name: "رجوع" })).toBeHidden();
+  // شعارا التقرير مرّةً واحدة، و«تعلّم» يمين البراك.
+  await expect(page.getByTestId("print-logos")).toBeHidden();
+  const logos = report.getByTestId("report-logos").getByRole("img");
+  await expect(logos).toHaveCount(2);
+  const [first, second] = [(await logos.first().boundingBox())!, (await logos.last().boundingBox())!];
+  expect(await logos.first().getAttribute("alt")).toContain("تعلّم");
+  expect(first.x).toBeGreaterThan(second.x + second.width);
+  expect(Math.abs(first.height - second.height)).toBeLessThan(1);
   await page.emulateMedia({ media: "screen" });
 
   await page.getByRole("button", { name: "رجوع" }).click();

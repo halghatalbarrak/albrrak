@@ -2,6 +2,7 @@ import type { ReportsKey } from "../ar/reports";
 
 export const reportsEn: Record<ReportsKey, string> = {
   brand: "Al-Barrak Mosque circles",
+  taallum: "Taallum Association for the Qur’an and Its Sciences, Madinah Branch",
   dayTitle: "Quran Day",
   daySub: "Muddakir · {date}",
   makeupSub: "Muddakir · makeup day · {date}",

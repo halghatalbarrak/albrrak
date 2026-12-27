@@ -41,6 +41,7 @@ export const DECOR = {
   homeRehal: "/brand/hero-rehal.webp",
   homeScreen: "/brand/display-home-bg.webp",
   divider: "/brand/divider.webp",
+  taallum: "/brand/taallum.png",
 } as const;
 
 export type BrandAssetKey = keyof typeof BRAND_ASSETS;

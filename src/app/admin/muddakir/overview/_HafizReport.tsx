@@ -12,6 +12,7 @@ import { useLoad } from "@/lib/useLoad";
 import j from "../../report/journey.module.css";
 import h from "../../_home/home.module.css";
 import s from "./hafiz.module.css";
+import { ReportLogos } from "@/components/ReportLogos";
 import { KhatmCard } from "@/components/Khatm";
 import { newestFirst } from "@/lib/date-order";
 
@@ -59,6 +60,7 @@ export function HafizReportView({ id }: { id: string }) {
 
   return (
     <div className={`${j.file} ${s.report}`} data-testid="hafiz-report">
+      <ReportLogos />
       <h2 style={{ margin: 0, fontSize: 20 }}>{r.name}</h2>
       <div style={{ marginTop: 12 }}><KhatmCard studentId={id} /></div>
       <section>

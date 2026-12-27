@@ -18,6 +18,7 @@ import { dirFor } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { DECOR } from "@/lib/brand-assets";
+import { ReportLogos } from "@/components/ReportLogos";
 import { SectionHero } from "./SectionHero";
 import { Skeleton } from "./Skeleton";
 import { TabCount } from "./TabCount";
@@ -359,6 +360,7 @@ export function AppShell({
 
         {/* المحتوى */}
         <div style={{ padding: `${sp(4)} clamp(12px,2vw,24px)`, maxWidth: 1280, marginInline: "auto" }}>
+          <ReportLogos print />
           {homes.length > 1 && homes.some((h) => h.href === pathname) && (
             <nav aria-label={tAppshell("myRoles")} data-testid="role-switcher" style={{ display: "flex", flexWrap: "wrap", gap: sp(2), marginBottom: sp(3) }}>
               {homes.map((h) => {
