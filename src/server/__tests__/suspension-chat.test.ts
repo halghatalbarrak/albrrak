@@ -8,7 +8,7 @@ import { GET as todayScreen } from "@/app/api/muddakir/today/route";
 import { navCounts } from "../nav-counts";
 import { expelForever, expelPreview } from "../muddakir-expel";
 import { ensureMuddakirProfile } from "../muddakir-profile";
-import type { AbsenceView } from "../quran-day-absence";
+import { absenceView, type AbsenceView } from "../quran-day-absence";
 import { adminChat, adminReply, hafizReply, keepSuspended, myChat, type SuspensionChat } from "../suspension-chat";
 import { fakeAuthProvider, mintJwt } from "../testing/auth";
 import { createProgram, createStudent, createUser } from "../testing/factories";
@@ -129,6 +129,54 @@ describe("محادثة الموقوف مع الإدارة", () => {
       expect(await result(await say(boss, text, h.stop))).toEqual([400, "chatTextRequired"]);
     }
     expect(await result(await say(boss, "نصّ", "لا-وجود-له"))).toEqual([400, "chatNotFound"]);
+  });
+});
+
+describe("حال كلّ محادثة في صفحة «الاعتذار والإيقاف»", () => {
+  const of = async (p: Person, stop: string) => (await view(p)).suspended.find((x) => x.id === stop)!;
+
+  it("لم تُراسله ← عذره ينتظر الردّ ← رُدّ عليه ولم يقرأ ← قرأ ولم يردّ ← ردّ ثانيةً، والحال واحدةٌ عند المديرين", async () => {
+    const a = await person([Role.SUPER_ADMIN]), b = await person([Role.CIRCLE_MANAGER]), h = await stopped();
+    const nameA = (await prisma.user.findUniqueOrThrow({ where: { id: a.id } })).nameAsInId;
+    const both = async (state: string) => { for (const p of [a, b]) expect((await of(p, h.stop)).chat!.state).toBe(state); };
+    await both("NEW");
+    expect((await of(a, h.stop)).chat!.last).toBeNull();
+    await say(h, "كنت مريضاً");
+    await both("WAITING");
+    expect((await of(a, h.stop)).chat!.last).toMatchObject({ kind: "EXCUSE", from: "HAFIZ", body: "كنت مريضاً", by: null });
+    await chatOf(a, h.stop); // قراءة المدير ليست ردّاً
+    await both("WAITING");
+    await say(a, "سلامتك", h.stop);
+    await both("UNREAD");
+    expect((await of(a, h.stop)).chat!.last).toMatchObject({ from: "ADMIN", mine: true, body: "سلامتك" });
+    expect((await of(b, h.stop)).chat!.last).toMatchObject({ from: "ADMIN", mine: false, by: nameA });
+    await chatOf(b, h.stop); // قراءة مديرٍ آخر ليست قراءة الحافظ
+    await both("UNREAD");
+    await chatOf(h);
+    await both("READ");
+    await say(h, "شكراً");
+    await both("WAITING");
+    await write(req(b, { id: h.stop, action: "keep" }));
+    await both("UNREAD");
+    expect((await of(b, h.stop)).chat!.last).toMatchObject({ kind: "KEPT", mine: true, body: null });
+  });
+
+  it("الترتيب: من ينتظر الردّ، ثمّ من لم يُراسَل، ثمّ الباقون بالأحدث", async () => {
+    const boss = await person([Role.SUPER_ADMIN]);
+    const sent = await stopped(), read1 = await stopped(), fresh = await stopped(), early = await stopped(), late = await stopped();
+    await say(boss, "أوّل", sent.stop); await say(boss, "ثانٍ", read1.stop); await chatOf(read1);
+    await say(early, "عذر"); await say(late, "عذر");
+    expect((await view(boss)).suspended.map((x) => [x.id, x.chat!.state])).toEqual([[late.stop, "WAITING"], [early.stop, "WAITING"], [fresh.stop, "NEW"], [read1.stop, "READ"], [sent.stop, "UNREAD"]]);
+  });
+
+  it("مدير البرنامج لا يرى حالها ولا نصّها، والحساب المنتحَل لا يرى النصّ", async () => {
+    const boss = await person([Role.SUPER_ADMIN]), manager = await person([], "MANAGER"), h = await stopped();
+    await say(h, "عذرٌ"); await say(boss, "ردٌّ سرّيّ", h.stop);
+    const seen = await view(manager);
+    expect(seen.suspended[0]!.chat).toBeNull();
+    expect(JSON.stringify(seen)).not.toContain("سرّيّ");
+    const as = await absenceView({ id: boss.id, roles: boss.roles, impersonating: true });
+    expect(as.suspended[0]!.chat).toMatchObject({ state: "UNREAD", last: { body: null, by: null } });
   });
 });
 
