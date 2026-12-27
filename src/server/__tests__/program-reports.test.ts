@@ -193,11 +193,13 @@ describe("التقرير الشهريّ", () => {
     expect(r).not.toHaveProperty("muddakir");
     await setGoals(t.boss, ID, { exams: 9 }, prisma, NOW);
     await move(id, after[1]!);
+    await learn(a, workday(days), [1, 1, 1, 7]); // يبقى للشهر بيانٌ بعد نقل يومه القرآنيّ
     expect((await month(t.boss)).goals!.rows).toEqual([{ key: "exams", done: 4, target: 9 }]);
   });
 
   it("لا يُعدّ شخصٌ ولا وجهٌ مرّتين بين البرامج، والمراحل من البرامج كلّها", async () => {
     const boss = await person([Role.SUPER_ADMIN]), a = await student(before[0]!);
+    await prisma.enrollment.updateMany({ where: { studentId: a }, data: { endedAt: at(days[3]!) } }); // انتقل في الشهر نفسه
     await prisma.enrollment.create({ data: { studentId: a, programId, startedAt: at(days[3]!) } });
     await learn(a, workday(days), [1, 1, 1, 7]); // الوجه الأوّل في مراقي
     await prisma.muddakirFace.createMany({ data: [1, 2].map((page) => ({ studentId: a, page, state: "IN_REVIEW" as const, firstMemorizedOn: date(days[20]!) })) });
