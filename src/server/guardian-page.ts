@@ -1,7 +1,7 @@
 import { AttendanceStatus, PurchaseRequestStatus, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { makkahDayDate, makkahDayStart } from "@/lib/makkah-day";
-import { idsIn } from "./admin-modes";
+import { enrolledIn, idsIn } from "./admin-modes";
 import { getBalance } from "./economy";
 import { roadmapsForStudent } from "./gamification/roadmap";
 import { getHold } from "./hasad-hold";
@@ -201,7 +201,7 @@ export async function getGuardianDashboardCounts(
   if (openMetas.length === 0) return { pendingEventsCount: 0, pendingMarketCount: marketCount };
 
   const studentCircles = await db.enrollment.findMany({
-    where: { studentId: { in: studentIds }, endedAt: null, circleId: { not: null } },
+    where: { studentId: { in: studentIds }, ...enrolledIn("circles"), circleId: { not: null } },
     select: { studentId: true, circleId: true },
   });
 

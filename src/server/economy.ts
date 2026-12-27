@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import {
   AutoEventType,
   PointGrantSource,
@@ -261,7 +262,7 @@ async function assertActorMayGrantToStudent(
   const link = await db.enrollment.findFirst({
     where: {
       studentId,
-      endedAt: null,
+      ...enrolledIn("circles"),
       circle: { teachers: { some: { teacherId: actorId, endedAt: null } } },
     },
     select: { id: true },
@@ -621,20 +622,21 @@ export async function listGrantableStudents(
 
   const where: Prisma.EnrollmentWhereInput = isAdmin(actor.roles)
     ? { endedAt: null }
-    : { endedAt: null, circle: { teachers: { some: { teacherId: actorId, endedAt: null } } } };
+    : { ...enrolledIn("circles"), circle: { teachers: { some: { teacherId: actorId, endedAt: null } } } };
 
   const enrollments = await db.enrollment.findMany({
     where,
     select: {
       student: { select: { id: true, user: { select: { nameAsInId: true } } } },
       circle: { select: { nameAr: true } },
+      program: { select: { key: true, nameAr: true } },
     },
   });
   return enrollments
     .map((e) => ({
       studentId: e.student.id,
       name: e.student.user.nameAsInId,
-      circleName: e.circle?.nameAr ?? "—",
+      circleName: (e.program?.key === "MUDDAKIR" ? e.program.nameAr : e.circle?.nameAr) ?? "—",
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }

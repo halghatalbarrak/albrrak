@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { aerr, verr } from "./errors";
@@ -24,7 +25,7 @@ async function teachesStudent(
   const link = await db.enrollment.findFirst({
     where: {
       studentId,
-      endedAt: null,
+      ...enrolledIn("circles"),
       circle: { teachers: { some: { teacherId: actorId, endedAt: null } } },
     },
     select: { id: true },

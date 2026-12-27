@@ -15,11 +15,11 @@ import s from "./new.module.css";
 
 /** قيمة قائمة «نوع الهوية» التي لا رقم معها (تطابق NO_ID في الخادم). */
 const NO_ID = "بلا هوية";
-const PROGRAM_KEYS: Record<string, string> = { MARAQI: "maraqi", QAIDAH_MADANIYYAH: "civilBase", MUDDAKIR: "grpMuddakir", WEEKLY: "weekly" };
+const PROGRAM_KEYS: Record<string, string> = { MARAQI: "maraqi", QAIDAH_MADANIYYAH: "civilBase", WEEKLY: "weekly" };
 
 const EMPTY = {
   nameAsInId: "", idType: "", nationalId: "", nationalityId: "", gender: "MALE", birthDate: "", familyStatus: "", schoolStageId: "", studentPhone: "",
-  guardianName: "", guardianPhone: "", circleId: "", entityType: "", programId: "", currentLessonId: "", muddakirTrack: "2",
+  guardianName: "", guardianPhone: "", circleId: "", entityType: "", programId: "", currentLessonId: "",
   reachedSurah: 114, reachedAyah: 1,
 };
 type Values = typeof EMPTY;
@@ -189,7 +189,7 @@ export default function NewStudentPage() {
         {segment("programId", t("program"), form.programs.map((p) => ({ value: p.id, label: PROGRAM_KEYS[p.key] ? tn(PROGRAM_KEYS[p.key]) : p.nameAr })))}
       </section>
 
-      {(program === "MARAQI" || program === "QAIDAH_MADANIYYAH" || program === "MUDDAKIR") && (
+      {(program === "MARAQI" || program === "QAIDAH_MADANIYYAH") && (
         <section className={s.card}>
           <h2>{t("sec4")}</h2>
           {program === "MARAQI" && (
@@ -199,7 +199,6 @@ export default function NewStudentPage() {
             </div>
           )}
           {program === "QAIDAH_MADANIYYAH" && select("currentLessonId", t("lesson"), form.lessons.map((l) => ({ value: l.id, label: l.chapterName ? `${td(l.chapterName)} — ${td(l.nameAr)}` : l.nameAr })))}
-          {program === "MUDDAKIR" && select("muddakirTrack", t("muddakirTrack"), ["1", "2", "3"].map((x) => ({ value: x, label: t(`track${x}`) })))}
         </section>
       )}
 

@@ -25,8 +25,8 @@ async function scope(actor: Actor, mode: AdminMode | undefined, db: PrismaClient
   const platform = isPlatformManagerRoles(actor.roles);
   if (platform && mode !== "muddakir") return mode === "circles" ? studentIn("circles") : {};
   const own: Prisma.StudentWhereInput[] = [];
-  if (!platform && actor.roles.includes(Role.TEACHER)) {
-    const taught = { enrollments: { some: { ...(mode ? enrolledIn(mode) : { endedAt: null }), circle: { teachers: { some: { teacherId: actor.id, endedAt: null } } } } } };
+  if (!platform && mode !== "muddakir" && actor.roles.includes(Role.TEACHER)) {
+    const taught = { enrollments: { some: { ...enrolledIn("circles"), circle: { teachers: { some: { teacherId: actor.id, endedAt: null } } } } } };
     own.push(taught);
   }
   const caps = await muddakirCaps(db, actor);
@@ -55,8 +55,9 @@ export async function listGamiStudents(actor: Actor, mode: AdminMode | undefined
     },
   });
   const rows = students.map((s) => {
-    const e = s.enrollments[0];
-    return { id: s.id, name: s.user.nameAsInId, circleId: e?.circle?.id ?? null, circleName: e?.circle?.nameAr ?? null, program: e?.program?.key ?? null };
+    const e = s.enrollments[0], program = e?.program?.key ?? null;
+    const circle = program === ProgramKey.MUDDAKIR ? null : e?.circle; // الحافظ بلا حلقة (§١٧)
+    return { id: s.id, name: s.user.nameAsInId, circleId: circle?.id ?? null, circleName: circle?.nameAr ?? null, program };
   });
   const of = (key: ProgramKey) => rows.filter((r) => r.program === key).map((r) => r.id);
   const stages = new Map([

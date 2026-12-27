@@ -5,6 +5,7 @@
  */
 import type { AdminMode } from "@/lib/admin-mode";
 import { ProgramKey, TimeSlot, type Prisma, type PrismaClient } from "@prisma/client";
+import { aerr } from "./errors";
 import { MUDDAKIR_AUTO_EVENTS } from "./muddakir-config";
 import { MUDDAKIR_ITEM_IDS } from "./points-ledger";
 
@@ -18,16 +19,19 @@ export const studentIn = (mode: AdminMode): Prisma.StudentWhereInput => mode ===
   ? { AND: [{ enrollments: { some: enrolledIn("muddakir") } }] }
   : { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
 
-/** حلقةٌ في هذا الجانب: في مُدَّكِر ما فيها حافظ، وفي الحلقات ما عدا حلقةً كلُّ من فيها حفّاظ. */
-export const circleIn = (mode: AdminMode): Prisma.CircleWhereInput => mode === "muddakir"
-  ? { AND: [{ enrollments: { some: { ...enrolledIn("muddakir"), student: { deletedAt: null } } } }] }
-  : { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
+/** حلقةٌ يُعمل فيها: ما عدا حلقةً كلُّ من بقي مقيّداً فيها حفّاظ. */
+export const LIVE_CIRCLE: Prisma.CircleWhereInput = { AND: [{ OR: [{ enrollments: { some: enrolledIn("circles") } }, { enrollments: { none: enrolledIn("muddakir") } }] }] };
 
 /** وضع «الحلقات» = حلقات العصر والمغرب. */
-export const CIRCLES_MODE = { deletedAt: null, timeSlot: { in: [TimeSlot.ASR, TimeSlot.MAGHRIB] }, ...circleIn("circles") } satisfies Prisma.CircleWhereInput;
+export const CIRCLES_MODE = { deletedAt: null, timeSlot: { in: [TimeSlot.ASR, TimeSlot.MAGHRIB] }, ...LIVE_CIRCLE } satisfies Prisma.CircleWhereInput;
 
 /** الجانب من رابط الطلب: الحلقات ما لم يُطلب مُدَّكِر صراحةً. */
 export const modeOf = (req: Request): AdminMode => (new URL(req.url).searchParams.get("mode") === "muddakir" ? "muddakir" : "circles");
+
+/** مُدَّكِر برنامجٌ مستقلّ (MUDDAKIR_RULES §١٧): التسكين والحضور للحلقات وحدها، ومن طلبهما لمُدَّكِر يُرفض. */
+export function circlesOnly(req: Request): void {
+  if (modeOf(req) === "muddakir") throw aerr("muddakirSeparate");
+}
 
 /** من هؤلاء الطلاب من هو في هذا الجانب. */
 export async function idsIn(mode: AdminMode, ids: string[], db: PrismaClient): Promise<Set<string>> {

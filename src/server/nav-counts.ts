@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { studentIn } from "./admin-modes";
 import { listAnnualHolidays } from "./annual-holidays";
 import { countPendingApplications } from "./application";
-import { listRecordableCircles, teachesMuddakir } from "./attendance";
+import { listRecordableCircles } from "./attendance";
 import { periodCircles } from "./circle-period";
 import { getPlacementBoard } from "./circle-placement";
 import { getSubstitutePage } from "./circle-substitute";
@@ -53,28 +53,28 @@ const steps = (program: ProgramKey, kind: StageKind) => list(({ db }) => db.stag
 
 const children = list(({ id, db }) => db.guardianLink.count({ where: { guardianId: id, status: { not: "UNLINKED" }, student: { deletedAt: null } } }));
 /** ما له نظيرٌ في كلّ جانب: طلابه وحدهم. */
-const perSide = (mode: AdminMode, base: string, report: string): Record<string, Counter> => ({
+const perSide = (mode: AdminMode, base: string): Record<string, Counter> => ({
   [`${base}/students`]: list(({ db }) => db.student.count({ where: { deletedAt: null, ...studentIn(mode) } })),
   [`${base}/approvals`]: waiting(async ({ db }) => {
     const a = await listPendingApprovals(mode, db);
     return a.transitions.length + a.graduations.length + a.others.length;
   }),
-  [`${base}/placement`]: waiting(async ({ id, db }) => {
-    const b = await getPlacementBoard(id, mode, db);
-    return b.waiting.length + b.position.length;
-  }),
-  [`${base}/attendance`]: list(async ({ id, db }) => (await listRecordableCircles(id, mode, db)).length),
-  [`${base}/attendance/period`]: list(async (c) => (await periodCircles(c, mode, c.db)).length),
-  [report]: list(async (c) => (await listJourneyStudents(c, mode, c.db)).length),
 });
 
 const COUNTERS: Record<string, Counter> = {
-  ...perSide("circles", "/admin", "/admin/report"),
-  ...perSide("muddakir", "/admin/muddakir", "/admin/muddakir/journey"),
+  ...perSide("circles", "/admin"),
+  ...perSide("muddakir", "/admin/muddakir"),
+  "/admin/placement": waiting(async ({ id, db }) => {
+    const b = await getPlacementBoard(id, db);
+    return b.waiting.length + b.position.length;
+  }),
+  "/admin/attendance": list(async ({ id, db }) => (await listRecordableCircles(id, db)).length),
+  "/admin/attendance/period": list(async (c) => (await periodCircles(c, c.db)).length),
+  "/admin/report": list(async (c) => (await listJourneyStudents(c, c.db)).length),
   "/admin/circles": list(({ db }) => db.circle.count({ where: { deletedAt: null } })),
   "/admin/attendance-lock": waiting(({ db }) => db.approval.count({ where: { kind: ApprovalKind.ATTENDANCE_UNLOCK, status: ApprovalStatus.PENDING } })),
   "/admin/arifs": list(async ({ id, db }) =>
-    db.arifAppointment.count({ where: { endedAt: null, circleId: { in: (await listRecordableCircles(id, "circles", db)).map((x) => x.id) } } })),
+    db.arifAppointment.count({ where: { endedAt: null, circleId: { in: (await listRecordableCircles(id, db)).map((x) => x.id) } } })),
   "/admin/substitutes": list(async ({ id, db }) => {
     const { given, received } = await getSubstitutePage(id, db);
     return given.length + received.length;
@@ -127,7 +127,7 @@ export async function navCounts(
     muddakirCaps(db, actor),
     db.student.findUnique({ where: { userId: actor.id }, select: { id: true, state: true } }),
   ]);
-  const sections = navSections(actor.roles, caps.staffRoles, { hasStudent: hasStudentPage({ roles: actor.roles, student }), teachesMuddakir: mode === "muddakir" && await teachesMuddakir(actor, db), mode });
+  const sections = navSections(actor.roles, caps.staffRoles, { hasStudent: hasStudentPage({ roles: actor.roles, student }), mode });
   const tabs = findActiveItem(sections, path)?.item.tabs ?? [];
   const ctx: Ctx = { ...actor, caps, mode, db };
   const rows = await Promise.all(tabs.map(async ({ href }) => {

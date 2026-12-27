@@ -24,8 +24,6 @@ export const sectionHeroRu: Record<SectionHeroKey, string> = {
   muddakir_desc: "Дистанционная программа: как идут дела у хафизов, кому нужно внимание, команда, заявки и настройки.",
   muddakirSupervisor_title: "Мои хафизы",
   muddakirSupervisor_desc: "Ваши хафизы: день каждого из них и встреча в среду.",
-  muddakirCircle_title: "Хафизы моего кружка",
-  muddakirCircle_desc: "Посещаемость хафизов вашего кружка и путь каждого из них.",
   muddakirExaminer_title: "Сплошное чтение (сард)",
   muddakirExaminer_desc: "Назначенные вам чтения по этапам и итоговые чтения.",
   muddakirHafiz_title: "Мой день",

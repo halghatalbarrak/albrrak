@@ -1,4 +1,4 @@
-import { modeOf } from "@/server/admin-modes";
+import { circlesOnly } from "@/server/admin-modes";
 import { Role, type AttendanceStatus } from "@prisma/client";
 import { assertCanRecordCircle, getSessionRoster, recordSession, type AttendanceMark } from "@/server/attendance";
 import { requireRoles } from "@/server/auth";
@@ -12,12 +12,13 @@ const RECORDER_ROLES = [Role.TEACHER, Role.CIRCLE_MANAGER, Role.SUPER_ADMIN];
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const actor = await requireRoles(req, RECORDER_ROLES);
+    circlesOnly(req);
     const { id } = await ctx.params;
     const date = new URL(req.url).searchParams.get("date");
     if (!date) throw verr("dateRequired");
     await assertCanRecordCircle(actor.id, id, undefined, date);
     const noClass = (await classCalendar()).noClass(date);
-    return Response.json({ roster: noClass ? [] : await getSessionRoster(id, date, modeOf(req)), noClass });
+    return Response.json({ roster: noClass ? [] : await getSessionRoster(id, date), noClass });
   } catch (e) {
     return errorResponse(e);
   }
@@ -27,6 +28,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const actor = await requireRoles(req, RECORDER_ROLES);
+    circlesOnly(req);
     const { id } = await ctx.params;
     const b = (await req.json()) as { date?: unknown; exceptions?: unknown };
     if (typeof b.date !== "string") throw verr("dateRequired");
@@ -49,7 +51,6 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       date: b.date,
       exceptions,
       recorderId: actor.id,
-      mode: modeOf(req),
     });
     return Response.json(result, { status: 201 });
   } catch (e) {

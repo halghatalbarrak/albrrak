@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { ProgramKey, Role, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -221,6 +222,6 @@ export async function getCircleStudentIds(
   circleId: string,
   db: PrismaClient = prisma,
 ): Promise<Set<string>> {
-  const rows = await db.enrollment.findMany({ where: { circleId, endedAt: null }, select: { studentId: true } });
+  const rows = await db.enrollment.findMany({ where: { circleId, ...enrolledIn("circles") }, select: { studentId: true } });
   return new Set(rows.map((r) => r.studentId));
 }

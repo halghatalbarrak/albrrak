@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { AttendanceStatus, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -110,10 +111,10 @@ export async function renderWeeklyReport(studentId: string, weekStart: Date, db:
   return { subject, body: lines.join("\n"), present };
 }
 
-/** يولّد تقارير الأسبوع لكل طالبٍ منتسب، ويمنع التكرار (فريدٌ بالطالب+النوع+الأسبوع). */
+/** يولّد تقارير الأسبوع لكل طالبٍ منتسبٍ في الحلقات (لا حفّاظ مُدَّكِر: ليست لهم حلقة)، ويمنع التكرار (فريدٌ بالطالب+النوع+الأسبوع). */
 export async function generateWeeklyMessages(weekStart: Date, db: PrismaClient = prisma): Promise<number> {
   const wk = toDateOnly(weekStart);
-  const enrolled = await db.enrollment.findMany({ where: { endedAt: null }, select: { studentId: true }, distinct: ["studentId"] });
+  const enrolled = await db.enrollment.findMany({ where: enrolledIn("circles"), select: { studentId: true }, distinct: ["studentId"] });
   let created = 0;
   for (const e of enrolled) {
     const exists = await db.guardianMessage.findUnique({ where: { studentId_kind_refDate: { studentId: e.studentId, kind: KIND_WEEKLY, refDate: wk } } });

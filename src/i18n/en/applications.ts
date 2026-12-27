@@ -45,8 +45,6 @@ export const applicationsEn: Record<keyof typeof applicationsAr, string> = {
   enrollFormDelivery: "Attendance",
   enrollFormDeliveryInPerson: "In person",
   enrollFormDeliveryRemote: "Remote",
-  enrollFormCircle: "Circle",
-  enrollFormCirclePlaceholder: "— Choose the circle —",
   enrollFormSupervisor: "Supervisor (optional)",
   enrollFormSupervisorPlaceholder: "— No supervisor —",
   enrollFormCancel: "Cancel",

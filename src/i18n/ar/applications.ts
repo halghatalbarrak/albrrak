@@ -66,8 +66,6 @@ export const applicationsAr = {
   enrollFormDelivery: "طريقة الحضور",
   enrollFormDeliveryInPerson: "حضوري",
   enrollFormDeliveryRemote: "عن بُعد",
-  enrollFormCircle: "الحلقة",
-  enrollFormCirclePlaceholder: "— اختر الحلقة —",
   enrollFormSupervisor: "المشرف (اختياريّ)",
   enrollFormSupervisorPlaceholder: "— بلا مشرف —",
   enrollFormCancel: "إلغاء",

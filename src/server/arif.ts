@@ -119,7 +119,7 @@ export async function appointArif(args: AppointArifArgs, db: PrismaClient = pris
   });
   const enrolled = student
     ? await db.enrollment.findFirst({
-        where: { studentId: student.id, circleId: args.circleId, endedAt: null },
+        where: { studentId: student.id, circleId: args.circleId, ...enrolledIn("circles") },
         select: { id: true },
       })
     : null;

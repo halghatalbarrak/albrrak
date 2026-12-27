@@ -107,6 +107,8 @@ export async function enrollStudent(
   // البرنامج صفةٌ في القيد: المُختار صراحةً، وإلا برنامج الحلقة الافتراضيّ (للحلقات القديمة).
   const programId = args.programId ?? circle.programId;
   if (!programId) throw verr("programRequired");
+  const program = await db.program.findUnique({ where: { id: programId }, select: { key: true } });
+  if (program?.key === ProgramKey.MUDDAKIR) throw verr("muddakirSeparate"); // الإلحاق بمُدَّكِر من صفحاته، وبلا حلقة
 
   return db.$transaction(async (tx) => {
     const active = await tx.enrollment.findFirst({
@@ -253,9 +255,10 @@ export async function transferStudent(
 
   const active = await db.enrollment.findFirst({
     where: { studentId, endedAt: null },
-    select: { id: true, circleId: true, circle: { select: { nameAr: true } } },
+    select: { id: true, circleId: true, circle: { select: { nameAr: true } }, program: { select: { key: true } } },
   });
   if (!active) throw verr("noActiveEnrollmentForStudent");
+  if (active.program?.key === ProgramKey.MUDDAKIR) throw verr("muddakirSeparate");
   if (active.circleId === circleId) throw verr("studentAlreadyInThisCircle");
 
   const fromName = active.circle?.nameAr ?? "—";

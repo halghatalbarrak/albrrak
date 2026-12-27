@@ -1,16 +1,15 @@
-import type { AdminMode } from "@/lib/admin-mode";
 import { idsIn, studentIn } from "./admin-modes";
-import { MuddakirStaffRole, ProgramHistoryReason, ProgramKey, ProgressState, Role, StageKind, StudentState, type Gender, type Prisma, type PrismaClient } from "@prisma/client";
+import { ProgramHistoryReason, ProgramKey, ProgressState, Role, StageKind, StudentState, type Gender, type Prisma, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
 import { assertCircleOpen, getDisabledCircles } from "./circle-disable";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
-import { activeStaffRoles } from "./muddakir-staff";
 import { recordProgramEntry } from "./program-placement";
 
 // ═══════════════ تسكين طالبٍ بلا حلقة ═══════════════
-// معلّم الحلقة: في حلقته وحدها، طالباً جاهزاً للتسكين. ومدير مدّكر: طلاب مدّكر في أيّ حلقة. والإدارة: الجميع.
+// معلّم الحلقة: في حلقته وحدها، طالباً جاهزاً للتسكين. والإدارة: في كلّ الحلقات.
+// مُدَّكِر برنامجٌ مستقلّ (MUDDAKIR_RULES §١٧): حافظه لا ينقصه حلقة، فلا يظهر هنا ولا يُسكَّن.
 // لا نقلَ من حلقةٍ هنا ولا فصل. ومن ينتظر القبول أو اختبار القراءة واعتماد نتيجته لا يُسكَّن قبلهما:
 // الحالة لا تصل إلى ما في PROGRAM_OF إلا بعد اعتماد المدير، ومنها يُعرف البرنامج ولا يختاره المُسكِّن.
 
@@ -24,23 +23,20 @@ const PROGRAM_OF: Partial<Record<StudentState, ProgramKey>> = {
 };
 const LEFT: readonly StudentState[] = [StudentState.WITHDRAWN, StudentState.COMPLETED, StudentState.GRADUATED, StudentState.REJECTED];
 
-interface Scope { full: boolean; muddakir: boolean; own: string[] }
+interface Scope { full: boolean; own: string[] }
 
 async function scopeOf(db: Db, actorId: string): Promise<Scope> {
   const user = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
   const roles = user?.roles ?? [];
   const full = roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER);
-  const [staff, mine] = await Promise.all([
-    activeStaffRoles(db, actorId),
-    roles.includes(Role.TEACHER) ? db.circleTeacher.findMany({ where: { teacherId: actorId, endedAt: null, circle: { deletedAt: null } }, select: { circleId: true } }) : [],
-  ]);
-  return { full, muddakir: full || staff.includes(MuddakirStaffRole.MANAGER), own: mine.map((c) => c.circleId) };
+  const mine = roles.includes(Role.TEACHER) ? await db.circleTeacher.findMany({ where: { teacherId: actorId, endedAt: null, circle: { deletedAt: null } }, select: { circleId: true } }) : [];
+  return { full, own: mine.map((c) => c.circleId) };
 }
 
 /** له أن يسكّن أحداً، وإلّا ٤٠٣. */
 async function requireScope(db: Db, actorId: string): Promise<Scope> {
   const scope = await scopeOf(db, actorId);
-  if (!scope.muddakir && !scope.own.length) throw aerr("placementNotAllowed");
+  if (!scope.full && !scope.own.length) throw aerr("placementNotAllowed");
   return scope;
 }
 
@@ -59,13 +55,13 @@ export async function placeInCircle(args: PlaceArgs, db: PrismaClient = prisma):
       },
     });
     const active = student?.enrollments[0];
-    const isMuddakir = active?.program?.key === ProgramKey.MUDDAKIR;
     // الصلاحية قبل أيّ خبرٍ عن الطالب.
-    if (!(scope.full || (isMuddakir ? scope.muddakir : scope.own.includes(args.circleId)))) throw aerr("placementNotAllowed");
+    if (!(scope.full || scope.own.includes(args.circleId))) throw aerr("placementNotAllowed");
     if (!student) throw verr("studentNotFound");
+    if (active?.program?.key === ProgramKey.MUDDAKIR) throw verr("muddakirSeparate");
     if (active?.circleId) throw verr("placementHasCircle");
-    const key = isMuddakir ? null : PROGRAM_OF[student.state];
-    if (active?.suspendedAt || LEFT.includes(student.state) || (!isMuddakir && !key)) throw verr("placementNotReady");
+    const key = PROGRAM_OF[student.state];
+    if (active?.suspendedAt || LEFT.includes(student.state) || !key) throw verr("placementNotReady");
 
     const circle = await tx.circle.findFirst({ where: { id: args.circleId, deletedAt: null }, select: { nameAr: true, gender: true } });
     if (!circle) throw verr("circleNotFound");
@@ -75,7 +71,7 @@ export async function placeInCircle(args: PlaceArgs, db: PrismaClient = prisma):
     if (active) {
       await tx.enrollment.update({ where: { id: active.id }, data: { circleId: args.circleId } });
     } else {
-      const program = await tx.program.findUnique({ where: { key: key! }, select: { id: true } });
+      const program = await tx.program.findUnique({ where: { key }, select: { id: true } });
       if (!program) throw verr("programNotFoundGeneric");
       await tx.enrollment.create({ data: { studentId: args.studentId, circleId: args.circleId, programId: program.id } });
       await recordProgramEntry(tx, { studentId: args.studentId, programId: program.id, reason: ProgramHistoryReason.ASSIGNMENT, actorId: args.actorId });
@@ -111,7 +107,7 @@ export async function canSetFirstPosition(db: Db, actorId: string, studentId: st
 }
 
 export interface PlacementCandidate { studentId: string; name: string; age: number | null; gender: Gender; program: ProgramKey }
-export interface PlacementCircle { id: string; name: string; gender: Gender; own: boolean }
+export interface PlacementCircle { id: string; name: string; gender: Gender }
 export interface PlacementLog { studentId: string; name: string; circleName: string; by: string; at: string }
 export interface PlacementBoard {
   /** بلا حلقة، وجاهزون لها. */
@@ -123,35 +119,34 @@ export interface PlacementBoard {
   recent: PlacementLog[];
 }
 
-/** تسكين الجانب: ما يلزم وحده: الاسم والعمر والبرنامج، بلا وليٍّ ولا جوالٍ ولا هويّة. */
-export async function getPlacementBoard(actorId: string, mode: AdminMode, db: PrismaClient = prisma, now: Date = new Date()): Promise<PlacementBoard> {
+/** ما يلزم وحده: الاسم والعمر والبرنامج، بلا وليٍّ ولا جوالٍ ولا هويّة. */
+export async function getPlacementBoard(actorId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<PlacementBoard> {
   const scope = await requireScope(db, actorId);
   const disabled = await getDisabledCircles(db);
   const circles = (await db.circle.findMany({
-    where: { deletedAt: null, ...(scope.muddakir ? {} : { id: { in: scope.own } }) }, orderBy: { nameAr: "asc" }, select: { id: true, nameAr: true, gender: true },
+    where: { deletedAt: null, ...(scope.full ? {} : { id: { in: scope.own } }) }, orderBy: { nameAr: "asc" }, select: { id: true, nameAr: true, gender: true },
   })).filter((c) => !disabled.has(c.id));
   const select = { id: true, state: true, user: { select: { nameAsInId: true, birthDate: true, gender: true } }, enrollments: { where: { endedAt: null }, select: { suspendedAt: true, program: { select: { key: true } }, circle: { select: { nameAr: true } } } } } as const;
   const [loose, needy, events] = await Promise.all([
-    db.student.findMany({ where: { deletedAt: null, ...studentIn(mode), state: { notIn: [...LEFT] }, enrollments: { none: { endedAt: null, circleId: { not: null } } } }, select }),
-    (mode === "muddakir" ? Promise.resolve([]) : withoutPosition(db, { circleId: scope.full ? { not: null } : { in: scope.own } })).then((ids) => db.student.findMany({ where: { id: { in: ids } }, select })),
+    db.student.findMany({ where: { deletedAt: null, ...studentIn("circles"), state: { notIn: [...LEFT] }, enrollments: { none: { endedAt: null, circleId: { not: null } } } }, select }),
+    withoutPosition(db, { circleId: scope.full ? { not: null } : { in: scope.own } }).then((ids) => db.student.findMany({ where: { id: { in: ids } }, select })),
     db.event.findMany({ where: { type: "STUDENT_ENROLLED" }, orderBy: { createdAt: "desc" }, take: 200, select: { subjectId: true, actorId: true, createdAt: true, payload: true } }),
   ]);
   type Row = (typeof loose)[number];
   const candidate = (s: Row): PlacementCandidate | null => {
     const active = s.enrollments[0];
-    const program = active?.program?.key === ProgramKey.MUDDAKIR ? ProgramKey.MUDDAKIR : PROGRAM_OF[s.state];
+    const program = PROGRAM_OF[s.state];
     if (!program || active?.suspendedAt) return null;
     return { studentId: s.id, name: s.user.nameAsInId, age: s.user.birthDate ? computeAge(s.user.birthDate, now) : null, gender: s.user.gender, program };
   };
-  const own = circles.filter((c) => scope.full || scope.own.includes(c.id));
-  const mayPlace = (c: PlacementCandidate) => (c.program === ProgramKey.MUDDAKIR ? scope.muddakir && circles.some((x) => x.gender === c.gender) : own.some((x) => x.gender === c.gender));
+  const mayPlace = (c: PlacementCandidate) => circles.some((x) => x.gender === c.gender);
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "ar");
 
   const circleName = new Map(circles.map((c) => [c.id, c.nameAr]));
-  const here = await idsIn(mode, events.map((e) => e.subjectId), db);
+  const here = await idsIn("circles", events.map((e) => e.subjectId), db);
   const log = events.filter((e) => here.has(e.subjectId)).flatMap((e) => {
     const circleId = (e.payload as { circleId?: string } | null)?.circleId;
-    return circleId && circleName.has(circleId) && (own.some((c) => c.id === circleId) || e.actorId === actorId) ? [{ ...e, circleId }] : [];
+    return circleId && circleName.has(circleId) ? [{ ...e, circleId }] : [];
   }).slice(0, 10);
   const [students, actors] = await Promise.all([
     db.student.findMany({ where: { id: { in: log.map((e) => e.subjectId) } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
@@ -161,7 +156,7 @@ export async function getPlacementBoard(actorId: string, mode: AdminMode, db: Pr
 
   return {
     waiting: loose.flatMap((s) => candidate(s) ?? []).filter(mayPlace).sort(byName),
-    circles: circles.map((c) => ({ id: c.id, name: c.nameAr, gender: c.gender, own: own.includes(c) })),
+    circles: circles.map((c) => ({ id: c.id, name: c.nameAr, gender: c.gender })),
     position: needy.flatMap((s) => {
       const active = s.enrollments[0];
       return active?.program && active.circle ? [{ studentId: s.id, name: s.user.nameAsInId, age: s.user.birthDate ? computeAge(s.user.birthDate, now) : null, gender: s.user.gender, program: active.program.key, circleName: active.circle.nameAr }] : [];

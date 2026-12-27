@@ -5,13 +5,11 @@
 import { Gender, ProgramHistoryReason, ProgramKey, Role, StudentState, type PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { findOrCreateGuardian } from "./account";
-import { computeAge } from "./age-policy";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 import { placeMaraqiInternal, placeQaidahInternal } from "./placement-actions";
 import { encryptNationalId } from "./national-id";
 import { recordProgramEntry } from "./program-placement";
-import { enrollInMuddakir } from "./muddakir-enrollment";
 
 export interface QuickAddStudentInput {
   nameAsInId: string;
@@ -22,7 +20,6 @@ export interface QuickAddStudentInput {
   programId: string;
   maraqi?: { reachedSurah: number; reachedAyah: number };
   qaidah?: { currentLessonId: string };
-  muddakir?: { track?: number };
   /** رقم الهوية صريحاً — يُشفَّر قبل الحفظ (م٥). */
   nationalId?: string;
   nationality?: string;
@@ -98,11 +95,8 @@ export async function quickAddStudent(
   const program = await db.program.findUnique({ where: { id: input.programId }, select: { key: true } });
   if (!program) throw verr("quickAddProgramRequired");
 
-  // م٤: مدّكِر مشروطٌ بـ١٣ عامًا فأكثر
-  if (program.key === ProgramKey.MUDDAKIR) {
-    const age = computeAge(input.birthDate, new Date());
-    if (age < 13) throw verr("notYetThirteen");
-  }
+  // مُدَّكِر مستقلٌّ عن الحلقات: حافظه يُضاف من صفحاته، وبلا حلقة.
+  if (program.key === ProgramKey.MUDDAKIR) throw verr("muddakirSeparate");
 
   // الحالة الابتدائية مباشرة بحسب البرنامج — لا اختبار تحديد مستوى (#280)
   const initState: StudentState =
@@ -199,8 +193,6 @@ export async function quickAddStudent(
     await placeMaraqiInternal({ actorId, studentId: result.studentId, ...input.maraqi }, db);
   } else if (program.key === ProgramKey.QAIDAH_MADANIYYAH && input.qaidah) {
     await placeQaidahInternal({ actorId, studentId: result.studentId, currentLessonId: input.qaidah.currentLessonId }, db);
-  } else if (program.key === ProgramKey.MUDDAKIR) {
-    await enrollInMuddakir({ studentId: result.studentId, actorId, track: input.muddakir?.track, circleId }, db);
   }
 
   return { ...result, setupComplete, guardian };

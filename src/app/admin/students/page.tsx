@@ -32,6 +32,7 @@ const PROGRAM_TEXT: Record<string, string> = { MARAQI: "maraqi", QAIDAH_MADANIYY
 /** حالاتٌ يغني عنها اسم البرنامج في الشارات. */
 const PLAIN_STATES = ["IN_MARAQI", "IN_QAIDAH"];
 const MAX_BADGES = 3;
+const NONE = "-";
 
 /** قائمة الطلاب (§٤): جدولٌ مضغوط على الحاسوب، وبطاقةٌ لكلّ طالب على الجوال، و«⋯» واحد للإجراءات. */
 export default function AdminStudentsPage() {
@@ -47,8 +48,8 @@ export default function AdminStudentsPage() {
   const [circles, setCircles] = useState<CircleOption[]>([]);
   const [failed, setFailed] = useState<"auth" | "load" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState({ chip: "all" as Chip, search: "", circle: "", state: "" });
-  const { chip, search, circle, state } = filter;
+  const [filter, setFilter] = useState({ chip: "all" as Chip, search: "", group: "", state: "" });
+  const { chip, search, group, state } = filter;
   /** طالبٌ وصل إليه المدير من رابط «يحتاجون متابعة»: يظهر وحده وقائمته مفتوحة. */
   const [focus, setFocus] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ kind: DialogKind; row: Row } | null>(null);
@@ -72,11 +73,14 @@ export default function AdminStudentsPage() {
   const records = superAdmin || roles.includes("REGISTRAR");
 
   const counts = useMemo(() => Object.fromEntries((Object.keys(CHIPS) as Chip[]).map((k) => [k, (rows ?? []).filter(CHIPS[k]).length])) as Record<Chip, number>, [rows]);
+  /** ما يُجمع به: الحلقة، أو المشرف في مُدَّكِر (برنامجٌ بلا حلقات). */
+  const groupOf = (r: Row) => (muddakir ? r.supervisor : r.circle);
+  const groups = muddakir ? [...new Set((rows ?? []).flatMap((r) => r.supervisor ?? []))].sort((a, b) => a.localeCompare(b, "ar")) : circles.map((x) => x.nameAr);
   const states = useMemo(() => [...new Set((rows ?? []).map((r) => r.state))], [rows]);
   const focused = focus ? rows?.find((r) => r.id === focus) : undefined;
   const q = normalizeArabic(search);
   const shown = focused ? [focused] : (rows ?? []).filter((r) =>
-    CHIPS[chip](r) && (!circle || r.circle === circle) && (!state || r.state === state) && (!q || normalizeArabic(r.name).includes(q)));
+    CHIPS[chip](r) && (!group || (group === NONE ? !groupOf(r) : groupOf(r) === group)) && (!state || r.state === state) && (!q || normalizeArabic(r.name).includes(q)));
 
   const narrow = (change: Partial<typeof filter>) => { setFilter((f) => ({ ...f, ...change })); setFocus(null); };
 
@@ -104,13 +108,14 @@ export default function AdminStudentsPage() {
           ...when(r.state === "AWAITING_READING_TEST" && !r.pendingPlacementId && records, { label: t("aReadingTest"), onSelect: open("reading") }),
         ],
         [
-          ...when(manages && active, { label: t("aUnified"), href: `/admin/unified?student=${r.id}` }),
-          ...when(manages, { label: t("aEdit"), onSelect: open("edit") }, { label: t("aPlacement"), href: `/admin/students/${r.id}/placement` }, { label: t("aWeakness"), href: `/admin/students/${r.id}/weakness` }),
+          ...when(manages && active && !muddakir, { label: t("aUnified"), href: `/admin/unified?student=${r.id}` }),
+          ...when(manages, { label: t("aEdit"), onSelect: open("edit") }),
+          ...when(manages && !muddakir, { label: t("aPlacement"), href: `/admin/students/${r.id}/placement` }, { label: t("aWeakness"), href: `/admin/students/${r.id}/weakness` }),
         ],
         when(manages && active,
           ...(r.suspendedAt
             ? [{ label: t("aResume"), onSelect: () => void call(`/api/admin/students/${r.id}/actions`, { action: "resume" }) }]
-            : [{ label: t("aTransfer"), onSelect: open("transfer") }, { label: t("aSuspend"), onSelect: open("suspend") }, r.program === "MUDDAKIR" ? { label: t("aExpel"), href: `/admin/muddakir/expel?hafiz=${r.id}` } : { label: t("aExpel"), onSelect: open("expel"), danger: true }])),
+            : [...when(!muddakir, { label: t("aTransfer"), onSelect: open("transfer") }), { label: t("aSuspend"), onSelect: open("suspend") }, r.program === "MUDDAKIR" ? { label: t("aExpel"), href: `/admin/muddakir/expel?hafiz=${r.id}` } : { label: t("aExpel"), onSelect: open("expel"), danger: true }])),
         when(manages && !r.enrollmentId && r.state === "WITHDRAWN", { label: t("aDelete"), onSelect: open("delete"), danger: true }),
       ]} />
     );
@@ -149,9 +154,10 @@ export default function AdminStudentsPage() {
         <>
           <div className={c.head}>
             <input type="search" placeholder={t("search")} aria-label={t("search")} value={search} onChange={(e) => narrow({ search: e.target.value })} />
-            <select aria-label={t("colCircle")} value={circle} onChange={(e) => narrow({ circle: e.target.value })}>
-              <option value="">{t("allCircles")}</option>
-              {circles.map((x) => <option key={x.id} value={x.nameAr}>{x.nameAr}</option>)}
+            <select aria-label={t(muddakir ? "colSupervisor" : "colCircle")} value={group} onChange={(e) => narrow({ group: e.target.value })}>
+              <option value="">{t(muddakir ? "allSupervisors" : "allCircles")}</option>
+              {muddakir && <option value={NONE}>{t("noSupervisor")}</option>}
+              {groups.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
             <select aria-label={t("colState")} value={state} onChange={(e) => narrow({ state: e.target.value })}>
               <option value="">{t("allStates")}</option>
@@ -168,7 +174,7 @@ export default function AdminStudentsPage() {
           </div>
 
           {shown.length === 0 ? <div className={`${c.card} ${c.empty}`}>{t(muddakir ? "emptyHafiz" : "empty")}</div> : (
-            <Rows rows={shown} head={[t("colName"), t("colState"), t("colCircle"), t("colGuardian")]} noCircle={t("noCircle")} age={age} badges={badges} menu={menu} khatm={manages || records} />
+            <Rows rows={shown} head={[t("colName"), t("colState"), t(muddakir ? "colSupervisor" : "colCircle"), t("colGuardian")]} group={(r) => groupOf(r) ?? <span className={c.sub}>{t(muddakir ? "noSupervisor" : "noCircle")}</span>} age={age} badges={badges} menu={menu} khatm={manages || records} />
           )}
         </>
       )}
@@ -180,7 +186,7 @@ export default function AdminStudentsPage() {
 
 type Cell = (r: Row) => React.ReactNode;
 
-function Rows({ rows, head, noCircle, age, badges, menu, khatm }: { khatm: boolean; rows: Row[]; head: string[]; noCircle: string; age: Cell; badges: Cell; menu: Cell }) {
+function Rows({ rows, head, group, age, badges, menu, khatm }: { khatm: boolean; rows: Row[]; head: string[]; group: Cell; age: Cell; badges: Cell; menu: Cell }) {
   if (useNarrow()) {
     return (
       <div className={c.grid}>
@@ -188,7 +194,7 @@ function Rows({ rows, head, noCircle, age, badges, menu, khatm }: { khatm: boole
           <article key={r.id} className={c.card} data-testid="student-row">
             <div className={c.cardTop}><span>{r.name}</span>{menu(r)}</div>
             {khatm && <KhatmLine studentId={r.id} />}
-            <div className={c.line}><span className={c.grow}>{[age(r), r.circle ?? noCircle, r.guardian].filter(Boolean).join(" · ")}</span></div>
+            <div className={c.line}><span className={c.grow}>{age(r)}{age(r) && " · "}{group(r)}{r.guardian && ` · ${r.guardian}`}</span></div>
             {badges(r)}
           </article>
         ))}
@@ -204,7 +210,7 @@ function Rows({ rows, head, noCircle, age, badges, menu, khatm }: { khatm: boole
             <tr key={r.id} data-testid="student-row">
               <td><span className={c.name}>{r.name}</span> <span className={c.sub}>{age(r)}</span>{khatm && <KhatmLine studentId={r.id} />}</td>
               <td>{badges(r)}</td>
-              <td>{r.circle ?? <span className={c.sub}>{noCircle}</span>}</td>
+              <td>{group(r)}</td>
               <td className={c.sub}>{r.guardian ?? "—"}</td>
               <td>{menu(r)}</td>
             </tr>

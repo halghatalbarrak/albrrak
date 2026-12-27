@@ -414,7 +414,7 @@ export default function GuardianPage() {
             <ChildSummaryPanel summary={summaries[activeChildId]} />
           )}
 
-          {activeChildId && <LeaveSection key={activeChildId} studentId={activeChildId} />}
+          {activeChildId && !children.find((x) => x.studentId === activeChildId)?.hafiz && <LeaveSection key={activeChildId} studentId={activeChildId} />}
 
           {/* شريط التنقل بين الأيام */}
           <div

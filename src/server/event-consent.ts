@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { randomBytes } from "node:crypto";
 
 import {
@@ -599,6 +600,9 @@ export interface InviteGuardianRow {
   invite: { token: string; sentAt: Date | null; visitedAt: Date | null } | null;
 }
 
+/** فعاليّةٌ لحلقاتٍ بعينها لطلاب الحلقات وحدهم، والعامّة (بلا حلقاتٍ محدّدة) كما هي. */
+const invited = (targets: string[]): Prisma.EnrollmentWhereInput => (targets.length ? enrolledIn("circles") : { endedAt: null });
+
 /** جميع أولياء أمور طلاب الحلقات المستهدفة مع حالة دعوتهم. */
 export async function listGuardiansForEvent(
   actorId: string,
@@ -614,7 +618,7 @@ export async function listGuardiansForEvent(
   const circleIds0 = await resolveCircleIds(meta.targetCircleIds, db);
 
   const enrollments = await db.enrollment.findMany({
-    where: { endedAt: null, circleId: { in: circleIds0 } },
+    where: { ...invited(meta.targetCircleIds), circleId: { in: circleIds0 } },
     select: { studentId: true },
   });
   const studentIds = [...new Set(enrollments.map((e) => e.studentId))];
@@ -824,7 +828,7 @@ export async function listGuardiansForEventV2(
   const circleIds1 = await resolveCircleIds(meta.targetCircleIds, db);
 
   const enrollments = await db.enrollment.findMany({
-    where: { endedAt: null, circleId: { in: circleIds1 } },
+    where: { ...invited(meta.targetCircleIds), circleId: { in: circleIds1 } },
     select: { studentId: true },
   });
   const studentIds = [...new Set(enrollments.map((e) => e.studentId))];
@@ -976,7 +980,7 @@ export async function getOrCreatePhoneInvite(
 
   const circleIds2 = await resolveCircleIds(meta.targetCircleIds, db);
   const enrolled = await db.enrollment.findMany({
-    where: { studentId: { in: candidateIds }, endedAt: null, circleId: { in: circleIds2 } },
+    where: { studentId: { in: candidateIds }, ...invited(meta.targetCircleIds), circleId: { in: circleIds2 } },
     select: { studentId: true },
   });
   const studentIds = [...new Set(enrolled.map((e) => e.studentId))];

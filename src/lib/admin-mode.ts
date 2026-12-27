@@ -4,21 +4,21 @@ import { ADMIN_HOME, MUDDAKIR_HOME, isAdminHome, runsProgram } from "./home-for"
 
 export const ADMIN_MODES = ["circles", "muddakir"] as const;
 export type AdminMode = (typeof ADMIN_MODES)[number];
-export interface ModeUser { roles: readonly string[]; muddakirStaff?: readonly string[]; /** معلّمٌ في حلقته حفّاظ. */ teachesMuddakir?: boolean }
+export interface ModeUser { roles: readonly string[]; muddakirStaff?: readonly string[]; }
 
 const supervises = (u: ModeUser) => u.roles.includes("SUPER_ADMIN") || u.roles.includes("CIRCLE_MANAGER");
 
 /** الأوضاع التي له فيها عمل. المفتاح يظهر لمن له الاثنان. */
 export function modesFor(u: ModeUser): AdminMode[] {
   const circles = supervises(u) || u.roles.includes("TEACHER");
-  const muddakir = supervises(u) || u.roles.includes("ARIF") || !!u.teachesMuddakir || (u.muddakirStaff ?? []).some((r) => r !== "EXAMINER");
+  const muddakir = supervises(u) || u.roles.includes("ARIF") || (u.muddakirStaff ?? []).some((r) => r !== "EXAMINER");
   return ADMIN_MODES.filter((m) => (m === "circles" ? circles : muddakir));
 }
 
 export function modeHome(mode: AdminMode, u: ModeUser): string {
   if (mode === "circles") return isAdminHome(u.roles) ? ADMIN_HOME : "/admin/unified";
   if (supervises(u) || runsProgram(u.muddakirStaff ?? [])) return MUDDAKIR_HOME;
-  return modesFor({ ...u, teachesMuddakir: false }).includes("muddakir") ? "/admin/muddakir" : "/admin/muddakir/attendance";
+  return "/admin/muddakir";
 }
 
 const MUDDAKIR_PATHS = ["/admin/muddakir", "/muddakir"];

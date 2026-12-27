@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { Role, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -157,7 +158,7 @@ export async function bulkCorrectCirclePositions(
   db: PrismaClient = prisma,
 ): Promise<BulkCorrectResult> {
   const enrollments = await db.enrollment.findMany({
-    where: { circleId: input.circleId, endedAt: null },
+    where: { circleId: input.circleId, ...enrolledIn("circles") },
     select: { studentId: true },
   });
   const circleStudentIds = new Set(enrollments.map((e) => e.studentId));

@@ -318,7 +318,7 @@ async function baydarOf(studentId: string, db: PrismaClient | Prisma.Transaction
     AND: [
       ...SHOWN.AND,
       { OR: [{ targetStudentId: null }, { targetStudentId: studentId }] },
-      { OR: [{ audienceCircleId: null }, { audienceCircleId: { in: rows.flatMap((r) => r.circleId ?? []) } }] },
+      { OR: [{ audienceCircleId: null }, { audienceCircleId: { in: rows.flatMap((r) => (hafiz(r) ? [] : r.circleId ?? [])) } }] },
     ],
   };
 }

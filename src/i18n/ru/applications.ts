@@ -45,8 +45,6 @@ export const applicationsRu: Record<keyof typeof applicationsAr, string> = {
   enrollFormDelivery: "Как занимается",
   enrollFormDeliveryInPerson: "Очно",
   enrollFormDeliveryRemote: "Дистанционно",
-  enrollFormCircle: "Кружок",
-  enrollFormCirclePlaceholder: "— Выберите кружок —",
   enrollFormSupervisor: "Куратор (необязательно)",
   enrollFormSupervisorPlaceholder: "— Без куратора —",
   enrollFormCancel: "Отмена",

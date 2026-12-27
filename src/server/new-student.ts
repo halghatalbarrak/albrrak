@@ -36,12 +36,23 @@ export interface NewStudentForm {
   profile: Record<ProfileKind, string[]> | null;
 }
 
+/** حلقاته ليضيف فيها، ولو لم يبق فيها طالب. */
+async function formCircles(actorId: string, db: PrismaClient): Promise<{ id: string }[]> {
+  const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
+  if (actor?.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER)) return db.circle.findMany({ where: { deletedAt: null }, select: { id: true } });
+  const [own, recordable] = await Promise.all([
+    db.circle.findMany({ where: { deletedAt: null, teachers: { some: { teacherId: actorId, endedAt: null } } }, select: { id: true } }),
+    listRecordableCircles(actorId, db),
+  ]);
+  return [...own, ...recordable];
+}
+
 /** خيارات النموذج: المعلّم يرى حلقاته، والإدارة كلّ الحلقات. */
 export async function getNewStudentForm(actorId: string, db: PrismaClient = prisma): Promise<NewStudentForm> {
   const active = { where: { isActive: true }, select: { id: true, nameAr: true }, orderBy: [{ ordinal: "asc" as const }, { nameAr: "asc" as const }] };
   const [mine, programs, lessons, nationalities, schoolStages, profile] = await Promise.all([
-    Promise.all([listRecordableCircles(actorId, "circles", db), listRecordableCircles(actorId, "muddakir", db)]).then((x) => x.flat()),
-    listPrograms(db),
+    formCircles(actorId, db),
+    listPrograms(db).then((all) => all.filter((p) => p.key !== ProgramKey.MUDDAKIR)), // الحافظ يُضاف من صفحات مُدَّكِر
     getQaidahLessons(db),
     db.nationality.findMany(active),
     db.schoolStage.findMany(active),
@@ -112,7 +123,6 @@ export function parseNewStudent(body: Record<string, unknown>, form: NewStudentF
   const lesson = form.lessons.find((l) => l.id === body.currentLessonId);
   if (program.key === ProgramKey.MARAQI && !(Number.isInteger(surah) && surah >= 1 && surah <= 114 && Number.isInteger(ayah) && ayah >= 1)) throw verr("newStudentIncomplete");
   if (program.key === ProgramKey.QAIDAH_MADANIYYAH && !lesson) throw verr("newStudentIncomplete");
-  const track = Number(body.muddakirTrack);
 
   return {
     circleId: circle.id, nameAsInId, birthDate, gender, guardianPhone, studentPhone, nationality, schoolStage, profile,
@@ -121,7 +131,6 @@ export function parseNewStudent(body: Record<string, unknown>, form: NewStudentF
     programId: program.id,
     maraqi: program.key === ProgramKey.MARAQI ? { reachedSurah: surah, reachedAyah: ayah } : undefined,
     qaidah: program.key === ProgramKey.QAIDAH_MADANIYYAH && lesson ? { currentLessonId: lesson.id } : undefined,
-    muddakir: program.key === ProgramKey.MUDDAKIR ? { track: [1, 2, 3].includes(track) ? track : undefined } : undefined,
   };
 }
 

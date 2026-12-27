@@ -1,6 +1,7 @@
 import { type Prisma, type PrismaClient, type ProgramKey } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { enrolledIn } from "../admin-modes";
 
 // ═══════════════ ترتيب الطلاب بالنقاط (ش٢) ═══════════════
 //
@@ -36,15 +37,15 @@ export function rankProgram(programId: string, db: PrismaClient = prisma): Promi
   return rankBy({ programId }, db);
 }
 
-/** ترتيب مشاركي حلقةٍ (كاملاً — القاطع يُقصّه المستدعي). */
+/** ترتيب مشاركي حلقةٍ بلا حفّاظ مُدَّكِر (كاملاً — القاطع يُقصّه المستدعي). */
 export function rankCircle(circleId: string, db: PrismaClient = prisma): Promise<RankRow[]> {
-  return rankBy({ circleId }, db);
+  return rankBy({ circleId, ...enrolledIn("circles") }, db);
 }
 
 /** ترتيب طلاب حلقاتِ وقتٍ واحد، كلّ برنامجٍ على حدة (لا خلط بين البرامج، §٤). البرنامج الأكثر طلاباً أوّلاً. */
 export async function rankCircleSlot(circleIds: string[], db: PrismaClient = prisma): Promise<{ key: ProgramKey; rows: RankRow[] }[]> {
   if (!circleIds.length) return [];
-  const used = await db.enrollment.groupBy({ by: ["programId"], where: { endedAt: null, circleId: { in: circleIds }, programId: { not: null } } });
+  const used = await db.enrollment.groupBy({ by: ["programId"], where: { ...enrolledIn("circles"), circleId: { in: circleIds }, programId: { not: null } } });
   const programs = await db.program.findMany({ where: { id: { in: used.map((u) => u.programId!) } }, select: { id: true, key: true } });
   const out = await Promise.all(programs.map(async (p) => ({ key: p.key, rows: await rankBy({ programId: p.id, circleId: { in: circleIds } }, db).then(earners) })));
   return out.filter((p) => p.rows.length).sort((a, b) => b.rows.length - a.rows.length);
