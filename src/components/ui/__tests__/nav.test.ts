@@ -52,8 +52,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
     expect(keys(["TEACHER"])).toEqual(["home", "operate", "follow", "programReports", "bidder"]);
     expect(hrefs(["TEACHER"])).not.toContain("/admin/students");
     expect(hrefs(["TEACHER"])).toContain("/admin/placement"); // يسكّن في حلقته
-    expect(hrefs([], ["MANAGER"])).toContain("/admin/muddakir/placement");
-    for (const role of ["ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [role])).not.toContain("/admin/muddakir/placement");
+    for (const role of ["MANAGER", "ADMIN", "SUPERVISOR", "EXAMINER"]) expect(hrefs([], [role])).not.toContain("/admin/placement");
   });
 
   it("المُسمِّع ⟵ المتابعة وسرد مُدَّكِر", () => {
@@ -182,14 +181,13 @@ describe("وضعا الإدارة: «الحلقات» و«مُدَّكِر»", (
 
   it("مُدَّكِر يفتح على «نظرة عامّة»، وفيه بيانات الحفّاظ والفعاليّات", () => {
     expect(item(L.muddakirAdmin, ...admin("muddakir"))!.href).toBe("/admin/muddakir/overview");
-    for (const h of ["/admin/muddakir/students", "/admin/muddakir/placement", "/admin/muddakir/approvals", "/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey", "/admin/events"]) expect(hrefs(...admin("muddakir"))).toContain(h);
+    for (const h of ["/admin/muddakir/students", "/admin/muddakir/approvals", "/admin/events"]) expect(hrefs(...admin("muddakir"))).toContain(h);
     expect(hrefs(...admin("muddakir"))).not.toContain("/admin/students");
     expect(hrefs(...admin("circles")).filter((h) => h.includes("muddakir"))).toEqual([]);
   });
 
-  it("معلّمٌ في حلقته حفّاظ ⟵ حضورهم وتقاريرهم في «مُدَّكِر»، ولا شيء من إدارته", () => {
-    const own = ["/admin/muddakir/attendance", "/admin/muddakir/attendance/period", "/admin/muddakir/journey"];
-    expect(hrefs(["TEACHER"], [], { mode: "muddakir", teachesMuddakir: true })).toEqual([...own, "/admin/gamification", "/reports", "/bidder"]);
-    expect(hrefs(["TEACHER"], [], { mode: "circles", teachesMuddakir: true }).filter((h) => own.includes(h))).toEqual([]);
+  it("مُدَّكِر برنامجٌ مستقلّ: لا تسكين ولا حضور ولا مسيرة حلقات تحته، لأيّ دور", () => {
+    for (const args of [admin("muddakir"), [[], ["MANAGER"]], [[], ["ADMIN"]], [["ARIF"], []], [["TEACHER"], ["MANAGER"], { mode: "muddakir" }]] as Args[])
+      expect(hrefs(...args).filter((h) => /placement|attendance|circles|admin\/report/.test(h))).toEqual([]);
   });
 });

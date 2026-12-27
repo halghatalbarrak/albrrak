@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { serverText } from "@/i18n/server";
 import { digitVariants, toLatinDigits } from "@/lib/digits";
 import { Role, ProgramKey, StageKind, type PrismaClient } from "@prisma/client";
@@ -74,12 +75,12 @@ export async function searchAll(
     where: {
       deletedAt: null,
       user: { nameAsInId: { contains: query, mode: "insensitive" } },
-      ...(circleIds ? { enrollments: { some: { endedAt: null, circleId: { in: circleIds } } } } : {}),
+      ...(circleIds ? { enrollments: { some: { ...enrolledIn("circles"), circleId: { in: circleIds } } } } : {}),
     },
     select: {
       id: true,
       user: { select: { nameAsInId: true } },
-      enrollments: { where: { endedAt: null }, take: 1, select: { circle: { select: { nameAr: true } } } },
+      enrollments: { where: { endedAt: null }, take: 1, select: { circle: { select: { nameAr: true } }, program: { select: { key: true, nameAr: true } } } },
     },
     take: 6,
   });
@@ -134,7 +135,7 @@ export async function searchAll(
       ...nidHits,
       ...students.map((s) => ({
         label: s.user.nameAsInId,
-        sub: s.enrollments[0]?.circle?.nameAr ?? t("searchStudent"),
+        sub: (s.enrollments[0]?.program?.key === ProgramKey.MUDDAKIR ? s.enrollments[0].program.nameAr : s.enrollments[0]?.circle?.nameAr) ?? t("searchStudent"),
         href: `/admin/students/${s.id}`,
       })),
     ],

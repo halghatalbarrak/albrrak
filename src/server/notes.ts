@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { NoteCategory, NoteStatus, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { verr } from "./errors";
@@ -31,7 +32,7 @@ async function assertTeacherHasStudent(teacherId: string, studentId: string) {
     where: {
       teacherId,
       endedAt: null,
-      circle: { enrollments: { some: { studentId, endedAt: null } } },
+      circle: { enrollments: { some: { studentId, ...enrolledIn("circles") } } },
     },
   });
   if (!link) throw verr("notAuthorized");

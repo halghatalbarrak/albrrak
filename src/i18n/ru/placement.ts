@@ -17,7 +17,6 @@ export const placementRu: Record<PlacementKey, string> = {
   by: "Распределил(а) {x} · {d}",
   MARAQI: "Мараки",
   QAIDAH_MADANIYYAH: "Мединская азбука",
-  MUDDAKIR: "Муддакир",
   failed: "Не выполнено. Попробуйте ещё раз.",
   loadFailed: "Не удалось загрузить, либо у вас нет прав.",
   retry: "Повторить",

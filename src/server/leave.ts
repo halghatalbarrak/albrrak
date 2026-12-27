@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { ApprovalKind, ApprovalStatus, type Prisma, type PrismaClient } from "@prisma/client";
 import { leaveCovers, leaveDays, addMonths, LEAVE_MAX_MONTHS, type LeaveSpan } from "@/lib/leave";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -83,7 +84,7 @@ export async function requestLeave(args: LeaveRequestArgs, db: PrismaClient = pr
 
   return db.$transaction(async (tx) => {
     await assertStudentOrGuardian(args.requestedBy, args.studentId, tx);
-    if (!(await tx.enrollment.findFirst({ where: { studentId: args.studentId, endedAt: null, circleId: { not: null } }, select: { id: true } }))) throw verr("leaveNoCircle");
+    if (!(await tx.enrollment.findFirst({ where: { studentId: args.studentId, ...enrolledIn("circles"), circleId: { not: null } }, select: { id: true } }))) throw verr("leaveNoCircle");
     // ضغطتان معاً: الثانية ترى طلب الأولى.
     await tx.$queryRaw`SELECT 1 FROM "Student" WHERE "id" = ${args.studentId} FOR UPDATE`;
     const open = await tx.approval.findMany({

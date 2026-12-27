@@ -1,4 +1,4 @@
-/** تسكين الطلاب لمعلّم الحلقة ومدير مُدَّكِر على الجوال، وشارات البالغين في قائمة الطلاب. بياناتٌ وهميّة. */
+/** تسكين الطلاب لمعلّم الحلقة والإدارة على الجوال، وشارات البالغين في قائمة الطلاب. بياناتٌ وهميّة. */
 import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({
@@ -6,8 +6,7 @@ const SESSION = JSON.stringify({
   refresh_token: "mock", expires_at: 9999999999, token_type: "bearer", user: { id: "user-1" },
 });
 const kid = { studentId: "s1", name: "طالب تجريبي", age: 9, gender: "MALE", program: "MARAQI" };
-const hafiz = { studentId: "s2", name: "حافظ تجريبي", age: 24, gender: "MALE", program: "MUDDAKIR" };
-const circle = (id: string, name: string, own: boolean) => ({ id, name, gender: "MALE", own });
+const circle = (id: string, name: string) => ({ id, name, gender: "MALE" });
 const recent = [{ studentId: "s8", name: "طالب سابق", circleName: "حلقة تجريبية", by: "معلّم تجريبي", at: "2026-05-13T14:00:00Z" }];
 
 async function open(page: Page, me: { roles: string[]; muddakirStaff: string[] }, board: object, locale = "ar") {
@@ -33,7 +32,7 @@ const fits = (page: Page) => page.evaluate(() => document.documentElement.scroll
 const TEACHER = { roles: ["TEACHER"], muddakirStaff: [] };
 
 test("المعلّم: يسكّن في حلقته بضغطة، ويرى من سكّن ومتى", async ({ page }) => {
-  const sent = await open(page, TEACHER, { waiting: [kid], circles: [circle("c1", "حلقة تجريبية", true)], position: [{ ...kid, studentId: "s3", name: "طالب آخر", circleName: "حلقة تجريبية" }], recent });
+  const sent = await open(page, TEACHER, { waiting: [kid], circles: [circle("c1", "حلقة تجريبية")], position: [{ ...kid, studentId: "s3", name: "طالب آخر", circleName: "حلقة تجريبية" }], recent });
   await expect(page.getByTestId("place-row")).toContainText("9 سنة · مراقي");
   await expect(page.getByTestId("place-row").getByRole("combobox")).toHaveCount(0); // حلقةٌ واحدة: لا اختيار
   await expect(page.getByTestId("position-row").getByRole("link", { name: "حدّد موضعه" })).toHaveAttribute("href", "/admin/students/s3/placement");
@@ -45,18 +44,18 @@ test("المعلّم: يسكّن في حلقته بضغطة، ويرى من سك
   expect(sent).toEqual([{ studentId: "s1", circleId: "c1" }]);
 });
 
-test("مدير مُدَّكِر: يختار أيّ حلقة لطالب مُدَّكِر", async ({ page }) => {
-  const sent = await open(page, { roles: [], muddakirStaff: ["MANAGER"] }, { waiting: [hafiz], circles: [circle("c1", "حلقة أولى", false), circle("c2", "حلقة ثانية", false)], position: [], recent: [] });
+test("مدير الحلقات: يختار أيّ حلقة", async ({ page }) => {
+  const sent = await open(page, { roles: ["CIRCLE_MANAGER"], muddakirStaff: [] }, { waiting: [kid], circles: [circle("c1", "حلقة أولى"), circle("c2", "حلقة ثانية")], position: [], recent: [] });
   await expect(page.getByRole("button", { name: "سكّن", exact: true })).toBeDisabled();
   await page.getByLabel("الحلقة").selectOption("c2");
   await page.getByRole("button", { name: "سكّن", exact: true }).click();
   await expect(page.getByRole("status")).toBeVisible();
-  expect(sent).toEqual([{ studentId: "s2", circleId: "c2" }]);
+  expect(sent).toEqual([{ studentId: "s1", circleId: "c2" }]);
 });
 
 for (const [locale, title, button] of [["en", "Waiting for a circle (1)", "Place in"], ["ru", "Ожидают кружка (1)", "Распределить"]]) {
   test(`بلغة ${locale}`, async ({ page }) => {
-    await open(page, TEACHER, { waiting: [kid], circles: [circle("c1", "حلقة تجريبية", true)], position: [], recent }, locale);
+    await open(page, TEACHER, { waiting: [kid], circles: [circle("c1", "حلقة تجريبية")], position: [], recent }, locale);
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
     await expect(page.getByRole("button", { name: button })).toBeVisible();
     expect(await fits(page)).toBeLessThanOrEqual(0);

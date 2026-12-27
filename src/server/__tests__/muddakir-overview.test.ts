@@ -131,7 +131,7 @@ describe("لا تختلط أرقام الوضعين", () => {
     const day = await getCirclesDay(null, "2026-06-10");
     expect(JSON.stringify(day)).toContain(asr.id);
     expect(JSON.stringify(day)).not.toContain(isha.id);
-    expect((await listJourneyStudents({ id: manager.id, roles: [Role.SUPER_ADMIN] }, "circles", prisma)).map((s) => s.id).sort()).toEqual([boy.student.id, other.student.id].sort());
+    expect((await listJourneyStudents({ id: manager.id, roles: [Role.SUPER_ADMIN] }, prisma)).map((s) => s.id).sort()).toEqual([boy.student.id, other.student.id].sort());
     expect((await getMuddakirOverview(prisma, NOW)).hafiz.map((h) => h.studentId).sort()).toEqual([only.student.id, both.student.id].sort());
   });
 });

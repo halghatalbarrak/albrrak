@@ -62,7 +62,7 @@ describe("بيانات القائمة والتعديل (§4)", () => {
     expect(await put(qaidah.id, "IN_QAIDAH")).toMatchObject({ program: "QAIDAH_MADANIYYAH", needsPlacement: false });
   });
 
-  it("البالغ: لا «بلا وليّ»، ولا «بانتظار التسكين» إن كان في مُدَّكِر بلا حلقة؛ ومن دون 18 كما كان", async () => {
+  it("البالغ: لا «بلا وليّ»، وحافظ مُدَّكِر لا «بانتظار التسكين» في أيّ عمر", async () => {
     const { student, user } = await acceptedStudent();
     const muddakir = await prisma.program.upsert({ where: { key: "MUDDAKIR" }, update: {}, create: { key: "MUDDAKIR", nameAr: "مُدَّكِر" } });
     await prisma.guardianLink.updateMany({ where: { studentId: student.id }, data: { status: "UNLINKED" } });
@@ -72,7 +72,7 @@ describe("بيانات القائمة والتعديل (§4)", () => {
       return (await listStudentsForAdmin(undefined, prisma, new Date("2026-05-10"))).find((r) => r.id === student.id);
     };
     expect(await born("2008-05-10")).toMatchObject({ age: 18, lacksGuardian: false, needsPlacement: false });
-    expect(await born("2008-05-11")).toMatchObject({ age: 17, lacksGuardian: true, needsPlacement: true });
+    expect(await born("2008-05-11")).toMatchObject({ age: 17, lacksGuardian: true, needsPlacement: false });
   });
 
   it("نموذج التعديل يحمل الهوية محجوبةً لا كاملة", async () => {

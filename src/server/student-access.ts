@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import { GuardianLinkStatus, Role, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -17,12 +18,12 @@ export async function canReadStudent(reader: Reader, studentId: string, all: rea
   if (reader.roles.some((r) => (all as readonly string[]).includes(r))) return true;
   const [own, teaches, guards] = await Promise.all([
     db.student.count({ where: { id: studentId, userId: reader.id } }),
-    db.enrollment.count({ where: { studentId, endedAt: null, circle: { teachers: { some: { teacherId: reader.id, endedAt: null } } } } }),
+    db.enrollment.count({ where: { studentId, ...enrolledIn("circles"), circle: { teachers: { some: { teacherId: reader.id, endedAt: null } } } } }),
     db.guardianLink.count({ where: { studentId, guardianId: reader.id, status: { not: GuardianLinkStatus.UNLINKED } } }),
   ]);
   if (own + teaches + guards > 0) return true;
   if (!substitutes) return false;
-  const enrollment = await db.enrollment.findFirst({ where: { studentId, endedAt: null, circleId: { not: null } }, select: { circleId: true } });
+  const enrollment = await db.enrollment.findFirst({ where: { studentId, ...enrolledIn("circles"), circleId: { not: null } }, select: { circleId: true } });
   return !!enrollment?.circleId && canSubstitute(reader.id, enrollment.circleId, new Date(), db);
 }
 
@@ -32,7 +33,7 @@ export async function assertReadsKhatm(reader: { id: string; roles: Role[] }, id
   const mine = { studentId: { in: ids } };
   const [own, taught, guarded, supervised, caps] = await Promise.all([
     db.student.findMany({ where: { id: { in: ids }, userId: reader.id }, select: { id: true } }),
-    db.enrollment.findMany({ where: { ...mine, endedAt: null, circle: { teachers: { some: { teacherId: reader.id, endedAt: null } } } }, select: { studentId: true } }),
+    db.enrollment.findMany({ where: { ...mine, ...enrolledIn("circles"), circle: { teachers: { some: { teacherId: reader.id, endedAt: null } } } }, select: { studentId: true } }),
     db.guardianLink.findMany({ where: { ...mine, guardianId: reader.id, status: { not: GuardianLinkStatus.UNLINKED } }, select: { studentId: true } }),
     db.muddakirSupervision.findMany({ where: { ...mine, supervisorId: reader.id, endedAt: null }, select: { studentId: true } }),
     muddakirCaps(db, reader),

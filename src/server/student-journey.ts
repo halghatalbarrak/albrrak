@@ -12,7 +12,6 @@ import { addDays, hijriMonthDays } from "@/lib/hijri-month";
 import { makkahDayBounds, makkahDayDate } from "@/lib/makkah-day";
 import { pointOfKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
-import type { AdminMode } from "@/lib/admin-mode";
 import { enrolledIn } from "./admin-modes";
 import { classCalendar } from "./class-days";
 import { aerr, verr } from "./errors";
@@ -31,10 +30,10 @@ const iso = (d: Date): string => d.toISOString().slice(0, 10);
 
 export interface JourneyListRow { id: string; name: string; circleId: string | null; circleName: string | null }
 
-/** الأسماء وحلقاتها فقط. المعلّم: طلاب حلقاته. الإدارة: كلّ المقيَّدين. وكلّ جانبٍ (الحلقات أو مُدَّكِر) طلابه وحدهم. */
-export async function listJourneyStudents(actor: JourneyActor, mode: AdminMode, db: PrismaClient = prisma): Promise<JourneyListRow[]> {
+/** الأسماء وحلقاتها فقط. المعلّم: طلاب حلقاته. الإدارة: كلّ المقيَّدين في الحلقات. ومسيرة الحافظ في مُدَّكِر. */
+export async function listJourneyStudents(actor: JourneyActor, db: PrismaClient = prisma): Promise<JourneyListRow[]> {
   const rows = await db.enrollment.findMany({
-    where: { ...enrolledIn(mode), student: { deletedAt: null }, ...(isManager(actor) ? {} : { circle: teaches(actor.id) }) },
+    where: { ...enrolledIn("circles"), student: { deletedAt: null }, ...(isManager(actor) ? {} : { circle: teaches(actor.id) }) },
     select: { circle: { select: { id: true, nameAr: true } }, student: { select: { id: true, user: { select: { nameAsInId: true } } } } },
   });
   return rows
@@ -46,7 +45,7 @@ export async function listJourneyStudents(actor: JourneyActor, mode: AdminMode, 
 async function assertCanView(actor: JourneyActor, studentId: string, db: PrismaClient): Promise<void> {
   const student = await db.student.findFirst({ where: { id: studentId, deletedAt: null }, select: { id: true } });
   if (isManager(actor)) { if (!student) throw verr("studentNotFound"); return; }
-  const link = student && await db.enrollment.findFirst({ where: { studentId, endedAt: null, circle: teaches(actor.id) }, select: { id: true } });
+  const link = student && await db.enrollment.findFirst({ where: { studentId, ...enrolledIn("circles"), circle: teaches(actor.id) }, select: { id: true } });
   if (!link) throw aerr("sessionOwnStudentsOnly");
 }
 

@@ -1,3 +1,4 @@
+import { studentIn } from "./admin-modes";
 import { ApprovalKind, ApprovalStatus, Role, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
@@ -273,7 +274,7 @@ export async function listUnapprovedDays(actorId: string, db: PrismaClient = pri
 
   // أيّامٌ فيها رصدٌ (حلقة، يوم) ضمن النافذة.
   const att = await db.attendance.findMany({
-    where: { date: (await classCalendar(db, now)).dates({ gte: windowStart }) },
+    where: { date: (await classCalendar(db, now)).dates({ gte: windowStart }), student: studentIn("circles") },
     select: { circleId: true, date: true },
     distinct: ["circleId", "date"],
   });

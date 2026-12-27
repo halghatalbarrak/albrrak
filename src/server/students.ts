@@ -46,6 +46,8 @@ export interface AdminStudentRow {
   state: string;
   gender: string;
   circle: string | null;
+  /** مشرف الحافظ في مُدَّكِر، بدل الحلقة: برنامجه مستقلٌّ عنها. */
+  supervisor: string | null;
   guardian: string | null;
   /** قرار تحديدٍ معلّقٌ لهذا الطالب (بانتظار اعتماد المدير)، أو null. */
   pendingPlacementId: string | null;
@@ -56,7 +58,7 @@ export interface AdminStudentRow {
   program: ProgramKey | null;
   /** بلا وليٍّ وهو يحتاجه: البالغ (١٨ فأكثر) لا يحتاجه. */
   lacksGuardian: boolean;
-  /** ينقصه تسكين: بلا حلقة أو برنامج، أو في مراقي بلا موضعٍ أو مسار. والبالغ في مدّكر لا تلزمه حلقة. */
+  /** ينقصه تسكين: بلا حلقة أو برنامج، أو في مراقي بلا موضعٍ أو مسار. وحافظ مُدَّكِر لا تلزمه حلقة. */
   needsPlacement: boolean;
 }
 
@@ -101,27 +103,34 @@ export async function listStudentsForAdmin(
     }),
   ]);
   const pendingByStudent = new Map(pendings.map((a) => [a.subjectId, a.id]));
-  const setup = await getStudentSetupStatusBatch(rows.map((r) => r.id), db);
+  const isHafiz = (r: (typeof rows)[number]) => r.enrollments[0]?.program?.key === ProgramKey.MUDDAKIR;
+  const [setup, supervisions] = await Promise.all([
+    getStudentSetupStatusBatch(rows.map((r) => r.id), db),
+    db.muddakirSupervision.findMany({ where: { endedAt: null, studentId: { in: rows.filter(isHafiz).map((r) => r.id) } }, select: { studentId: true, supervisorId: true } }),
+  ]);
+  const supervisors = new Map((await db.user.findMany({ where: { id: { in: supervisions.map((x) => x.supervisorId) } }, select: { id: true, nameAsInId: true } })).map((u) => [u.id, u.nameAsInId]));
+  const supervisorOf = new Map(supervisions.map((x) => [x.studentId, supervisors.get(x.supervisorId) ?? null]));
   return rows.map((r) => {
     const g = r.guardians[0]?.guardian;
     const activeEnrollment = r.enrollments[0];
     const age = r.user.birthDate ? computeAge(r.user.birthDate, asOf) : null;
     const adult = age !== null && age >= ADULT_AGE;
-    const needsCircle = !(adult && activeEnrollment?.program?.key === ProgramKey.MUDDAKIR);
+    const hafiz = isHafiz(r);
     return {
       id: r.id,
       name: r.user.nameAsInId,
       age,
       state: r.state,
       gender: r.user.gender,
-      circle: activeEnrollment?.circle?.nameAr ?? null,
+      circle: hafiz ? null : activeEnrollment?.circle?.nameAr ?? null,
+      supervisor: supervisorOf.get(r.id) ?? null,
       guardian: g ? (g.phone && !g.nameAsInId.includes(g.phone) ? `${g.nameAsInId} (${g.phone})` : g.nameAsInId) : null,
       pendingPlacementId: pendingByStudent.get(r.id) ?? null,
       enrollmentId: activeEnrollment?.id ?? null,
       suspendedAt: activeEnrollment?.suspendedAt ?? null,
       program: activeEnrollment?.program?.key ?? null,
       lacksGuardian: !g && !adult,
-      needsPlacement: !SETTLED.includes(r.state) && ((needsCircle && !activeEnrollment?.circle) || setup.get(r.id)?.isComplete === false),
+      needsPlacement: !hafiz && !SETTLED.includes(r.state) && (!activeEnrollment?.circle || setup.get(r.id)?.isComplete === false),
     };
   });
 }

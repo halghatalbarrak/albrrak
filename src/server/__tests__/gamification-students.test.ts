@@ -65,7 +65,7 @@ describe("نطاق قائمة التلعيب", () => {
     await prisma.guardianLink.create({ data: { guardianId: guardian.id, studentId: s.climber.id, status: "ACTIVE" } });
     await prisma.guardianLink.create({ data: { guardianId: guardian.id, studentId: s.reader.id, status: "UNLINKED" } });
     expect(ids(await listGamiStudents(teacher, "circles", prisma))).toEqual(ids([s.climber, s.reader]));
-    expect(await countGamiStudents(teacher, "muddakir", prisma)).toBe(0);
+    await expect(countGamiStudents(teacher, "muddakir", prisma)).rejects.toBeInstanceOf(AuthorizationError);
     expect(await listGamiStudents(elsewhere, undefined, prisma)).toEqual([]);
     await expect(readStudentJourney(teacher, s.reader.id, prisma)).resolves.toMatchObject({ justAwarded: [] });
     await expect(readStudentJourney(guardian, s.climber.id, prisma)).resolves.toMatchObject({ justAwarded: [] });

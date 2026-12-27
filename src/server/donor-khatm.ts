@@ -1,3 +1,4 @@
+import { enrolledIn } from "./admin-modes";
 import type { PrismaClient } from "@prisma/client";
 
 import { khatmTrend, type HijriSpan } from "@/lib/hijri-span";
@@ -25,7 +26,7 @@ export async function getSponsoredKhatm(donorId: string, now: Date = new Date(),
   const links = await db.donorCircle.findMany({ where: { donorId, startDate: { lte: day }, OR: [{ endDate: null }, { endDate: { gte: day } }] }, select: { circleId: true } });
   const circles = await db.circle.findMany({
     where: { id: { in: links.map((l) => l.circleId) }, deletedAt: null }, orderBy: { nameAr: "asc" },
-    select: { nameAr: true, enrollments: { where: { endedAt: null, student: { deletedAt: null } }, select: { studentId: true } } },
+    select: { nameAr: true, enrollments: { where: { ...enrolledIn("circles"), student: { deletedAt: null } }, select: { studentId: true } } },
   });
   const khatm = await estimateKhatmDates([...new Set(circles.flatMap((c) => c.enrollments.map((e) => e.studentId)))], now, db);
   return circles.map((c) => ({

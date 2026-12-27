@@ -10,7 +10,6 @@ import { useT } from "@/i18n/useT";
 import { AppShell, Card, Button, Badge, EmptyState, ListToolbar, Skeleton, Table, ui, sp, type Column } from "@/components/ui";
 import { normalizeArabic } from "@/lib/normalize-arabic";
 
-interface CircleOpt { id: string; nameAr: string }
 interface SupervisorOpt { id: string; name: string; full: boolean }
 
 interface Row {
@@ -46,9 +45,7 @@ export default function AdminApplicationsPage() {
 
   // نموذج الإلحاق بمُدّكِر (inline)
   const [enrollingApp, setEnrollingApp] = useState<Row | null>(null);
-  const [enrollCircles, setEnrollCircles] = useState<CircleOpt[]>([]);
   const [enrollSupervisors, setEnrollSupervisors] = useState<SupervisorOpt[]>([]);
-  const [enrollCircleId, setEnrollCircleId] = useState("");
   const [enrollSupervisorId, setEnrollSupervisorId] = useState("");
   const [enrollTrack, setEnrollTrack] = useState<1 | 2 | 3>(1);
   const [enrollDelivery, setEnrollDelivery] = useState<"IN_PERSON" | "REMOTE">("IN_PERSON");
@@ -104,16 +101,10 @@ export default function AdminApplicationsPage() {
     const tok = await token();
     if (!tok) return;
     const auth = { authorization: `Bearer ${tok}` };
-    const [mRes, cRes] = await Promise.all([
-      fetch("/api/muddakir", { headers: auth }),
-      fetch("/api/admin/circles", { headers: auth }),
-    ]);
-    if (!mRes.ok || !cRes.ok) { setErr(t("errLoadForm")); return; }
+    const mRes = await fetch("/api/muddakir", { headers: auth });
+    if (!mRes.ok) { setErr(t("errLoadForm")); return; }
     const mData = (await mRes.json()) as { supervisors?: { id: string; name: string; full: boolean }[] };
-    const cData = (await cRes.json()) as { circles?: { id: string; nameAr: string }[] };
     setEnrollSupervisors(mData.supervisors ?? []);
-    setEnrollCircles((cData.circles ?? []).map((c) => ({ id: c.id, nameAr: c.nameAr })));
-    setEnrollCircleId("");
     setEnrollSupervisorId("");
     setEnrollTrack(1);
     setEnrollDelivery("IN_PERSON");
@@ -129,7 +120,6 @@ export default function AdminApplicationsPage() {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
       body: JSON.stringify({
-        circleId: enrollCircleId,
         track: enrollTrack,
         supervisorId: enrollSupervisorId || undefined,
         deliveryMode: enrollDelivery,
@@ -250,11 +240,6 @@ export default function AdminApplicationsPage() {
         <Card style={{ marginBottom: sp(4), borderInlineStart: `4px solid ${ui.color.primary}`, display: "flex", flexDirection: "column", gap: sp(3), padding: sp(4) }}>
           <strong>{t("enrollFormTitle")} — {enrollingApp.name}</strong>
           <div style={{ display: "flex", gap: sp(2), flexWrap: "wrap", alignItems: "center" }}>
-            <label style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("enrollFormCircle")}</label>
-            <select value={enrollCircleId} onChange={(e) => setEnrollCircleId(e.target.value)} style={selectStyle} aria-label={t("enrollFormCircle")}>
-              <option value="">{t("enrollFormCirclePlaceholder")}</option>
-              {enrollCircles.map((c) => <option key={c.id} value={c.id}>{c.nameAr}</option>)}
-            </select>
             <label style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("enrollFormTrack")}</label>
             <select value={String(enrollTrack)} onChange={(e) => setEnrollTrack(Number(e.target.value) as 1 | 2 | 3)} style={selectStyle} aria-label={t("enrollFormTrack")}>
               <option value="1">{t("enrollFormTrack1")}</option>

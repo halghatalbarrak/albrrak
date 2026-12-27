@@ -102,9 +102,9 @@ async function applyDueOn(tx: Prisma.TransactionClient, studentId: string, today
   await closeProgramHistory(tx, studentId);
   if (!circleId) return; // لا حلقة نشطة — لا يُنشأ قيد (نادر)
 
-  await tx.enrollment.create({ data: { studentId, circleId, programId } });
   if (trackId) await tx.trackAssignment.create({ data: { studentId, trackId, reason: "GRADUATION" } });
   const target = await tx.program.findUnique({ where: { id: programId }, select: { key: true } });
+  await tx.enrollment.create({ data: { studentId, circleId: target?.key === ProgramKey.MUDDAKIR ? null : circleId, programId } });
   if (target?.key === ProgramKey.MARAQI) {
     await tx.student.update({ where: { id: studentId }, data: { state: StudentState.IN_MARAQI } });
   }

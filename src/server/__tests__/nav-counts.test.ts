@@ -104,7 +104,6 @@ describe("عدد كلّ تبويب = ما تعرضه صفحته", () => {
     expect(c["/admin/attendance"]).toEqual({ n: 1 });
     expect(c).not.toHaveProperty("/admin/attendance-lock");
     expect((await counts("/admin/report"))["/admin/report"]).toEqual({ n: 1 });
-    expect((await counts("/admin/muddakir/journey", "muddakir"))["/admin/muddakir/journey"]).toEqual({ n: 1 });
     expect(await counts("/admin/students")).toEqual({}); // صفحةٌ ليست له
     expect(await counts("/admin/users")).toEqual({});
   });

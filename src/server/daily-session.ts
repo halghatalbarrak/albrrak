@@ -108,6 +108,7 @@ export async function assertTeachesStudent(
   const actor = await db.user.findUnique({ where: { id: actorId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
   if (actor.roles.some((r) => r === Role.SUPER_ADMIN || r === Role.CIRCLE_MANAGER)) return sc;
+  if (sc.programKey === ProgramKey.MUDDAKIR) throw aerr("sessionOwnStudentsOnly"); // حافظ مُدَّكِر ليس من طلاب الحلقة
 
   const link = await db.circleTeacher.findFirst({
     where: { circleId: sc.circleId, teacherId: actorId, endedAt: null },

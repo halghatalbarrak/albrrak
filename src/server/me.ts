@@ -5,7 +5,6 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { isLocale } from "@/lib/locale";
 import { verr } from "./errors";
 
-import { teachesMuddakir } from "./attendance";
 import { activeStaffRoles } from "./muddakir-staff";
 import { isListener } from "./muddakir-listeners";
 import { muddakirProgramId } from "./muddakir-profile";
@@ -23,8 +22,6 @@ export interface MyPage {
   phone: string | null;
   /** أدوار مدّكر المُحصَّرة النشطة (§٢) — ليراها الشريط الجانبيّ لمن لا دورَ عامّ له. */
   muddakirStaff: MuddakirStaffRole[];
-  /** معلّمٌ في حلقته حفّاظ: يرصدهم في «مُدَّكِر». */
-  teachesMuddakir: boolean;
   /** هل المستخدم حافظٌ ملتحقٌ بمدّكر؟ — لإظهار رابط التطبيق في الشريط الجانبيّ. */
   isMuddakirHafiz: boolean;
   /** مسمّع اليوم القرآنيّ (غير موقوف). */
@@ -66,7 +63,6 @@ export async function getMyPage(
     roles: user.roles,
     phone: user.phone ?? null,
     muddakirStaff: await activeStaffRoles(db, user.id),
-    teachesMuddakir: await teachesMuddakir(user, db),
     isMuddakirHafiz,
     isListener: await isListener(user.id, db),
     student: user.student

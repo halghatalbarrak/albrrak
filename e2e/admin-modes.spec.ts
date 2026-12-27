@@ -25,7 +25,7 @@ const REPORT = {
   recitations: [{ id: "r1", on: "2026-11-20", kind: "STAGE", stage: 1, passed: true, examiner: "مختبِر تجريبي" }, { id: "r0", on: null, kind: "STAGE", stage: 6, passed: true, examiner: null }],
   weeks: [{ from: "2026-12-10", heard: 4, confirmed: true }], supervisors: [{ name: "مشرف تجريبي", from: "2026-10-07", to: null }],
 };
-const student = (id: string, name: string, x: object) => ({ id, name, age: 20, state: "IN_MARAQI", gender: "MALE", circle: null, guardian: null, pendingPlacementId: null, enrollmentId: `e${id}`, suspendedAt: null, program: "MARAQI", lacksGuardian: false, needsPlacement: false, ...x });
+const student = (id: string, name: string, x: object) => ({ id, name, age: 20, state: "IN_MARAQI", gender: "MALE", circle: null, guardian: null, pendingPlacementId: null, enrollmentId: `e${id}`, suspendedAt: null, program: "MARAQI", lacksGuardian: false, needsPlacement: false, supervisor: null, ...x });
 
 async function login(page: Page, roles: string[], muddakirStaff: string[] = [], locale = "ar") {
   await page.context().addCookies([{ name: "albrrak.locale", value: locale, domain: "localhost", path: "/" }]);
@@ -40,7 +40,7 @@ async function login(page: Page, roles: string[], muddakirStaff: string[] = [], 
   await page.route("**/api/muddakir/hafiz/*/report", (r) => r.fulfill({ json: REPORT }));
   await page.route("**/api/admin/circles", (r) => r.fulfill({ json: { circles: [] } }));
   await page.route("**/api/admin/students?mode=*", (r) => r.fulfill({ json: { students: r.request().url().endsWith("=muddakir")
-    ? [student("b", "حافظ بلا حلقة", { program: "MUDDAKIR" }), student("c", "حافظ له حلقة", { program: "MUDDAKIR", circle: "حلقة تجريبية" })]
+    ? [student("b", "حافظ أول", { program: "MUDDAKIR" }), student("c", "حافظ ثان", { program: "MUDDAKIR", supervisor: "مشرف تجريبي" })]
     : [student("a", "طالب حلقة", { circle: "حلقة تجريبية" })] } }));
 }
 const modes = (page: Page) => page.getByTestId("mode-switch").getByRole("link");
@@ -147,7 +147,7 @@ test("المفتاح يبقى ظاهراً عند التمرير على الجو
   expect((await modes(page).first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
-test("الطلاب: كلّ جانبٍ بمن فيه، والحافظ في «مُدَّكِر» وحده ولو كانت له حلقة", async ({ page }) => {
+test("الطلاب: كلّ جانبٍ بمن فيه، والحافظ في «مُدَّكِر» وحده بمشرفه، ولا ذكر للحلقة", async ({ page }) => {
   await login(page, ["SUPER_ADMIN"]);
   await page.goto("/admin/students");
   const rows = page.getByTestId("student-row");
@@ -158,6 +158,14 @@ test("الطلاب: كلّ جانبٍ بمن فيه، والحافظ في «مُ
   await page.goto("/admin/muddakir/students");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("بيانات الحفّاظ (2)", { timeout: 10_000 });
   await expect(rows.filter({ hasText: "طالب حلقة" })).toHaveCount(0);
+  await expect(rows.filter({ hasText: "حافظ ثان" })).toContainText("مشرف تجريبي");
+  await expect(rows.filter({ hasText: "حافظ أول" })).toContainText("بلا مشرف");
+  await expect(page.locator("main")).not.toContainText("حلقة");
+  await expect(page.getByTestId("chip-placement")).toHaveCount(0);
+  await page.getByLabel("المشرف").selectOption({ label: "بلا مشرف" });
+  await expect(rows).toHaveCount(1);
+  await expect(page.locator(".appshell-aside")).not.toContainText("التسكين");
+  if (process.env.SHOTS) for (const width of [360, 1280]) { await page.setViewportSize({ width, height: 800 }); await page.getByLabel("المشرف").selectOption(""); await page.screenshot({ path: `${process.env.SHOTS}/huffaz-data-${width}.png` }); }
 });
 
 for (const [roles, staff, url] of [[["TEACHER"], [], "/admin/unified"], [[], ["ADMIN"], "/admin/muddakir/overview"]] as const)

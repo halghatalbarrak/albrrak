@@ -1,4 +1,4 @@
-import { modeOf } from "@/server/admin-modes";
+import { circlesOnly } from "@/server/admin-modes";
 import { Role } from "@prisma/client";
 import { listRecordableCircles } from "@/server/attendance";
 import { requireRoles } from "@/server/auth";
@@ -12,7 +12,8 @@ export async function GET(req: Request) {
       Role.CIRCLE_MANAGER,
       Role.SUPER_ADMIN,
     ]);
-    const circles = await listRecordableCircles(actor.id, modeOf(req));
+    circlesOnly(req);
+    const circles = await listRecordableCircles(actor.id);
     return Response.json({ circles });
   } catch (e) {
     return errorResponse(e);

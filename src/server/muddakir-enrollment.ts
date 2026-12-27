@@ -23,7 +23,7 @@ import { getProgramSetting } from "./settings";
 
 // ═══════════════ مُدَّكِر — الإلحاق والإسناد (المرحلة ٣) ═══════════════
 //
-// الإلحاق: Enrollment بـprogramId=مُدَّكِر (يُبقي حلقة الطالب نفسها، نمط applyDueOn) + ملفٌّ
+// الإلحاق: Enrollment بـprogramId=مُدَّكِر بلا حلقة (البرنامج مستقلّ عن الحلقات، §١٧) + ملفٌّ
 // افتراضيّ، idempotent. الإسناد: MuddakirSupervision بسقف maxHafizPerSupervisor من Setting،
 // مفروضٌ في الخادم بقفلٍ متبادلٍ (advisory) آمنٍ من التسابق. إعادة الإسناد تُنهي السابق (لا حذف).
 
@@ -58,7 +58,6 @@ export interface EnrollMuddakirArgs {
   deliveryMode?: MuddakirDeliveryMode; // يحدّده المدير؛ الافتراضيّ IN_PERSON
   track?: number; // ١|٢|٣ أوجه/يوم؛ إن أُهمل يُحسَب من Setting
   supervisorId?: string; // يُسند فور الإلحاق إن مُرِّر
-  circleId?: string; // للطلاب الجدد بلا قيدٍ قائم — تُنشأ القيد الأوّل بهذه الحلقة
 }
 
 export interface EnrollMuddakirResult {
@@ -68,7 +67,7 @@ export interface EnrollMuddakirResult {
 
 /**
  * يُلحق حافظًا ببرنامج مُدَّكِر: ينهي قيده النشط (إن كان ببرنامجٍ آخر) ويُنشئ قيدًا جديدًا
- * بالحلقة نفسها وprogramId=مُدَّكِر، ويضمن ملفَّه الافتراضيّ. idempotent: إن كان ملتحقًا فعلًا
+ * بـprogramId=مُدَّكِر وبلا حلقة، ويضمن ملفَّه الافتراضيّ. idempotent: إن كان ملتحقًا فعلًا
  * لا يكرّر قيدًا ولا ملفًّا.
  */
 export async function enrollInMuddakir(
@@ -92,7 +91,7 @@ export async function enrollInMuddakir(
   const result = await db.$transaction(async (tx) => {
     const active = await tx.enrollment.findFirst({
       where: { studentId: args.studentId, endedAt: null },
-      select: { id: true, circleId: true, programId: true },
+      select: { id: true, programId: true },
     });
 
     // ملتحقٌ بمُدَّكِر فعلًا ⟵ idempotent: اضمن الملفّ فقط، بلا قيدٍ جديد.
@@ -104,14 +103,12 @@ export async function enrollInMuddakir(
       return { enrollmentId: active.id, alreadyEnrolled: true };
     }
 
-    const circleId = active?.circleId ?? args.circleId ?? null;
-
     if (active) {
       await tx.enrollment.update({ where: { id: active.id }, data: { endedAt: new Date() } });
       await closeProgramHistory(tx, args.studentId);
     }
     const created = await tx.enrollment.create({
-      data: { studentId: args.studentId, circleId: circleId ?? null, programId },
+      data: { studentId: args.studentId, circleId: null, programId },
     });
     await ensureMuddakirProfile(tx, args.studentId);
     if (args.deliveryMode) {

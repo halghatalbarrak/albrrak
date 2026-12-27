@@ -31,7 +31,7 @@ interface SonProgram { programId: string; circleId: string | null; key: string }
 
 async function sonPrograms(studentId: string, db: PrismaClient): Promise<SonProgram[]> {
   const enrolls = await db.enrollment.findMany({ where: { studentId, endedAt: null }, select: { programId: true, circleId: true, program: { select: { key: true } } } });
-  const progs: SonProgram[] = enrolls.filter((e) => e.programId && e.program).map((e) => ({ programId: e.programId!, circleId: e.circleId, key: e.program!.key }));
+  const progs: SonProgram[] = enrolls.filter((e) => e.programId && e.program).map((e) => ({ programId: e.programId!, circleId: e.program!.key === "MUDDAKIR" ? null : e.circleId, key: e.program!.key }));
   if (await db.muddakirProfile.findUnique({ where: { studentId }, select: { studentId: true } })) {
     const programId = await muddakirProgramId(db);
     const p = progs.some((x) => x.programId === programId) ? null : await db.program.findUnique({ where: { id: programId }, select: { key: true } });

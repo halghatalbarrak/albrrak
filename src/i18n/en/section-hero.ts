@@ -24,8 +24,6 @@ export const sectionHeroEn: Record<SectionHeroKey, string> = {
   muddakir_desc: "The remote mastery program: how the huffaz are doing, who needs your attention, and staff, requests and settings.",
   muddakirSupervisor_title: "My huffaz",
   muddakirSupervisor_desc: "Your huffaz: each one's day, and the Wednesday meeting.",
-  muddakirCircle_title: "Huffaz in my circle",
-  muddakirCircle_desc: "Attendance of the huffaz in your circle, and each one's journey.",
   muddakirExaminer_title: "Recitation (Sard)",
   muddakirExaminer_desc: "The stage recitations and final recitations assigned to you.",
   muddakirHafiz_title: "My day",

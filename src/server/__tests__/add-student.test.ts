@@ -2,7 +2,6 @@ import { ProgramKey, Role, StudentState } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { quickAddStudent } from "../add-student";
-import { ValidationError } from "../errors";
 import { prisma, resetDb } from "../testing/helpers";
 import { createCircle, createProgram, createUser } from "../testing/factories";
 
@@ -22,31 +21,13 @@ const baseInput = {
   guardianPhone: "0501234567",
 };
 
-describe("quickAddStudent — منع دون 13 في مُدَّكِر", () => {
-  it("طالبٌ ولد قبل أقلّ من 13 سنة في مُدَّكِر ← يُرفض", async () => {
+describe("quickAddStudent — مُدَّكِر مستقلٌّ عن الحلقات", () => {
+  it.each([10, 14])("من عمره %i لا يُضاف إلى مُدَّكِر من نموذج الحلقات، ولا يُكتب شيء", async (years) => {
     const { circle, actor } = await scaffoldCircle(ProgramKey.MUDDAKIR);
-    const youngBirthDate = new Date();
-    youngBirthDate.setFullYear(youngBirthDate.getFullYear() - 10);
-    await expect(
-      quickAddStudent(actor.id, circle.id, {
-        ...baseInput,
-        birthDate: youngBirthDate,
-        programId: circle.programId!,
-      }),
-    ).rejects.toBeInstanceOf(ValidationError);
-  });
-
-  it("طالبٌ عمره 13 فأكثر في مُدَّكِر ← يُقبَل", async () => {
-    const { circle, actor } = await scaffoldCircle(ProgramKey.MUDDAKIR);
-    const eligibleBirthDate = new Date();
-    eligibleBirthDate.setFullYear(eligibleBirthDate.getFullYear() - 14);
-    const result = await quickAddStudent(actor.id, circle.id, {
-      ...baseInput,
-      birthDate: eligibleBirthDate,
-      programId: circle.programId!,
-    });
-    expect(result.duplicate).toBe(false);
-    expect(result.setupComplete).toBe(true);
+    const birthDate = new Date();
+    birthDate.setFullYear(birthDate.getFullYear() - years);
+    await expect(quickAddStudent(actor.id, circle.id, { ...baseInput, birthDate, programId: circle.programId! })).rejects.toMatchObject({ key: "muddakirSeparate" });
+    expect(await prisma.student.count()).toBe(0);
   });
 });
 
