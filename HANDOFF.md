@@ -557,4 +557,5 @@
 - مدموج ✅ PR #417: مطابقة شاشتي المحادثة بالتصميم المعتمد (`src/components/SuspensionChat.tsx`). شكلٌ فقط، بلا ترحيل.
 - مدموج ✅ PR #418: الشاشة الافتراضيّة لشاشة المسجد (`src/components/display/MosqueBoard.tsx`). بلا ترحيل.
 - مدموج ✅ PR #419: تقريرا اليوم القرآنيّ والشهر (`docs/PROGRAM_REPORTS.md`، `src/server/program-reports.ts`، `/reports`): أرقامٌ بلا أسماء، ونشرٌ من المدير، وPDF. بلا ترحيل.
-- ينتظر الإذن: حال كلّ محادثة في «الاعتذار والإيقاف» (`chatStatuses` في `src/server/suspension-chat.ts`): أربع حالات مشتركة، وتصفية، وتحديثٌ كلّ 30 ثانية. بلا ترحيل.
+- مدموج ✅ PR #420: حال كلّ محادثة في «الاعتذار والإيقاف» (`chatStatuses` في `src/server/suspension-chat.ts`): أربع حالات مشتركة، وتصفية، وتحديثٌ كلّ 30 ثانية. بلا ترحيل.
+- مدموج ✅ PR #421: «حفظ صورة» ومشاركة الصورة بدل PDF في `/reports` (`reportPng` في `src/lib/report-draw.ts`). بلا ترحيل.
