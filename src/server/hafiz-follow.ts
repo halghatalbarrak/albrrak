@@ -69,12 +69,17 @@ export async function getHafizFollow(actor: Actor, db: PrismaClient = prisma, no
 
 /** ما سُمّع له في كلّ يومٍ قرآنيّ: كما قُيّد في كشف نقاطه، وما لم يُقيَّد فبالقاعدة نفسها. */
 async function heardBy(db: PrismaClient, studentId: string): Promise<(dayId: string) => { juz: number; errors: number }> {
-  const [events, entries, memorized] = await Promise.all([
-    db.quranDayEvent.findMany({ where: { studentId }, orderBy: { seq: "asc" } }),
-    liveEntries(db, { studentId, rule: "QURAN_DAY" }), memorizedHizb(db, [studentId]),
+  const [events, entries] = await Promise.all([
+    db.quranDayEvent.findMany({ where: { studentId }, orderBy: { seq: "asc" } }), liveEntries(db, { studentId, rule: "QURAN_DAY" }),
   ]);
-  return (dayId) => (entries.find((e) => e.ref === dayId)?.facts as { juz: number; errors: number } | undefined)
-    ?? heardOf(events.filter((e) => e.dayId === dayId).map((e) => ({ ...e, type: e.type as QuranDayType })), memorized, studentId);
+  const factsOf = new Map(entries.map((e) => [e.ref, e.facts as { juz: number; errors: number }]));
+  // الأحزاب لا تُقرأ إلّا لتسميعٍ لم يُقيَّد.
+  const loose = events.filter((e) => !factsOf.has(e.dayId)), memorized = loose.length ? await memorizedHizb(db, [studentId]) : null;
+  return (dayId) => {
+    const facts = factsOf.get(dayId), mine = loose.filter((e) => e.dayId === dayId);
+    if (facts) return { juz: facts.juz, errors: facts.errors };
+    return memorized && mine.length ? heardOf(mine.map((e) => ({ ...e, type: e.type as QuranDayType })), memorized, studentId) : { juz: 0, errors: 0 };
+  };
 }
 
 export async function getHafizJourney(actor: Actor, studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<HafizJourney> {

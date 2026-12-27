@@ -56,7 +56,7 @@ describe("متابعة الحفّاظ", () => {
     await prisma.muddakirSupervision.create({ data: { supervisorId: sup.id, studentId: mine.id } });
     await prisma.muddakirSupervision.create({ data: { supervisorId: sup.id, studentId: other.id, endedAt: NOW } });
     const call = async (u: { id: string }, id?: string) => {
-      const user = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+      const user = await prisma.user.update({ where: { id: u.id }, data: { authId: `follow-${u.id}` } });
       const req = new Request("http://t/x", { headers: { authorization: `Bearer ${await mintJwt(user.authId!)}` } });
       return id ? journeyGET(req, { params: Promise.resolve({ id }) }) : listGET(req);
     };
