@@ -53,7 +53,7 @@ describe("معلّم الحلقة", () => {
     for (const state of [StudentState.APPLIED, StudentState.PENDING_ACCEPTANCE, StudentState.AWAITING_READING_TEST, StudentState.WITHDRAWN]) {
       await expect(s.place(s.teacher.id, await s.student(state), s.mine.id)).rejects.toMatchObject({ key: "placementNotReady" });
     }
-    await expect(s.place(s.teacher.id, await s.hafiz(), s.mine.id)).rejects.toMatchObject(DENIED);
+    await expect(s.place(s.teacher.id, await s.hafiz(), s.mine.id)).rejects.toMatchObject({ key: "muddakirSeparate" });
     expect(await prisma.enrollment.count({ where: { circleId: s.mine.id } })).toBe(0);
     expect((await getPlacementBoard(s.teacher.id, prisma)).waiting).toEqual([]);
   });
@@ -103,14 +103,16 @@ describe("معلّم الحلقة", () => {
 });
 
 describe("مدير مُدَّكِر", () => {
-  it("يسكّن طالب مُدَّكِر في أيّ حلقة ويبقى في برنامجه، ولا ينقله بعدها، ولا يسكّن غير طلاب مُدَّكِر", async () => {
+  it("لا تسكين في مُدَّكِر: مديره لا يفتح الصفحة ولا يسكّن أحداً، والإدارة لا تسكّن حافظاً", async () => {
     const s = await scaffold();
     const [hafiz, maraqi] = [await s.hafiz(), await s.student(StudentState.IN_MARAQI)];
-    expect((await getPlacementBoard(s.manager.id, "muddakir", prisma)).waiting.map((x) => x.studentId)).toEqual([hafiz]);
+    const boss = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
+    await expect(getPlacementBoard(s.manager.id, prisma)).rejects.toMatchObject(DENIED);
+    expect((await getPlacementBoard(boss.id, prisma)).waiting.map((x) => x.studentId)).toEqual([maraqi]);
     await expect(s.place(s.manager.id, maraqi, s.mine.id)).rejects.toMatchObject(DENIED);
-    await s.place(s.manager.id, hafiz, s.other.id);
-    expect(await prisma.enrollment.findMany({ where: { studentId: hafiz } })).toMatchObject([{ circleId: s.other.id, programId: s.muddakir.id, endedAt: null }]);
-    await expect(s.place(s.manager.id, hafiz, s.mine.id)).rejects.toMatchObject({ key: "placementHasCircle" });
+    await expect(s.place(s.manager.id, hafiz, s.other.id)).rejects.toMatchObject(DENIED);
+    await expect(s.place(boss.id, hafiz, s.other.id)).rejects.toMatchObject({ key: "muddakirSeparate" });
+    expect(await prisma.enrollment.findMany({ where: { studentId: hafiz } })).toMatchObject([{ circleId: null, programId: s.muddakir.id, endedAt: null }]);
   });
 });
 

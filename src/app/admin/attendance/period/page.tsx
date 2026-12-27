@@ -28,7 +28,7 @@ const LOW = 60;
 /** أوّل الأسبوع (الأحد) الذي فيه اليوم. */
 const weekOf = (d: string) => Math.floor((Date.parse(d) / 86_400_000 + 4) / 7);
 
-/** تقرير الطالب في جانبه. */
+/** تقرير الطالب. */
 const report = (id: string) => `/admin/report?student=${id}`;
 
 /** استعراض الحلقة خلال مدّة. الاختيار في الرابط، فالرجوع من تقرير الطالب يعيد إلى المكان نفسه. */
@@ -98,7 +98,6 @@ function Review({ pick, choose }: { pick: { circle: string; period: Period; done
 }
 
 function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
-  const reportOf = report;
   const t = useT("circlePeriod");
   const locale = useLocale();
   const [open, setOpen] = useState<number | null>(null);
@@ -135,7 +134,7 @@ function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
           <tbody>
             {students.map((x) => (
               <tr key={x.id} data-testid="period-row">
-                <th className={s.name} scope="row"><Link href={reportOf(x.id)}>{splitDisplayName(x.name).display}</Link></th>
+                <th className={s.name} scope="row"><Link href={report(x.id)}>{splitDisplayName(x.name).display}</Link></th>
                 {x.marks.map((k, i) => (
                   <td key={days[i]} className={edge(i)} onClick={() => setOpen(i)}>
                     <i role="img" className={`${s.mark} ${k ? s[MARK[k]] : ""}`} title={`${long(days[i])}: ${t(k ? `s${MARK[k]}` : "sNONE")}`} aria-label={`${long(days[i])}: ${t(k ? `s${MARK[k]}` : "sNONE")}`}>{k && MARK[k] !== "PRESENT" ? t(`m${MARK[k]}`) : ""}</i>
@@ -161,7 +160,6 @@ function Attendance({ data, wide }: { data: CirclePeriod; wide: boolean }) {
 }
 
 function Day({ data, at, go }: { data: CirclePeriod; at: number; go: (i: number | null) => void }) {
-  const reportOf = report;
   const t = useT("circlePeriod");
   const locale = useLocale();
   const { hijri, gregorian } = fullDate(data.days[at], locale);
@@ -183,7 +181,7 @@ function Day({ data, at, go }: { data: CirclePeriod; at: number; go: (i: number 
       {groups.map(({ g, rows }) => (
         <section key={g} data-testid={`day-${g}`} className={s.group}>
           <h3>{t(`g${g}`)} <span className={m.sub}>{num(rows.length, locale)}</span></h3>
-          <ul>{rows.map((x) => <li key={x.id}><Link href={reportOf(x.id)}>{x.name}</Link>{x.marks[at] === "LATE" && <span className={m.sub}> · {t("sLATE")}</span>}</li>)}</ul>
+          <ul>{rows.map((x) => <li key={x.id}><Link href={report(x.id)}>{x.name}</Link>{x.marks[at] === "LATE" && <span className={m.sub}> · {t("sLATE")}</span>}</li>)}</ul>
         </section>
       ))}
     </Modal>
@@ -191,7 +189,6 @@ function Day({ data, at, go }: { data: CirclePeriod; at: number; go: (i: number 
 }
 
 function Achievement({ students }: { students: PeriodStudent[] }) {
-  const reportOf = report;
   const t = useT("circlePeriod");
   const locale = useLocale();
   const [sort, setSort] = useState<{ by: Column | "name"; down: boolean }>({ by: "name", down: false });
@@ -218,7 +215,7 @@ function Achievement({ students }: { students: PeriodStudent[] }) {
         <tbody>
           {rows.map((x) => (
             <tr key={x.id}>
-              <th scope="row" className={s.who}><Link href={reportOf(x.id)}>{splitDisplayName(x.name).display}</Link></th>
+              <th scope="row" className={s.who}><Link href={report(x.id)}>{splitDisplayName(x.name).display}</Link></th>
               {COLUMNS.map((c) => <td key={c}>{cell(x[c])}</td>)}
             </tr>
           ))}

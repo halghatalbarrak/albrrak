@@ -9,7 +9,6 @@ describe("من يرى مفتاح الوضعين", () => {
     ["مدير الحلقات", u(["CIRCLE_MANAGER"]), ["circles", "muddakir"]],
     ["معلّمٌ يدير مُدَّكِر", u(["TEACHER"], ["MANAGER"]), ["circles", "muddakir"]],
     ["معلّمٌ فقط", u(["TEACHER"]), ["circles"]],
-    ["معلّمٌ في حلقته حفّاظ", { ...u(["TEACHER"]), teachesMuddakir: true }, ["circles", "muddakir"]],
     ["مدير مُدَّكِر فقط", u([], ["MANAGER"]), ["muddakir"]],
     ["إداريّ مُدَّكِر", u([], ["ADMIN"]), ["muddakir"]],
     ["مشرف مُدَّكِر", u(["ARIF"]), ["muddakir"]],
@@ -22,7 +21,6 @@ describe("رئيسيّة كلّ وضع", () => {
   it.each([
     [u(["SUPER_ADMIN"]), "/admin", "/admin/muddakir/overview"],
     [u(["TEACHER"], ["MANAGER"]), "/admin/unified", "/admin/muddakir/overview"],
-    [{ ...u(["TEACHER"]), teachesMuddakir: true }, "/admin/unified", "/admin/muddakir/attendance"],
     [u(["TEACHER", "ARIF"]), "/admin/unified", "/admin/muddakir"], // المشرف: حفّاظه وحدهم
   ])("%#", (who, circles, muddakir) => {
     expect(modeHome("circles", who)).toBe(circles);
