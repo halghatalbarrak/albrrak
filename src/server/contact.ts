@@ -16,7 +16,7 @@ export async function readContact(db: PrismaClient = prisma): Promise<string | n
 export async function saveContact(actorId: string, raw: unknown, db: PrismaClient = prisma): Promise<string | null> {
   if (typeof raw !== "string") throw verr("fieldRequiredOrInvalid");
   const phone = raw.trim() ? normalizeSaudiPhone(raw) : "";
-  if (phone && !/^\d{9,15}$/.test(phone)) throw verr("contactPhoneInvalid");
+  if (raw.trim() && !/^\d{9,15}$/.test(phone)) throw verr("contactPhoneInvalid");
   await db.$transaction(async (tx) => {
     // programId فارغٌ لا يحرسه الفهرس الفريد، فالكتابة في قفلٍ واحد.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('contact-phone'))`;
