@@ -37,7 +37,7 @@ describe("الاسم القديم «اليوم القرآنيّ» المحفوظ
   it("لا يرد المصطلح الممنوع في أيّ قاموس", () => {
     for (const l of ["ar", "en", "ru"]) for (const f of readdirSync(`src/i18n/${l}`)) {
       const text = readFileSync(`src/i18n/${l}/${f}`, "utf8").normalize("NFC").replace(/[\u064B-\u0652]/g, "");
-      expect(text, `${l}/${f}`).not.toMatch(/اليوم القرآني|يوم قرآني|الأيام القرآنية|Qur.?an day|Д(ень|ня|не|ни|ней) Корана/i);
+      expect(text, `${l}/${f}`).not.toMatch(/اليوم القرآني|يوم قرآني|أيام قرآنية|الأيام القرآنية|Qur.?an day|Д(ень|ня|не|ни|ней) Корана/i);
     }
   });
 });

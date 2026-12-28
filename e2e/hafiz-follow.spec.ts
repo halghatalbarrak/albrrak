@@ -105,7 +105,7 @@ test("المشرف: الصفحة في قائمته، والمسيرة بلا ر�
   await open(page, { staff: "SUPERVISOR", url: "/admin/muddakir/follow?hafiz=h3", journey: { report: false, marks: "WD-", review: "---", learned: [], quranDays: [] }, width: 1280 });
   await expect(page.getByTestId("commitment")).toContainText("جديد");
   await expect(page.getByText("لا يوجد في هذه المدة")).toHaveCount(1);
-  await expect(page.getByTestId("quran-day")).toContainText("لا أيام قرآنية بعد");
+  await expect(page.getByTestId("quran-day")).toContainText("لم يُقم برنامج الحصاد بعد");
   await expect(page.getByRole("link", { name: "التقرير الكامل" })).toHaveCount(0);
   await expect(page.locator('a[href="/admin/muddakir/follow"]').first()).toBeAttached();
   await shot(page, "journey-1280");

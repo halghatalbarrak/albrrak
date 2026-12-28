@@ -318,7 +318,7 @@ test("الحافظ يعتذر قبل اليوم من صفحته، ويرى أن�
   const sent = await mine(page, { canApologise: true, makeup: { date: null } });
   await page.goto("/muddakir");
   const box = page.getByTestId("quran-day-mine");
-  await expect(box).toContainText("عليك يومٌ قرآنيٌّ تعويضيّ");
+  await expect(box).toContainText("عليك موعدٌ تعويضيّ في برنامج الحصاد");
   await box.getByRole("button", { name: "الاعتذار عن برنامج الحصاد القادم" }).click();
   await box.getByLabel("سبب الاعتذار").fill("سفر");
   await fits(page);

@@ -172,7 +172,7 @@ async function director(page: Page, locale = "ar", start: object = REPORT, lists
 test("المدير يفتح اليوم ويغلقه، ويقرأ التقرير ويطبعه", async ({ page }) => {
   await page.addInitScript(() => { window.print = () => { document.title = "printed"; }; });
   const sent = await director(page, "ar", { days: [], dayId: null, hafiz: [] });
-  await expect(page.getByText("لم يُفتح يومٌ قرآنيّ بعد.")).toBeVisible();
+  await expect(page.getByText("لم يُفتح برنامج الحصاد بعد.")).toBeVisible();
   await press(page, "فتح برنامج الحصاد");
   const report = page.getByTestId("report-hafiz");
   await expect(report).toContainText("أتمّ 1 · توقّف 1 · لم يكتمل 1 · لم يُسمَّع 1");

@@ -49,7 +49,7 @@ export const hafizFollowAr = {
   quranDayV: "حضر {n} من {total}",
   quranDayWhen: "مرة أو مرتين في الفصل، من بعد صلاة الفجر إلى العصر. وهذا سجله كله.",
   attendance: "الحضور",
-  noQuranDay: "لا أيام قرآنية بعد",
+  noQuranDay: "لم يُقم برنامج الحصاد بعد",
   lastQuranDay: "مستواه في {date}",
   errors: "أخطاء في الجزء",
   nothing: "لا يوجد في هذه المدة",
