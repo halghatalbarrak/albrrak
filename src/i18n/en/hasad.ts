@@ -1,7 +1,7 @@
 import type { HasadKey } from "../ar/hasad";
 
 export const hasadEn: Record<HasadKey, string> = {
-  title: "Harvest",
+  title: "Harvest Tests",
   crumbHome: "Home",
   noPermission: "This page is for teachers, examiners and management.",
   loadFailed: "It did not load.",

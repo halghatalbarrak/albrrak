@@ -76,6 +76,23 @@ const UNITS = {
     ar: { one: "جزء من القرآن", two: "جزءان من القرآن", few: "أجزاء من القرآن", many: "جزءاً من القرآن", other: "جزء من القرآن" },
     en: { other: "juz of the Quran" }, ru: { one: "джуз Корана", few: "джуза Корана", many: "джузов Корана", other: "джуза Корана" },
   },
+  // تحت العدد الكبير: بلا العدد.
+  hafizLabel: {
+    ar: { one: "حافظ", two: "حافظان", few: "حفّاظ", many: "حافظاً", other: "حافظ" },
+    en: { one: "hafiz", other: "huffaz" }, ru: { one: "хафиз", few: "хафиза", many: "хафизов", other: "хафиза" },
+  },
+  listenerLabel: {
+    ar: { one: "مسمِّع", two: "مسمِّعان", few: "مسمِّعين", many: "مسمِّعاً", other: "مسمِّع" },
+    en: { one: "listener", other: "listeners" }, ru: { one: "слушающий", other: "слушающих" },
+  },
+  faceLabel: {
+    ar: { one: "وجه", two: "وجهان", few: "أوجه", many: "وجهاً", other: "وجه" },
+    en: { one: "page", other: "pages" }, ru: { one: "страница", few: "страницы", many: "страниц", other: "страницы" },
+  },
+  juzEach: {
+    ar: { one: "جزء لكل حافظ", two: "جزءان لكل حافظ", few: "أجزاء لكل حافظ", many: "جزءاً لكل حافظ", other: "جزء لكل حافظ" },
+    en: { other: "juz per hafiz" }, ru: { one: "джуз на хафиза", few: "джуза на хафиза", many: "джузов на хафиза", other: "джуза на хафиза" },
+  },
   // حدّ المستوى: «خطآن فأقل»، و«أكثر من خطأين»، و«إلى 10».
   mistake: {
     ar: { one: "خطأ واحد", two: "خطآن", few: "{n} أخطاء", many: "{n} خطأً", other: "{n} خطأ" },

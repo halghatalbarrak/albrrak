@@ -15,7 +15,7 @@
 | الترسيخ | Consolidation | Закрепление |
 | المراجعة | Revision | Повторение |
 | أتقن / لم يتقن | Mastered / Not mastered | Выучил / Не выучил |
-| الحصاد | Harvest (recitation test) | Жатва (проверка чтения наизусть) |
+| اختبارات الحصاد | Harvest Tests | Проверки «Жатвы» |
 | القرعة | Draw | Жеребьёвка |
 | الختمة | Completion of the Qur'an (Khatm) | Завершение Корана (хатм) |
 | الوجه | Page | Страница |

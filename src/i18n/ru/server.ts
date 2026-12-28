@@ -49,7 +49,7 @@ export const serverRu: Record<keyof typeof serverAr, string> = {
   nextHasad: "Ждут «жатвы» своего хизба: {n}",
   nextHasadCta: "Начать «жатву»",
   noHasad: "Сейчас «жатвы» никто не ждёт",
-  noHasadCta: "Открыть экран «жатвы»",
+  noHasadCta: "Открыть проверки «Жатвы»",
   greetReciter: "Слушающий",
   welcome: "Добро пожаловать",
   noTask: "У вашей учётной записи пока нет задач. Обратитесь к администрации.",

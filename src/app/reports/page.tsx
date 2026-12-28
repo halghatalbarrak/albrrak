@@ -7,8 +7,10 @@ import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { addDays, hijriMonthDays } from "@/lib/hijri-month";
-import { GOALS, type MonthGoals, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
+import { GOALS, type DayReport, type MonthGoals, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
 import { drawReport, REPORT_H, REPORT_W, reportPages, reportPng } from "@/lib/report-draw";
+import { drawHarvestPoster } from "@/lib/poster-draw";
+import { download, isApplePhone, shareImages } from "@/lib/share-images";
 import { bothCalendars, fill, hijriMonthYear, num } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
 import { useMe } from "@/lib/useMe";
@@ -97,13 +99,7 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
     if (pics.length > 1) setNote({ ok: true, text: t("saveMany") });
     await download(pics);
   };
-  const share = async (pics: File[]) => {
-    try { await navigator.share({ files: pics }); } catch (e) {
-      if ((e as Error).name === "AbortError") return; // أغلقها القارئ
-      await download(pics);
-      setNote({ ok: true, text: t("shareOff") });
-    }
-  };
+  const share = async (pics: File[]) => { if (!(await shareImages(pics))) setNote({ ok: true, text: t("shareOff") }); };
   const run = async (work: () => Promise<void>) => { setBusy(true); setNote(null); await work(); setBusy(false); };
   const post = async (body: object, done?: string) => {
     setBusy(true); setNote(null);
@@ -139,21 +135,47 @@ function Report({ kind, id, manage, onChanged }: { kind: Kind; id: string; manag
         <canvas key={i} ref={(x) => { sheets.current[i] = x; }} width={REPORT_W} height={REPORT_H} className={s.sheet} role="img" data-testid="sheet" data-report-logos="" data-ready={ready}
           aria-label={`${fill(t("pageOf"), { n: num(i + 1, locale), of: num(pages, locale) })}: ${drawn[i] ?? ""}`} />
       ))}
+      {report.kind === "day" && <Poster report={report} contact={data.contact ?? null} manage={manage} />}
       {editing && data.goals && <Goals goals={data.goals} month={nextMonth(report.date)} busy={busy} onClose={() => setEditing(false)} onSave={async (goals) => { if (await post({ goals }, t("saved"))) setEditing(false); }} />}
     </>
   );
 }
 
-const isApplePhone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-
-/** بمهلةٍ بين الصورتين: المتصفّح قد يُسقط الثانية إن تلاصقتا. */
-async function download(files: File[]) {
-  for (const [i, f] of files.entries()) {
-    if (i) await new Promise((r) => setTimeout(r, 600));
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(f); a.download = f.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-  }
+/** صورة برنامج الحصاد للنشر: أرقامه مجموعةً ورقم التواصل. */
+function Poster({ report, contact, manage }: { report: DayReport; contact: string | null; manage: boolean }) {
+  const t = useT("reports"), locale = useLocale();
+  const sheet = useRef<HTMLCanvasElement>(null);
+  const [said, setSaid] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    setFile(null);
+    void drawHarvestPoster(sheet.current!, report, contact, t, locale, () => live).then(async (text) => {
+      if (!live || text === null) return;
+      setSaid(text);
+      const blob = await reportPng(sheet.current!);
+      if (live) setFile(new File([blob], `albarrak-harvest-${report.date}.png`, { type: "image/png" }));
+    }).catch(() => { if (live) setNote({ ok: false, text: t("loadFailed") }); });
+    return () => { live = false; };
+  }, [report, contact, t, locale]);
+  const share = async () => { if (!(await shareImages([file!]))) setNote({ ok: true, text: t("shareOff") }); };
+  const save = async () => {
+    if (isApplePhone() && navigator.canShare?.({ files: [file!] })) { setNote({ ok: true, text: t("saveIos") }); return share(); }
+    await download([file!]);
+  };
+  return (
+    <section className={c.form} data-testid="poster">
+      <h2 className={s.posterTitle}>{t("posterTitle")}</h2>
+      {manage && !contact && <p className={c.note}>{t("posterNoPhone")}</p>}
+      {note && <p role={note.ok ? "status" : "alert"} className={note.ok ? c.note : c.error}>{note.text}</p>}
+      <div className={c.acts}>
+        <button type="button" className={c.btnPrimary} style={{ minHeight: 44 }} disabled={!file} aria-label={`${t("share")} · ${t("posterTitle")}`} onClick={() => void share()}>{t("share")}</button>
+        <button type="button" className={c.btn} style={{ minHeight: 44 }} disabled={!file} aria-label={`${t("saveImage")} · ${t("posterTitle")}`} onClick={() => void save()}>{t("saveImage")}</button>
+      </div>
+      <canvas ref={sheet} width={REPORT_W} height={REPORT_H} className={`${s.sheet} ${s.poster}`} role="img" data-testid="poster-sheet" data-report-logos="" data-ready={!!file} aria-label={said} />
+    </section>
+  );
 }
 
 const nextMonth = (iso: string) => addDays(hijriMonthDays(iso).at(-1)!, 1);

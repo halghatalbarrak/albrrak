@@ -87,7 +87,7 @@ test("المسيرة: التقويم الهجريّ والأرقام والأش�
   await expect(cal.locator("i").nth(17)).toHaveAttribute("aria-label", /أتم ورده/);
   await expect(page.getByTestId("months").getByRole("listitem")).toHaveCount(3);
   await expect(page.getByTestId("months").getByRole("listitem").last()).toContainText("رجب");
-  // اليوم القرآنيّ مرّة أو مرّتان في الفصل: سجلّه كلّه مهما كانت المدّة.
+  // برنامج الحصاد مرّة أو مرّتان في الفصل: سجلّه كلّه مهما كانت المدّة.
   const quran = page.getByTestId("quran-day");
   for (const text of ["مرة أو مرتين في الفصل، من بعد صلاة الفجر إلى العصر", "حضر 2 من 3", "2.0", "مستواه في 15 رجبناجح", "مميز: خطآن فأقل في الجزء", "ناجح: أكثر من خطأين إلى 10 في الجزء", "غير متقن: أكثر من 10 أخطاء في الجزء"]) await expect(quran).toContainText(text);
   await expect(page.getByRole("link", { name: "التقرير الكامل" })).toHaveAttribute("href", "/admin/muddakir/overview?hafiz=h3");

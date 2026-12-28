@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { changePct, GOALS, MIN_GROUP, perJuz, roundJuz, type DayReport, type Marks, type MonthGoals, type MonthReport, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
 import { classCalendar } from "./class-days";
 import { PRESENT_STATUSES } from "./dashboard";
+import { readContact } from "./contact";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 import { muddakirCaps, PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
@@ -334,14 +335,15 @@ export async function readReport(actor: Actor, kind: unknown, id: string, db: Pr
   const manage = await access(actor, db);
   if (kind !== "day" && kind !== "month") throw verr("reportNotFound");
   const saved = (await db.setting.findFirst({ where: { programId: null, key: keyOf(kind, id) } }))?.value as unknown as ProgramReport | undefined;
+  const contact = kind === "day" ? await readContact(db) : null;
   const limits = saved?.limits ?? masteryLimits(await pointsValues(db));
   if (!manage[kind]) {
     if (!saved) throw verr("reportNotFound");
-    return { report: saved, limits, published: true, changed: false, goals: null };
+    return { report: saved, limits, published: true, changed: false, goals: null, contact };
   }
   const report = await build(db, kind, id, now);
   const goals = report.kind === "month" ? (await readGoals(db))[following(monthOf(report.date)).id] ?? {} : null;
-  return { report, limits: report.limits!, published: !!saved, changed: !!saved && !isDeepStrictEqual(JSON.parse(JSON.stringify(report)), { ...saved, limits }), goals };
+  return { report, limits: report.limits!, published: !!saved, changed: !!saved && !isDeepStrictEqual(JSON.parse(JSON.stringify(report)), { ...saved, limits }), goals, contact };
 }
 
 const log = (tx: Tx, actor: Actor, key: string, value: Prisma.InputJsonValue) => emitEvent(tx, { type: "SETTING_CHANGED", subjectType: "Report", subjectId: key, actorId: actor.id, payload: { key, value } });

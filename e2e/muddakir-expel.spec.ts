@@ -67,14 +67,14 @@ test("القائمة بأعدادها، والزرّ لا يعمل إلّا با
 });
 
 test("من يبقى حسابه يُذكر سببه، وما رفضه الخادم يظهر ولا يُقال «تم»", async ({ page }) => {
-  await open(page, { data: { keep: ["ROLE", "CHILDREN"], account: [], undelivered: 0, listeningTo: 0 }, reply: () => ({ status: 400, json: { error: "هو في يومٍ قرآنيٍّ مفتوح.", key: "expelQuranDayOpen" } }) });
+  await open(page, { data: { keep: ["ROLE", "CHILDREN"], account: [], undelivered: 0, listeningTo: 0 }, reply: () => ({ status: 400, json: { error: "هو في برنامج حصادٍ مفتوح.", key: "expelQuranDayOpen" } }) });
   await page.getByRole("button", { name: "أريد الفصل النهائي" }).click();
   await expect(page.getByTestId("doomed-account")).toContainText("له أبناء في المنصة");
   await expect(page.getByTestId("doomed-account")).not.toContainText("يُحذف حسابه أيضاً");
   await shot(page, "expel-3");
   await page.getByRole("textbox").fill(NAME);
   await page.getByRole("button", { name: "احذفه نهائياً" }).click();
-  await expect(page.locator("form").getByRole("alert")).toContainText("يومٍ قرآنيٍّ مفتوح");
+  await expect(page.locator("form").getByRole("alert")).toContainText("برنامج حصادٍ مفتوح");
   await expect(page.getByText("تم الفصل النهائي")).toHaveCount(0);
 });
 

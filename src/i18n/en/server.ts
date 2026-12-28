@@ -49,7 +49,7 @@ export const serverEn: Record<keyof typeof serverAr, string> = {
   nextHasad: "Students awaiting the harvest of their hizb: {n}",
   nextHasadCta: "Start the harvest",
   noHasad: "No one is waiting for the harvest now",
-  noHasadCta: "Open the harvest screen",
+  noHasadCta: "Open Harvest Tests",
   greetReciter: "Listener",
   welcome: "Welcome",
   noTask: "Your account has no task yet. Contact the circles administration.",

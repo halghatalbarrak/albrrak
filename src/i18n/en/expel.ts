@@ -41,7 +41,7 @@ export const expelEn: Record<ExpelKey, string> = {
   g_errors: "Mistakes and mushaf marks",
   g_tests: "Recitations and certificates",
   g_people: "Supervisor, listener and requests",
-  g_quran: "Qur’an Day",
+  g_quran: "Harvest Program",
   g_points: "Program points",
   g_messages: "Messages and follow-ups",
   g_log: "Event log about him",

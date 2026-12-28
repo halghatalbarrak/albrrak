@@ -12,7 +12,7 @@ type Tx = Prisma.TransactionClient;
 export const POINTS_ITEM_PREFIX = "system-points-";
 const ITEM_NAMES: Record<PointRule, string> = {
   WARD: "ورد اليوم", REVIEW: "المراجعة", STREAK: "المداومة", RECITATION: "سرد المرحلة",
-  QURAN_ABSENT: "الغياب عن اليوم القرآني", QURAN_DAY: "اليوم القرآني", LISTENER: "التسميع لحافظ", HASAD: "الحصاد",
+  QURAN_ABSENT: "الغياب عن برنامج الحصاد", QURAN_DAY: "برنامج الحصاد", LISTENER: "التسميع لحافظ", HASAD: "اختبارات الحصاد",
 };
 const itemId = (rule: PointRule) => `${POINTS_ITEM_PREFIX}${rule.toLowerCase().replace("_", "-")}`;
 /** ما ليس من نقاط الحلقات. */
