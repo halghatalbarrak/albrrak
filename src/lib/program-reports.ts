@@ -49,7 +49,7 @@ export interface ReportsList {
   days: { id: string; date: string; makeup: boolean; published: boolean }[];
   months: { id: string; date: string; complete: boolean; published: boolean }[];
 }
-export interface ReportView { report: ProgramReport; /** حدوده المحفوظة معه؛ وما نُشر قبل حفظها فالحدود الجارية. */ limits: MasteryLimits; published: boolean; /** تغيّرت الأرقام بعد النشر. */ changed: boolean; /** أهداف الشهر التالي كما أُدخلت. */ goals: MonthGoals | null }
+export interface ReportView { report: ProgramReport; /** حدوده المحفوظة معه؛ وما نُشر قبل حفظها فالحدود الجارية. */ limits: MasteryLimits; published: boolean; /** تغيّرت الأرقام بعد النشر. */ changed: boolean; /** أهداف الشهر التالي كما أُدخلت. */ goals: MonthGoals | null; /** رقم التواصل على صورة النشر. */ contact?: string | null }
 
 /** أقلّ من هذا قد يدلّ رقمه على صاحبه: لا تقييم ولا أخطاء. */
 export const MIN_GROUP = 3;

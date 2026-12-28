@@ -19,6 +19,8 @@ export const displayEn: Record<keyof typeof displayAr, string> = {
   needLogin: "Please sign in.",
   loginLink: "Sign in",
   pointsWord: "points",
+  homeTitle: "Our children at Al-Barrak Mosque circles",
+  homeCheer: "It starts with one step. Your first point awaits.",
   rankWord: "Rank",
   loadingTv: "Loading…",
   unavailable: "The screen is not available.",

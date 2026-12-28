@@ -116,9 +116,15 @@ export async function wardHistory(db: Db, studentId: string, now: Date): Promise
   return [...await part(MuddakirPhase.TATHBIT, start, last), ...(permanent ? await part(MuddakirPhase.PERMANENT, permanent, today) : [])];
 }
 
-/** أجزاء ما أتمّه من ورد التثبيت والورد الدائم في كلّ يوم. بعد رفع درجته تُعرف حصّة اليوم من الدرجة المسجّلة فيه. */
+/** أجزاء ما أتمّه من ورد التثبيت والورد الدائم في كلّ يوم. */
 export async function wardJuz(db: Db, studentId: string, now: Date): Promise<Map<string, number>> {
-  const out = new Map<string, number>(), today = makkahDayDate(now);
+  return new Map([...await wardsDone(db, studentId, now)].map(([on, wards]) => [on, wards.reduce((sum, w) => sum + w.count, 0)]));
+}
+
+export interface WardDone { fromJuz: number; count: number }
+/** الأوراد التي أتمّها في كلّ يوم: من أيّ جزءٍ وكم جزءاً. بعد رفع درجته تُعرف حصّة اليوم من الدرجة المسجّلة فيه. */
+export async function wardsDone(db: Db, studentId: string, now: Date): Promise<Map<string, WardDone[]>> {
+  const out = new Map<string, WardDone[]>(), today = makkahDayDate(now);
   const raised = (await db.muddakirProfile.findUnique({ where: { studentId }, select: { wardsRaised: true } }))?.wardsRaised ?? 0;
   const [first, then] = [await wardCtx(db, studentId, MuddakirPhase.TATHBIT, raised, today), await wardCtx(db, studentId, MuddakirPhase.PERMANENT, 0, today)];
   const degrees = raised ? new Map((await db.muddakirWardDay.findMany({ where: { studentId, phase: MuddakirPhase.TATHBIT }, select: { dayDate: true, degreeNo: true } })).map((r) => [isoOf(r.dayDate), r.degreeNo])) : null;
@@ -128,12 +134,11 @@ export async function wardJuz(db: Db, studentId: string, now: Date): Promise<Map
     if (last < ctx.start) continue;
     for (const d of foldWardDays(await wardEntries(db, studentId, ctx.start, last, now)).days) {
       const recorded = ctx === first && ctx.ladder.find((x) => x.degreeNo === degrees?.get(d.dayDate))?.dailyJuz;
-      let juz = 0;
-      for (let i = 0; i < d.completed; i++) {
+      const wards = Array.from({ length: d.completed }, (_, i) => {
         const at = ctx.map(d.pointerAfter - d.completed + i + ctx.base);
-        juz += recorded || (at.done ? 0 : at.slot.toJuz - at.slot.fromJuz + 1);
-      }
-      if (juz) out.set(d.dayDate, juz);
+        return { fromJuz: at.slot.fromJuz, count: recorded || (at.done ? 0 : at.slot.toJuz - at.slot.fromJuz + 1) };
+      }).filter((w) => w.count);
+      if (wards.length) out.set(d.dayDate, wards);
     }
   }
   return out;

@@ -24,8 +24,12 @@ const PREFIX: Record<string, Record<Exclude<Locale, "ar">, string>> = {
 /** اسم البرنامج محفوظٌ في القاعدة بـ«ال»، ويُعرض بلا «ال». */
 const PROGRAM_NAME = /(?<![\u0621-\u064A])((?:[وفبك]\p{M}*){0,2})(ا\p{M}*ل|ل\p{M}*ل)\p{M}*م\p{M}*د\p{M}*ك\p{M}*ر\p{M}*(?![\u0621-\u064A])/gu;
 
+/** «اليوم القرآنيّ» اسمٌ قديمٌ محفوظٌ في القاعدة: يُعرض «برنامج الحصاد»، وبند «الحصاد» يُعرض «اختبارات الحصاد». */
+const QURAN_DAY = /ال\p{M}*ي\p{M}*و\p{M}*م\p{M}*\s+ال\p{M}*ق\p{M}*ر\p{M}*(?:آ|ا\u0653)\p{M}*ن\p{M}*ي\p{M}*/gu;
+const renamed = (s: string): string => (plain(s) === "الحصاد" ? "اختبارات الحصاد" : s.replace(QURAN_DAY, "برنامج الحصاد"));
+
 export function dataText(stored: string, locale: Locale, dict: (key: string) => string): string {
-  const value = stored && stored.replace(PROGRAM_NAME, (_, before: string, al: string) => `${before}${al.startsWith("ل") ? "ل" : ""}مُدَّكِر`);
+  const value = stored && renamed(stored).replace(PROGRAM_NAME, (_, before: string, al: string) => `${before}${al.startsWith("ل") ? "ل" : ""}مُدَّكِر`);
   if (locale === "ar" || !value) return value;
   const key = plain(value);
   const hit = dict(key);

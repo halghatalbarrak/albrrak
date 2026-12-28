@@ -1,4 +1,4 @@
-/** «اليوم القرآنيّ» الحيّ: التحضير فالإطلاق عند المشرف والمدير، ولوحة المسمّع، ورقمها عند الحافظ. بياناتٌ وهميّة. */
+/** «برنامج الحصاد» الحيّ: التحضير فالإطلاق عند المشرف والمدير، ولوحة المسمّع، ورقمها عند الحافظ. بياناتٌ وهميّة. */
 import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({
@@ -56,7 +56,7 @@ test("المشرف يحضّر ويُطلق، بلا فتحٍ ولا أرقام",
     { action: "attend", studentIds: ["h2"], status: "PRESENT" }, { action: "attend", studentIds: ["h2"], status: "ABSENT" }, { action: "attend", studentIds: ["h1"], status: "NONE" },
     { action: "board", listenerId: "l1", status: "READY" }, { action: "attend", studentIds: ["h2"], status: "PRESENT" }, { action: "launch" },
   ]);
-  await expect(page.getByRole("button", { name: "إغلاق اليوم القرآنيّ" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "إغلاق برنامج الحصاد" })).toHaveCount(0);
   await expect(page.getByRole("combobox")).toHaveCount(0);
   await fits(page);
 });
@@ -85,7 +85,7 @@ test("المدير بعد الإطلاق: اللوحات والانتظار، و
 test("الإغلاق يذكر من لم يُحضَّر", async ({ page }) => {
   await live(page, PREP, true);
   await expect(page.getByRole("button", { name: "إطلاق التوزيع" })).toBeDisabled(); // لا مسمّع حاضر
-  await press(page, "إغلاق اليوم القرآنيّ");
+  await press(page, "إغلاق برنامج الحصاد");
   await expect(page.getByTestId("closing")).toContainText("لم يُحضَّر (1)");
 });
 

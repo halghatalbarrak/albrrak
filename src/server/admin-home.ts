@@ -35,6 +35,7 @@ import { openFollowUps, type FollowReason, type LastFollowUp } from "./follow-up
 import { CIRCLES_MODE, studentIn, withoutMuddakirPoints } from "./admin-modes";
 import { getCirclesComparison, type CirclesComparison } from "./circles-comparison";
 import { newestFirst } from "@/lib/date-order";
+import { managesNeeds, waitingContacts } from "./needs";
 import { restartsSince } from "./maraqi-phase";
 
 const LINES_PER_FACE = 15;
@@ -75,7 +76,7 @@ export interface AdminHomeData {
     mastered: number; hifzFaces: number; reviewFaces: number;
     notUploaded: { circleName: string; timeSlot: TimeSlot; overdue: boolean }[];
     /** أطوال القوائم نفسها التي تعرضها صفحاتها (src/server/pending.ts). */
-    requests: { applications: number; deliveries: number; gifts: number; suggestions: number; approvals: number };
+    requests: { applications: number; deliveries: number; gifts: number; suggestions: number; approvals: number; contacts: number };
     points: number; pointsSpent: number;
   };
   monthDays: string[];
@@ -93,7 +94,7 @@ export interface AdminHomeData {
     supervisors: number; consentDeadline: string; approved: number; total: number;
     circles: { name: string; approved: number; total: number }[];
   };
-  requests: { kind: "application" | "purchase" | "gift" | "suggestion" | "approval"; id: string; label: string | null; sub: string | null; points: number | null; at: string }[];
+  requests: { kind: "application" | "purchase" | "gift" | "suggestion" | "approval" | "contact"; id: string; label: string | null; sub: string | null; points: number | null; at: string }[];
   notes: { id: string; studentName: string; authorName: string; category: NoteCategory; body: string }[];
   week: { kind: "event" | "stageExam" | "lateDelivery"; date: string | null; title: string | null; count: number | null }[];
   market: { toDeliver: number; awaitingGuardian: number; spentThisWeek: number; soldOut: number };
@@ -288,6 +289,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     : [];
 
   // ── ما ينتظر هذا المدير: الأحدث من كلّ نوع، والعدد كاملاً في المؤشّر ──
+  const contacts = managesNeeds(viewer) ? await waitingContacts(db) : [];
   const { applications, deliveries, gifts, suggestions, approvals } = pending;
   const approvalRows = newestFirst([
     ...approvals.transitions.map((a) => ({ ...a, kind: "STAGE_TRANSITION", name: a.studentName })),
@@ -299,6 +301,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
     ...approvalRows.slice(0, 2).map((a) => ({ kind: "approval" as const, id: a.approvalId, label: a.name, sub: a.kind, points: null, at: a.proposedAt })),
     ...newestFirst(deliveries, (d) => d.createdAt).slice(0, 1).map((p) => ({ kind: "purchase" as const, id: p.id, label: p.itemName, sub: p.studentName, points: p.pricePaid, at: p.createdAt.toISOString() })),
     ...gifts.slice(0, 1).map((g) => ({ kind: "gift" as const, id: g.id, label: g.nameAr, sub: null, points: g.suggestedPoints, at: g.createdAt.toISOString() })),
+    ...contacts.slice(0, 2).map((m) => ({ kind: "contact" as const, id: m.id, label: m.name, sub: null, points: null, at: m.createdAt })),
     ...suggestions.slice(0, 1).map((x) => ({ kind: "suggestion" as const, id: x.id, label: x.nameAr, sub: null, points: null, at: x.createdAt })),
   ];
 
@@ -323,7 +326,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       hifzFaces: Math.round(sum(sessionsToday.filter((s) => s.hifzMastered).map((s) => facesPerUnit(s.studentId)))),
       reviewFaces: reviewFacesOf(sessionsToday),
       notUploaded: homeCircles.filter((c) => c.upload === "today").map((c) => ({ circleName: c.name, timeSlot: c.timeSlot, overdue: c.overdue })),
-      requests: { applications: applications.length, deliveries: deliveries.length, gifts: gifts.length, suggestions: suggestions.length, approvals: approvalRows.length },
+      requests: { applications: applications.length, deliveries: deliveries.length, gifts: gifts.length, suggestions: suggestions.length, approvals: approvalRows.length, contacts: contacts.length },
       points: sum([...pointsToday.values()]),
       pointsSpent: sum(spent.filter((p) => p.createdAt >= dayStart).map((p) => p.pricePaid)),
     },

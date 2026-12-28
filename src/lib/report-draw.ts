@@ -26,12 +26,12 @@ interface Style { size: number; weight?: number; color?: string; align?: Align; 
 interface Block { h: number; max: number; draw: (y: number, h: number) => void }
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("image")); i.src = src; });
-interface Art { photo: HTMLImageElement; divider: HTMLImageElement; logos: LogoPair }
+export interface Art { photo: HTMLImageElement; divider: HTMLImageElement; logos: LogoPair }
 let art: Promise<Art> | null = null;
-const loadArt = () => (art ??= Promise.all([DECOR.homeRehal, DECOR.divider, ...LOGO_SOURCES].map(load)).then(([photo, divider, a, b]): Art => ({ photo: photo!, divider: divider!, logos: [a!, b!] })).catch((e) => { art = null; throw e; }));
+export const loadArt = () => (art ??= Promise.all([DECOR.homeRehal, DECOR.divider, ...LOGO_SOURCES].map(load)).then(([photo, divider, a, b]): Art => ({ photo: photo!, divider: divider!, logos: [a!, b!] })).catch((e) => { art = null; throw e; }));
 
 /** قلمٌ يعرف اتّجاه اللغة: المواضع من جهة البداية (اليمين في العربيّة)، ويجمع ما كتبه نصّاً لقارئ الشاشة. */
-class Pen {
+export class Pen {
   readonly said: string[] = [];
   constructor(readonly c: CanvasRenderingContext2D, readonly font: string, readonly rtl: boolean) {}
   /** يسار الشكل من بُعده عن جهة البداية. */

@@ -63,7 +63,7 @@ test("المفتاح يبدّل الوضع، ويُحفظ آخر اختيارٍ 
 
 const overview = (page: Page, x: object) => page.route("**/api/muddakir/overview", (r) => r.fulfill({ json: { ...OVERVIEW, ...x } }));
 
-test("«نظرة عامّة»: القرار أوّلاً، فورد اليوم بأسمائه عند الطلب، فالأسبوع، فالمتابعة، فاليوم القرآنيّ", async ({ page }) => {
+test("«نظرة عامّة»: القرار أوّلاً، فورد اليوم بأسمائه عند الطلب، فالأسبوع، فالمتابعة، فبرنامج الحصاد", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await login(page, [], ["MANAGER"]);
   await page.goto("/admin/muddakir/overview");
@@ -112,7 +112,7 @@ test("التنبيه: بلا مشرفين «عيّن المشرفين»، ومع
   await expect(page.getByTestId("alerts")).toHaveCount(0);
 });
 
-test("المتابعة: أوّل 5 ثمّ الكلّ، و«راسله» يفتح واتساب الحافظ؛ وموعد اليوم القرآنيّ يُحفظ", async ({ page }) => {
+test("المتابعة: أوّل 5 ثمّ الكلّ، و«راسله» يفتح واتساب الحافظ؛ وموعد برنامج الحصاد يُحفظ", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, [], ["MANAGER"]);
   await overview(page, { follow: Array.from({ length: 8 }, (_, i) => follow(i)) });

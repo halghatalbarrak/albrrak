@@ -31,6 +31,12 @@ export function phoneVariants(phone: string): string[] {
   return [...new Set([`+${canon}`, canon, ...local, toLatinDigits(phone).trim()])];
 }
 
+/** ‎05X XXX XXXX للسعوديّ، وغيره بمفتاحه. */
+export function localPhone(phone: string): string {
+  const canon = normalizeSaudiPhone(phone), m = /^966(5\d)(\d{3})(\d{4})$/.exec(canon);
+  return m ? `0${m[1]} ${m[2]} ${m[3]}` : /^0/.test(canon) ? canon : `+${canon}`;
+}
+
 /**
  * صيغة العرض الموحّدة للواجهة — تُظهر السعوديّ بـ+9665XXXXXXXX مهما كانت صيغة تخزينه
  * (05… · 9665… بلا + · 009665… · 5…)، بلا تغيير المخزَّن. غير المعروف يُعرض كما هو.

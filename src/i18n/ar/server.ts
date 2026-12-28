@@ -50,7 +50,7 @@ export const serverAr = {
   nextHasad: "{n} طالبٍ بانتظار حصاد حزبه",
   nextHasadCta: "ابدأ الحصاد",
   noHasad: "لا أحدَ بانتظار الحصاد الآن",
-  noHasadCta: "افتح شاشة الحصاد",
+  noHasadCta: "افتح اختبارات الحصاد",
   greetReciter: "لوحة المُسمِّع",
   welcome: "أهلًا بك",
   noTask: "لم تُسنَد إلى حسابك مهمّةٌ بعد. تواصل مع إدارة الحلقات.",

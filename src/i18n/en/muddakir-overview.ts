@@ -51,7 +51,7 @@ export const muddakirOverviewEn: Record<MuddakirOverviewKey, string> = {
   msgLabel: "Message",
   msgOpen: "Open WhatsApp",
   msgNote: "Edit it as you like. Nothing is sent until you send it from WhatsApp.",
-  qdTitle: "Next Qur’an Day",
+  qdTitle: "Next Harvest Program",
   qdWhen: "Held once or twice a term, from after Fajr until Asr.",
   qdOpen: "Open now",
   qdGo: "Go to its page",

@@ -1,4 +1,4 @@
-/** «اليوم القرآنيّ»: الاعتذار والإيقاف عند الإدارة والحافظ، وسجلّ الأيّام. بياناتٌ وهميّة. */
+/** «برنامج الحصاد»: الاعتذار والإيقاف عند الإدارة والحافظ، وسجلّ الأيّام. بياناتٌ وهميّة. */
 import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({
@@ -159,7 +159,7 @@ test("الموقوف يكتب عذره، ثمّ يردّ من الشاشة نف�
   const { sent, chat } = await hafiz(page);
   const box = page.getByTestId("quran-day-suspended");
   await expect(box.getByRole("heading")).toHaveText("رسائل الإدارة");
-  await expect(box).toContainText("تم إيقافك لأنك لم تحضر اليوم القرآني");
+  await expect(box).toContainText("تم إيقافك لأنك لم تحضر برنامج الحصاد");
   await expect(box.getByRole("button", { name: "إرسال" })).toBeDisabled();
   await box.getByLabel("اكتب عذرك").fill("كنت مريضاً");
   await fits(page);
@@ -318,12 +318,12 @@ test("الحافظ يعتذر قبل اليوم من صفحته، ويرى أن�
   const sent = await mine(page, { canApologise: true, makeup: { date: null } });
   await page.goto("/muddakir");
   const box = page.getByTestId("quran-day-mine");
-  await expect(box).toContainText("عليك يومٌ قرآنيٌّ تعويضيّ");
-  await box.getByRole("button", { name: "الاعتذار عن اليوم القرآنيّ القادم" }).click();
+  await expect(box).toContainText("عليك موعدٌ تعويضيّ في برنامج الحصاد");
+  await box.getByRole("button", { name: "الاعتذار عن برنامج الحصاد القادم" }).click();
   await box.getByLabel("سبب الاعتذار").fill("سفر");
   await fits(page);
   await press(page, "إرسال");
-  await expect(box.getByRole("status")).toHaveText("الاعتذار عن اليوم القرآنيّ: ينتظر");
+  await expect(box.getByRole("status")).toHaveText("الاعتذار عن برنامج الحصاد: ينتظر");
   expect(sent).toEqual([{ action: "apologise", text: "سفر" }]);
 });
 
@@ -337,7 +337,7 @@ test("صفحة وليّ الأمر بلا اعتذارٍ ولا عذر", async (
   }] } }));
   await page.goto("/guardian");
   await expect(page.getByTestId("attendance-h1")).toBeVisible();
-  await expect(page.getByText("اليوم القرآنيّ", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("برنامج الحصاد", { exact: false })).toHaveCount(0);
   expect(asked).toBe(0);
 });
 

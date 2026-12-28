@@ -1,4 +1,4 @@
-/** E2E — تقريرا اليوم القرآنيّ والشهر: الرسم والصور والنشر، على 360 وباللغات الثلاث، ومع القلّة والأصفار. كلّ الطلبات مُزوَّرة. */
+/** E2E — تقريرا برنامج الحصاد والشهر: الرسم والصور والنشر، على 360 وباللغات الثلاث، ومع القلّة والأصفار. كلّ الطلبات مُزوَّرة. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Download, type Page } from "@playwright/test";
 
@@ -12,7 +12,7 @@ const MONTH = {
 };
 const DAYS = [{ id: "d1", date: DAY.date, makeup: false, published: false }], MONTHS = [{ id: "1448-07", date: "2026-12-10", complete: false, published: false }, { id: "1448-06", date: MONTH.date, complete: true, published: true }];
 
-async function open(page: Page, o: { roles?: string[]; locale?: string; day?: object; month?: object; limits?: object; list?: object } = {}) {
+async function open(page: Page, o: { roles?: string[]; locale?: string; day?: object; month?: object; limits?: object; list?: object; contact?: string } = {}) {
   const posts: Record<string, unknown>[] = [];
   await page.context().addCookies([{ name: "albrrak.locale", value: o.locale ?? "ar", url: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000" }]);
   await page.addInitScript((session) => {
@@ -27,7 +27,7 @@ async function open(page: Page, o: { roles?: string[]; locale?: string; day?: ob
     if (r.request().method() === "POST") { posts.push(r.request().postDataJSON() as Record<string, unknown>); return r.fulfill({ json: { ok: true } }); }
     const kind = new URL(r.request().url()).searchParams.get("kind");
     if (!kind) return r.fulfill({ json: o.list ?? { manage: { day: admin, month: admin }, days: DAYS, months: MONTHS } });
-    return r.fulfill({ json: { report: kind === "day" ? o.day ?? DAY : o.month ?? MONTH, limits: o.limits ?? { excellent: 2, pass: 10 }, published: kind === "month", changed: false, goals: admin && kind === "month" ? { faces: 1300, exams: 70, students: 10 } : null } });
+    return r.fulfill({ json: { report: kind === "day" ? o.day ?? DAY : o.month ?? MONTH, limits: o.limits ?? { excellent: 2, pass: 10 }, published: kind === "month", changed: false, contact: o.contact ?? null, goals: admin && kind === "month" ? { faces: 1300, exams: 70, students: 10 } : null } });
   });
   await page.goto("/reports");
   return posts;
@@ -62,7 +62,7 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   const posts = await open(page);
   await ready(page, 1);
   const day = sheet(page).first();
-  for (const text of ["136", "جزءاً من القرآن", "▲ 15 جزءاً عن اليوم القرآني السابق", "السبت 17 رجب 1448", "17 من 20 حافظاً", "معذور 2", "3.0", "2,720", "سُرِدت في يومٍ قرآني واحد", "خطآن فأقل في الجزء", "أكثر من خطأين إلى 10 في الجزء", "غير متقن", "أكثر من 10 أخطاء في الجزء"]) await expect(day).toHaveAttribute("aria-label", new RegExp(text.replace(".", "\\.")));
+  for (const text of ["136", "جزءاً من القرآن", "▲ 15 جزءاً عن برنامج الحصاد السابق", "السبت 17 رجب 1448", "17 من 20 حافظاً", "معذور 2", "3.0", "2,720", "سُرِدت في يومٍ واحد", "خطآن فأقل في الجزء", "أكثر من خطأين إلى 10 في الجزء", "غير متقن", "أكثر من 10 أخطاء في الجزء"]) await expect(day).toHaveAttribute("aria-label", new RegExp(text.replace(".", "\\.")));
   expect((await day.boundingBox())!.width).toBe(360);
   expect(await fits(page)).toBe(true);
   await shot(page, "report-day");
@@ -79,7 +79,7 @@ test("المدير: يرى اليوم وينشره، والشهر بصفحتيه
   await shot(page, "report-month");
   const files: Download[] = [];
   page.on("download", (d) => files.push(d));
-  await page.getByRole("button", { name: "حفظ صورة" }).click();
+  await page.getByRole("button", { name: "حفظ صورة", exact: true }).click();
   await expect.poll(() => files.map((f) => f.suggestedFilename())).toEqual(["albarrak-month-1448-06-1.png", "albarrak-month-1448-06-2.png"]);
   for (const [i, f] of files.entries()) {
     expect(size(readFileSync(await f.path()))).toEqual([1080, 1920]);
@@ -98,7 +98,7 @@ test("غير الإدارة: يقرأ المنشور ويصدّره، بلا أ�
   await open(page, { roles: ["GUARDIAN"], list: { manage: { day: false, month: false }, days: [{ ...DAYS[0], published: true }], months: [] } });
   await ready(page, 1);
   await expect(page.getByTestId("publish")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "حفظ صورة" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "حفظ صورة", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "الشهري" }).click();
   await expect(page.getByText("لا تقرير هنا بعد.")).toBeVisible();
 });
@@ -114,7 +114,7 @@ test("القلّة والأصفار وأوّل شهر: ما لا بيانات ل
     month: { ...MONTH, newFaces: 0, change: null, reviewFaces: null, attendance: null, trend: [{ date: MONTH.date, faces: 0 }], khatm: 0, stages: 0, gifts: 0, juz: null, exams: null, goals: null },
   });
   await ready(page, 1);
-  for (const gone of ["عن اليوم القرآني السابق", "مستوى الإتقان", "أخطاء في الجزء"]) await expect(sheet(page)).not.toHaveAttribute("aria-label", new RegExp(gone));
+  for (const gone of ["عن برنامج الحصاد السابق", "مستوى الإتقان", "أخطاء في الجزء"]) await expect(sheet(page)).not.toHaveAttribute("aria-label", new RegExp(gone));
   await shot(page, "report-day-few");
   await page.getByRole("button", { name: "الشهري" }).click();
   await ready(page, 1); // لا صفحة ثانية بلا قسم
@@ -137,6 +137,39 @@ test("حفّاظٌ كثيرون: كلّ مربّعٍ داخل بطاقته", asy
   await expect(sheet(page)).toHaveAttribute("aria-label", /1,204\.5.*▼ 8 أجزاء.*131 من 147 حافظاً.*لم يكمل المقدار/);
   await shot(page, "report-day-many");
 });
+
+const poster = (page: Page) => page.getByTestId("poster-sheet");
+async function posterShot(page: Page, name: string) {
+  await expect(poster(page)).toHaveAttribute("data-ready", "true");
+  if (!process.env.SHOTS) return;
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(`${process.env.SHOTS}/${name}.png`, Buffer.from((await poster(page).evaluate((x) => (x as HTMLCanvasElement).toDataURL("image/png"))).split(",")[1]!, "base64"));
+}
+
+test("صورة النشر: الأرقام ورقم التواصل، وتُحفظ 1080×1920", async ({ page }) => {
+  await open(page, { contact: "966500000000" });
+  await posterShot(page, "poster");
+  await expect(poster(page)).toHaveAttribute("aria-label", /برنامج الحصاد · 17 رجب 1448.*136.*جزءاً من القرآن.*سُرِدت في يومٍ واحد.*17، حافظاً.*68، مسمِّعاً.*2,720، وجهاً.*7، مميز.*9، ناجح.*8، أجزاء لكل حافظ.*للتسجيل.*050 000 0000.*اتصال أو واتساب/);
+  await expect(page.getByText("أضف رقم التواصل")).toHaveCount(0);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("poster").getByRole("button", { name: "حفظ صورة" }).click()]);
+  expect(file.suggestedFilename()).toBe("albarrak-harvest-2026-12-26.png");
+  expect(size(readFileSync(await file.path()))).toEqual([1080, 1920]);
+  expect(await fits(page)).toBe(true);
+});
+
+test("صورة النشر بلا رقم: يختفي المربّع، ويُذكَّر به المدير وحده", async ({ page }) => {
+  await open(page, { day: { ...DAY, mastery: null } });
+  await posterShot(page, "poster-few");
+  await expect(poster(page)).not.toHaveAttribute("aria-label", /للتسجيل|واتساب|مميز|لكل حافظ/);
+  await expect(page.getByText("أضف رقم التواصل من الإعدادات")).toBeVisible();
+});
+
+for (const locale of ["en", "ru"])
+  test(`${locale}: صورة النشر بلا حرفٍ عربيّ`, async ({ page }) => {
+    await open(page, { locale, contact: "966500000000" });
+    await posterShot(page, `poster-${locale}`);
+    await expect(poster(page)).not.toHaveAttribute("aria-label", /[ء-ي]/);
+  });
 
 for (const [locale, name] of [["en", "Monthly"], ["ru", "За месяц"]] as const)
   test(`${locale}: بلا حرفٍ عربيّ على التقرير، واتّجاهه من اليسار`, async ({ page }) => {
@@ -163,7 +196,7 @@ test("المشاركة: صورتا الشهر معاً، وإغلاق اللائ
   await open(page);
   await page.getByRole("button", { name: "الشهري" }).click();
   await ready(page, 2);
-  await page.getByRole("button", { name: "مشاركة" }).click();
+  await page.getByRole("button", { name: "مشاركة", exact: true }).click();
   await expect.poll(async () => (await shared(page)).length).toBe(1);
   const [files] = await shared(page);
   expect(files!.map((f) => [f.name, f.type, f.tapped, f.size > 50_000])).toEqual([["albarrak-month-1448-06-1.png", "image/png", true, true], ["albarrak-month-1448-06-2.png", "image/png", true, true]]);
@@ -171,8 +204,8 @@ test("المشاركة: صورتا الشهر معاً، وإغلاق اللائ
   await fakeShare(other, "abort");
   await open(other);
   await ready(other, 1);
-  await other.getByRole("button", { name: "مشاركة" }).click();
-  await expect(other.getByRole("button", { name: "مشاركة" })).toBeEnabled();
+  await other.getByRole("button", { name: "مشاركة", exact: true }).click();
+  await expect(other.getByRole("button", { name: "مشاركة", exact: true })).toBeEnabled();
   await expect(other.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
 });
 
@@ -180,7 +213,7 @@ test("متصفّحٌ بلا مشاركة: تُحفظ الصورة ويُقال �
   await fakeShare(page, "none");
   await open(page);
   await ready(page, 1);
-  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "مشاركة" }).click()]);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "مشاركة", exact: true }).click()]);
   expect(file.suggestedFilename()).toBe("albarrak-day-2026-12-26.png");
   expect(size(readFileSync(await file.path()))).toEqual([1080, 1920]);
   if (process.env.SHOTS) await file.saveAs(`${process.env.SHOTS}/export-day.png`);
@@ -193,7 +226,7 @@ test.describe("آيفون", () => {
     await fakeShare(page, "ok");
     await open(page);
     await ready(page, 1);
-    await page.getByRole("button", { name: "حفظ صورة" }).click();
+    await page.getByRole("button", { name: "حفظ صورة", exact: true }).click();
     await expect.poll(async () => (await shared(page)).flat().map((f) => f.name)).toEqual(["albarrak-day-2026-12-26.png"]);
     await expect(page.getByRole("status")).toContainText("حفظ الصورة");
   });

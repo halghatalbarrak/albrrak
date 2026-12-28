@@ -7,6 +7,9 @@
 /* ألوان التقرير نفسه (report-draw.ts): ثابتةٌ في الليل والنهار، فالمُصدَّر واحد. */
 .sheet { --r-page:#F7F1E3; --r-card:#FFFFFF; --r-night:#1D1238; --r-ink:#2B1A4D; --r-tile:#2C1B4D; --r-tile-text:#E9DFF7; --r-gold:#F5D58A; --r-gold-text:#EFCB7B; --r-soft:#7A6A45; --r-label:#6A5C80; --r-bar:#DDD3F0; --r-gold-a:#E6BE62; --r-gold-b:#B88A2B; --r-track:#F0EADC; --r-green:#2F7F55; --r-amber:#CFA13D; --r-red:#B0604F; --r-grey:#B9B3C6; --r-up-bg:#E3F2E9; --r-up-text:#1F6B45; --r-flat-bg:#F0EADC; --r-flat-text:#6E5A2C; --r-hero:#FFFFFF; --r-logo:#FFFFFF; --r-shadow:rgba(29,18,56,.22); --r-veil1:rgba(33,20,62,.3); --r-veil2:rgba(33,20,62,.22); --r-veil3:rgba(33,20,62,.6); --r-veil4:rgba(33,20,62,.86); --r-veil5:rgba(33,20,62,1); }
 .sheet { display:block; width:100%; aspect-ratio:9/16; border-radius:18px; background:var(--r-page); font-family:var(--font-sans); }
+/* صورة النشر (poster-draw.ts) */
+.poster { --p-paper:#FFFFFF; --p-page:#F7F1E3; --p-night:#2C1B4D; --p-ink:#24163F; --p-brown:#8A5A14; --p-soft:#7A6A5A; --p-line:#E8D9B4; --p-rule:#D0A440; --p-gold:#F3D68B; --p-gold-a:#F7DE9A; --p-gold-b:#D3A54A; --p-white:#FFFFFF; --p-veil:rgba(44,27,77,.95); --p-clear:rgba(44,27,77,0); --p-green:#2F7F55; --p-amber:#D9AD52; --p-violet:#4B3585; --p-red:#B0553D; --p-track:#EDE5D3; }
+.posterTitle { margin:8px 0 0; font:700 18px/1.5 var(--font-sans); }
 .goals { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end; }
 .goals label { min-width:0; }
 .goals input { width:100%; box-sizing:border-box; }

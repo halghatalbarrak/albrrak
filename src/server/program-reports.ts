@@ -11,6 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { changePct, GOALS, MIN_GROUP, perJuz, roundJuz, type DayReport, type Marks, type MonthGoals, type MonthReport, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
 import { classCalendar } from "./class-days";
 import { PRESENT_STATUSES } from "./dashboard";
+import { readContact } from "./contact";
 import { aerr, verr } from "./errors";
 import { emitEvent } from "./events";
 import { muddakirCaps, PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
@@ -43,12 +44,12 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 // ── الشهر الهجريّ ──
 
-interface Month { id: string; from: string; to: string }
-function monthOf(day: string): Month {
+export interface Month { id: string; from: string; to: string }
+export function monthOf(day: string): Month {
   const days = hijriMonthDays(day), { month, year } = hijriParts(day);
   return { id: `${year}-${String(month).padStart(2, "0")}`, from: days[0]!, to: days.at(-1)! };
 }
-const previous = (m: Month) => monthOf(addDays(m.from, -1));
+export const previous = (m: Month) => monthOf(addDays(m.from, -1));
 const following = (m: Month) => monthOf(addDays(m.to, 1));
 /** للأعمدة التي هي أيّام، وللأعمدة التي هي لحظات (من منتصف الليل بمكّة). */
 const inDays = (from: Month, to = from) => ({ gte: dval(from.from), lte: dval(to.to) });
@@ -94,7 +95,7 @@ async function heardIn(db: PrismaClient, dayIds: string[]): Promise<Map<string, 
 }
 
 /** حال كلّ حافظٍ في هذه الأيّام القرآنيّة. من لم يُسأل فيها لا يُذكر. */
-async function presenceIn(db: PrismaClient, dayIds: string[]) {
+export async function presenceIn(db: PrismaClient, dayIds: string[]) {
   const mine = { dayId: { in: dayIds } }, who = { select: { studentId: true } };
   const asked = await Promise.all([
     db.quranDayEvent.findMany({ where: mine, distinct: ["studentId"], ...who }), db.quranDayAttendance.findMany({ where: mine, ...who }),
@@ -140,16 +141,16 @@ export function* sectionAyahs(s: { hifzFromSurah: number; hifzFromAyah: number |
   }
 }
 
-/** الأوجه الجديدة في كلّ شهر: آيات المقاطع المتقنة لأوّل مرّة بقدرها من وجهها، وأوجه الحفّاظ بتاريخ حفظها. وما حفظه في برنامجٍ لا يُعدّ له ثانيةً في غيره. */
-async function newFacesBy(db: PrismaClient, months: Month[], isClassDay: (d: Date) => boolean): Promise<Map<string, number>> {
-  const end = months.map((m) => m.to).sort().at(-1)!;
+/** الأوجه الجديدة بيومها: آيات المقاطع المتقنة لأوّل مرّة بقدرها من وجهها، وأوجه الحفّاظ بتاريخ حفظها. وما حفظه في برنامجٍ لا يُعدّ له ثانيةً في غيره. */
+export async function learnedFaces(db: PrismaClient, end: string, isClassDay: (d: Date) => boolean, ids?: string[]): Promise<{ studentId: string; on: string; faces: number }[]> {
+  const only = ids && { studentId: { in: ids } };
   const [sessions, pages, faces] = await Promise.all([
     db.dailySession.findMany({
-      where: { student: kept, hifzMastered: true, hifzFromSurah: { not: null }, hifzToSurah: { not: null }, date: { lte: dval(end) } }, orderBy: { date: "asc" },
+      where: { ...only, student: kept, hifzMastered: true, hifzFromSurah: { not: null }, hifzToSurah: { not: null }, date: { lte: dval(end) } }, orderBy: { date: "asc" },
       select: { studentId: true, date: true, hifzFromSurah: true, hifzFromAyah: true, hifzToSurah: true, hifzToAyah: true },
     }),
     db.mushafFace.findMany(),
-    db.muddakirFace.findMany({ where: { state: { not: MuddakirFaceState.NEW }, firstMemorizedOn: { lte: dval(end) } }, select: { studentId: true, page: true, firstMemorizedOn: true } }),
+    db.muddakirFace.findMany({ where: { ...only, state: { not: MuddakirFaceState.NEW }, firstMemorizedOn: { lte: dval(end) } }, select: { studentId: true, page: true, firstMemorizedOn: true } }),
   ]);
   const weight = new Float64Array(6237), ofPage = new Map<number, number[]>();
   for (const p of pages) {
@@ -158,8 +159,7 @@ async function newFacesBy(db: PrismaClient, months: Month[], isClassDay: (d: Dat
     weight.fill(1 / (y - x + 1), x, y + 1);
   }
   const gone = new Set((await db.student.findMany({ where: { id: { in: [...new Set(faces.map((f) => f.studentId))] }, deletedAt: { not: null } }, select: { id: true } })).map((s) => s.id));
-  const out = new Map(months.map((m) => [m.id, 0]));
-  const add = (d: Date, n: number) => { const iso = isoOf(d), m = months.find((x) => x.from <= iso && iso <= x.to); if (m) out.set(m.id, out.get(m.id)! + n); };
+  const out: { studentId: string; on: string; faces: number }[] = [];
   const known = new Map<string, Uint8Array>();
   const learned = [
     ...sessions.map((x) => ({ studentId: x.studentId, on: x.date, counts: isClassDay(x.date), ayahs: () => sectionAyahs({ ...x, hifzFromSurah: x.hifzFromSurah!, hifzToSurah: x.hifzToSurah! }) as Iterable<number> })),
@@ -170,9 +170,14 @@ async function newFacesBy(db: PrismaClient, months: Month[], isClassDay: (d: Dat
     known.set(x.studentId, seen);
     let n = 0;
     for (const at of x.ayahs()) if (!seen[at]) { seen[at] = 1; n += weight[at]!; }
-    if (n && x.counts) add(x.on, n);
+    if (n && x.counts) out.push({ studentId: x.studentId, on: isoOf(x.on), faces: n });
   }
-  return new Map([...out].map(([id, n]) => [id, Math.round(n)]));
+  return out;
+}
+/** مجموعها في كلّ شهر. */
+async function newFacesBy(db: PrismaClient, months: Month[], isClassDay: (d: Date) => boolean): Promise<Map<string, number>> {
+  const learned = await learnedFaces(db, months.map((m) => m.to).sort().at(-1)!, isClassDay);
+  return new Map(months.map((m) => [m.id, Math.round(sum(learned.filter((x) => m.from <= x.on && x.on <= m.to).map((x) => x.faces)))]));
 }
 
 /** كلّ جلسة حصادِ حزبٍ انتهت بنتيجة. ما سبق أنواع الحصاد يُعرف من مرحلته. */
@@ -188,6 +193,12 @@ async function hizbExams(db: PrismaClient, m: Month): Promise<Marks> {
 async function quranDaysIn(db: PrismaClient, m: Month) {
   const ids = (await db.quranDay.findMany({ where: { openedAt: inTime(m), closedAt: { not: null } }, select: { id: true } })).map((d) => d.id);
   return { ids, heard: [...(await heardIn(db, ids)).values()] };
+}
+
+/** آخر برنامج حصادٍ نُشر تقريره، بأرقامه المنشورة. */
+export async function lastPublishedDay(db: PrismaClient): Promise<DayReport | null> {
+  const rows = await db.setting.findMany({ where: { programId: null, key: { startsWith: `${PUBLISHED}day:` } }, select: { value: true } });
+  return newestFirst(rows.map((r) => r.value as unknown as DayReport), (r) => r.date)[0] ?? null;
 }
 
 /** نتائج الاختبارات في البرامج كلّها: حصاد الأحزاب، وتقييم كلّ حافظٍ في كلّ يومٍ قرآنيّ. */
@@ -223,11 +234,21 @@ async function hafizReviews(db: PrismaClient, m: Month, now: Date): Promise<{ st
   return out;
 }
 
+/** حال كلّ شخصٍ في كلّ يومٍ كان مطلوباً فيه: 2 حاضر، 1 غائب، 0 معذور لا له ولا عليه. */
+export async function attendanceMarks(db: PrismaClient, dates: Prisma.DateTimeFilter, quranDayIds: string[], ids?: string[]): Promise<DayMark[]> {
+  const [attendance, present] = await Promise.all([db.attendance.findMany({ where: { ...(ids && { studentId: { in: ids } }), student: kept, date: dates }, select: { studentId: true, date: true, status: true } }), presenceIn(db, quranDayIds)]);
+  return onePerDay([
+    ...attendance.map((a) => ({ studentId: a.studentId, on: isoOf(a.date), value: PRESENT_STATUSES.includes(a.status) ? 2 : EXCUSED.includes(a.status) ? 0 : 1 })),
+    ...present.filter((p) => !ids || ids.includes(p.studentId)).map((p) => ({ studentId: p.studentId, on: p.on, value: p.status === "ATTENDED" ? 2 : p.status === "APOLOGISED" ? 0 : 1 })),
+  ]);
+}
+
 const EXCUSED: AttendanceStatus[] = [AttendanceStatus.ABSENT_EXCUSED, AttendanceStatus.PRE_EXCUSED];
+interface DayMark { studentId: string; on: string; value: number }
 /** لكلّ شخصٍ في كلّ يومٍ قيمةٌ واحدة هي الأكبر، فلا يُعدّ مرّتين إن سُجّل في برنامجين. */
-function onePerDay(rows: { studentId: string; on: string; value: number }[]): number[] {
-  const best = new Map<string, number>();
-  for (const x of rows) { const key = `${x.studentId} ${x.on}`; best.set(key, Math.max(best.get(key) ?? 0, x.value)); }
+function onePerDay(rows: { studentId: string; on: string; value: number }[]): DayMark[] {
+  const best = new Map<string, DayMark>();
+  for (const x of rows) { const key = `${x.studentId} ${x.on}`; best.set(key, { ...x, value: Math.max(best.get(key)?.value ?? 0, x.value) }); }
   return [...best.values()];
 }
 
@@ -243,29 +264,23 @@ async function monthReport(db: PrismaClient, m: Month, months: Month[], now: Dat
   const trend = months.filter((x) => x.from <= m.from).slice(0, TREND).reverse();
   const calendar = await classCalendar(db, now), dates = calendar.dates(inDays(m)), at = inTime(m);
   const goals = (await readGoals(db))[next.id], wanted = goals ? GOALS.filter((k) => goals[k]) : [];
-  const [faces, people, reviews, hafizReview, attendance, certificates, delivered, quran] = await Promise.all([
+  const [faces, people, reviews, hafizReview, certificates, delivered, quran] = await Promise.all([
     newFacesBy(db, [...trend, ...(wanted.includes("faces") ? [next] : [])], calendar.isClassDay),
     db.enrollment.findMany({ where: { student: kept, startedAt: { lt: at.lt }, OR: [{ endedAt: null }, { endedAt: { gte: at.gte } }] }, distinct: ["studentId"], select: { studentId: true } }),
     db.dailySession.findMany({ where: { student: kept, date: dates, murajaahCount: { not: null } }, select: { studentId: true, date: true, murajaahCount: true } }),
     hafizReviews(db, m, now),
-    db.attendance.findMany({ where: { student: kept, date: dates }, select: { studentId: true, date: true, status: true } }),
     db.certificate.findMany({ where: { issuedAt: at, revokedAt: null, student: kept }, select: { studentId: true, template: true, stageId: true } }),
     db.purchase.findMany({ where: { deliveredAt: at }, select: { id: true } }).then((rows) => withoutRefunded(db, rows)),
     quranDaysIn(db, m),
   ]);
-  const [exams, present] = await Promise.all([results(db, m, quran.heard), presenceIn(db, quran.ids)]);
+  const [exams, marks] = await Promise.all([results(db, m, quran.heard), attendanceMarks(db, dates, quran.ids)]);
   /** من نال إحدى هذه الشهادات، وكلّ إتمامٍ مرّة. */
   const earned = (kinds: CertificateTemplate[], key: (c: (typeof certificates)[number]) => string) => new Set(certificates.filter((c) => kinds.includes(c.template)).map(key)).size;
   const tracks = await db.trackAssignment.findMany({ where: { studentId: { in: [...new Set(reviews.map((r) => r.studentId))] } }, orderBy: { startedAt: "desc" }, select: { studentId: true, startedAt: true, track: { select: { linesPerDay: true } } } });
   /** مقطع الطالب بالأوجه يومئذٍ. وما سُجّل مساره بعده فأوّل مساراته. */
   const unit = (id: string, day: Date) => { const mine = tracks.filter((t) => t.studentId === id); return ((mine.find((t) => makkahDayDate(t.startedAt) <= isoOf(day)) ?? mine.at(-1))?.track.linesPerDay ?? 0) / LINES_PER_FACE; };
-  // 2 حاضر، 1 غائب، 0 معذور: لا له ولا عليه.
-  const marks = onePerDay([
-    ...attendance.map((a) => ({ studentId: a.studentId, on: isoOf(a.date), value: PRESENT_STATUSES.includes(a.status) ? 2 : EXCUSED.includes(a.status) ? 0 : 1 })),
-    ...present.map((p) => ({ studentId: p.studentId, on: p.on, value: p.status === "ATTENDED" ? 2 : p.status === "APOLOGISED" ? 0 : 1 })),
-  ]);
-  const came = marks.filter((x) => x === 2).length, due = marks.filter((x) => x > 0).length;
-  const reviewed = onePerDay([...reviews.map((x) => ({ studentId: x.studentId, on: isoOf(x.date), value: x.murajaahCount! * unit(x.studentId, x.date) })), ...hafizReview.map((x) => ({ ...x, value: x.faces }))]);
+  const came = marks.filter((x) => x.value === 2).length, due = marks.filter((x) => x.value > 0).length;
+  const reviewed = onePerDay([...reviews.map((x) => ({ studentId: x.studentId, on: isoOf(x.date), value: x.murajaahCount! * unit(x.studentId, x.date) })), ...hafizReview.map((x) => ({ ...x, value: x.faces }))]).map((x) => x.value);
   const newFaces = faces.get(m.id)!, before = trend.at(-2);
   const started = next.from <= today;
   const done = { faces: async () => faces.get(next.id)!, exams: async () => totalOf(await results(db, next, (await quranDaysIn(db, next)).heard)), students: () => newStudents(db, next) };
@@ -334,14 +349,15 @@ export async function readReport(actor: Actor, kind: unknown, id: string, db: Pr
   const manage = await access(actor, db);
   if (kind !== "day" && kind !== "month") throw verr("reportNotFound");
   const saved = (await db.setting.findFirst({ where: { programId: null, key: keyOf(kind, id) } }))?.value as unknown as ProgramReport | undefined;
+  const contact = kind === "day" ? await readContact(db) : null;
   const limits = saved?.limits ?? masteryLimits(await pointsValues(db));
   if (!manage[kind]) {
     if (!saved) throw verr("reportNotFound");
-    return { report: saved, limits, published: true, changed: false, goals: null };
+    return { report: saved, limits, published: true, changed: false, goals: null, contact };
   }
   const report = await build(db, kind, id, now);
   const goals = report.kind === "month" ? (await readGoals(db))[following(monthOf(report.date)).id] ?? {} : null;
-  return { report, limits: report.limits!, published: !!saved, changed: !!saved && !isDeepStrictEqual(JSON.parse(JSON.stringify(report)), { ...saved, limits }), goals };
+  return { report, limits: report.limits!, published: !!saved, changed: !!saved && !isDeepStrictEqual(JSON.parse(JSON.stringify(report)), { ...saved, limits }), goals, contact };
 }
 
 const log = (tx: Tx, actor: Actor, key: string, value: Prisma.InputJsonValue) => emitEvent(tx, { type: "SETTING_CHANGED", subjectType: "Report", subjectId: key, actorId: actor.id, payload: { key, value } });

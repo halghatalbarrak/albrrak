@@ -1,4 +1,4 @@
-/** «اليوم القرآنيّ»: شاشة التسميع عند المسمّع، وفتح اليوم وتقريره عند المدير. بياناتٌ وهميّة. */
+/** «برنامج الحصاد»: شاشة التسميع عند المسمّع، وفتح اليوم وتقريره عند المدير. بياناتٌ وهميّة. */
 import { expect, test, type Page } from "@playwright/test";
 
 const SESSION = JSON.stringify({
@@ -141,10 +141,10 @@ test("يكمل المسمّع الجديد من حيث توقّف غيره، و�
 
 test("اليوم المغلق: القائمة وحدها بلا تسميع", async ({ page }) => {
   const server = await listener(page);
-  await expect(page.getByText("اليوم القرآنيّ مفتوح.", { exact: false })).toBeVisible();
+  await expect(page.getByText("برنامج الحصاد مفتوح.", { exact: false })).toBeVisible();
   server.open = false;
   await page.reload();
-  await expect(page.getByText("اليوم القرآنيّ مغلقٌ الآن.", { exact: false })).toBeVisible();
+  await expect(page.getByText("برنامج الحصاد مغلقٌ الآن.", { exact: false })).toBeVisible();
   await expect(page.getByTestId("listener-hafiz").getByRole("button")).toHaveCount(0);
 });
 
@@ -172,8 +172,8 @@ async function director(page: Page, locale = "ar", start: object = REPORT, lists
 test("المدير يفتح اليوم ويغلقه، ويقرأ التقرير ويطبعه", async ({ page }) => {
   await page.addInitScript(() => { window.print = () => { document.title = "printed"; }; });
   const sent = await director(page, "ar", { days: [], dayId: null, hafiz: [] });
-  await expect(page.getByText("لم يُفتح يومٌ قرآنيّ بعد.")).toBeVisible();
-  await press(page, "فتح اليوم القرآنيّ");
+  await expect(page.getByText("لم يُفتح برنامج الحصاد بعد.")).toBeVisible();
+  await press(page, "فتح برنامج الحصاد");
   const report = page.getByTestId("report-hafiz");
   await expect(report).toContainText("أتمّ 1 · توقّف 1 · لم يكتمل 1 · لم يُسمَّع 1");
   await expect(report.getByRole("row").filter({ hasText: "الجزء 1" }).nth(1)).toHaveText(/2.*4.*1.*توقّف.*مسمّع تجريبي أول · مسمّع تجريبي ثانٍ/);
@@ -187,9 +187,9 @@ test("المدير يفتح اليوم ويغلقه، ويقرأ التقرير 
   await expect(page.getByTestId("report-logos").getByRole("img")).toHaveCount(2);
   await expect(page.getByTestId("print-logos")).toBeHidden();
   await page.emulateMedia({ media: "screen" });
-  await press(page, "إغلاق اليوم القرآنيّ");
+  await press(page, "إغلاق برنامج الحصاد");
   await expect(page.getByTestId("closing")).toContainText("لن يُوقَف أحد");
-  await page.getByTestId("closing").getByRole("button", { name: "إغلاق اليوم القرآنيّ" }).click();
+  await page.getByTestId("closing").getByRole("button", { name: "إغلاق برنامج الحصاد" }).click();
   await expect(page.getByTestId("day-state")).toContainText("مغلق");
   await expect(report).toBeVisible();
   expect(sent).toEqual([{ action: "open" }, { action: "close", confirmed: [] }]);
@@ -199,13 +199,13 @@ test("قبل الإغلاق تظهر قائمة من سيُوقَفون، وإن
   const a = { studentId: "h1", name: "حافظ تجريبي أول", listener: "مسمّع تجريبي أول", apologyPending: true }, b = { ...a, studentId: "h2", name: "حافظ تجريبي ثانٍ", apologyPending: false };
   const sent = await director(page, "ar", REPORT, [[a], [a, b]]);
   const box = page.getByTestId("closing");
-  await press(page, "إغلاق اليوم القرآنيّ");
+  await press(page, "إغلاق برنامج الحصاد");
   await expect(box.getByRole("listitem")).toHaveText(/حافظ تجريبي أول.*مسمّع تجريبي أول.*له اعتذارٌ لم يُبتّ فيه/);
   await fits(page);
   await box.getByRole("button", { name: "إلغاء" }).click();
   await expect(box).toHaveCount(0);
   expect(sent).toEqual([]);
-  await press(page, "إغلاق اليوم القرآنيّ");
+  await press(page, "إغلاق برنامج الحصاد");
   await expect(box.getByRole("listitem")).toHaveCount(2);
   await page.route("**/api/muddakir/quran-day", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 400, json: { key: "quranDayListChanged" } }) : r.fallback()), { times: 1 });
   await box.getByRole("button", { name: "إغلاق وإيقاف (2)" }).click();

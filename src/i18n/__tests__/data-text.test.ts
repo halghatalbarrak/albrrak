@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dataText } from "../data-text";
 import { t } from "../index";
@@ -23,6 +24,21 @@ describe("القيم المحفوظة بالعربية تُعرض بلغة ال�
   it("ما أدخله الناس يبقى كما أُدخل، ولو سبقه نصٌّ ثابت", () => {
     expect(of("en")("حلقة المسجد الكبير")).toBe("حلقة المسجد الكبير");
     expect(of("en")("جَنْي: كرة قدم")).toBe("Picked: كرة قدم");
+  });
+});
+
+describe("الاسم القديم «اليوم القرآنيّ» المحفوظ في القاعدة", () => {
+  it("يُعرض «برنامج الحصاد» بكلّ لغة، وبند «الحصاد» «اختبارات الحصاد»", () => {
+    for (const old of ["اليوم القرآني", "اليوم القرآنيّ"]) expect(of("ar")(old)).toBe("برنامج الحصاد");
+    expect(of("ar")("الغياب عن اليوم القرآني")).toBe("الغياب عن برنامج الحصاد");
+    expect([of("en")("اليوم القرآني"), of("ru")("اليوم القرآني")]).toEqual(["Harvest Program", "Программа «Жатва»"]);
+    expect([of("ar")("الحصاد"), of("en")("الحصاد"), of("ar")("حصاد الحزب")]).toEqual(["اختبارات الحصاد", "Harvest Tests", "حصاد الحزب"]);
+  });
+  it("لا يرد المصطلح الممنوع في أيّ قاموس", () => {
+    for (const l of ["ar", "en", "ru"]) for (const f of readdirSync(`src/i18n/${l}`)) {
+      const text = readFileSync(`src/i18n/${l}/${f}`, "utf8").normalize("NFC").replace(/[\u064B-\u0652]/g, "");
+      expect(text, `${l}/${f}`).not.toMatch(/اليوم القرآني|يوم قرآني|أيام قرآنية|الأيام القرآنية|Qur.?an day|Д(ень|ня|не|ни|ней) Корана/i);
+    }
   });
 });
 

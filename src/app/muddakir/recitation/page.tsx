@@ -12,7 +12,9 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { JUZ_BOUNDS } from "@/lib/juz-bounds";
 import { posKey, type MushafMarkAt } from "@/lib/mushaf/marks";
 import { pageOf } from "@/lib/mushaf/pages";
-import { useT } from "@/i18n/useT";
+import { shellText } from "@/i18n/shell";
+import { useLocale, useT } from "@/i18n/useT";
+import { BaydarDoor } from "@/components/ui/BaydarDoor";
 import { useMuddakirText } from "@/i18n/useMuddakirText";
 
 // شاشة المختبِر (المرحلة ٧، §٧) — للجوّال أوّلاً. المختبِر (RECITER) يرى الحفّاظ الجاهزين للسرد،
@@ -33,6 +35,7 @@ async function token(): Promise<string | null> {
 
 export default function MuddakirRecitationPage() {
   const t = useT("muddakir");
+  const locale = useLocale();
   const { stageLabel } = useMuddakirText();
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
@@ -81,6 +84,7 @@ export default function MuddakirRecitationPage() {
   return (
     <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, maxWidth: 520, margin: "0 auto", padding: sp(3), display: "flex", flexDirection: "column", gap: sp(3) }}>
       <h1 style={{ fontSize: ui.text.lg, fontWeight: 800, margin: 0 }}>{t("examinerTitle")}</h1>
+      <BaydarDoor label={shellText(locale, "baydar")} />
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
       {!sel ? (

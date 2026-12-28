@@ -51,7 +51,7 @@ export const muddakirOverviewRu: Record<MuddakirOverviewKey, string> = {
   msgLabel: "Сообщение",
   msgOpen: "Открыть WhatsApp",
   msgNote: "Текст можно изменить. Ничего не отправится, пока вы не отправите сами в WhatsApp.",
-  qdTitle: "Следующий День Корана",
+  qdTitle: "Следующая Программа «Жатва»",
   qdWhen: "Проводится один или два раза в семестр, от фаджра до асра.",
   qdOpen: "Открыт сейчас",
   qdGo: "Перейти",

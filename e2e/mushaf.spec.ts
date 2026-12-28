@@ -129,7 +129,7 @@ test("مواضع أخطائي: بتاريخها، والفتح مظلَّل، و
   expect(sent).toMatchObject([{ action: "review", surah: 112, ayah: 2, word: 1 }]);
 });
 
-test("مسمّع اليوم القرآنيّ: ضغطة الموضع هي ضغطة العدّ، والتوقّف يوقف التظليل", async ({ page }) => {
+test("مسمّع برنامج الحصاد: ضغطة الموضع هي ضغطة العدّ، والتوقّف يوقف التظليل", async ({ page }) => {
   await setup(page, { isListener: true }, { spots: [], today: [] });
   await page.route("**/api/listener", (r) => r.fulfill({ json: { listenerId: "user-1", dayId: "d1", hafiz: [{ id: "h1", name: "حافظ تجريبي", pages: 30, memorized: [], hizbs: [{ hizb: 60, juz: 30, surah: 87, ayah: 1, ranges: [[591, 604]] }], events: [] }] } }));
   const events: { type: string; payload: { text?: string; targetId?: string } }[] = [];

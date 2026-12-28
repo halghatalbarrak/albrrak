@@ -19,6 +19,8 @@ export const displayRu: Record<keyof typeof displayAr, string> = {
   needLogin: "Нужно войти.",
   loginLink: "Войти",
   pointsWord: "баллов",
+  homeTitle: "Наши дети в кружках мечети аль-Баррак",
+  homeCheer: "Всё начинается с первого шага: первый балл уже ждёт.",
   rankWord: "Место",
   loadingTv: "Загрузка…",
   unavailable: "Экран недоступен.",

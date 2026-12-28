@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 
 import { shellText } from "@/i18n/shell";
 import { AppshellKey } from "@/i18n/ar/appshell";
-import { hasStudentPage, roleHomes } from "@/lib/home-for";
+import { hasStudentPage, MUDDAKIR_HOME, roleHomes } from "@/lib/home-for";
 import { signOut } from "@/lib/sign-out";
 import { modeHome, saveMode } from "@/lib/admin-mode";
 import { useAdminMode } from "@/lib/useAdminMode";
@@ -19,6 +19,7 @@ import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { DECOR } from "@/lib/brand-assets";
 import { ReportLogos } from "@/components/ReportLogos";
+import { BaydarDoor } from "./BaydarDoor";
 import { SectionHero } from "./SectionHero";
 import { Skeleton } from "./Skeleton";
 import { TabCount } from "./TabCount";
@@ -92,6 +93,8 @@ export function AppShell({
   // المفتاح يغني عن رابطَي الحلقات ومُدَّكِر؛ تبقى روابط الأدوار الأخرى إن وُجدت.
   const allHomes = me ? roleHomes(me) : [];
   const homes = twoModes && allHomes.every((h) => ["admin", "circle", "muddakir"].includes(h.key)) ? [] : allHomes;
+  // «سوق البيدر» ظاهرٌ في رئيسيّة كلّ دور. وللمانح فيها تبويب، ولوليّ الأمر زرٌّ في لوحة أبنائه.
+  const atHome = !!me && !!pathname && pathname !== "/admin/donor" && pathname !== "/guardian" && (pathname === "/" || pathname === MUDDAKIR_HOME || allHomes.some((h) => h.href === pathname));
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || who.muddakirStaff.length > 0;
 
   const [drawer, setDrawer] = useState(false);
@@ -376,6 +379,7 @@ export function AppShell({
               })}
             </nav>
           )}
+          {atHome && <BaydarDoor label={tAppshell("baydar")} />}
           {!noHero && <SectionHero section={activeEntry?.section.key} />}
           {me && !me.impersonating && (me.isMuddakirHafiz || me.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER")) && <ChatAlert activeHref={activeHref} />}
           {children}

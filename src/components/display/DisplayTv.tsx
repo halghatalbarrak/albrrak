@@ -1,14 +1,15 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- وضع التلفاز: خلفيّاتٌ وصورٌ بأبعادٍ متغيّرة لا يناسبها next/image. */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { ui } from "@/components/ui/tokens";
 import { displayAr as t } from "@/i18n/ar/display"; // نصوص الشاشة عربيّةٌ دائماً: جمهورها أهل المسجد
+import { counted } from "@/i18n/plural";
 import { BadgeIcon } from "@/components/BadgeIcon";
 import { barAd, inBar, withBoard } from "@/lib/display-board";
 import { buildFrames, type FrameAd } from "@/lib/display-seasons";
-import type { HomeTop, Payload, Slide, Son } from "@/lib/display-payload";
+import type { HomeSon, HomeTop, Payload, Slide } from "@/lib/display-payload";
 import { pickBackground, stepAt, stepsOf } from "@/lib/display-tv";
 import { pickActiveWindow } from "@/lib/display-schedule";
 import { arNum } from "@/lib/format";
@@ -24,7 +25,6 @@ import s from "./tv.module.css";
 const LOOK: Record<string, string> = { ASR: "asr", MAGHRIB: "maghrib", MUDDAKIR: "muddakir" };
 const MIN_REFRESH = 60, MAX_BACKOFF = 300, MAX_WAIT_MS = 30_000;
 const u = (n: number): string => `calc(var(--u) * ${n})`;
-const w = (n: number): string => `calc(var(--w) * ${n})`;
 
 /** ما يُعرض في لحظة: مفتاحه وشرائحه وبدايته وحدُّه. */
 function playlist(data: Payload, nowMs: number): { key: string; items: (Slide | ReturnType<typeof withBoard>[number])[]; ads?: FrameAd[]; startMs: number; endMs: number } {
@@ -127,59 +127,45 @@ export function DisplayTv({ load, live = true, still = false, stage, onStep }: P
       {video && <video src={video} autoPlay muted loop playsInline className={`${s.fill} ${s.cover}`} />}
       <div className={s.shade} />
       <div key={`${key}:${idx}`} className={`${s.body} ${s.fade}`}>
-        {cur?.type === "home" ? <HomeSlide title={cur.programNameAr} son={cur.son} top={cur.top} /> : <Title>{data.nameAr}</Title>}
+        {cur?.type === "home" && <HomeSlide sons={cur.sons} />}
       </div>
       <img src="/png/logo.png" alt="" className={s.logo} />
     </main>
   );
 }
 
-/** لوحةٌ داكنة تحت النصّ: الخلفيّة صورةٌ فاتحة. */
-const PANEL = `color-mix(in srgb, ${ui.color.sidebar} 85%, transparent)`;
-
-function Title({ children }: { children: ReactNode }) {
-  return <h1 style={{ fontSize: u(6), fontWeight: 700, margin: `0 0 ${u(2.5)}`, textAlign: "center", textShadow: ui.displayTextShadow }}>
-    <span style={{ color: ui.color.goldLine }}>✦ </span>{children}<span style={{ color: ui.color.goldLine }}> ✦</span>
-  </h1>;
-}
-
-// البيت: بطاقة الابن (مُبرَزة) + العشرة الأوائل مع إبراز الابن أينما كان.
-function HomeSlide({ title, son, top }: { title: string; son: Son; top: HomeTop[] }) {
+/** الأبناء متجاورون: لكلٍّ نقاطه وترتيبه والعشرة الأوائل معه، ومن كان خارجهم فصفّه وحده. */
+function HomeSlide({ sons }: { sons: HomeSon[] }) {
   return (
     <>
-      <Title>{title}</Title>
-      <div style={{ background: PANEL, border: `${u(0.3)} solid ${ui.color.goldLine}`, borderRadius: 20, padding: `${u(2)} ${w(3)}`, marginBottom: u(2), textAlign: "center", minWidth: w(40), maxWidth: w(80) }}>
-        <div style={{ fontSize: u(5), fontWeight: 700 }}>{son.name}</div>
-        <div style={{ display: "flex", gap: w(2), justifyContent: "center", marginTop: u(1), fontSize: u(3.4) }}>
-          {son.points > 0 && <span style={{ color: ui.color.goldLine, fontWeight: 700 }}>{arNum(son.points)} {t.pointsWord}</span>}
-          {son.rank != null && <span>{t.rankWord}: {arNum(son.rank)}</span>}
-          {son.streak > 0 && <span>🔥 {arNum(son.streak)}</span>}
-        </div>
-        {(son.badges.length > 0 || son.nextBadge) && (
-          <div style={{ marginTop: u(1), display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: w(0.6), fontSize: u(2.6) }}>
-            {son.badges.map((b, i) => <BadgeIcon key={i} badge={b} size={u(4.4)} />)}
-            {son.nextBadge && <span data-testid="home-next-badge" style={{ display: "inline-flex", alignItems: "center", gap: w(0.6) }}><BadgeIcon badge={son.nextBadge} size={u(4.4)} dim />{son.nextBadge.descAr}</span>}
-          </div>
-        )}
-        {son.motivation && <div style={{ marginTop: u(1), fontSize: u(2.8) }}>{son.motivation}</div>}
+      <h1 className={s.title}>{t.homeTitle}</h1>
+      <div className={s.sons} style={{ "--k": sons.length } as CSSProperties}>
+        {sons.map((son, i) => (
+          <section key={i} className={s.son} data-testid="home-son">
+            <header><b>{son.name}</b>{son.place && <span>{son.place}</span>}</header>
+            {son.points > 0 ? (
+              <div className={s.tiles}>
+                <div><b>{arNum(son.points)}</b><span>{counted(son.points, "pointLabel", "ar")}</span></div>
+                {son.rank !== null && <div><b>{arNum(son.rank)}</b><span>{t.rankWord}</span></div>}
+              </div>
+            ) : <p className={s.cheer}>{t.homeCheer}</p>}
+            {(son.streak > 0 || son.badges.length > 0 || son.nextBadge) && (
+              <div className={s.marks}>
+                {son.streak > 0 && <span>🔥 {arNum(son.streak)}</span>}
+                {son.badges.slice(0, MAX_BADGES).map((b, j) => <BadgeIcon key={j} badge={b} size={u(3.2)} />)}
+                {son.nextBadge && <span data-testid="home-next-badge"><BadgeIcon badge={son.nextBadge} size={u(3.2)} dim /><i>{son.nextBadge.descAr}</i></span>}
+              </div>
+            )}
+            {son.points > 0 && son.motivation && <p className={s.say}>{son.motivation}</p>}
+            <div className={s.rows}>
+              {son.top.map((r) => <Row key={r.rank} r={r} />)}
+              {son.own && <><div className={s.dots} aria-hidden="true">•••</div><Row r={son.own} /></>}
+            </div>
+          </section>
+        ))}
       </div>
-      <CalmList rows={top.map((r) => ({ rank: r.rank, name: r.name, points: r.points, hl: r.isSon }))} />
     </>
   );
 }
-
-// العشرة الأوائل كلّهم معاً في عمودين، بلا تمريرٍ يقصّ الصفوف.
-function CalmList({ rows }: { rows: { rank: number; name: string; points: number; hl: boolean }[] }) {
-  if (!rows.length) return null;
-  return (
-    <div style={{ width: w(80), display: "grid", gridAutoFlow: "column", gridTemplateRows: `repeat(${Math.ceil(rows.length / 2)}, auto)`, gridAutoColumns: "minmax(0,1fr)", gap: `${u(1)} ${w(1.5)}` }}>
-      {rows.map((r) => (
-        <div key={r.rank} data-testid="home-row" style={{ display: "flex", alignItems: "center", gap: w(1.2), padding: `${u(1.1)} ${w(1.4)}`, borderRadius: u(1.6), fontSize: u(3.2), background: PANEL, border: `${u(0.3)} solid ${r.hl ? ui.color.goldLine : "transparent"}` }}>
-          <span style={{ color: ui.color.goldLine, fontWeight: 700, minWidth: w(3) }}>{arNum(r.rank)}</span>
-          <span style={{ fontWeight: 600, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</span>
-          <span style={{ fontWeight: 700 }}>{arNum(r.points)}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
+const MAX_BADGES = 5; // عرض العمود
+const Row = ({ r }: { r: HomeTop }) => <div className={s.row} data-testid="home-row" data-son={r.isSon || undefined}><b>{arNum(r.rank)}</b><span>{r.name}</span><b>{arNum(r.points)}</b></div>;
