@@ -148,6 +148,8 @@ export const adminHomeRu: Record<AdminHomeKey, string> = {
   rpurchase: "Аль-Байдар: {x}",
   rapproval: "Одобрение",
   rgift: "Плод от родителя: {x}",
+  rcontact: "Сообщение: {x}",
+  rccontact: "Сообщения {n}",
   rsuggestion: "Предложение подарка: {x}",
   rcapplication: "Приём {n}",
   rcapproval: "Одобрения {n}",

@@ -9,6 +9,7 @@ import { FruitPicture } from "@/components/baydar/Fruit";
 import { FruitGrid } from "@/components/baydar/Grid";
 import { StudentBaydar } from "@/components/baydar/StudentBaydar";
 import { STATUS, Suggestions } from "@/components/baydar/Suggestions";
+import { DonorTabs } from "@/components/donor/DonorTabs";
 import { AppShell, Skeleton } from "@/components/ui";
 import m from "@/components/ui/manage.module.css";
 import { useFormat } from "@/i18n/useFormat";
@@ -40,6 +41,7 @@ export default function BidderPage() {
           {now === "mine" && <StudentBaydar />}
           {now === "children" && <ChildrenBaydar kids={children} canGift={me.roles.includes("GUARDIAN")} />}
           {now === "all" && <OpenBaydar />}
+          {me.roles.includes("DONOR") && <DonorTabs alone />}
         </div>
       )}
     </AppShell>

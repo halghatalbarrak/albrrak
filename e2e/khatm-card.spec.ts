@@ -86,19 +86,6 @@ test("مشرف مُدَّكِر: سطرٌ لكلّ حافظ", async ({ page }) =
   await fits(page);
 });
 
-test("المانح: من يكفلهم بلا أسماء، والمدّة تقريبيّة بلا تاريخ", async ({ page }) => {
-  const students = [
-    { kind: "ABOUT", donePct: 45, left: { years: 2, months: 5, days: 0 }, trend: { kind: "AHEAD", span: { years: 0, months: 3, days: 0 } } }, { kind: "NO_TRACK", donePct: 0 },
-  ];
-  await open(page, "/admin/donor", ["DONOR"], "ar", { "**/api/donor/khatm": { circles: [{ circleName: "حلقة تجريبية", students }] } });
-  const rows = page.getByTestId("sponsored-student");
-  await expect(rows.first()).toContainText("بقي نحو سنتين و5 أشهر", { timeout: 10_000 });
-  await expect(rows.first()).toContainText("طالب 1");
-  await expect(rows.first()).not.toContainText("هـ");
-  await expect(rows.nth(1)).toContainText("لم يُحدَّد بعد: لم يبدأ مسار الحفظ");
-  await fits(page);
-});
-
 test("الإدارة: قائمة من تأخّر موعده أكثر من شهرٍ في المتابعة", async ({ page }) => {
   const row = (studentId: string, name: string, reasons: string[]) => ({ studentId, userId: studentId, name, reasons, absentDays: 0, daysWithoutHifz: 0, startedOn: {}, circleId: "c1", circleName: "حلقة تجريبية", teacherName: "معلّم تجريبي", followed: null, khatm: CARDS[studentId] });
   await open(page, "/admin/analytics", ["CIRCLE_MANAGER"], "ar", { "**/api/admin/dashboard*": { donorMode: false, todayIso: day(0), circleComparison: [], followUp: [row("s2", "طالب تجريبي 2", ["NO_GUARDIAN", "KHATM_DELAYED"]), row("s1", "طالب تجريبي 1", ["NO_GUARDIAN"])], todayCircles: [], students: [], charts: [] } });

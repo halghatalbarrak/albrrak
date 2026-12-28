@@ -16,7 +16,7 @@ async function open(page: Page, path: string, me: object, locale = "ar") {
   // ما تتوقّف عليه الصفحة قبل إطارها.
   await page.route("**/api/muddakir/recitation", (r) => r.fulfill({ json: { candidates: [] } }));
   await page.route("**/api/muddakir/today", (r) => r.fulfill({ status: 403, json: { key: "hafizSuspended", error: "x" } }));
-  await page.route(/\/api\/guardian\/children(\?|$)/, (r) => r.fulfill({ json: { children: [] } }));
+  await page.route(/\/api\/guardian\/children(\?|$)/, (r) => r.fulfill({ json: { children: [{ studentId: "k1", name: "ابن تجريبي", programName: null, hafiz: false, attendance: { status: null, noClass: true }, session: null, points: 0, nextStationLabel: null, todayPoints: 0, weekPoints: 0, khatmEstimate: null, hold: null }] } }));
   await page.goto(path);
 }
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -35,7 +35,7 @@ for (const [who, path, me] of HOMES)
   test(`${who}: «سوق البيدر» ظاهرٌ في رئيسيّته`, async ({ page }) => {
     await open(page, path, me);
     const door = page.getByTestId("baydar-door");
-    await expect(door).toHaveText("سوق البيدر");
+    await expect(door).toContainText("سوق البيدر");
     await expect(door).toHaveAttribute("href", "/bidder");
     expect((await door.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await fits(page)).toBe(true);

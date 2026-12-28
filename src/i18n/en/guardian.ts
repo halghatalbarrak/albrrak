@@ -1,6 +1,16 @@
 import type { guardianAr } from "@/i18n/ar/guardian";
 
 export const guardianEn: Record<keyof typeof guardianAr, string> = {
+  familyTitle: "My children",
+  familySub: "All on one screen",
+  familyRank: "Rank {n}",
+  familyCheer: "It starts with one step. The first point awaits.",
+  familyRetry: "Try again",
+  familyBaydar: "Al-Baydar",
+  familyBaydarSub: "Your children’s rewards",
+  familyGift: "Add a gift",
+  familyGiftSub: "Just for your child",
+  familyDetails: "Each child in detail",
   title: "Follow your children",
   loading: "Loading…",
   noChildren: "No children are linked to your account yet.",

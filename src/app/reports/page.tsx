@@ -9,7 +9,7 @@ import { apiFetch } from "@/lib/api-fetch";
 import { addDays, hijriMonthDays } from "@/lib/hijri-month";
 import { GOALS, type DayReport, type MonthGoals, type ProgramReport, type ReportsList, type ReportView } from "@/lib/program-reports";
 import { drawReport, REPORT_H, REPORT_W, reportPages, reportPng } from "@/lib/report-draw";
-import { drawHarvestPoster } from "@/lib/poster-draw";
+import { drawHarvestPoster, posterDay } from "@/lib/poster-draw";
 import { download, isApplePhone, shareImages } from "@/lib/share-images";
 import { bothCalendars, fill, hijriMonthYear, num } from "@/lib/ui-format";
 import { useLoad } from "@/lib/useLoad";
@@ -151,7 +151,7 @@ function Poster({ report, contact, manage }: { report: DayReport; contact: strin
   useEffect(() => {
     let live = true;
     setFile(null);
-    void drawHarvestPoster(sheet.current!, report, contact, t, locale, () => live).then(async (text) => {
+    void drawHarvestPoster(sheet.current!, posterDay(report), contact, t, locale, () => live).then(async (text) => {
       if (!live || text === null) return;
       setSaid(text);
       const blob = await reportPng(sheet.current!);

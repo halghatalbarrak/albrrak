@@ -20,7 +20,7 @@ export const appshellEn: Record<AppshellKey, string> = {
   home_muddakir: "Muddakir",
   home_reciter: "Harvest Tests",
   home_exam: "Recitation (Sard)",
-  home_donor: "Sponsor dashboard",
+  home_donor: "Your impact",
   home_seller: "Al-Baydar",
   home_hafiz: "My day",
   home_listener: "Listening",

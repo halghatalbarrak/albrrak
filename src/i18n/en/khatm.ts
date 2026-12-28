@@ -20,8 +20,5 @@ export const khatmEn: Record<KhatmKey, string> = {
   noHolidays: "Annual holidays are not counted",
   holidaysThrough: "Holidays counted up to {date}",
   messageLine: "Expected khatmah, in sha Allah: {hijri} ({gregorian}), {remaining}",
-  sponsored: "Expected khatmah of the students you sponsor",
-  sponsoredNone: "No circle is linked to you yet.",
-  sponsoredStudent: "Student {n}",
   about: "about {span}",
 };

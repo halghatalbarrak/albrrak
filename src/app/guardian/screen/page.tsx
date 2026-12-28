@@ -14,7 +14,7 @@ import { clock, fill } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
 import type { HomeScreens } from "@/server/display/home";
 
-// شاشة البيت: لوليّ الأمر وحده. يختار ابنه، فيعاين شاشته أو يربط بها تلفازه برمز QR.
+// شاشة البيت: لوليّ الأمر وحده. أبناؤه متجاورون فيها، يعاينها أو يربط بها تلفازه برمز QR.
 export default function GuardianScreenPage() {
   const tp = useT("pages");
   const t = useT("homeScreen");
@@ -23,7 +23,6 @@ export default function GuardianScreenPage() {
   const { me } = useMe();
   const [data, setData] = useState<HomeScreens | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error" | "unauth">("loading");
-  const [child, setChild] = useState<string | null>(null);
   const [pair, setPair] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +34,6 @@ export default function GuardianScreenPage() {
     if (!res?.ok) { setState(res?.status === 401 ? "unauth" : "error"); return; }
     const j = (await res.json()) as HomeScreens;
     setData(j); setState("ready");
-    setChild((c) => c ?? (j.children.length === 1 ? j.children[0]!.studentId : null));
   }, []);
   // رمز التلفاز من كاميرا الجوال يصل بعد # : يُحفظ ويُرفع من العنوان.
   useEffect(() => {
@@ -76,7 +74,6 @@ export default function GuardianScreenPage() {
   if (state === "unauth")
     return <main style={{ background: ui.color.bg, minHeight: "100dvh", fontFamily: ui.font, color: ui.color.text, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: sp(3), padding: sp(4), textAlign: "center" }}><p>{t("loginFirst")}</p><a href="/login" className={s.link} data-main>{t("login")}</a></main>;
 
-  const name = data?.children.find((x) => x.studentId === child)?.name;
   return (
     <AppShell roles={me?.roles ?? []} userName={me?.name} activeHref="/guardian/screen" title={t("title")} crumbs={[{ label: tp("home"), href: "/" }, { label: t("title") }]}>
       <div className={s.page}>
@@ -87,24 +84,18 @@ export default function GuardianScreenPage() {
           <>
             <Card style={{ padding: sp(4), display: "flex", flexDirection: "column", gap: sp(3) }}>
               <p style={{ margin: 0, color: ui.color.muted }}>{t("intro")}</p>
-              <div>
-                <div className={s.lbl} style={{ marginBottom: sp(1) }}>{t("pickChild")}</div>
-                <div className={s.small} role="radiogroup" aria-label={t("pickChild")}>
-                  {data.children.map((x) => <button key={x.studentId} type="button" role="radio" aria-checked={x.studentId === child} className={s.chip} onClick={() => setChild(x.studentId)}>{x.name}</button>)}
-                </div>
-              </div>
               {pair ? (
                 <div className={s.open} data-testid="pair">
                   <strong>{t("pairQ")}</strong>
                   <p style={{ margin: 0, color: ui.color.muted, fontSize: ui.text.xs }}>{t("pairWarn")}</p>
                   <div className={s.row}>
-                    <Button className={s.tap} disabled={!child || busy} onClick={() => void post({ action: "link", studentId: child, pair }, t("linked"))}>{name ? fill(t("linkTo"), { p0: name }) : t("pickChild")}</Button>
+                    <Button className={s.tap} disabled={busy} onClick={() => void post({ action: "link", pair }, t("linked"))}>{t("link")}</Button>
                     <Button variant="ghost" className={s.tap} disabled={busy} onClick={() => { holdPair(null); setPair(null); }}>{t("cancel")}</Button>
                   </div>
                 </div>
               ) : (
                 <div className={s.row}>
-                  {child && <Link href={`/guardian/screen/preview?child=${child}`} className={s.link}>{t("preview")}</Link>}
+                  <Link href="/guardian/screen/preview" className={s.link}>{t("preview")}</Link>
                   <Button className={s.tap} onClick={() => void (scanning ? stop() : scan())}>{t(scanning ? "stopCamera" : "scan")}</Button>
                 </div>
               )}
@@ -131,10 +122,10 @@ export default function GuardianScreenPage() {
                 {data.tvs.map((x) => (
                   <div key={x.id} className={s.slot} data-testid="tv-row">
                     <div style={{ flex: "1 1 160px", minWidth: 0 }}>
-                      <strong>{x.name}</strong>
-                      <div style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{x.label !== "—" && <><bdi>{x.label}</bdi> · </>}{x.lastSeenAt ? fill(t("lastSeen"), { p0: `${hijri(makkahDayDate(new Date(x.lastSeenAt)))} ${clock(x.lastSeenAt, locale)}` }) : t("notSeen")}</div>
+                      <strong>{x.label === "—" ? t("tv") : <bdi>{x.label}</bdi>}</strong>
+                      <div style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{x.lastSeenAt ? fill(t("lastSeen"), { p0: `${hijri(makkahDayDate(new Date(x.lastSeenAt)))} ${clock(x.lastSeenAt, locale)}` }) : t("notSeen")}</div>
                     </div>
-                    <Button variant="ghost" className={s.tap} disabled={busy} style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(fill(t("unlinkQ"), { p0: x.name }))) void post({ action: "unlink", id: x.id }, t("unlinked")); }}>{t("unlink")}</Button>
+                    <Button variant="ghost" className={s.tap} disabled={busy} style={{ color: ui.color.danger }} onClick={() => { if (window.confirm(t("unlinkQ"))) void post({ action: "unlink", id: x.id }, t("unlinked")); }}>{t("unlink")}</Button>
                   </div>
                 ))}
               </Card>

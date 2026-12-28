@@ -89,7 +89,7 @@ describe("navSections — الأقسام بحسب الدور", () => {
 
   it("أمين البيدر ⟵ البيدر والجني، والمانح ⟵ البيدر ولوحته", () => {
     expect(hrefs(["SELLER"])).toEqual(["/bidder", "/sell"]);
-    expect(hrefs(["DONOR"])).toEqual(["/bidder", "/admin/donor"]);
+    expect(hrefs(["DONOR"])).toEqual(["/bidder", "/admin/donor", "/admin/donor/needs"]);
   });
 
   it("بلا أدوار ⟵ [] (لا وميض)", () => {

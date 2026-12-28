@@ -7,18 +7,17 @@ export const dynamic = "force-dynamic";
 
 const HEADERS = { "Cache-Control": "private, no-store" };
 
-// GET /api/guardian/screen — أبناؤه وتلفازاته المربوطة؛ أو ?child=.. لمعاينة شاشة ابنه. أبناؤه وحدهم، ولو كان مديراً.
+// GET /api/guardian/screen — أبناؤه وتلفازاته المربوطة؛ أو ?preview لمعاينة شاشتهم. أبناؤه وحدهم، ولو كان مديراً.
 export async function GET(req: Request) {
   try {
     const actor = await requireAuth(req);
-    const child = new URL(req.url).searchParams.get("child");
-    return Response.json(child === null ? await homeScreens(actor) : await homePreview(actor, child), { headers: HEADERS });
+    return Response.json(new URL(req.url).searchParams.has("preview") ? await homePreview(actor) : await homeScreens(actor), { headers: HEADERS });
   } catch (e) {
     return errorResponse(e);
   }
 }
 
-// POST /api/guardian/screen — { action: "link", studentId, pair } | { action: "unlink", id }.
+// POST /api/guardian/screen — { action: "link", pair } | { action: "unlink", id }.
 export async function POST(req: Request) {
   try {
     const actor = await requireAuth(req);

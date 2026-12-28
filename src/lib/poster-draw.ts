@@ -1,12 +1,14 @@
 // رسم صور النشر 1080×1920 بالتصميم المعتمد: شعار «تعلّم» ثمّ البراك أعلاها، وأرقامٌ مجموعة بلا أسماء.
+import { t as text } from "@/i18n";
 import type { ReportsKey } from "@/i18n/ar/reports";
 import { counted } from "@/i18n/plural";
+import { READINGS, type Impact } from "./donor-impact";
 import { hijriParts } from "./hijri-month";
 import type { Locale } from "./locale";
 import { localPhone } from "./phone";
 import { MIN_GROUP, roundJuz, type DayReport } from "./program-reports";
 import { loadArt, Pen, REPORT_H, REPORT_W, type Art } from "./report-draw";
-import { fill, hijriDayMonth, num } from "./ui-format";
+import { fill, hijriDayMonth, num, percent } from "./ui-format";
 
 const SCALE = 2, PAD = 44, WIDTH = REPORT_W - PAD * 2, GAP = 20, MID = REPORT_W / 2;
 /** متغيّرات ‎--p-*‎ في reports.module.css. */
@@ -71,6 +73,18 @@ function tiles({ p, c }: Poster, items: Tile[], y: number, h: number) {
   });
 }
 
+/** البطاقة الداكنة: العدد ذهبيّاً وبجانبه سطرٌ أو سطران. تعيد أوّل ما بعدها. */
+function bigCard({ p, c }: Poster, y: number, h: number, value: string, lines: string[]): number {
+  p.box(PAD, y, WIDTH, h, 44, c.night);
+  const tw = Math.min(480, Math.max(...lines.map((x) => p.width(x, 46, 500))));
+  let size = 160;
+  while (size > 60 && p.width(value, size, 700) > WIDTH - 100 - tw) size -= 4;
+  const w = p.width(value, size, 700), at = (REPORT_W - w - 44 - tw) / 2;
+  p.text(value, at, y + h / 2, { size, weight: 700, color: c.gold });
+  lines.forEach((x, i) => p.text(x, at + w + 44, y + h / 2 + (lines.length < 2 ? 0 : i ? 34 : -34), { size: 46, weight: 500, color: c.white, max: tw }));
+  return y + h + GAP;
+}
+
 /** مربّع التواصل الذهبيّ. */
 function callBox({ p, t, c }: Poster, phone: string, y: number, h: number) {
   const x = p.x(PAD, WIDTH), gold = p.c.createLinearGradient(x, y, x + WIDTH, y + h);
@@ -83,14 +97,18 @@ function callBox({ p, t, c }: Poster, phone: string, y: number, h: number) {
   p.text(t("posterVia"), MID, y + 354, { size: 38, weight: 500, color: c.ink, align: "center", max: WIDTH - 80 });
 }
 
+/** ما تحتاجه الصورة من تقرير اليوم. */
+type PosterDay = Pick<DayReport, "date" | "makeup" | "juz" | "faces"> & { listeners: number | null; attended: number; excellent: number | null; pass: number | null };
+export const posterDay = (r: DayReport): PosterDay => ({ ...r, attended: r.attendance?.attended ?? 0, excellent: r.mastery?.excellent ?? null, pass: r.mastery?.pass ?? null });
+
 /** صورة برنامج الحصاد للنشر. بلا رقم تواصلٍ يختفي مربّعه وتتّسع الصورة مكانه. */
-export function drawHarvestPoster(canvas: HTMLCanvasElement, r: DayReport, phone: string | null, t: Txt, locale: Locale, live: () => boolean): Promise<string | null> {
+export function drawHarvestPoster(canvas: HTMLCanvasElement, r: PosterDay, phone: string | null, t: Txt, locale: Locale, live: () => boolean): Promise<string | null> {
   return paint(canvas, t, locale, live, (k) => {
-    const { p, n, c } = k, came = r.attendance?.attended ?? 0;
+    const { p, n, c } = k, came = r.attended;
     const rows = [
-      [...(came ? [[n(came), counted(came, "hafizLabel", locale)] as Tile] : []), [n(r.listeners), counted(r.listeners, "listenerLabel", locale)] as Tile, [n(r.faces), counted(r.faces, "faceLabel", locale)] as Tile],
-      r.mastery ? [
-        [n(r.mastery.excellent), t("excellent")] as Tile, [n(r.mastery.pass), t("pass")] as Tile,
+      [...(came ? [[n(came), counted(came, "hafizLabel", locale)] as Tile] : []), ...(r.listeners === null ? [] : [[n(r.listeners), counted(r.listeners, "listenerLabel", locale)] as Tile]), [n(r.faces), counted(r.faces, "faceLabel", locale)] as Tile],
+      r.excellent !== null && r.pass !== null ? [
+        [n(r.excellent), t("excellent")] as Tile, [n(r.pass), t("pass")] as Tile,
         ...(came >= MIN_GROUP ? [[n(roundJuz(r.juz / came)), counted(roundJuz(r.juz / came), "juzEach", locale)] as Tile] : []),
       ] : [],
     ].filter((x) => x.length);
@@ -98,17 +116,42 @@ export function drawHarvestPoster(canvas: HTMLCanvasElement, r: DayReport, phone
     letterhead(k);
     photo(k, 505, 272 + grow, fill(t("posterDay"), { date: `${hijriDayMonth(r.date, locale)}${locale === "en" ? "," : ""} ${hijriParts(r.date).year}` }));
     let y = 807 + grow;
-    const h = 220 + rest;
-    p.box(PAD, y, WIDTH, h, 44, c.night);
-    const lines = [counted(r.juz, "juzHeard", locale), t("heardLine")], tw = Math.min(480, Math.max(...lines.map((x) => p.width(x, 46, 500))));
-    let size = 160;
-    while (size > 60 && p.width(n(r.juz), size, 700) > WIDTH - 100 - tw) size -= 4;
-    const w = p.width(n(r.juz), size, 700), at = (REPORT_W - w - 44 - tw) / 2;
-    p.text(n(r.juz), at, y + h / 2, { size, weight: 700, color: c.gold });
-    lines.forEach((x, i) => p.text(x, at + w + 44, y + h / 2 + (i ? 34 : -34), { size: 46, weight: 500, color: c.white, max: tw }));
-    y += h + GAP;
+    y = bigCard(k, y, 220 + rest, n(r.juz), [counted(r.juz, "juzHeard", locale), t("heardLine")]);
     for (const row of rows) { tiles(k, row, y, 169 + rest); y += 169 + rest + GAP; }
     p.text(t(r.makeup ? "posterProgram" : "posterTime"), MID, y + 24, { size: 35, weight: 500, color: c.brown, align: "center", max: WIDTH });
     if (phone) callBox(k, phone, 1474, 418);
+  });
+}
+
+/** صورة «أثر عطائك» لمدّة: الصفحات والآيات والحروف، وأنواعها، ومن استفاد. */
+export function drawImpactPoster(canvas: HTMLCanvasElement, r: Impact, title: string, sub: string, locale: Locale, live: () => boolean): Promise<string | null> {
+  const say = (key: string) => text(locale, "impact", key);
+  return paint(canvas, (key) => text(locale, "reports", key), locale, live, (k) => {
+    const { p, n, c } = k, parts = READINGS.filter((x) => r.parts[x] !== null), most = Math.max(1, ...parts.map((x) => r.parts[x]!));
+    const tail = [
+      r.people === null ? null : [n(r.people), counted(r.people, "personLabel", locale)], r.attendance === null ? null : [percent(r.attendance, locale), say("attendance")], r.khatm === null ? null : [n(r.khatm), counted(r.khatm, "khatmLabel", locale)],
+    ].filter((x): x is Tile => x !== null);
+    const free = (4 - parts.length) * 70 + (tail.length ? 0 : 189);
+    letterhead(k);
+    photo(k, 505, 240 + free, `${title} · ${sub}`);
+    let y = 765 + free;
+    y = bigCard(k, y, 220, n(r.pages!), [counted(r.pages!, "pageRead", locale)]);
+    tiles(k, [[n(r.ayahs!), counted(r.ayahs!, "ayahLabel", locale)], [n(r.letters!), counted(r.letters!, "letterLabel", locale)]], y, 169);
+    y += 169 + GAP;
+    const h = 84 + parts.length * 70, colors = { hifz: c.green, tarseekh: c.amber, review: c.violet, sard: c.red };
+    p.box(PAD, y, WIDTH, h, 36, c.paper);
+    p.text(say("where"), PAD + 36, y + 46, { size: 36, weight: 700, color: c.ink, max: WIDTH - 72 });
+    parts.forEach((x, i) => {
+      const at = y + 112 + i * 70, from = PAD + 330, w = WIDTH - 330 - 210;
+      p.text(say(x), PAD + 36, at, { size: 34, color: c.ink, max: 280 });
+      p.box(from, at - 13, w, 26, 13, c.track);
+      if (r.parts[x]) p.box(from, at - 13, Math.max(26, (r.parts[x]! / most) * w), 26, 13, colors[x]);
+      p.text(n(r.parts[x]!), REPORT_W - PAD - 36, at, { size: 38, weight: 700, color: c.ink, align: "end", max: 160 });
+    });
+    y += h + GAP;
+    if (tail.length) { tiles(k, tail, y, 169); y += 169 + GAP; }
+    p.box(PAD, y, WIDTH, REPORT_H - 28 - y, 36, c.night);
+    p.text(say("hadithLetter"), MID, y + 48, { size: 34, weight: 500, color: c.white, align: "center", max: WIDTH - 60 });
+    p.text(say("hadithLetterBy"), MID, y + 96, { size: 26, color: c.gold, align: "center", max: WIDTH - 60 });
   });
 }

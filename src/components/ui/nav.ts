@@ -116,6 +116,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
       ...group("pointsBadges", [tab("tabEconomy", "/admin/economy"), tab("tabGamification", "/admin/gamification")]),
       { label: L("eventsTrips"), href: "/admin/events" },
       { label: L("mosqueScreen"), href: "/admin/display" },
+      { label: L("communityNeeds"), href: "/admin/needs" },
     ]);
   }
 
@@ -174,7 +175,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
   push("bidder", "marketBidder", "gift", supervises
     ? group("marketBidder", [tab("tabMarketAdmin", "/admin/market"), tab("tabBidder", "/bidder"), ...pick])
     : [tab("tabBidder", "/bidder"), ...pick]);
-  if (has("DONOR")) push("donors", "grpDonors", "heart", [{ label: L("donorDashboard"), href: "/admin/donor" }]);
+  if (has("DONOR")) push("donors", "grpDonors", "heart", [{ label: L("donorDashboard"), href: "/admin/donor" }, { label: L("donorNeeds"), href: "/admin/donor/needs" }]);
 
   // ── الإدارة ── كلٌّ يرى ما تسمح به صلاحيّته في الخادم.
   push("adminSettings", "grpAdmin", "settings", group("adminSettings", [

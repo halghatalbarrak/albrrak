@@ -1,11 +1,35 @@
 /* شاشة العرض. الأبعاد نسبةٌ من المسرح: ‎--u‎ واحدٌ من مئة من ارتفاعه و‎--w‎ من عرضه، فتظهر في الاستعراض كما في التلفاز. */
 .stage{--u:1vh;--w:1vw;position:fixed;inset:0;overflow:hidden}
-.home{background:var(--display-bg-gradient) center/cover no-repeat}
+.home{background:radial-gradient(ellipse at 50% 0,#3B2A73,#2C1B4D 45%,#120A24) center/cover no-repeat}
 .framed{position:relative;inset:auto}
 .fill{position:absolute;inset:0;width:100%;height:100%}
 .cover{object-fit:cover}
 .shade{position:absolute;inset:0;background:var(--display-overlay)}
+/* بنفسجيّ التصميم، والصورة خلفه خفيفة */
+.home .shade{background:radial-gradient(ellipse at 50% 0,rgba(59,42,115,.9),rgba(44,27,77,.92) 45%,rgba(18,10,36,.95))}
 .body{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--u)*4) calc(var(--w)*3) calc(var(--u)*3)}
-.logo{position:absolute;top:calc(var(--u)*3);inset-inline-start:calc(var(--w)*2.5);height:calc(var(--u)*13);width:auto;box-sizing:border-box;padding:calc(var(--u)*1);border-radius:calc(var(--u)*2);background:#fffaf0}
+.logo{position:absolute;top:calc(var(--u)*1.5);inset-inline-start:calc(var(--w)*2.5);height:calc(var(--u)*9);width:auto;box-sizing:border-box;padding:calc(var(--u)*1);border-radius:calc(var(--u)*2);background:#fffaf0}
 .fade{animation:tvFade .8s ease both}
 @keyframes tvFade{from{opacity:0}to{opacity:1}}
+/* شاشة البيت: ‎--k‎ عدد الأبناء، والخطّ يصغر مع ضيق العمود. */
+.title{flex:none;margin:0 0 calc(var(--u)*2);color:#FBF3DF;font-size:calc(var(--u)*4.6);font-weight:700;line-height:1.4;text-align:center}
+.sons{--f:min(calc(var(--u)*2.6),calc(var(--w)*7.2/var(--k)));flex:1;min-height:0;display:flex;justify-content:center;gap:calc(var(--w)*1.4);width:100%}
+.son{flex:1 1 0;min-width:0;max-width:calc(var(--w)*46);display:flex;flex-direction:column;gap:calc(var(--u)*1);padding:calc(var(--u)*1.8) min(calc(var(--w)*1.2),calc(var(--w)*4/var(--k)));box-sizing:border-box;border-radius:calc(var(--u)*3.4);background:color-mix(in srgb,#2C1B4D 55%,rgba(255,255,255,.14));color:#FBF3DF;font-size:var(--f)}
+.son header{display:flex;align-items:baseline;justify-content:space-between;gap:.5em}
+.son header b{font-size:1.75em;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.son header span{color:#F3D68B;text-align:end;line-height:1.4}
+.tiles{display:flex;gap:.6em}
+.tiles div{flex:1;min-width:0;padding:calc(var(--u)*.7) 0;border-radius:calc(var(--u)*2);background:#FBF3DF;color:#2C1B4D;text-align:center;line-height:1.35}
+.tiles b{display:block;font-size:2em;line-height:1.25}
+.cheer{margin:0;padding:calc(var(--u)*2.2) .6em;border-radius:calc(var(--u)*2);background:#FBF3DF;color:#2C1B4D;font-weight:600;text-align:center;line-height:1.6}
+.marks{display:flex;align-items:center;gap:.4em;min-width:0;font-size:.85em}
+.marks span{display:flex;align-items:center;gap:.3em;min-width:0}
+.marks i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.say{margin:0;font-size:.85em;line-height:1.4;color:#F3D68B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(var(--u)*.6)}
+.row{flex:1 1 0;min-height:0;max-height:calc(var(--u)*6);display:flex;align-items:center;gap:.6em;padding:0 .8em;border-radius:calc(var(--u)*1.6);background:rgba(255,255,255,.07);line-height:1.2}
+.row b:first-child{min-width:1.6em;color:#F3D68B}
+.row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
+.row[data-son]{background:#F3D68B;color:#2C1B4D;font-weight:700}
+.row[data-son] b:first-child{color:#2C1B4D}
+.dots{flex:none;color:#F3D68B;text-align:center;letter-spacing:.3em;line-height:1}

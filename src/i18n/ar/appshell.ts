@@ -20,7 +20,7 @@ export const appshellAr = {
   home_muddakir: "مُدَّكِر",
   home_reciter: "اختبارات الحصاد",
   home_exam: "السرد",
-  home_donor: "لوحة المانح",
+  home_donor: "أثر عطائك",
   home_seller: "البيدر",
   home_hafiz: "يومي",
   home_listener: "التسميع",

@@ -27,7 +27,9 @@ export const displayAr = {
 
   // صفحة العرض (ش٤)
   pointsWord: "نقطة",
-  rankWord: "الترتيب",
+  rankWord: "ترتيبه",
+  homeTitle: "أبناؤنا في حلقات مسجد البراك",
+  homeCheer: "البداية بخطوة، وأول نقطة بانتظارك",
   loadingTv: "…جارٍ التحميل",
   unavailable: "الشاشة غير متاحة.",
   pageOf: "صفحة {p0} من {p1}",

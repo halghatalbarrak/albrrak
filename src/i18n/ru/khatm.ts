@@ -20,8 +20,5 @@ export const khatmRu: Record<KhatmKey, string> = {
   noHolidays: "Ежегодные каникулы не учтены",
   holidaysThrough: "Каникулы учтены до: {date}",
   messageLine: "Ожидаемая хатма, ин ша Аллах: {hijri} ({gregorian}). {remaining}",
-  sponsored: "Ожидаемая хатма ваших подопечных",
-  sponsoredNone: "К вам пока не привязан ни один кружок.",
-  sponsoredStudent: "Ученик {n}",
   about: "около {span}",
 };

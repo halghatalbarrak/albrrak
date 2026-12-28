@@ -93,8 +93,8 @@ export function AppShell({
   // المفتاح يغني عن رابطَي الحلقات ومُدَّكِر؛ تبقى روابط الأدوار الأخرى إن وُجدت.
   const allHomes = me ? roleHomes(me) : [];
   const homes = twoModes && allHomes.every((h) => ["admin", "circle", "muddakir"].includes(h.key)) ? [] : allHomes;
-  // «سوق البيدر» ظاهرٌ في رئيسيّة كلّ دور. ولوحة المانح له فيها تبويب.
-  const atHome = !!me && !!pathname && pathname !== "/admin/donor" && (pathname === "/" || pathname === MUDDAKIR_HOME || allHomes.some((h) => h.href === pathname));
+  // «سوق البيدر» ظاهرٌ في رئيسيّة كلّ دور. وللمانح فيها تبويب، ولوليّ الأمر زرٌّ في لوحة أبنائه.
+  const atHome = !!me && !!pathname && pathname !== "/admin/donor" && pathname !== "/guardian" && (pathname === "/" || pathname === MUDDAKIR_HOME || allHomes.some((h) => h.href === pathname));
   const isStaff = roles.some((r) => STAFF_ROLES.includes(r)) || who.muddakirStaff.length > 0;
 
   const [drawer, setDrawer] = useState(false);

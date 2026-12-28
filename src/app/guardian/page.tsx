@@ -3,7 +3,8 @@
 import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { AppShell, Card, Badge, Skeleton, ui, sp } from "@/components/ui";
+import { FamilyBoard } from "@/components/FamilyBoard";
+import { AppShell, Card, Badge, SectionTitle, Skeleton, ui, sp } from "@/components/ui";
 import { arNum } from "@/lib/format";
 import { useFormat } from "@/i18n/useFormat";
 import { percent } from "@/lib/ui-format";
@@ -323,9 +324,6 @@ export default function GuardianPage() {
       title={tG("title")}
       crumbs={[{ label: tp("home"), href: "/" }, { label: tG("title") }]}
     >
-      {/* رموز الأبناء لأمين البيدر: من دون ١٣ لا حساب له، فيُظهرها وليّه */}
-      <CodeSection hasOwnStudent={false} />
-
       {/* شريط الإشعارات المعلّقة */}
       {(pendingEventsCount > 0 || pendingMarketCount > 0) && (
         <div
@@ -366,6 +364,10 @@ export default function GuardianPage() {
         </Card>
       ) : (
         <>
+          <FamilyBoard />
+          {/* رموز الأبناء لأمين البيدر: من دون ١٣ لا حساب له، فيُظهرها وليّه */}
+          <CodeSection hasOwnStudent={false} />
+          <SectionTitle>{tG("familyDetails")}</SectionTitle>
           {/* تبويبات الأبناء */}
           {children.length > 1 && (
             <div

@@ -1,0 +1,12 @@
+.wrap { margin-bottom:20px; }
+.child { padding:16px 14px; border-radius:22px; background:#FFFFFF; --p-paper:#F7F1E3; }
+.child h3 { margin:0 0 4px; font:700 20px/1.5 var(--font-sans); overflow-wrap:anywhere; }
+.place { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:36px; margin-bottom:8px; color:var(--p-soft); font:15px/1.6 var(--font-sans); }
+.rank { flex:none; padding:5px 14px; border-radius:999px; background:var(--p-night); color:var(--p-gold); font:700 15px/1.5 var(--font-sans); }
+.cheer { margin:0 0 10px; font:600 15px/1.7 var(--font-sans); color:var(--p-brown); }
+.doors { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.doors a { display:grid; place-content:center; min-height:84px; padding:10px; border:2px solid var(--p-amber); border-radius:20px; color:var(--p-ink); text-align:center; text-decoration:none; }
+.doors b { font:700 18px/1.5 var(--font-sans); }
+.doors span { font:14px/1.6 var(--font-sans); }
+.market { background:var(--p-gold); border-color:var(--p-gold); }
+.gift { background:#FFFFFF; }

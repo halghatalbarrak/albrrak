@@ -22,6 +22,7 @@ import { countLoginLinks } from "./login-links";
 import { countPendingSuggestions } from "./gift-suggestions";
 import { listMarketItems, listPendingGuardianGifts, listSellableItems } from "./market";
 import { listHafizForSupervisor } from "./muddakir-enrollment";
+import { countContacts } from "./needs";
 import { enrolledHafizIds } from "./muddakir-profile";
 import { listPendingRequests } from "./muddakir-requests";
 import { muddakirCaps, type MuddakirCaps } from "./muddakir-staff";
@@ -90,6 +91,7 @@ const COUNTERS: Record<string, Counter> = {
     const [items, gifts, suggestions] = await Promise.all([listMarketItems(id, db), listPendingGuardianGifts(id, db), countPendingSuggestions(db)]);
     return { n: items.length, pending: gifts.length + suggestions };
   },
+  "/admin/needs": waiting(({ db }) => countContacts(db)),
   "/sell": list(async ({ id, db }) => (await listSellableItems(id, db)).length),
 
   [MUDDAKIR_HOME]: list(huffaz),

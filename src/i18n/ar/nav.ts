@@ -33,7 +33,8 @@ export const navAr = {
   guardianFollow: "متابعة الأبناء",
   myJourney: "رحلتي",
   messages: "الرسائل",
-  donorDashboard: "لوحة المانح",
+  donorDashboard: "أثر عطائك",
+  donorNeeds: "الاحتياجات",
   adminSettings: "الإعدادات",
 
   // ── تبويبات الحلقات ──
@@ -83,6 +84,7 @@ export const navAr = {
   tabUsers: "المستخدمون",
   tabRoles: "الأدوار",
   tabLists: "القوائم",
+  communityNeeds: "احتياجات الحلقات",
   tabContact: "رقم التواصل",
   tabHolidays: "الإجازات السنوية",
   tabBrandImages: "صور المنصة",

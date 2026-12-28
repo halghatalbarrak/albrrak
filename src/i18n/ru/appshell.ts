@@ -20,7 +20,7 @@ export const appshellRu: Record<AppshellKey, string> = {
   home_muddakir: "Муддакир",
   home_reciter: "Проверки «Жатвы»",
   home_exam: "Сплошное чтение (сард)",
-  home_donor: "Панель спонсора",
+  home_donor: "Плоды вашей помощи",
   home_seller: "Аль-Байдар",
   home_hafiz: "Мой день",
   home_listener: "Прослушивание",

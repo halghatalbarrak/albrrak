@@ -19,9 +19,6 @@ export const khatmAr = {
   noHolidays: "لم تُحسب الإجازات السنوية",
   holidaysThrough: "حُسبت الإجازات المُدخلة حتى {date}",
   messageLine: "الختمة المتوقعة بإذن الله: {hijri} الموافق {gregorian}، {remaining}",
-  sponsored: "الختمة المتوقعة لمن تكفلهم",
-  sponsoredNone: "لم تُربط بك حلقة بعد.",
-  sponsoredStudent: "طالب {n}",
   about: "نحو {span}",
 } as const;
 

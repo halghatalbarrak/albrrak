@@ -147,6 +147,8 @@ export const adminHomeAr = {
   rpurchase: "بيدر: {x}",
   rapproval: "اعتماد",
   rgift: "ثمرة من وليّ أمر: {x}",
+  rcontact: "رسالة تواصل من {x}",
+  rccontact: "رسائل تواصل {n}",
   rsuggestion: "اقتراح هدية: {x}",
   rcapplication: "قيد {n}",
   rcapproval: "اعتمادات {n}",

@@ -2538,3 +2538,30 @@ model BrandAsset {
   updatedById String
   updatedAt   DateTime @updatedAt
 }
+
+// ═══════════════ احتياجات الحلقات العامّة ═══════════════
+// ليست لحلقةٍ بعينها، وبلا مبالغ ولا دفع. تُغلق ولا تُحذف. بلا FK.
+model CommunityNeed {
+  id          String    @id @default(cuid())
+  title       String
+  count       Int
+  description String?
+  createdById String
+  createdAt   DateTime  @default(now())
+  closedAt    DateTime?
+
+  @@index([closedAt, createdAt])
+}
+
+// «تواصل مع الإدارة»: رسالةٌ من وليّ الأمر أو المانح تراها الإدارة في صفحة الاحتياجات.
+model ContactMessage {
+  id          String    @id @default(cuid())
+  userId      String
+  body        String
+  createdAt   DateTime  @default(now())
+  handledAt   DateTime?
+  handledById String?
+
+  @@index([handledAt, createdAt])
+  @@index([userId])
+}

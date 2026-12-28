@@ -93,6 +93,39 @@ const UNITS = {
     ar: { one: "جزء لكل حافظ", two: "جزءان لكل حافظ", few: "أجزاء لكل حافظ", many: "جزءاً لكل حافظ", other: "جزء لكل حافظ" },
     en: { other: "juz per hafiz" }, ru: { one: "джуз на хафиза", few: "джуза на хафиза", many: "джузов на хафиза", other: "джуза на хафиза" },
   },
+  // بلا العدد: يُعرض فوقه كبيراً.
+  pointLabel: {
+    ar: { one: "نقطة", two: "نقطتان", few: "نقاط", many: "نقطة", other: "نقطة" },
+    en: { one: "point", other: "points" }, ru: { one: "балл", few: "балла", many: "баллов", other: "балла" },
+  },
+  faceThisMonth: {
+    ar: { one: "وجه هذا الشهر", two: "وجهان هذا الشهر", few: "أوجه هذا الشهر", many: "وجهاً هذا الشهر", other: "وجه هذا الشهر" },
+    en: { one: "page this month", other: "pages this month" }, ru: { one: "страница за месяц", few: "страницы за месяц", many: "страниц за месяц", other: "страницы за месяц" },
+  },
+  pageRead: {
+    ar: { one: "صفحةٌ تُليت من كتاب الله", two: "صفحتان تُليتا من كتاب الله", few: "صفحات تُليت من كتاب الله", many: "صفحةً تُليت من كتاب الله", other: "صفحة تُليت من كتاب الله" },
+    en: { one: "page of the Quran recited", other: "pages of the Quran recited" }, ru: { one: "страница Корана прочитана", few: "страницы Корана прочитано", many: "страниц Корана прочитано", other: "страницы Корана прочитано" },
+  },
+  ayahLabel: {
+    ar: { one: "آية", two: "آيتان", few: "آيات", many: "آية", other: "آية" },
+    en: { one: "ayah", other: "ayahs" }, ru: { one: "аят", few: "аята", many: "аятов", other: "аята" },
+  },
+  letterLabel: {
+    ar: { one: "حرف", two: "حرفان", few: "أحرف", many: "حرفاً", other: "حرف" },
+    en: { one: "letter", other: "letters" }, ru: { one: "буква", few: "буквы", many: "букв", other: "буквы" },
+  },
+  personLabel: {
+    ar: { one: "طالب وحافظ", two: "طالبان وحافظان", few: "طلاب وحفّاظ", many: "طالباً وحافظاً", other: "طالب وحافظ" },
+    en: { one: "student and hafiz", other: "students and huffaz" }, ru: { one: "ученик и хафиз", few: "ученика и хафиза", many: "учеников и хафизов", other: "ученика и хафиза" },
+  },
+  khatmLabel: {
+    ar: { one: "ختمة", two: "ختمتان", few: "ختمات", many: "ختمة", other: "ختمة" },
+    en: { one: "khatm", other: "khatms" }, ru: { one: "хатм", few: "хатма", many: "хатмов", other: "хатма" },
+  },
+  pageLabel: {
+    ar: { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة", other: "صفحة" },
+    en: { one: "page", other: "pages" }, ru: { one: "страница", few: "страницы", many: "страниц", other: "страницы" },
+  },
   // حدّ المستوى: «خطآن فأقل»، و«أكثر من خطأين»، و«إلى 10».
   mistake: {
     ar: { one: "خطأ واحد", two: "خطآن", few: "{n} أخطاء", many: "{n} خطأً", other: "{n} خطأ" },
