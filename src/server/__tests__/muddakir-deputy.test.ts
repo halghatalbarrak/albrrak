@@ -83,7 +83,7 @@ describe("النائب في مدّته", () => {
     expect(d.deputy).toBeNull();
     expect((await supervisorHafizDetail(s.c.id, s.h2.id)).deputy).toEqual({ name: s.absent.nameAsInId, until: shift(3) });
 
-    for (const denied of [setReviewCycleDays({ ...a, days: 9 }), approveTrackChange({ ...a, track: 2 }), reverseWeekGrants(a)]) await expect(denied).rejects.toMatchObject({ key: "deputyLimited" });
+    for (const denied of [() => setReviewCycleDays({ ...a, days: 9 }), () => approveTrackChange({ ...a, track: 2 }), () => reverseWeekGrants(a)]) await expect(denied()).rejects.toMatchObject({ key: "deputyLimited" });
     await expect(markHeard({ ...act(s.c.id, s.h1.id), page: 5 })).rejects.toMatchObject({ key: "notSupervisingThisHafiz" });
   });
 
