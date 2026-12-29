@@ -133,7 +133,7 @@ export function navSections(roles: string[], muddakirStaff: string[] = [], optio
         ...(full ? [tab("tabMuddakirAddHafiz", "/admin/muddakir/add-hafiz"), tab("tabMuddakirImport", "/admin/muddakir/import")] : []),
         ...(hasStaff("MANAGER") && !managesUsers ? [tab("tabLoginLinks", "/admin/login-links")] : []),
         ...(supervises ? [tab("tabMuddakirSupervisors", "/admin/muddakir/supervisors"), tab("tabMuddakirExaminers", "/admin/muddakir/examiners")] : []),
-        ...(full ? [tab("tabMuddakirDeputies", "/admin/muddakir/deputies"), tab("tabMuddakirStaff", "/admin/muddakir/staff")] : []),
+        ...(full ? [tab("tabMuddakirTrial", "/admin/muddakir/trial"), tab("tabMuddakirDeputies", "/admin/muddakir/deputies"), tab("tabMuddakirStaff", "/admin/muddakir/staff")] : []),
         tab(full ? "tabMuddakirRequests" : "muddakirMyRequests", "/admin/muddakir/requests"),
         tab("tabMuddakirSettings", "/admin/muddakir/tathbit"),
         ...(supervises ? [tab("tabMuddakirTilawa", "/admin/muddakir/tilawa")] : []),

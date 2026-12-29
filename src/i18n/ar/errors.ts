@@ -646,6 +646,15 @@ export const errorsAr = {
   depOverlap: "لأحد الحفّاظ نائب آخر في المدة نفسها.",
   depAbsentToo: "أحد المشرفين غائب ونائب في المدة نفسها. أنهِ إنابته الأخرى أولاً.",
   depNotFound: "الإنابة غير موجودة.",
+  trialNotFound: "لا فترة تجريبية سارية لهذا الحافظ.",
+  trialExists: "له فترة تجريبية من قبل.",
+  trialDaysRange: "المدة من 14 إلى 90 يوماً.",
+  trialCompanionInvalid: "الرفيق حافظ سابق من جنسه، ليس في الفترة التجريبية ولا معلّقاً.",
+  trialLetterLong: "الرسالة أطول من 1000 حرف.",
+  trialAnswerInvalid: "اختر: مريح أو متوسط أو ثقيل.",
+  trialAudioRequired: "اختر ملف الصوت.",
+  trialAudioType: "ارفع الصوت بصيغة mp3 أو m4a.",
+  trialAudioSize: "حجم الصوت أكبر من 4 ميجابايت.",
 } as const;
 
 /** مفاتيح أخطاء الخادم المُرحَّلة (تنمو كلّما رُحِّل مجال). */

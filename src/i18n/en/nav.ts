@@ -143,4 +143,5 @@ export const navEn: Record<NavKey, string> = {
   tabMuddakirProgram: "Program",
   tabMuddakirTilawa: "Recitation assistant",
   tabMuddakirDeputies: "Temporary cover",
+  tabMuddakirTrial: "Trial period",
 };

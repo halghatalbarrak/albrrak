@@ -7,6 +7,7 @@ import { defaultAuthProvider, type AuthProvider } from "./auth-provider";
 import { aerr, verr } from "./errors";
 import { MUDDAKIR_AUTO_EVENTS } from "./muddakir-config";
 import { enrolledHafizIds } from "./muddakir-profile";
+import { chatId } from "./muddakir-trial-period";
 import { activeStaffRoles, PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
 import { lockStudentRow, MUDDAKIR_ITEM_IDS, POINTS_ITEM_PREFIX } from "./points-ledger";
 
@@ -105,6 +106,12 @@ async function planOf(tx: Tx, studentId: string) {
   await find("MuddakirRecitation", "tests");
   take("Certificate", "tests", (await tx.certificate.findMany({ where: mine, select: { id: true, template: true } })).filter((x) => x.template.startsWith("MUDDAKIR")));
   for (const m of ["MuddakirSupervision", "MuddakirDeputy", "MuddakirListening", "MuddakirAdminRequest"]) await find(m, "people");
+  // فترته التجريبية ومحادثته مع رفيقها.
+  for (const m of ["MuddakirTrial", "MuddakirTrialAnswer"]) await find(m, "days");
+  for (const id of idsOf("MuddakirTrial")) {
+    await find("Conversation", "people", { id: { startsWith: chatId(id, "") } });
+    for (const m of ["Message", "ConversationMember"]) await find(m, "people", { conversationId: { startsWith: chatId(id, "") } });
+  }
   await find("MuddakirAdminRequest", "people", { OR: [{ payload: { path: ["studentId"], equals: studentId } }, { payload: { path: ["userId"], equals: userId } }] });
   await find("MuddakirListener", "people", { userId });
   for (const m of ["QuranDayAttendance", "QuranDayTurn", "QuranDayApology", "QuranDaySuspension", "QuranDayEvent"]) await find(m, "quran");
@@ -219,6 +226,7 @@ export async function expelForever(actor: Actor, input: { studentId: string; typ
     const now = new Date();
     await tx.muddakirListening.updateMany({ where: { listenerUserId: user.id, endedAt: null }, data: { endedAt: now } });
     for (const model of ["Message", "QuranDaySuspension", "AuditLog"]) for (const ids of chunks([...(doomed.get(model)?.keys() ?? [])])) await tx.messageRead.deleteMany({ where: { messageId: { in: ids } } });
+    await tx.muddakirTrial.updateMany({ where: { companionId: studentId }, data: { companionId: null, companionSince: null } });
     if (wipe) {
       await tx.muddakirSupervision.updateMany({ where: { supervisorId: user.id, endedAt: null }, data: { endedAt: now } });
       await tx.muddakirDeputy.updateMany({ where: { deputyId: user.id, cancelledAt: null }, data: { cancelledAt: now, cancelledBy: actor.id } });

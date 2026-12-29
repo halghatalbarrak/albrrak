@@ -884,6 +884,7 @@ enum CertificateTemplate {
   MUDDAKIR_STAGE // إتمام مرحلةٍ من المُدَّكِر (§١/§٧)
   MUDDAKIR_KHATM // إتمام حفظ القرآن في المُدَّكِر — شهادة البرنامج (§١)
   MUDDAKIR_TATHBIT // إتمام مرحلة التثبيت (§١٢) — بعد اعتماد المشرف
+  MUDDAKIR_TRIAL // إتمام الفترة التجريبية (§٢٠)
 }
 
 model Certificate {
@@ -2599,4 +2600,48 @@ model MuddakirMeetingAttendance {
   markedAt  DateTime @default(now())
 
   @@unique([studentId, weekStart])
+}
+
+// ═══════════════ مُدَّكِر: الفترة التجريبية (§٢٠) ═══════════════
+// صفٌّ واحد لكلّ مستجدّ، يُنشأ مع أوّل ملفٍّ له. الأيّام بمكّة، شاملة الطرفين، وتنتهي وحدها.
+model MuddakirTrial {
+  id             String    @id @default(cuid())
+  studentId      String    @unique
+  startsOn       DateTime  @db.Date
+  endsOn         DateTime  @db.Date
+  createdAt      DateTime  @default(now())
+  endedAt        DateTime? // أنهاها المدير قبل وقتها، فلا شهادة
+  endedBy        String?
+  welcomeHeardAt DateTime?
+  companionId    String? // رفيق البداية: studentId حافظٍ سابق
+  companionSince DateTime? @db.Date
+  letter         String? // رسالته لنفسه: لا تخرج من الخادم إلّا إليه
+  letterAt       DateTime?
+  certificateId  String?
+
+  @@index([endsOn])
+  @@index([companionId])
+}
+
+// «كيف وجدت وردك؟» answer: EASY | MEDIUM | HEAVY. والثقيل ينبّه المشرف إلى أن يضغط «علمت».
+model MuddakirTrialAnswer {
+  id         String    @id @default(cuid())
+  studentId  String
+  weekNo     Int
+  answer     String
+  answeredAt DateTime  @default(now())
+  seenAt     DateTime?
+  seenBy     String?
+
+  @@unique([studentId, weekNo])
+}
+
+// صوت الشيخ الترحيبيّ، في القاعدة لا في مخزنٍ جديد. الظاهر آخر ما لم يُزَل.
+model MuddakirWelcome {
+  id        String    @id @default(cuid())
+  audio     Bytes
+  mime      String
+  createdBy String
+  createdAt DateTime  @default(now())
+  removedAt DateTime?
 }
