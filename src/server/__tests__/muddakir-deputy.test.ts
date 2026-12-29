@@ -13,7 +13,7 @@ import { getHafizReport } from "../muddakir-report";
 import { assertReadsKhatm } from "../student-access";
 import { assertCanSeeMarks } from "../mushaf-marks";
 import { mintJwt } from "../testing/auth";
-import { createProgram, createStudent, createUser } from "../testing/factories";
+import { createProgram, createStudent, createUser, seedHizbBoundaries, seedMushafFaces } from "../testing/factories";
 import { prisma, resetDb } from "../testing/helpers";
 
 beforeEach(resetDb);
@@ -142,6 +142,7 @@ describe("المدير", () => {
 
   it("يسجّل حضور أيّ حافظ، ويظهر في تقريره، والمشرف الغريب لا يسجّل", async () => {
     const s = await scaffold();
+    await Promise.all([seedMushafFaces(prisma), seedHizbBoundaries(prisma)]); // تقرير الحافظ يحتاج المصحف
     await setMeetingAttendance({ ...act(s.manager.id, s.k1.id), status: "ABSENT" });
     expect((await getHafizReport(s.k1.id)).weeks).toMatchObject([{ attendance: "ABSENT", confirmed: false }]);
     await setMeetingAttendance({ ...act(s.b.id, s.k1.id), status: "NONE" });
