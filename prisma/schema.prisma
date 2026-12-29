@@ -2565,3 +2565,38 @@ model ContactMessage {
   @@index([handledAt, createdAt])
   @@index([userId])
 }
+
+// ═══════════════ مُدَّكِر: الإنابة المؤقّتة وحضور اللقاء الأسبوعيّ ═══════════════
+// صفٌّ لكلّ حافظ، فيتوزّع حفّاظ الغائب على أكثر من نائب. الأيّام بمكّة، شاملة الطرفين، وتنتهي وحدها.
+// لا يمسّ MuddakirSupervision: المشرف الأصليّ باقٍ، ولا يُعدّ على النائب في الحدّ الأقصى. الإلغاء بتاريخٍ لا بحذف.
+model MuddakirDeputy {
+  id           String    @id @default(cuid())
+  batchId      String // ما أنشأه المدير دفعةً واحدة
+  absentId     String // المشرف الغائب
+  deputyId     String
+  studentId    String
+  startsOn     DateTime  @db.Date
+  endsOn       DateTime  @db.Date
+  createdBy    String
+  createdAt    DateTime  @default(now())
+  cancelledAt  DateTime?
+  cancelledBy  String?
+  deputySeenAt DateTime? // متى علم النائب بآخر تغيير
+  hafizSeenAt  DateTime? // ومتى علم الحافظ
+
+  @@index([deputyId, endsOn])
+  @@index([studentId, endsOn])
+  @@index([batchId])
+}
+
+// حضور الحافظ لقاءَ أسبوعه. status: PRESENT | ABSENT | EXCUSED | NONE (أُلغي التسجيل). لا أثر له على النقاط.
+model MuddakirMeetingAttendance {
+  id        String   @id @default(cuid())
+  studentId String
+  weekStart DateTime @db.Date
+  status    String
+  markedBy  String
+  markedAt  DateTime @default(now())
+
+  @@unique([studentId, weekStart])
+}

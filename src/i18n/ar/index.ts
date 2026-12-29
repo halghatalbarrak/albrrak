@@ -47,6 +47,7 @@ export { circlesListAr as circlesList } from "./circles-list";
 export { usersListAr as usersList } from "./users-list";
 export { listsAr as lists } from "./lists";
 export { substitutesAr as substitutes } from "./substitutes";
+export { deputiesAr as deputies } from "./deputies";
 export { khatmAr as khatm } from "./khatm";
 export { holidaysAr as holidays } from "./holidays";
 export { loginLinksAr as loginLinks } from "./login-links";

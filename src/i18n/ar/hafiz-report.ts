@@ -72,6 +72,9 @@ export const hafizReportAr = {
   supNow: "من {from} إلى الآن",
   supSpan: "من {from} إلى {to}",
   raise: "رُفع من الدرجة {a} إلى {b}",
+  metPRESENT: "حضر اللقاء",
+  metABSENT: "غاب عن اللقاء",
+  metEXCUSED: "معذور عن اللقاء",
 } as const;
 
 export type HafizReportKey = keyof typeof hafizReportAr;

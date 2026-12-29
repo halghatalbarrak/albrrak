@@ -166,6 +166,7 @@ export const navAr = {
   tabMuddakirExaminers: "مختبِرون",
   tabMuddakirProgram: "البرنامج",
   tabMuddakirTilawa: "مُعين التسميع",
+  tabMuddakirDeputies: "إنابة مؤقتة",
 } as const;
 
 export type NavKey = keyof typeof navAr;

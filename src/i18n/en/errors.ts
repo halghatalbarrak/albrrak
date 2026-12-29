@@ -600,4 +600,13 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   userHasStudentRecord: "The user is linked to a student record and cannot be deleted permanently.",
   circleHasEnrollments: "The circle has enrollment records and cannot be deleted permanently.",
   studentHasEnrollments: "The student has enrollment records and cannot be deleted permanently.",
+  deputyLimited: "This is for the regular supervisor or the manager. A deputy can listen, record mistakes and attendance, and confirm the week.",
+  depAbsentRequired: "Choose the absent supervisor.",
+  depPickOne: "Choose a deputy for at least one hafiz.",
+  depInvalid: "The deputy must be another supervisor in the program.",
+  depHafizNotHis: "A hafiz has been reassigned. Refresh the page.",
+  depHimself: "A hafiz cannot be his own deputy supervisor. Choose someone else for him.",
+  depOverlap: "A hafiz already has another deputy in this period.",
+  depAbsentToo: "A supervisor is both absent and a deputy in this period. End the other cover first.",
+  depNotFound: "The cover was not found.",
 };

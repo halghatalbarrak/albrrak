@@ -13,7 +13,13 @@ import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { MeetingMushaf } from "./MeetingMushaf";
+import { DeputyNotices } from "@/components/DeputyNotices";
+import { useDataText } from "@/i18n/useDataText";
+import { useLocale } from "@/i18n/useT";
+import { bothCalendars, fill } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
+import type { MeetingLogRow, MeetingStatus } from "@/server/muddakir-supervisor";
+import { MeetingAttendance, MeetingLog } from "./_Meeting";
 
 // شاشة المشرف واللقاء الأسبوعيّ (المرحلة ٦، §٦) — للجوّال أوّلاً. المشرف يرى حفّاظه المُسندين
 // فقط (المدير الجميع)؛ كل كتابةٍ محميّةٌ في الخادم. النصوص من القاموس، والأرقام إنجليزيّة.
@@ -24,7 +30,10 @@ interface Indicators {
   excuseLimit: number | null; excuseLimitExceeded: boolean;
   repErrors: number; weakFaces: number; openTreatments: number; trackRequestPending: boolean;
 }
-interface Detail {
+interface Shared { attendance?: MeetingStatus; deputy?: { name: string; until: string } | null }
+interface ListRow extends Indicators, Shared {}
+interface Detail extends Shared {
+  log?: MeetingLogRow[];
   studentId: string; name: string; track: number; pendingTrack: number | null; effectiveFrom: string | null;
   reviewCycleDays: number; tracks: number[];
   week: { weekStart: string; weekEnd: string; meetingDay: string; confirmed: boolean; heardCount: number };
@@ -50,7 +59,10 @@ export default function MuddakirSupervisorPage() {
   const t = useT("muddakir");
   const { faceSpan, stageLabel } = useMuddakirText();
   const { me } = useMe();
-  const [list, setList] = useState<Indicators[] | null>(null);
+  const [list, setList] = useState<ListRow[] | null>(null);
+  const [meetingOn, setMeetingOn] = useState<string | null>(null);
+  const tDep = useT("deputies"), td = useDataText();
+  const locale = useLocale();
   const [detail, setDetail] = useState<Detail | null>(null);
   useListPlace(!!detail);
   const [status, setStatus] = useState<"loading" | "ready" | "unauth" | "error">("loading");
@@ -67,8 +79,8 @@ export default function MuddakirSupervisorPage() {
       const res = await fetch("/api/muddakir/supervisor", { headers: { authorization: `Bearer ${tok}` } });
       if (res.status === 401 || res.status === 403) { setStatus("unauth"); return; }
       if (!res.ok) { setStatus("error"); return; }
-      const data = (await res.json()) as { hafiz: Indicators[] };
-      setList(data.hafiz); setStatus("ready");
+      const data = (await res.json()) as { hafiz: ListRow[]; meetingOn?: string };
+      setList(data.hafiz); setMeetingOn(data.meetingOn ?? null); setStatus("ready");
     } catch { setStatus("error"); }
   }, []);
 
@@ -98,6 +110,10 @@ export default function MuddakirSupervisorPage() {
     else { const j = (await res.json()) as { error?: string }; setMsg(j.error ?? t("genericError")); }
   }, [detail, loadDetail, loadList, t]);
 
+  const attend = (studentId: string, value: MeetingStatus) => void act({ action: "attend", studentId, status: value }, t("save"));
+  const behalf = (key: "onBehalf" | "onBehalfNote", d: { name: string; until: string }) => fill(tDep(key), { name: td(d.name), to: bothCalendars(d.until, locale) });
+  const own = !detail?.deputy;
+
   if (status === "unauth")
     return <Center><p>{t("supervisorTitle")} — {t("roleSupervisor")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;
   if (status === "loading") return <Center><p style={{ color: ui.color.muted }}>{t("loading")}</p></Center>;
@@ -107,6 +123,7 @@ export default function MuddakirSupervisorPage() {
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir/supervisor" title={t("supervisorTitle")}>
     <div style={{ maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", gap: sp(3) }}>
       <h1 style={{ fontSize: ui.text.lg, fontWeight: 800, margin: 0 }}>{t("supervisorTitle")}</h1>
+      {!detail && <DeputyNotices />}
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
       {!detail ? (
@@ -121,6 +138,7 @@ export default function MuddakirSupervisorPage() {
                 </div>
                 <Button size="sm" onClick={() => void loadDetail(h.studentId)}>{t("openHafiz")}</Button>
               </div>
+              {h.deputy && <p style={{ margin: `${sp(1)} 0 0`, fontSize: ui.text.xs, fontWeight: 700, color: ui.color.bronze }}>{behalf("onBehalf", h.deputy)}</p>}
               <KhatmLine studentId={h.studentId} />
               <div style={{ display: "flex", gap: sp(1), flexWrap: "wrap", marginTop: sp(2), fontSize: ui.text.xs }}>
                 <Chip label={t("indShortfall")} value={h.shortfallDays} danger={h.shortfallDays > 0} />
@@ -131,6 +149,7 @@ export default function MuddakirSupervisorPage() {
                 <Chip label={t("indOpenTreatments")} value={h.openTreatments} danger={h.openTreatments > 0} />
                 {h.trackRequestPending && <Badge tone="bronze">{t("trackChangeTitle")}</Badge>}
               </div>
+              {meetingOn && <MeetingAttendance name={h.name} on={meetingOn} status={h.attendance ?? "NONE"} onSet={(v) => attend(h.studentId, v)} />}
             </Card>
           ))
       ) : (
@@ -144,6 +163,8 @@ export default function MuddakirSupervisorPage() {
               {t("weekOf")} {arNum(detail.week.weekStart)} – {arNum(detail.week.weekEnd)} · {t("track")} {arNum(detail.track)}
               {detail.pendingTrack != null && ` · ${t("trackPendingNote")} ${detail.effectiveFrom ? arNum(detail.effectiveFrom) : ""} (${arNum(detail.pendingTrack)})`}
             </div>
+            {detail.deputy && <p style={{ fontSize: ui.text.xs, margin: `${sp(2)} 0 0` }}>{behalf("onBehalfNote", detail.deputy)}</p>}
+            <MeetingAttendance name={detail.name} on={detail.week.weekEnd} status={detail.attendance ?? "NONE"} onSet={(v) => attend(detail.studentId, v)} />
           </Card>
 
           {/* ختام المرحلة والوضع (§٧) */}
@@ -160,7 +181,7 @@ export default function MuddakirSupervisorPage() {
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: sp(2), marginTop: sp(2), flexWrap: "wrap" }}>
                 <span style={{ fontSize: ui.text.xs, color: ui.color.muted }}>{t("modeLabel")}: {t(detail.stageProgress.mode === "REVIEW_ONLY" ? "modeReviewOnly" : "modeActive")}</span>
-                {detail.stageProgress.mode === "REVIEW_ONLY"
+                {!own ? null : detail.stageProgress.mode === "REVIEW_ONLY"
                   ? <Button variant="ghost" size="sm" onClick={() => void act({ action: "setMode", studentId: detail.studentId, mode: "ACTIVE" }, t("setActive"))}>{t("setActive")}</Button>
                   : <Button variant="ghost" size="sm" onClick={() => void act({ action: "setMode", studentId: detail.studentId, mode: "REVIEW_ONLY" }, t("setReviewOnly"))}>{t("setReviewOnly")}</Button>}
               </div>
@@ -180,20 +201,20 @@ export default function MuddakirSupervisorPage() {
                   <div key={s.juz} style={{ fontSize: ui.text.xs, color: ui.color.muted, marginTop: sp(1) }}>{t("wardJuzRange")} {arNum(s.juz)}: {formatAyah(s.fromSurah, s.fromAyah, s.toSurah, s.toAyah)}</div>
                 ))}
               </div>
-              {detail.tathbit.phase === "TATHBIT" && !detail.tathbit.finishedLadder && (
+              {own && detail.tathbit.phase === "TATHBIT" && !detail.tathbit.finishedLadder && (
                 <Button variant="ghost" size="sm" style={{ marginTop: sp(2) }} onClick={() => void act({ action: "raiseDegree", studentId: detail.studentId }, t("raiseDegreeBtn"))}>{t("raiseDegreeBtn")}</Button>
               )}
               {detail.tathbit.awaitingApproval && (
                 <div style={{ marginTop: sp(2) }}>
                   <Badge tone="bronze">{t("tathbitAwaitingApproval")}</Badge>
-                  <Button size="sm" style={{ marginRight: sp(2) }} onClick={() => void act({ action: "approveTathbit", studentId: detail.studentId }, t("approveTathbitBtn"))}>{t("approveTathbitBtn")}</Button>
+                  {own && <Button size="sm" style={{ marginRight: sp(2) }} onClick={() => void act({ action: "approveTathbit", studentId: detail.studentId }, t("approveTathbitBtn"))}>{t("approveTathbitBtn")}</Button>}
                 </div>
               )}
             </Card>
           )}
 
           {/* طلب تغيير المسار من الحافظ */}
-          {detail.trackRequest && detail.pendingTrack == null && (
+          {own && detail.trackRequest && detail.pendingTrack == null && (
             <Card style={{ padding: sp(3), border: `1px solid ${ui.color.bronze}` }}>
               <div style={{ fontSize: ui.text.xs }}>{t("trackRequestPending")} {arNum(detail.trackRequest.track)} {t("facesPerDay")}</div>
               <Button size="sm" style={{ marginTop: sp(2) }} onClick={() => void act({ action: "approveTrack", studentId: detail.studentId, track: detail.trackRequest!.track }, t("approveTrackBtn"))}>{t("approveTrackBtn")}</Button>
@@ -229,11 +250,11 @@ export default function MuddakirSupervisorPage() {
           <MistakeSpots key={detail.studentId} studentId={detail.studentId} fold />
 
           {/* دورة المراجعة */}
-          <Card style={{ padding: sp(3), display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
+          {own && <Card style={{ padding: sp(3), display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
             <span style={{ fontSize: ui.text.xs }}>{t("reviewCycleTitle")}</span>
             <Input inputMode="numeric" value={cycle} onChange={(e) => setCycle(e.target.value)} style={{ width: 80 }} aria-label={t("reviewCycleTitle")} />
             <Button size="sm" disabled={!cycle || Number(cycle) < 1} onClick={() => void act({ action: "setReviewCycle", studentId: detail.studentId, days: Number(cycle) }, t("save"))}>{t("save")}</Button>
-          </Card>
+          </Card>}
 
           {/* تأكيد انتظام الأسبوع — يُصدِر النقاط المعلّقة دفعةً واحدة */}
           <Card style={{ padding: sp(3) }}>
@@ -241,12 +262,14 @@ export default function MuddakirSupervisorPage() {
             {detail.week.confirmed ? (
               <div style={{ display: "flex", gap: sp(2), alignItems: "center", marginTop: sp(2), flexWrap: "wrap" }}>
                 <span style={{ color: ui.color.success, fontWeight: 700 }}>{t("weekConfirmed")}</span>
-                <Button variant="ghost" size="sm" onClick={() => void act({ action: "reverseWeek", studentId: detail.studentId }, t("reverseWeekBtn"))}>{t("reverseWeekBtn")}</Button>
+                {own && <Button variant="ghost" size="sm" onClick={() => void act({ action: "reverseWeek", studentId: detail.studentId }, t("reverseWeekBtn"))}>{t("reverseWeekBtn")}</Button>}
               </div>
             ) : (
               <Button style={{ marginTop: sp(2) }} onClick={() => void act({ action: "confirmWeek", studentId: detail.studentId }, t("weekConfirmed"))}>{t("confirmWeekBtn")}</Button>
             )}
           </Card>
+
+          {detail.log && <Card style={{ padding: sp(3) }}><MeetingLog rows={detail.log} /></Card>}
 
           {/* نافذة تسجيل موضع خطأ */}
           {errModal && (
