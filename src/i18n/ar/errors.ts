@@ -458,6 +458,7 @@ export const errorsAr = {
   expelNameMismatch: "الاسم المكتوب لا يطابق اسم الحافظ.",
   expelChanged: "تغيّرت حال الحافظ بعد فتح الصفحة. راجع القائمة ثمّ أعد التأكيد.",
   expelQuranDayOpen: "هو في برنامج حصادٍ مفتوح. أغلقه أوّلاً ثمّ افصله.",
+  endStudentHarvestOpen: "هو في برنامج حصادٍ مفتوح. أغلقه أوّلاً.",
   expelMuddakirPage: "فصل حافظ مُدَّكِر حذفٌ نهائيّ، ويكون من صفحة «فصل من البرنامج».",
   quranDayMakeupDate: "اختر موعداً من اليوم فما بعده.",
   quranDayNotSuspended: "لا إيقاف قائماً.",

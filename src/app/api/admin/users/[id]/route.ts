@@ -1,6 +1,7 @@
 import { MuddakirStaffRole, Role } from "@prisma/client";
 
 import { updateUser, softDeleteUser, setActive, setRoles, setRolesAndStaff } from "@/server/user-management";
+import { accountRecords } from "@/server/end-student";
 import { setMuddakirStaffRoles } from "@/server/muddakir-requests";
 import { requireRoles } from "@/server/auth";
 import { errorResponse, errorText } from "@/server/http";
@@ -13,6 +14,16 @@ const isRoleArray = (v: unknown): v is Role[] =>
 
 const isMuddakirRoleArray = (v: unknown): v is MuddakirStaffRole[] =>
   Array.isArray(v) && v.every((r) => typeof r === "string" && (Object.values(MuddakirStaffRole) as string[]).includes(r));
+
+// GET /api/admin/users/[id] — ما في الحساب من سجلّات (أعداد)، قبل تغيير صفته أو تعطيله.
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    await requireRoles(req, ADMINS);
+    return Response.json(await accountRecords((await params).id));
+  } catch (e) {
+    return errorResponse(e);
+  }
+}
 
 // PATCH /api/admin/users/[id] — تعديل الاسم والجوال والأدوار والحالة.
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +50,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const hasRoles = isRoleArray(b.roles);
     const hasMuddakir = isMuddakirRoleArray(b.muddakirRoles);
     if (hasRoles && hasMuddakir) {
-      const r = await setRolesAndStaff(actor.id, userId, b.roles as Role[], b.muddakirRoles as MuddakirStaffRole[]);
+      const r = await setRolesAndStaff(actor.id, userId, b.roles as Role[], b.muddakirRoles as MuddakirStaffRole[], undefined, { endStudent: b.endStudent === true });
       out.roles = r.roles;
       out.muddakir = { applied: r.muddakirApplied, requested: [] };
     } else if (hasRoles) {

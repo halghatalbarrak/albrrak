@@ -17,6 +17,8 @@ import { ensureLogin } from "./login-account";
 import { emitEvent } from "./events";
 import { verr, aerr, ValidationError } from "./errors";
 import { errorsAr } from "@/i18n/ar/errors";
+import { endStudent, isStillStudent } from "./end-student";
+import { enrolledHafizIds } from "./muddakir-profile";
 import { activeStaffRoles, assertMuddakirExclusivity, assignStaff, endStaff, jobRoles } from "./muddakir-staff";
 
 // ═══════════════ إدارة المستخدمين (المرحلة أ) — ROLES.md ═══════════════
@@ -118,7 +120,7 @@ export interface UserRow {
   birthDate: Date | null;
   /** أبناء مرتبطون بهذا الحساب كوليّ أمر (GuardianLink نشط). */
   linkedChildren: { id: string; name: string }[];
-  /** هل المستخدم حافظٌ في برنامج مُدّكِر (MuddakirProfile). */
+  /** أملتحقٌ بمُدَّكِر الآن؟ ملفّه يبقى بعد خروجه، فلا يُحكم به. */
   isMuddakirHafiz: boolean;
   /** هل الاسم غير مكتمل (فارغ أو اسم وليّ أمر مؤقّت). */
   isNameless: boolean;
@@ -130,7 +132,7 @@ export async function listUsers(actorId: string, db: PrismaClient = prisma): Pro
     where: { deletedAt: null }, // المحذوف مكانه الأرشيف
     select: {
       id: true, nameAsInId: true, phone: true, email: true, roles: true, isActive: true, birthDate: true,
-      student: { select: { id: true } },
+      student: { select: { id: true, state: true, enrollments: { where: { endedAt: null }, select: { id: true } } } },
       guardianOf: {
         where: { status: GuardianLinkStatus.ACTIVE },
         select: { student: { select: { id: true, user: { select: { nameAsInId: true } } } } },
@@ -142,8 +144,7 @@ export async function listUsers(actorId: string, db: PrismaClient = prisma): Pro
   const staff = await db.muddakirStaff.findMany({ where: { endedAt: null }, select: { userId: true, role: true } });
   const staffBy = new Map<string, MuddakirStaffRole[]>();
   for (const s of staff) staffBy.set(s.userId, [...new Set([...(staffBy.get(s.userId) ?? []), s.role])]);
-  // حفّاظ مدّكر — studentId → true
-  const hafizIds = new Set((await db.muddakirProfile.findMany({ select: { studentId: true } })).map((p) => p.studentId));
+  const hafizIds = rows.some((r) => r.student?.enrollments.length) ? await enrolledHafizIds(db) : new Set<string>();
   return rows.map((r) => ({
     id: r.id,
     name: r.nameAsInId,
@@ -151,7 +152,7 @@ export async function listUsers(actorId: string, db: PrismaClient = prisma): Pro
     email: r.email,
     roles: r.roles,
     isActive: r.isActive,
-    isStudent: r.student !== null,
+    isStudent: !!r.student && isStillStudent(r.student),
     muddakirStaff: staffBy.get(r.id) ?? [],
     birthDate: r.birthDate,
     linkedChildren: r.guardianOf.map((gl) => ({ id: gl.student.id, name: gl.student.user.nameAsInId })),
@@ -390,6 +391,8 @@ export async function setRoles(
   }
 
   const updated = await db.user.update({ where: { id: userId }, data: { roles: { set: next } } });
+  // العريف دوره من تعيينه في حلقته: ينتهيان معاً.
+  if (target.roles.includes(Role.ARIF) && !next.includes(Role.ARIF)) await db.arifAppointment.updateMany({ where: { arifUserId: userId, endedAt: null }, data: { endedAt: new Date() } });
   const sorted = (l: Role[]) => [...l].sort().join("، ");
   if (sorted(target.roles) !== sorted(next)) {
     await db.auditLog.create({ data: { action: "UPDATE", entity: "User", entityId: userId, actorId, label: `ROLES ${sorted(target.roles)} → ${sorted(next)}` } });
@@ -417,6 +420,7 @@ export async function setRolesAndStaff(
   roles: Role[],
   muddakirStaff: MuddakirStaffRole[],
   db: PrismaClient = prisma,
+  opts: { endStudent?: boolean } = {},
 ): Promise<SetRolesAndStaffResult> {
   const finalRoles = [...new Set(roles)];
   const finalStaff = [...new Set(muddakirStaff)];
@@ -424,13 +428,18 @@ export async function setRolesAndStaff(
   if (finalRoles.length === 0 && finalStaff.length === 0) {
     throw verr("atLeastOneRoleOrStaff");
   }
-  const current = await activeStaffRoles(db, userId);
-  const toEnd = current.filter((r) => !finalStaff.includes(r));
-  const toAssign = finalStaff.filter((r) => !current.includes(r));
-  for (const role of toEnd) await endStaff({ actorUserId: actorId, targetUserId: userId, role }, db);
-  const updated = await setRoles(actorId, userId, finalRoles, db, { allowEmpty: finalStaff.length > 0 });
-  for (const role of toAssign) await assignStaff({ actorUserId: actorId, targetUserId: userId, role }, db);
-  return { roles: updated.roles, muddakirApplied: finalStaff };
+  // كلّه أو لا شيء: إن رُدّ دورٌ لم تتغيّر وظيفة.
+  return db.$transaction(async (t) => {
+    const tx = t as PrismaClient;
+    const current = await activeStaffRoles(tx, userId);
+    const toEnd = current.filter((r) => !finalStaff.includes(r));
+    const toAssign = finalStaff.filter((r) => !current.includes(r));
+    for (const role of toEnd) await endStaff({ actorUserId: actorId, targetUserId: userId, role }, tx);
+    const updated = await setRoles(actorId, userId, finalRoles, tx, { allowEmpty: finalStaff.length > 0 });
+    for (const role of toAssign) await assignStaff({ actorUserId: actorId, targetUserId: userId, role }, tx);
+    if (opts.endStudent) await endStudent(actorId, userId, tx);
+    return { roles: updated.roles, muddakirApplied: finalStaff };
+  }, { timeout: 20_000 });
 }
 
 // ═══════════════ تعديل بيانات المستخدم ═══════════════

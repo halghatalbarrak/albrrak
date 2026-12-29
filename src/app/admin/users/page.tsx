@@ -13,7 +13,7 @@ import { fill, num } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
 import { useNarrow } from "@/lib/use-narrow";
 import { computeAge } from "@/server/age-policy";
-import { DeleteDialog, EditDialog, RolesDialog } from "./_Dialogs";
+import { DeleteDialog, DisableDialog, EditDialog, RecordsDialog, RolesDialog } from "./_Dialogs";
 import { CopyLink } from "./_RoleFields";
 import { conflicts, isStaffRole } from "./_roles";
 
@@ -43,7 +43,7 @@ export default function AdminUsersPage() {
   const [link, setLink] = useState<{ name: string; url: string } | null>(null);
   const [tab, setTab] = useState<Tab>("tabAll");
   const [search, setSearch] = useState("");
-  const [dialog, setDialog] = useState<{ kind: "edit" | "roles" | "delete"; user: Row } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "edit" | "roles" | "delete" | "disable" | "records"; user: Row } | null>(null);
 
   const load = useCallback(async () => {
     setFailed(null);
@@ -74,17 +74,17 @@ export default function AdminUsersPage() {
     const j = (await send("/api/admin/users/reset", "POST", { userId: u.id })) as { activationUrl: string } | null;
     if (j) setLink({ name: u.name || t("noName"), url: j.activationUrl });
   };
-  const toggle = async (u: Row) => { if (await send(`/api/admin/users/${u.id}`, "PATCH", { isActive: !u.isActive })) void load(); };
+  const enable = async (u: Row) => { if (await send(`/api/admin/users/${u.id}`, "PATCH", { isActive: true })) void load(); };
 
   const menu = (u: Row) => (
     <RowMenu name={u.name || t("noName")} groups={[
-      [{ label: t("aEdit"), onSelect: () => setDialog({ kind: "edit", user: u }) }, { label: t("aRoles"), onSelect: () => setDialog({ kind: "roles", user: u }) }],
+      [{ label: t("aEdit"), onSelect: () => setDialog({ kind: "edit", user: u }) }, { label: t("aRoles"), onSelect: () => setDialog({ kind: "roles", user: u }) }, { label: t("aRecords"), onSelect: () => setDialog({ kind: "records", user: u }) }],
       [
         ...((myRoles.includes("SUPER_ADMIN") || myRoles.includes("CIRCLE_MANAGER")) && u.roles.includes("GUARDIAN") ? [{ label: t("aPreview"), onSelect: () => void enterAs(u, "preview") }] : []),
         ...(myRoles.includes("TECH_ADMIN") && !u.roles.includes("TECH_ADMIN") ? [{ label: t("aImpersonate"), onSelect: () => void enterAs(u, "start") }] : []),
         { label: t("aReset"), onSelect: () => void reset(u) },
       ],
-      [{ label: t(u.isActive ? "aDisable" : "aEnable"), onSelect: () => void toggle(u) }, { label: t("aDelete"), onSelect: () => setDialog({ kind: "delete", user: u }), danger: true }],
+      [{ label: t(u.isActive ? "aDisable" : "aEnable"), onSelect: () => (u.isActive ? setDialog({ kind: "disable", user: u }) : void enable(u)) }, { label: t("aDelete"), onSelect: () => setDialog({ kind: "delete", user: u }), danger: true }],
     ]} />
   );
   const name = (u: Row) => (u.isNameless
@@ -153,6 +153,8 @@ export default function AdminUsersPage() {
       {dialog?.kind === "roles" && <RolesDialog user={dialog.user} onClose={() => setDialog(null)} onDone={done} />}
       {dialog?.kind === "edit" && <EditDialog user={dialog.user} onClose={() => setDialog(null)} onDone={done} />}
       {dialog?.kind === "delete" && <DeleteDialog user={dialog.user} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog?.kind === "disable" && <DisableDialog user={dialog.user} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog?.kind === "records" && <RecordsDialog user={dialog.user} onClose={() => setDialog(null)} onDone={done} />}
       {link && (
         <Modal open onClose={() => setLink(null)} title={fill(t("linkTitle"), { name: link.name })} footer={<button type="button" className={c.btn} onClick={() => setLink(null)}>{t("close")}</button>}>
           <div className={c.form}><p className={c.note}>{t("linkHint")}</p><CopyLink url={link.url} /></div>

@@ -5,7 +5,7 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { isLocale } from "@/lib/locale";
 import { verr } from "./errors";
 
-import { activeStaffRoles } from "./muddakir-staff";
+import { activeStaffRoles, jobRoles } from "./muddakir-staff";
 import { isListener } from "./muddakir-listeners";
 import { muddakirProgramId } from "./muddakir-profile";
 import { getStudentPosition, getHifzGate } from "./daily-session";
@@ -57,15 +57,18 @@ export async function getMyPage(
       isMuddakirHafiz = !!enrollment;
     } catch { /* برنامج مدّكر غير مبذور — false افتراضيًا */ }
   }
+  const staff = await activeStaffRoles(db, user.id);
+  // موظّفٌ أُنهيت صفته طالباً: صفحته صفحة عمله وحدها.
+  const past = user.student?.state === "WITHDRAWN" && !isMuddakirHafiz && staff.length + jobRoles(user.roles).length > 0;
   return {
     userId: user.id,
     name: user.nameAsInId,
     roles: user.roles,
     phone: user.phone ?? null,
-    muddakirStaff: await activeStaffRoles(db, user.id),
+    muddakirStaff: staff,
     isMuddakirHafiz,
     isListener: await isListener(user.id, db),
-    student: user.student
+    student: user.student && !past
       ? { id: user.student.id, state: user.student.state }
       : null,
     locale: user.locale,

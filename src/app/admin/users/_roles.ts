@@ -10,9 +10,12 @@ export const MUDDAKIR_STAFF = ["SUPERVISOR", "EXAMINER", "ADMIN", "MANAGER"] as 
 
 export const isStaffRole = (r: string): boolean => STAFF.has(r);
 
+/** كلّ دورٍ وظيفةٌ إلا صفتي المستفيد، والعريف منها. */
+export const isJob = (r: string): boolean => r !== "GUARDIAN" && r !== "STUDENT";
+
 /** مرآةٌ لحصر الوظائف في الخادم (muddakir-staff.ts)، والاستثناء الوحيد: معلّم مع مدير البرنامج. */
 export function conflicts(roles: readonly string[], staff: readonly string[]): boolean {
-  const jobs = roles.filter((r) => r !== "GUARDIAN" && r !== "STUDENT");
+  const jobs = roles.filter(isJob);
   if (staff.length === 0 || (staff.length === 1 && jobs.length === 0)) return false;
   return !(staff.length === 1 && staff[0] === "MANAGER" && jobs.length === 1 && jobs[0] === "TEACHER");
 }
@@ -21,5 +24,5 @@ export function conflicts(roles: readonly string[], staff: readonly string[]): b
 export function muddakirCaps(roles: readonly string[], staff: readonly string[]) {
   const platform = roles.includes("SUPER_ADMIN") || roles.includes("CIRCLE_MANAGER");
   const manage = platform || staff.includes("MANAGER");
-  return { canEdit: manage || staff.includes("ADMIN"), can: (r: string) => (r === "MANAGER" ? platform : manage || staff.includes("ADMIN")) };
+  return { canEdit: manage || staff.includes("ADMIN"), canEnd: manage, can: (r: string) => (r === "MANAGER" ? platform : manage || staff.includes("ADMIN")) };
 }

@@ -6,12 +6,12 @@ import type { MuddakirStaffRole, Role } from "@prisma/client";
 import c from "@/components/ui/manage.module.css";
 import { useT } from "@/i18n/useT";
 import { useMe } from "@/lib/useMe";
-import { MUDDAKIR_STAFF, STAFF_ROLES, conflicts, isStaffRole, muddakirCaps } from "./_roles";
+import { MUDDAKIR_STAFF, STAFF_ROLES, conflicts, isJob, muddakirCaps } from "./_roles";
 
 export interface RoleChoice { roles: Role[]; staff: MuddakirStaffRole[] }
 
 /** الكادر في عمودين، ومُدَّكِر قائمةٌ واحدة (§٦). تُستعمل في النافذة وفي إضافة الكادر. */
-export function RoleFields({ value, onChange, hafiz }: { value: RoleChoice; onChange: (v: RoleChoice) => void; hafiz?: boolean }) {
+export function RoleFields({ value, onChange, hafiz, arif }: { value: RoleChoice; onChange: (v: RoleChoice) => void; hafiz?: boolean; arif?: boolean }) {
   const { me } = useMe();
   const t = useT("usersList");
   const caps = muddakirCaps(me?.roles ?? [], me?.muddakirStaff ?? []);
@@ -29,7 +29,7 @@ export function RoleFields({ value, onChange, hafiz }: { value: RoleChoice; onCh
     const staff = k === "NONE" || k === "HAFIZ" ? [] : [k as MuddakirStaffRole];
     const clash = conflicts(value.roles, staff);
     setCleared(clash);
-    onChange({ roles: clash ? value.roles.filter((r) => !isStaffRole(r)) : value.roles, staff });
+    onChange({ roles: clash ? value.roles.filter((r) => !isJob(r)) : value.roles, staff });
   };
   const current = value.staff[0] ?? (wantsHafiz || hafiz ? "HAFIZ" : "NONE");
 
@@ -41,6 +41,8 @@ export function RoleFields({ value, onChange, hafiz }: { value: RoleChoice; onCh
           {STAFF_ROLES.map((r) => (
             <label key={r} className={c.check}><input type="checkbox" checked={value.roles.includes(r)} onChange={() => toggle(r)} />{t(`r${r}`)}</label>
           ))}
+          {/* العريف يعيّنه معلّمه، ويُنزع هنا وحده. */}
+          {arif && <label className={c.check}><input type="checkbox" checked={value.roles.includes("ARIF")} onChange={() => toggle("ARIF")} />{t("rARIF")}</label>}
         </div>
       </section>
       <section className={`${c.section} ${c.form}`}>
