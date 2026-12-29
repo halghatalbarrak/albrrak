@@ -30,6 +30,7 @@ import {
 } from "./muddakir-day";
 import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { getWardView, raiseDegree as wardRaiseDegree, type RaiseResult } from "./muddakir-ward";
+import { deputyLinks, supervisedIds } from "./muddakir-scope";
 import { muddakirCaps } from "./muddakir-staff";
 
 // ═══════════════ مُدَّكِر — المشرف واللقاء الأسبوعيّ (المرحلة ٦) ═══════════════
@@ -59,26 +60,40 @@ export function canViewSupervisor(roles: readonly Role[]): boolean {
   return isManager(roles) || roles.includes(Role.ARIF);
 }
 
-/** المدير يكتب للجميع؛ المشرف (ARIF أو مشرف مُدَّكِر) لحفّاظه المُسندين فقط (قيد MuddakirSupervision النشط). */
-export async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId: string): Promise<void> {
+/**
+ * المدير يكتب للجميع؛ والمشرف (ARIF أو مشرف مُدَّكِر) لحفّاظه المُسندين؛ والنائب في مدّة إنابته لحفّاظ الغائب،
+ * فيما يُسمح به للنائب وحده (`deputyMay`): التسميع والأخطاء والحضور وتأكيد الأسبوع.
+ */
+export async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId: string, { now = new Date(), deputyMay = false }: { now?: Date; deputyMay?: boolean } = {}): Promise<{ deputy: boolean }> {
   const actor = await db.user.findUnique({ where: { id: actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
-  if (caps.manage) return;
+  if (caps.manage) return { deputy: false };
   if (!caps.supervise) throw aerr("screenForSupervisor");
   const link = await db.muddakirSupervision.findFirst({
     where: { supervisorId: actorUserId, studentId, endedAt: null },
     select: { id: true },
   });
-  if (!link) throw aerr("notSupervisingThisHafiz");
+  if (link) return { deputy: false };
+  if (!(await deputyLinks(db, actorUserId, now, studentId)).length) throw aerr("notSupervisingThisHafiz");
+  if (!deputyMay) throw aerr("deputyLimited");
+  return { deputy: true };
 }
+
+export type MeetingAct = "HEARD" | "ERROR" | "HESITATION" | "UNMARK" | "PRESENT" | "ABSENT" | "EXCUSED" | "NONE" | "CONFIRM" | "REVERSE" | "TRACK" | "CYCLE";
+interface Doer { actorId: string; studentId: string; deputy: boolean }
+const MEETING_ACT = "MUDDAKIR_MEETING_ACT";
+
+/** يُسجَّل في كلّ عملٍ من قام به، وهل كان نائباً. */
+export const logMeeting = (db: Db, who: Doer, act: MeetingAct, detail: { page?: number; line?: number; n?: number } = {}) =>
+  emitEvent(db, { type: MEETING_ACT, subjectType: "Student", subjectId: who.studentId, actorId: who.actorId, payload: { act, deputy: who.deputy, ...detail } });
 
 /**
  * معرّفات حفّاظ الفاعل بصلاحيّات مُدَّكِر (تشمل الأدوار المُحصَّرة لا الأدوار العامّة وحدها، و١):
- * المدير/الإداريّ (manage/admin) ⟵ كلّ ملفّات مُدَّكِر؛ المشرف (supervise) ⟵ إسناداته النشطة فقط.
+ * المدير/الإداريّ (manage/admin) ⟵ كلّ ملفّات مُدَّكِر؛ المشرف (supervise) ⟵ إسناداته النشطة ومن ينوب عنهم اليوم.
  * `manager` = صلاحيّةُ إدارةٍ كاملة (الإداريّ يرى الكلّ لكنه ليس manager — إجراؤه بطلب).
  */
-async function hafizIdsFor(db: Db, actorUserId: string): Promise<{ ids: string[]; manager: boolean }> {
+async function hafizIdsFor(db: Db, actorUserId: string, now: Date): Promise<{ ids: string[]; manager: boolean }> {
   const actor = await db.user.findUnique({ where: { id: actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
@@ -88,8 +103,7 @@ async function hafizIdsFor(db: Db, actorUserId: string): Promise<{ ids: string[]
     const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...enrolled] } }, select: { studentId: true } });
     return { ids: profiles.map((p) => p.studentId), manager: caps.manage };
   }
-  const sups = await db.muddakirSupervision.findMany({ where: { supervisorId: actorUserId, endedAt: null }, select: { studentId: true } });
-  return { ids: sups.map((s) => s.studentId).filter((id) => enrolled.has(id)), manager: false };
+  return { ids: (await supervisedIds(db, actorUserId, now)).filter((id) => enrolled.has(id)), manager: false };
 }
 
 // ── نافذة اللقاء الأسبوعيّ (§٦): الأسبوع ينتهي بآخر يوم لقاءٍ ≤ اليوم، ويمتدّ ٧ أيّام إلى الوراء ──
@@ -170,18 +184,43 @@ async function namesOf(db: Db, studentIds: string[]): Promise<Map<string, string
   return new Map(rows.map((r) => [r.id, r.user.nameAsInId]));
 }
 
-export interface SupervisorDashboard { canManageAll: boolean; hafiz: HafizIndicators[] }
+export type MeetingStatus = "PRESENT" | "ABSENT" | "EXCUSED" | "NONE";
+export interface DashboardHafiz extends HafizIndicators {
+  attendance: MeetingStatus;
+  /** يراه بالإنابة: عمّن، وإلى متى. */
+  deputy: { name: string; until: string } | null;
+}
+/** `meetingOn`: يوم اللقاء الذي يُسجَّل حضوره، وهو آخر يوم لقاءٍ مضى أو اليوم. */
+export interface SupervisorDashboard { canManageAll: boolean; meetingOn: string; hafiz: DashboardHafiz[] }
+
+async function attendanceOf(db: Db, studentIds: string[], weekStart: string): Promise<(studentId: string) => MeetingStatus> {
+  const rows = await db.muddakirMeetingAttendance.findMany({ where: { studentId: { in: studentIds }, weekStart: dateVal(weekStart) }, select: { studentId: true, status: true } });
+  const by = new Map(rows.map((x) => [x.studentId, x.status as MeetingStatus]));
+  return (id) => by.get(id) ?? "NONE";
+}
+
+/** من ينوب هذا الفاعل عنهم اليوم، باسم المشرف الأصليّ. */
+async function deputyNames(db: Db, actorUserId: string, now: Date): Promise<Map<string, { name: string; until: string }>> {
+  const links = await deputyLinks(db, actorUserId, now);
+  if (!links.length) return new Map();
+  const people = new Map((await db.user.findMany({ where: { id: { in: links.map((l) => l.absentId) } }, select: { id: true, nameAsInId: true } })).map((u) => [u.id, u.nameAsInId]));
+  return new Map(links.map((l) => [l.studentId, { name: people.get(l.absentId) ?? "—", until: l.endsOn }]));
+}
 
 /** لوحة المشرف (§٦، بند ١): حفّاظه ومؤشّرات كلٍّ. المدير يرى الجميع. */
 export async function supervisorDashboard(actorUserId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<SupervisorDashboard> {
-  const { ids, manager } = await hafizIdsFor(db, actorUserId);
+  const { ids, manager } = await hafizIdsFor(db, actorUserId, now);
   const programId = await muddakirProgramId(db);
   const limitSetting = await getProgramSetting(programId, "monthlyExcuseLimit", db);
   const excuseLimit = typeof limitSetting === "number" && limitSetting > 0 ? limitSetting : null;
   const names = await namesOf(db, ids);
-  const hafiz = await Promise.all(ids.map((id) => indicatorsFor(db, id, names.get(id) ?? "—", now, excuseLimit)));
+  const { weekStart, weekEnd } = meetingWeek(now, await meetingDayOf(db, programId));
+  const [rows, attendance, deputies] = await Promise.all([
+    Promise.all(ids.map((id) => indicatorsFor(db, id, names.get(id) ?? "—", now, excuseLimit))), attendanceOf(db, ids, weekStart), deputyNames(db, actorUserId, now),
+  ]);
+  const hafiz = rows.map((h) => ({ ...h, attendance: attendance(h.studentId), deputy: manager ? null : deputies.get(h.studentId) ?? null }));
   hafiz.sort((a, b) => a.name.localeCompare(b.name, "ar"));
-  return { canManageAll: manager, hafiz };
+  return { canManageAll: manager, meetingOn: weekEnd, hafiz };
 }
 
 export interface HafizDetail {
@@ -200,6 +239,22 @@ export interface HafizDetail {
   stageProgress: StageProgress | null;                // ختام المرحلة (§٧): جاهزيّة السرد والوضع (null إن لم تُبذر بيانات المصحف)
   tathbit: TathbitSupervisorView | null;              // التثبيت (§١٢): الدرجة والمواضع المفاجئة (للمشرف فقط، تعديل ٣)
   indicators: HafizIndicators;
+  attendance: MeetingStatus;
+  deputy: { name: string; until: string } | null;     // يفتحه نائبٌ: ليس له إلّا التسميع والأخطاء والحضور والتأكيد
+  log: MeetingLogRow[];
+}
+
+/** عملٌ في لقاء الحافظ ومن قام به، الأحدث أوّلاً. */
+export interface MeetingLogRow { act: MeetingAct; page: number | null; line: number | null; n: number | null; by: string; deputy: boolean; at: string }
+
+const LOG_ROWS = 30;
+async function meetingLog(db: Db, studentId: string): Promise<MeetingLogRow[]> {
+  const rows = await db.event.findMany({ where: { type: MEETING_ACT, subjectType: "Student", subjectId: studentId }, orderBy: { createdAt: "desc" }, take: LOG_ROWS });
+  const people = new Map((await db.user.findMany({ where: { id: { in: rows.flatMap((x) => x.actorId ?? []) } }, select: { id: true, nameAsInId: true } })).map((u) => [u.id, u.nameAsInId]));
+  return rows.map((x) => {
+    const p = (x.payload ?? {}) as { act: MeetingAct; deputy?: boolean; page?: number; line?: number; n?: number };
+    return { act: p.act, page: p.page ?? null, line: p.line ?? null, n: p.n ?? null, by: people.get(x.actorId ?? "") ?? "—", deputy: !!p.deputy, at: x.createdAt.toISOString() };
+  });
 }
 
 /** عرض التثبيت للمشرف — يتضمّن المواضع المفاجئة (لا تصل الحافظ أبداً، تعديل ٣). */
@@ -216,7 +271,7 @@ export interface TathbitSupervisorView {
 
 /** تفصيل حافظٍ للقاء الأسبوعيّ (§٦، بند ٢): أوجه أسبوعه، مواضع العلاج، حالة الأسبوع وطلب المسار. */
 export async function supervisorHafizDetail(actorUserId: string, studentId: string, db: PrismaClient = prisma, now: Date = new Date()): Promise<HafizDetail> {
-  await assertCanActOnHafiz(db, actorUserId, studentId);
+  const { deputy } = await assertCanActOnHafiz(db, actorUserId, studentId, { now, deputyMay: true });
   await applyDueTrackChange(db, studentId, makkahDayDate(now));
   const profile = await db.muddakirProfile.findUnique({ where: { studentId } });
   if (!profile) throw verr("hafizNotEnrolledInMuddakir");
@@ -260,6 +315,9 @@ export async function supervisorHafizDetail(actorUserId: string, studentId: stri
     stageProgress,
     tathbit,
     indicators,
+    attendance: (await attendanceOf(db, [studentId], weekStart))(studentId),
+    deputy: deputy ? (await deputyNames(db, actorUserId, now)).get(studentId) ?? null : null,
+    log: await meetingLog(db, studentId),
   };
 }
 
@@ -333,11 +391,35 @@ export async function raiseHafizDegree(args: { actorUserId: string; studentId: s
 
 // ═══════════════ الكتابات ═══════════════
 
+const meetingDoer = async (db: Db, a: { actorUserId: string; studentId: string }, now: Date, deputyMay: boolean): Promise<Doer> =>
+  ({ actorId: a.actorUserId, studentId: a.studentId, ...(await assertCanActOnHafiz(db, a.actorUserId, a.studentId, { now, deputyMay })) });
+
+const MEETING_STATUS: readonly unknown[] = ["PRESENT", "ABSENT", "EXCUSED", "NONE"];
+
+/** حضور لقاء الأسبوع: المشرف لحفّاظه، والنائب لمن ينوب عنهم، والمدير لأيّ حافظ. لا أثر له على النقاط. */
+export async function setMeetingAttendance(args: { actorUserId: string; studentId: string; status: unknown }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ status: MeetingStatus }> {
+  const who = await meetingDoer(db, args, now, true);
+  if (!MEETING_STATUS.includes(args.status)) throw verr("noChangeRequested");
+  if (!(await activeHafizIds(db)).has(args.studentId)) throw verr("hafizNotEnrolledInMuddakir");
+  const status = args.status as MeetingStatus;
+  const { weekStart } = meetingWeek(now, await meetingDayOf(db, await muddakirProgramId(db)));
+  await db.$transaction(async (tx) => {
+    const key = { studentId: args.studentId, weekStart: dateVal(weekStart) };
+    const was = await tx.muddakirMeetingAttendance.findUnique({ where: { studentId_weekStart: key }, select: { status: true } });
+    if ((was?.status ?? "NONE") === status) return;
+    const set = { status, markedBy: args.actorUserId, markedAt: now };
+    await tx.muddakirMeetingAttendance.upsert({ where: { studentId_weekStart: key }, create: { ...key, ...set }, update: set });
+    await logMeeting(tx, who, status);
+  });
+  return { status };
+}
+
 /** يسمّع المشرف وجهاً (§٤٫٢/§٦): IN_RIBAT → HEARD، ثمّ IN_REVIEW إن تجاوز نافذة الربط. */
 export async function markHeard(args: { actorUserId: string; studentId: string; page: number }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ heard: boolean }> {
-  await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
+  const who = await meetingDoer(db, args, now, true);
   const ok = await markFaceHeard(db, args.studentId, args.page, args.actorUserId, now);
   if (ok) {
+    await logMeeting(db, who, "HEARD", { page: args.page });
     const profile = await db.muddakirProfile.findUnique({ where: { studentId: args.studentId }, select: { track: true } });
     const settings = await loadDayEngineSettings(db);
     await transitionReviewStates(db, args.studentId, makkahDayDate(now), profile?.track ?? 1, settings);
@@ -347,13 +429,14 @@ export async function markHeard(args: { actorUserId: string; studentId: string; 
 
 /** يسجّل المشرف موضع خطأٍ (§٤٫٤/§٦): الصفحة + السطر من MushafLine، مصدره SUPERVISOR. idempotent. */
 export async function recordSupervisorError(args: { actorUserId: string; studentId: string; page: number; lineNo: number }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ recorded: boolean }> {
-  await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
+  const who = await meetingDoer(db, args, now, true);
   if (!Number.isInteger(args.page) || !Number.isInteger(args.lineNo)) throw verr("invalidPosition");
   const line = await db.mushafLine.findUnique({ where: { page_lineNo: { page: args.page, lineNo: args.lineNo } }, select: { page: true } });
   if (!line) throw verr("positionNotInMushaf");
   const exists = await db.muddakirError.findFirst({ where: { studentId: args.studentId, page: args.page, lineNo: args.lineNo, resolvedAt: null }, select: { id: true } });
   if (!exists) {
     await db.muddakirError.create({ data: { studentId: args.studentId, page: args.page, lineNo: args.lineNo, source: MuddakirErrorSource.SUPERVISOR, openedOn: dateVal(makkahDayDate(now)), recordedById: args.actorUserId } });
+    await logMeeting(db, who, "ERROR", { page: args.page, line: args.lineNo });
   }
   return { recorded: true };
 }
@@ -363,7 +446,7 @@ export async function recordSupervisorError(args: { actorUserId: string; student
  * الحافظ) وeffectiveFrom = الغد بتوقيت مكّة، فيُطبَّق من يومه (applyDueTrackChange).
  */
 export async function approveTrackChange(args: { actorUserId: string; studentId: string; track?: number }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ pendingTrack: number; effectiveFrom: string }> {
-  await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
+  const who = await meetingDoer(db, args, now, false);
   const programId = await muddakirProgramId(db);
   let track = args.track;
   if (track == null) track = (await latestTrackRequest(db, args.studentId))?.track;
@@ -372,14 +455,16 @@ export async function approveTrackChange(args: { actorUserId: string; studentId:
   if (!tracks.includes(track)) throw verr("trackNotAllowed");
   const effectiveFrom = dayShift(makkahDayDate(now), 1); // الغد بتوقيت مكّة
   await db.muddakirProfile.update({ where: { studentId: args.studentId }, data: { pendingTrack: track, effectiveFrom: dateVal(effectiveFrom) } });
+  await logMeeting(db, who, "TRACK", { n: track });
   return { pendingTrack: track, effectiveFrom };
 }
 
 /** يعدّل المشرف دورة المراجعة لحافظه (§٤٫٣/§٦) — عددٌ موجب. */
 export async function setReviewCycleDays(args: { actorUserId: string; studentId: string; days: number }, db: PrismaClient = prisma): Promise<{ reviewCycleDays: number }> {
-  await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
+  const who = await meetingDoer(db, args, new Date(), false);
   if (!Number.isInteger(args.days) || args.days < 1) throw verr("reviewCyclePositiveInt");
   await db.muddakirProfile.update({ where: { studentId: args.studentId }, data: { reviewCycleDays: args.days } });
+  await logMeeting(db, who, "CYCLE", { n: args.days });
   return { reviewCycleDays: args.days };
 }
 
@@ -402,13 +487,14 @@ export interface ConfirmWeekResult { weekId: string; heardCount: number }
  * الإدارة. اليوم الذي لم ينتهِ يُقيَّد حين يُحسم. والتأكيد الثاني لا يكرّر، وما تغيّر سببه يُعكس.
  */
 export async function confirmWeekRegularity(args: { actorUserId: string; studentId: string }, db: PrismaClient = prisma, now: Date = new Date()): Promise<ConfirmWeekResult> {
-  await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
+  const who = await meetingDoer(db, args, now, true);
   const { weekStart } = meetingWeek(now, await meetingDayOf(db, await muddakirProgramId(db)));
   const heardAt = { gte: makkahDayBounds(weekStart).start, lt: makkahDayBounds(dayShift(weekStart, 6)).end };
   return db.$transaction(async (tx) => {
     const weekId = await ensureWeek(tx, args.studentId, weekStart);
     const heardCount = await tx.muddakirFace.count({ where: { studentId: args.studentId, heardAt } });
     await tx.muddakirWeek.update({ where: { id: weekId }, data: { regularityConfirmedAt: now, confirmedById: args.actorUserId, heardCount } });
+    await logMeeting(tx, who, "CONFIRM", { n: heardCount });
     await settleDaily(tx, args.studentId, now, args.actorUserId);
     await emitEvent(tx, { type: "MUDDAKIR_WEEK_CONFIRMED", subjectType: "Student", subjectId: args.studentId, actorId: args.actorUserId, payload: { weekId, weekStart, heardCount } });
     return { weekId, heardCount };
@@ -420,7 +506,7 @@ export async function confirmWeekRegularity(args: { actorUserId: string; student
  * يُعلَّم معكوساً (reversedAt) ويُنشَر قيدٌ تعويضيٌّ بالقيمة المعاكسة (لا حذف)، ويُفكّ تأكيد الأسبوع.
  */
 export async function reverseWeekGrants(args: { actorUserId: string; studentId: string }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ reversed: number }> {
-  await assertCanActOnHafiz(db, args.actorUserId, args.studentId);
+  const who = await meetingDoer(db, args, now, false);
   const programId = await muddakirProgramId(db);
   const meetingDay = await meetingDayOf(db, programId);
   const { weekStart } = meetingWeek(now, meetingDay);
@@ -439,6 +525,7 @@ export async function reverseWeekGrants(args: { actorUserId: string; studentId: 
       await emitEvent(tx, { type: "POINTS_REVERSED_AUTO", subjectType: "Student", subjectId: args.studentId, actorId: args.actorUserId, payload: { reversedGrantId: g.id, eventType: g.eventType, amount: -orig.amount, compensationTxnId: comp.id } });
     }
     await tx.muddakirWeek.update({ where: { id: week.id }, data: { regularityConfirmedAt: null, confirmedById: null } });
+    await logMeeting(tx, who, "REVERSE");
     return { reversed: grants.length + (await reverseDailyWeek(tx, args.studentId, weekStart, args.actorUserId)) };
   });
 }

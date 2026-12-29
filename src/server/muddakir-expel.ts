@@ -94,7 +94,7 @@ async function planOf(tx: Tx, studentId: string) {
   await find("MuddakirProfile", "enrolment");
   await find("MuddakirDay", "days");
   await find("MuddakirDayFace", "days", { dayId: { in: idsOf("MuddakirDay") } });
-  for (const m of ["MuddakirWardDay", "MuddakirWeek", "MuddakirEvent", "MuddakirDegreeRaise"]) await find(m, "days");
+  for (const m of ["MuddakirWardDay", "MuddakirWeek", "MuddakirMeetingAttendance", "MuddakirEvent", "MuddakirDegreeRaise"]) await find(m, "days");
   take("Attendance", "days", attendance.filter((a) => a.ours));
   await find("MuddakirFace", "pages");
   await find("MuddakirError", "errors");
@@ -104,7 +104,7 @@ async function planOf(tx: Tx, studentId: string) {
   take("MushafReview", "errors", reviews.filter((r) => !marks.some((m) => !MARK_SOURCES.includes(m.source) && m.surah === r.surah && m.ayah === r.ayah && m.word === r.word)));
   await find("MuddakirRecitation", "tests");
   take("Certificate", "tests", (await tx.certificate.findMany({ where: mine, select: { id: true, template: true } })).filter((x) => x.template.startsWith("MUDDAKIR")));
-  for (const m of ["MuddakirSupervision", "MuddakirListening", "MuddakirAdminRequest"]) await find(m, "people");
+  for (const m of ["MuddakirSupervision", "MuddakirDeputy", "MuddakirListening", "MuddakirAdminRequest"]) await find(m, "people");
   await find("MuddakirAdminRequest", "people", { OR: [{ payload: { path: ["studentId"], equals: studentId } }, { payload: { path: ["userId"], equals: userId } }] });
   await find("MuddakirListener", "people", { userId });
   for (const m of ["QuranDayAttendance", "QuranDayTurn", "QuranDayApology", "QuranDaySuspension", "QuranDayEvent"]) await find(m, "quran");
@@ -221,6 +221,7 @@ export async function expelForever(actor: Actor, input: { studentId: string; typ
     for (const model of ["Message", "QuranDaySuspension", "AuditLog"]) for (const ids of chunks([...(doomed.get(model)?.keys() ?? [])])) await tx.messageRead.deleteMany({ where: { messageId: { in: ids } } });
     if (wipe) {
       await tx.muddakirSupervision.updateMany({ where: { supervisorId: user.id, endedAt: null }, data: { endedAt: now } });
+      await tx.muddakirDeputy.updateMany({ where: { deputyId: user.id, cancelledAt: null }, data: { cancelledAt: now, cancelledBy: actor.id } });
       for (const id of giveBack) await tx.marketItem.updateMany({ where: { id, stock: { not: null } }, data: { stock: { increment: 1 } } });
       for (const p of await tx.phoneInvite.findMany({ where: { studentIds: { has: studentId } } })) {
         const studentIds = p.studentIds.filter((x) => x !== studentId);

@@ -8,7 +8,8 @@ import { assertCanRecordListening, setUnitErrors, type SetUnitErrorsResult } fro
 import { aerr, verr } from "./errors";
 import { canExamine } from "./examiner-eligibility";
 import { isExaminerCapable, muddakirCaps } from "./muddakir-staff";
-import { assertCanActOnHafiz } from "./muddakir-supervisor";
+import { supervisedIds } from "./muddakir-scope";
+import { assertCanActOnHafiz, logMeeting } from "./muddakir-supervisor";
 import { day, lineOf, setMark } from "./mushaf-mark-store";
 
 // ═══════════════ مواضع الأخطاء على المصحف (بند ١٢) ═══════════════
@@ -53,7 +54,7 @@ export async function markRecitation(a: ReciteMarkInput, db: PrismaClient = pris
 
 /** «خطأ» يفتح موضع علاجٍ بمصدر المشرف كما كان يُدخل بالصفحة والسطر، وإزالته تلغي ما فتحته هذه الضغطة. */
 export async function markMeeting(a: { actorId: string; studentId: string; pos: MushafPos; line: number; kind: MarkKind | null }, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
-  await assertCanActOnHafiz(db, a.actorId, a.studentId);
+  const { deputy } = await assertCanActOnHafiz(db, a.actorId, a.studentId, { now, deputyMay: true });
   const date = makkahDayDate(now);
   const page = pageOf(a.pos.surah, a.pos.ayah);
   const lineNo = await lineOf(db, page, a.pos, a.line);
@@ -69,6 +70,7 @@ export async function markMeeting(a: { actorId: string; studentId: string; pos: 
       else if (await tx.mushafMark.count({ where: { refId: open.id } })) refId = open.id;
     }
     await setMark(tx, { studentId: a.studentId, source: "MUDDAKIR", refId, date, recordedBy: a.actorId, pos: a.pos, kind: a.kind });
+    await logMeeting(tx, { actorId: a.actorId, studentId: a.studentId, deputy }, a.kind ?? "UNMARK", { page, line: lineNo });
     if (was?.refId && was.refId !== refId && !(await tx.mushafMark.count({ where: { refId: was.refId, removedAt: null } })))
       await tx.muddakirError.deleteMany({ where: { id: was.refId, openedOn: day(date), cleanSessions: 0, resolvedAt: null } });
   });
@@ -96,7 +98,7 @@ export async function assertCanSeeMarks(actor: { id: string; roles: Role[] }, st
   if (hafiz) {
     const caps = await muddakirCaps(db, actor);
     if (caps.manage || caps.admin) return;
-    if (caps.supervise && (await db.muddakirSupervision.findFirst({ where: { supervisorId: actor.id, studentId, endedAt: null }, select: { id: true } }))) return;
+    if (caps.supervise && (await supervisedIds(db, actor.id)).includes(studentId)) return;
     if (await isExaminerCapable(db, actor.id)) return;
   }
   // مختبِر الحصاد: من ليس معلّمَ الطالب ولا عريفَه (م١)، وهو من يسجّل أخطاءه.

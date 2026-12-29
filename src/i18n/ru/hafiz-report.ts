@@ -73,4 +73,7 @@ export const hafizReportRu: Record<HafizReportKey, string> = {
   supNow: "С {from} по настоящее время",
   supSpan: "С {from} по {to}",
   raise: "Переведён со ступени {a} на {b}",
+  metPRESENT: "Был на встрече",
+  metABSENT: "Не был на встрече",
+  metEXCUSED: "Отсутствовал по уважительной причине",
 };

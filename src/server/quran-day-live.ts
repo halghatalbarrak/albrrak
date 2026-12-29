@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { distribute, foldHizb, isClosed, liveMarks, mayVisit, nextSegment, type QuranDayType, type Waiting } from "@/lib/muddakir";
 import { aerr, verr } from "./errors";
 import { activeHafizIds } from "./muddakir-profile";
+import { supervisedIds } from "./muddakir-scope";
 import { openQuranDay } from "./quran-day";
 import { memorizedHizb } from "./quran-day-memorized";
 
@@ -128,11 +129,11 @@ export type LiveAction =
   | { action: "send"; studentId: string; listenerId: string }
   | { action: "end"; studentId: string };
 
-/** حفّاظ المشرف وحدهم؛ وللمدير الكلّ. */
+/** حفّاظ المشرف ومن ينوب عنهم اليوم؛ وللمدير الكلّ. */
 async function mineOf(db: Db, actor: LiveActor): Promise<(id: string) => boolean> {
   if (actor.manage) return () => true;
-  const rows = await db.muddakirSupervision.findMany({ where: { supervisorId: actor.id, endedAt: null }, select: { studentId: true } });
-  return (id) => rows.some((r) => r.studentId === id);
+  const ids = new Set(await supervisedIds(db, actor.id));
+  return (id) => ids.has(id);
 }
 
 export function parseLiveAction(raw: unknown): LiveAction {

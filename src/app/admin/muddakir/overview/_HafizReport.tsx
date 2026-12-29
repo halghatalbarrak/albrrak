@@ -138,7 +138,7 @@ export function HafizReportView({ id }: { id: string }) {
       <section>
         <h2>{t("weeksTitle")}</h2>
         {r.weeks.length === 0 ? none : (
-          <ul className={j.rows}>{r.weeks.map((w) => <li key={w.from}><b>{f("weekFrom", { date: day(w.from) })}</b><br /><span className={j.muted}>{f("weekHeard", { n: n(w.heard) })} · </span><span className={w.confirmed ? j.good : j.muted}>{t(w.confirmed ? "weekOk" : "weekNo")}</span></li>)}</ul>
+          <ul className={j.rows}>{r.weeks.map((w) => <li key={w.from}><b>{f("weekFrom", { date: day(w.from) })}</b><br /><span className={j.muted}>{f("weekHeard", { n: n(w.heard) })} · </span><span className={w.confirmed ? j.good : j.muted}>{t(w.confirmed ? "weekOk" : "weekNo")}</span>{w.attendance && <span className={w.attendance === "ABSENT" ? j.bad : j.muted}> · {t(`met${w.attendance}`)}</span>}</li>)}</ul>
         )}
       </section>
 

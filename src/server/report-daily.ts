@@ -4,6 +4,7 @@ import { makkahDayStart, makkahDayDate } from "@/lib/makkah-day";
 import { CIRCLES_MODE, enrolledIn } from "./admin-modes";
 import { classCalendar } from "./class-days";
 import { approvedLeaves } from "./leave";
+import { supervisedIds } from "./muddakir-scope";
 import { suspendedDays } from "./quran-day-suspension";
 
 // ─── حلقات اليوم ─────────────────────────────────────────────────────────────
@@ -174,12 +175,7 @@ export async function getMuddakirReport(
 ): Promise<MuddakirDailyReport> {
   const dayDate = makkahDayStart(new Date(`${date}T12:00:00+03:00`));
 
-  const supervisions = await db.muddakirSupervision.findMany({
-    where: { supervisorId: supervisorUserId, endedAt: null },
-    select: { studentId: true },
-  });
-
-  const studentIds = supervisions.map((s) => s.studentId);
+  const studentIds = await supervisedIds(db, supervisorUserId);
   if (studentIds.length === 0) return { kind: "muddakir", date, total: 0, completed: 0, rows: [] };
 
   const [suspended, students, days] = await Promise.all([
@@ -224,6 +220,5 @@ export function reportToday(): string {
 }
 
 export async function isActiveMuddakirSupervisor(userId: string, db: PrismaClient = prisma): Promise<boolean> {
-  const count = await db.muddakirSupervision.count({ where: { supervisorId: userId, endedAt: null } });
-  return count > 0;
+  return (await supervisedIds(db, userId)).length > 0;
 }

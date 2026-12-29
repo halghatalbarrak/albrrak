@@ -73,4 +73,7 @@ export const hafizReportEn: Record<HafizReportKey, string> = {
   supNow: "Since {from}",
   supSpan: "From {from} to {to}",
   raise: "Raised from degree {a} to {b}",
+  metPRESENT: "Attended the meeting",
+  metABSENT: "Missed the meeting",
+  metEXCUSED: "Excused from the meeting",
 };

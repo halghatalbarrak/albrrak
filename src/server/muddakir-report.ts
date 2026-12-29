@@ -31,7 +31,7 @@ export interface HafizReport {
   ward: { degree: number; dailyJuz: number; khatmat: number; raises: { on: string; from: number; to: number }[] } | null;
   errors: { open: { page: number; line: number; source: MuddakirErrorSource; on: string }[]; resolved: number };
   recitations: { id: string; on: string | null; kind: MuddakirRecitationKind; stage: number; passed: boolean; examiner: string | null }[];
-  weeks: { from: string; heard: number; confirmed: boolean }[];
+  weeks: { from: string; heard: number; confirmed: boolean; attendance: "PRESENT" | "ABSENT" | "EXCUSED" | null }[];
   supervisors: { name: string; from: string; to: string | null }[];
 }
 
@@ -41,7 +41,7 @@ export async function getHafizReport(studentId: string, db: PrismaClient = prism
     db.muddakirProfile.findUnique({ where: { studentId } }),
   ]);
   if (!student || !profile) throw verr("hafizNotEnrolledInMuddakir");
-  const [spans, days, position, faces, errors, recitations, weeks, supervisions, raises, ward] = await Promise.all([
+  const [spans, days, position, faces, errors, recitations, weeks, supervisions, raises, ward, meetings] = await Promise.all([
     enrollmentSpans(db, studentId),
     hafizDays(studentId, null, db, now),
     getHafizPosition(studentId, db),
@@ -52,6 +52,7 @@ export async function getHafizReport(studentId: string, db: PrismaClient = prism
     db.muddakirSupervision.findMany({ where: { studentId }, orderBy: { startedAt: "desc" }, select: { supervisorId: true, startedAt: true, endedAt: true } }),
     db.muddakirDegreeRaise.findMany({ where: { studentId }, orderBy: { createdAt: "desc" }, select: { createdAt: true, fromDegree: true, toDegree: true } }),
     profile.phase === MuddakirPhase.MEMORIZE ? null : getWardView(studentId, db, now),
+    db.muddakirMeetingAttendance.findMany({ where: { studentId, status: { not: "NONE" } }, select: { weekStart: true, status: true } }),
   ]);
   const people = await db.user.findMany({ where: { id: { in: [...supervisions.map((x) => x.supervisorId), ...recitations.map((r) => r.examinerId)] } }, select: { id: true, nameAsInId: true } });
   const nameOf = new Map(people.map((p) => [p.id, p.nameAsInId]));
@@ -81,7 +82,10 @@ export async function getHafizReport(studentId: string, db: PrismaClient = prism
     ward: ward && ward.active ? { degree: ward.degreeNo, dailyJuz: ward.dailyJuz, khatmat: ward.cumulativeKhatmat, raises: raises.map((r) => ({ on: makkahDayDate(r.createdAt), from: r.fromDegree, to: r.toDegree })) } : null,
     errors: { open: errors.filter((e) => !e.resolvedAt).map((e) => ({ page: e.page, line: e.lineNo, source: e.source, on: isoOf(e.openedOn) })), resolved: errors.filter((e) => e.resolvedAt).length },
     recitations: recitations.map((r) => ({ id: r.id, on: r.isLegacy ? null : isoOf(r.recitedOn), kind: r.kind, stage: r.stage, passed: r.passed, examiner: r.isLegacy ? null : nameOf.get(r.examinerId) ?? DELETED_PERSON })),
-    weeks: weeks.map((w) => ({ from: isoOf(w.weekStart), heard: w.heardCount, confirmed: !!w.regularityConfirmedAt })),
+    weeks: [...new Set([...weeks, ...meetings].map((w) => isoOf(w.weekStart)))].sort().reverse().map((from) => {
+      const w = weeks.find((x) => isoOf(x.weekStart) === from), met = meetings.find((x) => isoOf(x.weekStart) === from);
+      return { from, heard: w?.heardCount ?? 0, confirmed: !!w?.regularityConfirmedAt, attendance: (met?.status ?? null) as "PRESENT" | "ABSENT" | "EXCUSED" | null };
+    }),
     supervisors: supervisions.map((x) => ({ name: nameOf.get(x.supervisorId) ?? DELETED_PERSON, from: makkahDayDate(x.startedAt), to: x.endedAt && makkahDayDate(x.endedAt) })),
   };
 }

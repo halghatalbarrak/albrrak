@@ -4,6 +4,7 @@ import { GuardianLinkStatus, Role, type Prisma, type PrismaClient } from "@prism
 import { prisma } from "@/lib/prisma";
 import { canSubstitute } from "./circle-substitute";
 import { aerr } from "./errors";
+import { supervisedIds } from "./muddakir-scope";
 import { muddakirCaps } from "./muddakir-staff";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -35,11 +36,11 @@ export async function assertReadsKhatm(reader: { id: string; roles: Role[] }, id
     db.student.findMany({ where: { id: { in: ids }, userId: reader.id }, select: { id: true } }),
     db.enrollment.findMany({ where: { ...mine, ...enrolledIn("circles"), circle: { teachers: { some: { teacherId: reader.id, endedAt: null } } } }, select: { studentId: true } }),
     db.guardianLink.findMany({ where: { ...mine, guardianId: reader.id, status: { not: GuardianLinkStatus.UNLINKED } }, select: { studentId: true } }),
-    db.muddakirSupervision.findMany({ where: { ...mine, supervisorId: reader.id, endedAt: null }, select: { studentId: true } }),
+    supervisedIds(db, reader.id),
     muddakirCaps(db, reader),
   ]);
   const huffaz = caps.manage || caps.admin ? await db.muddakirProfile.findMany({ where: mine, select: { studentId: true } }) : [];
-  const allowed = new Set([...own.map((s) => s.id), ...[...taught, ...guarded, ...supervised, ...huffaz].map((x) => x.studentId)]);
+  const allowed = new Set([...own.map((s) => s.id), ...supervised, ...[...taught, ...guarded, ...huffaz].map((x) => x.studentId)]);
   for (const id of ids) if (!allowed.has(id) && !(await canReadStudent(reader, id, all, db))) throw aerr("studentOutOfScope");
 }
 

@@ -15,6 +15,7 @@ import { computeAge } from "./age-policy";
 
 import { resumeEnrollment, suspendEnrollment } from "./enrollment";
 import { emitEvent } from "./events";
+import { supervisedIds } from "./muddakir-scope";
 import { isSupervisorCapable } from "./muddakir-staff";
 import { verr, aerr } from "./errors";
 import { closeProgramHistory, recordProgramEntry } from "./program-placement";
@@ -344,11 +345,10 @@ export async function listSupervisorsWithLoad(db: PrismaClient = prisma): Promis
     .sort((a, b) => a.name.localeCompare(b.name, "ar"));
 }
 
-/** حفّاظ مشرفٍ معيّن (للقراءة فقط في عرض المشرف). */
+/** حفّاظ مشرفٍ معيّن، ومن ينوب عنهم اليوم (للقراءة فقط في عرض المشرف). */
 export async function listHafizForSupervisor(supervisorId: string, db: PrismaClient = prisma): Promise<HafizRow[]> {
-  const sups = await db.muddakirSupervision.findMany({ where: { supervisorId, endedAt: null }, select: { studentId: true } });
-  const enrolled = await enrolledHafizIds(db);
-  return hafizRows(db, [...new Set(sups.map((s) => s.studentId))].filter((id) => enrolled.has(id)));
+  const [ids, enrolled] = await Promise.all([supervisedIds(db, supervisorId), enrolledHafizIds(db)]);
+  return hafizRows(db, ids.filter((id) => enrolled.has(id)));
 }
 
 /** يغيّر وضع الحافظ (ACTIVE ↔ REVIEW_ONLY) — صلاحيّة الإدارة. */

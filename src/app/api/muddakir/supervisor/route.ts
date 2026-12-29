@@ -8,6 +8,7 @@ import {
   raiseHafizDegree,
   recordSupervisorError,
   reverseWeekGrants,
+  setMeetingAttendance,
   setReviewCycleDays,
   supervisorDashboard,
   supervisorHafizDetail,
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const actor = await requireMuddakir(req, "supervise");
-    const b = (await req.json()) as { action?: unknown; studentId?: unknown; page?: unknown; lineNo?: unknown; track?: unknown; days?: unknown; mode?: unknown };
+    const b = (await req.json()) as { action?: unknown; studentId?: unknown; page?: unknown; lineNo?: unknown; track?: unknown; days?: unknown; mode?: unknown; status?: unknown };
     if (typeof b.studentId !== "string") throw verr("hafizRequired");
     const studentId = b.studentId;
 
@@ -44,6 +45,8 @@ export async function POST(req: Request) {
       case "recordError":
         if (typeof b.page !== "number" || typeof b.lineNo !== "number") throw verr("pageAndLineRequired");
         return Response.json(await recordSupervisorError({ actorUserId: actor.id, studentId, page: b.page, lineNo: b.lineNo }));
+      case "attend":
+        return Response.json(await setMeetingAttendance({ actorUserId: actor.id, studentId, status: b.status }));
       case "confirmWeek":
         return Response.json(await confirmWeekRegularity({ actorUserId: actor.id, studentId }));
       case "reverseWeek":

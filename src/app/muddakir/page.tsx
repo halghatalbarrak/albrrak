@@ -32,6 +32,7 @@ import { KhatmCard } from "@/components/Khatm";
 import { MushafButton } from "@/components/mushaf/MushafButton";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { QuranDayMine } from "@/components/QuranDayMine";
+import { DeputyNotices } from "@/components/DeputyNotices";
 import { QuranDayTurn } from "@/components/QuranDayTurn";
 import css from "./hafiz.module.css";
 import type { TilawaLineMap } from "@/lib/muddakir/tilawa-line-lookup";
@@ -192,7 +193,7 @@ export default function MuddakirHafizPage() {
   const shell = (children: React.ReactNode, after?: React.ReactNode) => (
     <div className={css.theme}>
       <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir" noHero={status === "suspended"} title={t("programName")} headerExtra={<OnlineState online={online} />}>
-        <QuranDayTurn />{children}<PointsLink /><BaydarLink /><SimpleScreenLink />{after}
+        <DeputyNotices /><QuranDayTurn />{children}<PointsLink /><BaydarLink /><SimpleScreenLink />{after}
       </AppShell>
     </div>
   );

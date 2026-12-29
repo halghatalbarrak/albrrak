@@ -43,6 +43,7 @@ export { circlesListEn as circlesList } from "./circles-list";
 export { usersListEn as usersList } from "./users-list";
 export { listsEn as lists } from "./lists";
 export { substitutesEn as substitutes } from "./substitutes";
+export { deputiesEn as deputies } from "./deputies";
 export { khatmEn as khatm } from "./khatm";
 export { holidaysEn as holidays } from "./holidays";
 export { loginLinksEn as loginLinks } from "./login-links";

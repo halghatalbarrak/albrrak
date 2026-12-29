@@ -142,4 +142,5 @@ export const navRu: Record<NavKey, string> = {
   tabMuddakirExaminers: "Экзаменаторы",
   tabMuddakirProgram: "Программа",
   tabMuddakirTilawa: "Помощник чтения",
+  tabMuddakirDeputies: "Временная замена",
 };
