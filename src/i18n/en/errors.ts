@@ -609,4 +609,13 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   depOverlap: "A hafiz already has another deputy in this period.",
   depAbsentToo: "A supervisor is both absent and a deputy in this period. End the other cover first.",
   depNotFound: "The cover was not found.",
+  trialNotFound: "This hafiz has no active trial period.",
+  trialExists: "This hafiz has already had a trial period.",
+  trialDaysRange: "The period is 14 to 90 days.",
+  trialCompanionInvalid: "The companion must be an earlier hafiz of the same gender, not in a trial period and not suspended.",
+  trialLetterLong: "The letter is longer than 1000 characters.",
+  trialAnswerInvalid: "Choose: comfortable, medium or heavy.",
+  trialAudioRequired: "Choose the audio file.",
+  trialAudioType: "Upload the audio as mp3 or m4a.",
+  trialAudioSize: "The audio is larger than 4 MB.",
 };

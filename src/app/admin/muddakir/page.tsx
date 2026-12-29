@@ -8,6 +8,7 @@ import { Arrow } from "@/components/ui/Arrow";
 import { AppShell, Modal, Skeleton, ui } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { DeputyNotices } from "@/components/DeputyNotices";
+import { TrialAlerts } from "@/components/Trial";
 import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -105,7 +106,7 @@ export default function MuddakirAdminPage() {
   return (
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/admin/muddakir"
       title={t("adminTitle")} crumbs={[{ label: t("crumbHome"), href: "/" }, { label: t("crumbAdmin") }, { label: t("adminTitle") }]}>
-      <DeputyNotices />
+      <DeputyNotices /><TrialAlerts />
       {msg && <p role={msg.bad ? "alert" : "status"} className={msg.bad ? c.error : c.note} style={{ marginBottom: 12 }}>{msg.text}</p>}
       {status === "error" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {!data ? status === "loading" && <Skeleton height={320} /> : (

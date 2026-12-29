@@ -5,6 +5,7 @@ import { read as xlsxRead, utils as xlsxUtils } from "xlsx";
 import { requireMuddakir } from "@/server/muddakir-staff";
 import { enrollInMuddakir } from "@/server/muddakir-enrollment";
 import { setStartPosition } from "@/server/muddakir-position";
+import { endTrial } from "@/server/muddakir-trial-period";
 import { assertMinAge13, findStudentIdByPhone, checkSupervisorCapacity } from "@/server/muddakir-legacy";
 import { errorResponse, errorText } from "@/server/http";
 import { verr } from "@/server/errors";
@@ -102,6 +103,7 @@ export async function POST(req: Request) {
           continue;
         }
         await enrollInMuddakir({ studentId, actorId: actor.id, track: parsed.track, supervisorId: parsed.supervisorId });
+        if ((parsed.stage ?? 1) > 1 || (parsed.startPage ?? 1) > 1) await endTrial(studentId, actor.id); // حافظٌ قديم، ليس مستجدّاً
         await setStartPosition({ studentId, actorId: actor.id, fromNas: FROM_NAS.includes(parsed.direction), stage: parsed.stage, page: parsed.startPage });
         saved++;
         results.push({ row: i + 2, name: "✓", status: "ok" });

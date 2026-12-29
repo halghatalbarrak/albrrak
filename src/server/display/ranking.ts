@@ -2,6 +2,7 @@ import { type Prisma, type PrismaClient, type ProgramKey } from "@prisma/client"
 
 import { prisma } from "@/lib/prisma";
 import { enrolledIn } from "../admin-modes";
+import { inTrialIds } from "../muddakir-trial-period";
 
 // ═══════════════ ترتيب الطلاب بالنقاط (ش٢) ═══════════════
 //
@@ -19,10 +20,11 @@ export interface RankRow { studentId: string; name: string; circle: string | nul
 const PAUSED_HAFIZ: Prisma.EnrollmentWhereInput = { suspendedAt: { not: null }, program: { key: "MUDDAKIR" } };
 
 async function rankBy(filter: Prisma.EnrollmentWhereInput, db: PrismaClient, limit?: number): Promise<RankRow[]> {
-  const enrolls = await db.enrollment.findMany({
+  const [all, trial] = await Promise.all([db.enrollment.findMany({
     where: { endedAt: null, ...filter, NOT: PAUSED_HAFIZ, student: { user: { isActive: true } } },
     select: { studentId: true, circle: { select: { nameAr: true } }, student: { select: { user: { select: { nameAsInId: true } } } } },
-  });
+  }), inTrialIds(db)]);
+  const enrolls = all.filter((e) => !trial.has(e.studentId)); // المستجدّ لا يظهر في الترتيب، ونقاطه كالمعتاد (§٢٠)
   const ids = enrolls.map((e) => e.studentId);
   if (!ids.length) return [];
   const sums = await db.pointTransaction.groupBy({ by: ["studentId"], where: { studentId: { in: ids } }, _sum: { amount: true } });

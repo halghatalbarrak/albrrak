@@ -14,6 +14,7 @@ const PUBLIC_ROUTES = new Set([
   "tv/route.ts",                    // تلفاز البيت: رمزه السرّيّ في الترويسة، ولا يعرض شيئاً حتى يربطه وليّ الأمر
   "registration-options/route.ts",  // قوائم نموذج القيد — قراءة عامّة بلا بيانات حساسة
   "verify/[token]/route.ts",        // تحقّق الشهادة — token عامّ بلا معرّفات داخلية
+  "muddakir/trial/welcome/[id]/route.ts", // صوت الشيخ لوسم <audio> (لا ترويسة معه): معرّفٌ عشوائيّ، ولا بيانات لأحد
   "cron/weekly-reports/route.ts",   // محمي بـCRON_SECRET header لا بـrequireAuth
 ]);
 

@@ -609,4 +609,13 @@ export const errorsRu: Record<keyof typeof errorsAr, string> = {
   depOverlap: "У хафиза уже есть другой заместитель на этот период.",
   depAbsentToo: "Куратор одновременно отсутствует и замещает в этот период. Сначала завершите другую замену.",
   depNotFound: "Замена не найдена.",
+  trialNotFound: "У этого хафиза нет действующего пробного периода.",
+  trialExists: "У этого хафиза уже был пробный период.",
+  trialDaysRange: "Период — от 14 до 90 дней.",
+  trialCompanionInvalid: "Спутник — хафиз, пришедший раньше, того же пола, не в пробном периоде и не приостановленный.",
+  trialLetterLong: "Письмо длиннее 1000 знаков.",
+  trialAnswerInvalid: "Выберите: легко, средне или тяжело.",
+  trialAudioRequired: "Выберите аудиофайл.",
+  trialAudioType: "Загрузите аудио в формате mp3 или m4a.",
+  trialAudioSize: "Аудио больше 4 МБ.",
 };

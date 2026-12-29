@@ -29,7 +29,7 @@ import { uploadCertificatePng } from "./storage";
  * الإحداثيات ينزاح في RTL فتُلتقط منطقة فارغة. نضبط نافذة العرض ونلتقطها كاملةً.
  */
 
-export type CertTemplate = "KHATM" | "MAIN_STAGE" | "SUB_STAGE" | "QAIDAH" | "MUDDAKIR_STAGE" | "MUDDAKIR_KHATM" | "MUDDAKIR_TATHBIT";
+export type CertTemplate = "KHATM" | "MAIN_STAGE" | "SUB_STAGE" | "QAIDAH" | "MUDDAKIR_STAGE" | "MUDDAKIR_KHATM" | "MUDDAKIR_TATHBIT" | "MUDDAKIR_TRIAL";
 
 export interface CertificateData {
   /** اسم صاحب الشهادة — «محمد عبدالله القحطاني» */
@@ -104,6 +104,7 @@ const HEADLINE: Record<CertTemplate, string> = {
   MUDDAKIR_STAGE: "إتمام مرحلةٍ من برنامج مُدَّكِر — برواية حفصٍ عن عاصم",
   MUDDAKIR_KHATM: "إتمام حفظ القرآن الكريم في برنامج مُدَّكِر — برواية حفصٍ عن عاصم",
   MUDDAKIR_TATHBIT: "إتمام مرحلة التثبيت في برنامج مُدَّكِر — برواية حفصٍ عن عاصم",
+  MUDDAKIR_TRIAL: "إتمام الفترة التجريبية في برنامج مُدَّكِر",
 };
 const ACHIEVE: Record<CertTemplate, [string, string]> = {
   KHATM: ["بإتمامه حفظ كتاب الله كاملاً وفق منهج مراقي،", "واجتيازه تسميعه بحمدٍ من الله وتوفيقه."],
@@ -113,11 +114,12 @@ const ACHIEVE: Record<CertTemplate, [string, string]> = {
   MUDDAKIR_STAGE: ["بإتمامه هذه المرحلة من برنامج مُدَّكِر وفق منهجه،", "واجتيازه سردها كاملةً بحمد الله."],
   MUDDAKIR_KHATM: ["بإتمامه حفظ كتاب الله كاملاً في برنامج مُدَّكِر،", "واجتيازه سرده الختاميّ بحمدٍ من الله وتوفيقه."],
   MUDDAKIR_TATHBIT: ["بإتمامه مرحلة التثبيت في برنامج مُدَّكِر وفق منهجها،", "واجتيازه سردها الختاميّ بحمدٍ من الله وتوفيقه."],
+  MUDDAKIR_TRIAL: ["بإتمامه الفترة التجريبية في برنامج مُدَّكِر،", "وهي أوّل خطواته فيه بحمد الله."],
 };
 /** لفظ المُخاطَب في نصّ الشهادة: «الحافظ» في مُدَّكِر (§٠٫٥: لا «طالب»)، و«الطالب» لغيره. */
 const ATTEST_WHO: Record<CertTemplate, string> = {
   KHATM: "الطالب", MAIN_STAGE: "الطالب", SUB_STAGE: "الطالب", QAIDAH: "الطالب",
-  MUDDAKIR_STAGE: "الحافظ", MUDDAKIR_KHATM: "الحافظ", MUDDAKIR_TATHBIT: "الحافظ",
+  MUDDAKIR_STAGE: "الحافظ", MUDDAKIR_KHATM: "الحافظ", MUDDAKIR_TATHBIT: "الحافظ", MUDDAKIR_TRIAL: "الحافظ",
 };
 const DUA: [string, string] = [
   "نسأل الله أن يجعله من أهل القرآن وخاصّته،",

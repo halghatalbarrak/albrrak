@@ -1,6 +1,7 @@
 import { ProgramKey, type Prisma, type PrismaClient } from "@prisma/client";
 
 import { pausedHafizIds } from "./quran-day-suspension";
+import { startTrial } from "./muddakir-trial-period";
 import { getProgramSetting } from "./settings";
 
 // إنشاء ملفّ الحافظ (MuddakirProfile) بقيمه الافتراضيّة — idempotent. مفصولٌ في وحدةٍ صغيرة لا
@@ -48,9 +49,11 @@ async function startingTrack(db: Db, programId: string): Promise<number> {
 export async function ensureMuddakirProfile(db: Db, studentId: string): Promise<void> {
   const programId = await muddakirProgramId(db);
   const track = await startingTrack(db, programId);
+  const isNew = !(await db.muddakirProfile.findUnique({ where: { studentId }, select: { id: true } }));
   await db.muddakirProfile.upsert({
     where: { studentId },
     update: {}, // موجودٌ ⟵ لا تكرار، لا تغيير
     create: { studentId, track, currentStageId: MUDDAKIR_FIRST_STAGE },
   });
+  if (isNew) await startTrial(db, studentId, programId); // المستجدّ في فترته التجريبية (§٢٠)
 }

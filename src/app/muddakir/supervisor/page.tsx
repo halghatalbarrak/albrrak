@@ -14,6 +14,7 @@ import { KhatmCard, KhatmLine } from "@/components/Khatm";
 import { MistakeSpots } from "@/components/mushaf/MistakeSpots";
 import { MeetingMushaf } from "./MeetingMushaf";
 import { DeputyNotices } from "@/components/DeputyNotices";
+import { TrialAlerts } from "@/components/Trial";
 import { useDataText } from "@/i18n/useDataText";
 import { useLocale } from "@/i18n/useT";
 import { bothCalendars, fill } from "@/lib/ui-format";
@@ -123,7 +124,7 @@ export default function MuddakirSupervisorPage() {
     <AppShell roles={me?.roles ?? []} muddakirStaff={me?.muddakirStaff ?? []} isHafiz={me?.isMuddakirHafiz} userName={me?.name} activeHref="/muddakir/supervisor" title={t("supervisorTitle")}>
     <div style={{ maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", gap: sp(3) }}>
       <h1 style={{ fontSize: ui.text.lg, fontWeight: 800, margin: 0 }}>{t("supervisorTitle")}</h1>
-      {!detail && <DeputyNotices />}
+      {!detail && <><DeputyNotices /><TrialAlerts /></>}
       {msg && <p style={{ color: ui.color.success, fontSize: ui.text.xs }}>{msg}</p>}
 
       {!detail ? (

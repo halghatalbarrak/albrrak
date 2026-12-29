@@ -6,6 +6,7 @@ import type { FaceRange } from "@/lib/muddakir";
 import { assertPosition, setStartPosition } from "./muddakir-position";
 import { assertMinAge13, checkPhoneUnique } from "./muddakir-legacy";
 import { verr } from "./errors";
+import { endTrial } from "./muddakir-trial-period";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { emitEvent } from "./events";
 import { ensureLogin } from "./login-account";
@@ -96,6 +97,7 @@ export async function addHafizToMuddakir(
   });
 
   await enrollInMuddakir({ studentId, actorId, track, supervisorId }, db);
+  if (isLegacy) await endTrial(studentId, actorId, db); // ليس مستجدّاً
 
   await setStartPosition({ studentId, actorId, fromNas: input.fromNas === true, ...(isLegacy ? { stage, page: startPage, memorized: input.memorized } : {}) }, db);
 

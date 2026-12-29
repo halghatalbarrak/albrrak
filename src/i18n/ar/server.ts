@@ -106,6 +106,10 @@ export const serverAr = {
   certMAIN_STAGE: "شهادة إتمام مرحلة",
   certSUB_STAGE: "شهادة إتمام حزب",
   certQAIDAH: "شهادة القاعدة المدنية",
+  certMUDDAKIR_STAGE: "شهادة إتمام مرحلة في مُدَّكِر",
+  certMUDDAKIR_KHATM: "شهادة ختم القرآن الكريم في مُدَّكِر",
+  certMUDDAKIR_TATHBIT: "شهادة إتمام التثبيت في مُدَّكِر",
+  certMUDDAKIR_TRIAL: "شهادة إتمام الفترة التجريبية في مُدَّكِر",
   // استيراد الحفّاظ
   importNameRequired: "الاسم مطلوب",
   importUnder13: "العمر أقل من 13 سنة",

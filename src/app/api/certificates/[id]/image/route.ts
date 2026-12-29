@@ -11,6 +11,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const { id } = await ctx.params;
     await assertCanViewCertificate(actor.id, actor.roles, id);
     const url = await ensureCertificateImage(id);
+    if (new URL(req.url).searchParams.has("url")) return Response.json({ url }); // للعرض داخل الصفحة
     return Response.redirect(url, 302);
   } catch (e) {
     return errorResponse(e);

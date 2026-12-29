@@ -22,6 +22,7 @@ import { countLoginLinks } from "./login-links";
 import { countPendingSuggestions } from "./gift-suggestions";
 import { listMarketItems, listPendingGuardianGifts, listSellableItems } from "./market";
 import { countDeputies } from "./muddakir-deputy";
+import { countTrials } from "./muddakir-trial";
 import { listHafizForSupervisor } from "./muddakir-enrollment";
 import { countContacts } from "./needs";
 import { enrolledHafizIds } from "./muddakir-profile";
@@ -104,6 +105,7 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/muddakir/listeners": list(async ({ db }) => db.user.count({ where: { deletedAt: null, id: { in: (await db.muddakirListener.findMany({ select: { userId: true } })).map((x) => x.userId) } } })),
   "/admin/muddakir/supervisors": staffOf("SUPERVISOR"),
   "/admin/muddakir/deputies": list(({ db }) => countDeputies(db)),
+  "/admin/muddakir/trial": list(({ db }) => countTrials(db)),
   "/admin/muddakir/examiners": staffOf("EXAMINER"),
   "/admin/muddakir/staff": staffOf(),
   // الإداريّ يرى طلباته وحدها.

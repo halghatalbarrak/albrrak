@@ -32,6 +32,7 @@ async function person(roles: Role[], staff?: MuddakirStaffRole) {
 async function hafiz() {
   const { user, student } = await createStudent(prisma);
   await ensureMuddakirProfile(prisma, student.id);
+  await prisma.muddakirTrial.update({ where: { studentId: student.id }, data: { startsOn: ago(30), endsOn: ago(3) } }); // ملتحقٌ منذ 30 يوماً
   await prisma.enrollment.create({ data: { studentId: student.id, programId, startedAt: ago(30) } });
   return { user, id: student.id };
 }
