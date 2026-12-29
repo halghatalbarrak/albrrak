@@ -18,7 +18,7 @@ export async function assertCanViewCertificate(actorId: string, roles: string[],
 // تكشف الحدّ الأدنى فقط (قرار محمد): الاسم · النوع · تاريخ الإصدار · المرتبة · الجهة.
 // لا هوية، لا جوّال، لا تفاصيل تعلّم.
 
-const TYPES = new Set(["KHATM", "MAIN_STAGE", "SUB_STAGE", "QAIDAH"]);
+const TYPES = new Set(["KHATM", "MAIN_STAGE", "SUB_STAGE", "QAIDAH", "MUDDAKIR_STAGE", "MUDDAKIR_KHATM", "MUDDAKIR_TATHBIT", "MUDDAKIR_TRIAL"]);
 
 export interface PublicCertificate {
   valid: boolean;        // صحيحةٌ وغير مُبطَلة
