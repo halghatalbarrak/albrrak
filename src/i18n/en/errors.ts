@@ -428,6 +428,7 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   expelNameMismatch: "The name you typed does not match the hafiz’s name.",
   expelChanged: "The hafiz’s details changed after you opened this page. Check the list, then confirm again.",
   expelQuranDayOpen: "He is part of a Harvest Program day that is still open. Close it first.",
+  endStudentHarvestOpen: "He is in an open harvest program. Close it first.",
   expelMuddakirPage: "Dismissing a Muddakir hafiz deletes his record for good. Use the “Dismiss from the program” page.",
   quranDayMakeupDate: "Choose today or a later date.",
   quranDayNotSuspended: "There is no suspension now.",
