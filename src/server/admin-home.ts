@@ -22,7 +22,7 @@ import { makkahDayBounds, makkahDayDate, makkahDayStart, dayDiff } from "@/lib/m
 import { maraqiKey } from "@/lib/maraqi-order";
 import { prisma } from "@/lib/prisma";
 import { TRIP_REFUND_ITEM_ID, withoutRefunded } from "./trip-refund";
-import { phoneForWhatsapp } from "./login-links";
+import { phoneForWhatsapp, type GuardianToCall } from "@/lib/call-link";
 import { getDisabledCircles } from "./circle-disable";
 import { computeAge } from "./age-policy";
 import { PRESENT_STATUSES, buildFollowUp, getActiveStudentsInCircles, type FollowUpCode } from "./dashboard";
@@ -60,6 +60,8 @@ export interface HomeFollowUp {
   studentId: string; name: string; circleName: string | null; code: HomeFollowCode;
   /** لا وليّ مرتبطاً، أو لا رقم صالحاً لأيّ وليّ ⟵ null. */
   guardianPhone: string | null; hasGuardian: boolean; gender: Gender;
+  /** من يُتّصل به: لمن له زرّ المراسلة وحده. */
+  call: GuardianToCall[];
   /** أيّام الحلقات للسبب: غيابه المتتالي، أو أيّامه بلا حفظٍ جديد. */
   days: number | null;
   khatm: KhatmResult | null;
@@ -166,7 +168,7 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       where: { id: { in: ids } },
       select: {
         id: true, user: { select: { birthDate: true, gender: true } },
-        guardians: { where: { status: "ACTIVE" }, select: { guardian: { select: { phone: true } } } },
+        guardians: { where: { status: "ACTIVE" }, orderBy: { id: "asc" }, select: { relation: { select: { nameAr: true } }, guardian: { select: { nameAsInId: true, phone: true } } } },
       },
     }),
     listPendingFor(viewer, db),
@@ -243,16 +245,18 @@ export async function getAdminHome(viewer: PendingViewer, now: Date = new Date()
       const code = order.find((o) => f.reasons.includes(o as FollowUpCode)) ?? f.reasons[0];
       const person = personOf.get(f.studentId);
       const guardians = person?.guardians ?? [];
+      const days = code === "ABSENT_CONSECUTIVE" ? f.absentDays : code === "NO_HIFZ_PROGRESS" ? f.daysWithoutHifz : null;
       return {
         studentId: f.studentId, name: f.name, circleName: f.circleName, code, gender: person?.user.gender ?? Gender.MALE,
         hasGuardian: guardians.length > 0,
         guardianPhone: guardians.map((g) => g.guardian.phone && phoneForWhatsapp(g.guardian.phone)).find(Boolean) || null,
-        days: code === "ABSENT_CONSECUTIVE" ? f.absentDays : code === "NO_HIFZ_PROGRESS" ? f.daysWithoutHifz : null,
+        call: days ? guardians.flatMap((g) => (g.guardian.phone && phoneForWhatsapp(g.guardian.phone) ? [{ name: g.guardian.nameAsInId, relation: g.relation?.nameAr ?? null, phone: g.guardian.phone }] : [])) : [],
+        days,
         khatm: f.khatm, followed: f.followed,
       };
     }),
     ...openAwaiting.map((s) => ({
-      studentId: s.studentId, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, gender: s.user.gender, days: null, khatm: null,
+      studentId: s.studentId, name: s.user.nameAsInId, circleName: null, guardianPhone: null, hasGuardian: false, call: [], gender: s.user.gender, days: null, khatm: null,
       code: s.reasons[0]!, followed: s.followed,
     })),
   ].sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code));

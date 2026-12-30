@@ -4,6 +4,7 @@ import { useDataText } from "@/i18n/useDataText";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import type { AccountLink, NewStudentForm, NewStudentResult } from "@/server/new-student";
+import { CallGuardian } from "@/components/CallGuardian";
 import { AppShell, Skeleton } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -224,6 +225,7 @@ function LinkCard({ link }: { link: AccountLink }) {
           <p className={s.url}>{link.url}</p>
           <div className={s.acts}>
             <a className={s.primary} target="_blank" rel="noreferrer" href={`https://wa.me/${link.phone.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`}>{t("whatsapp")}</a>
+            {link.who === "GUARDIAN" && <CallGuardian guardians={[link]} />}
             <button type="button" className={s.btn} onClick={() => { void navigator.clipboard.writeText(link.url!).then(() => setCopied(true)); }}>{t(copied ? "copied" : "copy")}</button>
           </div>
           <p className={s.hint}>{t("linkOnce")}</p>

@@ -3,7 +3,8 @@ import { ActivationPurpose, GuardianLinkStatus, MuddakirStaffRole, ProgramKey, R
 import { loginMessage } from "@/i18n/ar/login-links";
 import { fill, hijriDayMonth, weekday } from "@/lib/ui-format";
 import { prisma } from "@/lib/prisma";
-import { emailVariants, normalizeSaudiPhone } from "@/lib/phone";
+import { phoneForWhatsapp } from "@/lib/call-link";
+import { emailVariants } from "@/lib/phone";
 import { computeAge } from "./age-policy";
 import { type AuthProvider, defaultAuthProvider } from "./auth-provider";
 import { aerr, verr } from "./errors";
@@ -38,12 +39,7 @@ export interface LoginLinkRow {
 
 export const LOGIN_LINK_SENT = "LOGIN_LINK_SENT";
 
-/** رقمٌ يصلح للدخول وللواتساب: جوالٌ سعوديّ، أو دوليّ برمز بلده. */
-export function phoneForWhatsapp(phone: string): string | null {
-  const canon = normalizeSaudiPhone(phone);
-  if (canon.startsWith("966")) return /^9665\d{8}$/.test(canon) ? canon : null;
-  return /^\s*(\+|00)/.test(phone) && /^[1-9]\d{9,14}$/.test(canon) ? canon : null;
-}
+export { phoneForWhatsapp };
 
 /** التبويبات المسموحة. وexcludesStaff: صاحبها مدير برنامجٍ فقط. */
 async function access(actorId: string, db: PrismaClient): Promise<{ tabs: LoginLinksTab[]; excludesStaff: boolean }> {

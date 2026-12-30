@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import type { LoginLinkRow, LoginLinksTab, LoginStatus } from "@/server/login-links";
+import { CallGuardian } from "@/components/CallGuardian";
 import { AppShell, Skeleton } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
@@ -153,6 +154,7 @@ function Row({ row, tab, onChanged }: { row: LoginLinkRow; tab: LoginLinksTab; o
         </div>
         <div className={c.acts}>
           {!row.block && <button type="button" className={c.btnPrimary} disabled={busy} onClick={() => void whatsapp()}>{t("whatsapp")}</button>}
+          {!row.block && tab === "GUARDIAN" && <CallGuardian guardians={[row]} />}
           {!row.block && <button type="button" className={c.btn} disabled={busy} onClick={() => void copy()}>{t("copy")}</button>}
           {!row.block && row.sentAt && <button type="button" className={c.link} disabled={busy} onClick={() => void copy(true)}>{t("fresh")}</button>}
           {fixable && !fixing && <button type="button" className={c.btn} onClick={() => setFixing(true)}>{t("fix")}</button>}

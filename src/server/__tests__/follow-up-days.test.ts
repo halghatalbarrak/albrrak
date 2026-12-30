@@ -40,6 +40,10 @@ describe("أيّام المتابعة ورقم الوليّ", () => {
     // الجمعة والسبت (٨ و٩) سُجّلا خطأً
     await s.attend({ "2026-05-05": ABSENT, "2026-05-06": PRESENT, "2026-05-07": ABSENT, "2026-05-08": ABSENT, "2026-05-09": ABSENT, "2026-05-10": ABSENT, "2026-05-11": PRE_EXCUSED, "2026-05-12": ABSENT });
     expect(await s.row()).toMatchObject({ code: "ABSENT_CONSECUTIVE", days: 3, guardianPhone: "966500000001", hasGuardian: true, gender: Gender.MALE });
+    // «اتصال»: أصحاب الأرقام الصالحة وحدهم، بالاسم والصلة
+    expect((await s.row())!.call).toEqual([{ name: expect.any(String), relation: expect.any(String), phone: "0500000001" }]);
+    await s.guardian("+966500000002");
+    expect((await s.row())!.call.map((g) => g.phone).sort()).toEqual(["+966500000002", "0500000001"]);
   });
 
   it("من غاب قديماً ثم حضر لا يُعدّ متغيّباً، والعدد قد يجاوز سبعة أيّام", async () => {
@@ -51,7 +55,7 @@ describe("أيّام المتابعة ورقم الوليّ", () => {
     const long = await scaffold();
     await long.guardian("123"); // ليس رقماً صالحاً لواتساب
     await long.attend(Object.fromEntries(["04-30", "05-03", "05-04", "05-05", "05-06", "05-07", "05-10", "05-11", "05-12"].map((d) => [`2026-${d}`, ABSENT])));
-    expect(await long.row()).toMatchObject({ days: 9, guardianPhone: null, hasGuardian: true });
+    expect(await long.row()).toMatchObject({ days: 9, guardianPhone: null, hasGuardian: true, call: [] });
   });
 
   it("بلا حفظٍ جديد: أيّام الحلقات منذ آخر حفظ، بلا إجازة ولا اليوم الجاري", async () => {

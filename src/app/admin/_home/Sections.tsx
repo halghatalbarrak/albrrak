@@ -221,7 +221,7 @@ function FollowAction({ row }: { row: HomeFollowUp }) {
   const weakness = <Link className={cls} href={`/admin/students/${row.studentId}/weakness`}>{t("aWeakness")}</Link>;
   const message = row.days ? (
     <GuardianMessage reason={row.code === "ABSENT_CONSECUTIVE" ? "ABSENT" : "NO_HIFZ"} studentId={row.studentId} name={row.name} circleName={row.circleName ?? ""}
-      days={row.days} female={row.gender === "FEMALE"} phone={row.guardianPhone} khatm={row.khatm} hasGuardian={row.hasGuardian} />
+      days={row.days} female={row.gender === "FEMALE"} phone={row.guardianPhone} khatm={row.khatm} hasGuardian={row.hasGuardian} call={row.call} />
   ) : null;
   switch (row.code) {
     case "ABSENT_CONSECUTIVE":
