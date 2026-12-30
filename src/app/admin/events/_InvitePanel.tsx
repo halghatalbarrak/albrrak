@@ -1,5 +1,6 @@
 "use client";
 
+import { CallGuardian } from "@/components/CallGuardian";
 import { inviteAccountMessage, invitePhoneMessage } from "@/i18n/ar/outgoing";
 import { useEffect, useState, useCallback } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
@@ -301,6 +302,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                           <Button size="sm" variant="primary" onClick={() => void handlePhoneWhatsapp(row)}>
                             {t("inviteBtnWhatsapp")}
                           </Button>
+                          <CallGuardian guardians={[{ name: "", phone: row.phone }]} about={row.students.map((x) => x.name).join(" · ")} />
                           <Button size="sm" variant="ghost" onClick={() => void handlePhoneCopy(row)}>
                             {copied === copiedKey ? t("inviteCopied") : t("inviteBtnCopy")}
                           </Button>
@@ -394,6 +396,7 @@ export function InvitePanel({ eventMetaId, eventNameAr }: Props) {
                               {t("inviteBtnWhatsapp")}
                             </Button>
                           )}
+                          {hasPhone && <CallGuardian guardians={[{ name: row.guardianName, phone: row.guardianPhone }]} />}
                           <Button size="sm" variant="ghost" onClick={() => void handleAccountCopy(row)}>
                             {copied === row.guardianUserId ? t("inviteCopied") : t("inviteBtnCopy")}
                           </Button>

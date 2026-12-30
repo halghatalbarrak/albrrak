@@ -165,10 +165,10 @@ for (const [locale, title] of [["en", "Circle comparison"], ["ru", "Сравне
 }
 
 // ── راسل وليّه ──
-const follow = (id: string, name: string, more: object) => ({ studentId: id, name, circleName: "حلقة تجريبية", code: "ABSENT_CONSECUTIVE", guardianPhone: "966500000001", hasGuardian: true, gender: "MALE", days: 4, ...more });
+const follow = (id: string, name: string, more: object) => ({ studentId: id, name, circleName: "حلقة تجريبية", code: "ABSENT_CONSECUTIVE", guardianPhone: "966500000001", hasGuardian: true, gender: "MALE", days: 4, call: [{ name: "وليّ تجريبي", relation: "الأب", phone: "0500000001" }], ...more });
 const FOLLOW = {
   ...HOME, followUpTotal: 4,
-  followUp: [follow("s1", "طالب تجريبي", {}), follow("s2", "طالبة تجريبية", { gender: "FEMALE", code: "NO_HIFZ_PROGRESS", days: 12 }), follow("s3", "طالب بلا رقم", { guardianPhone: null }), follow("s4", "طالب بلا وليّ", { guardianPhone: null, hasGuardian: false })],
+  followUp: [follow("s1", "طالب تجريبي", {}), follow("s2", "طالبة تجريبية", { gender: "FEMALE", code: "NO_HIFZ_PROGRESS", days: 12 }), follow("s3", "طالب بلا رقم", { guardianPhone: null, call: [] }), follow("s4", "طالب بلا وليّ", { guardianPhone: null, hasGuardian: false })],
 };
 
 test("راسل وليّه: رسالةٌ جاهزة تُعدَّل ثم تُفتح في واتساب، ومن لا رقم له يظهر ذلك", async ({ page }) => {

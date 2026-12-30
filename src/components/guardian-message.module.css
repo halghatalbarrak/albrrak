@@ -3,3 +3,6 @@
 .missing { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; text-align:center; }
 .missing b { color:var(--color-danger); font-size:13px; }
 .missing a { min-height:44px; display:inline-flex; align-items:center; color:var(--color-bronze-hover); }
+.pair { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; }
+.people { display:flex; flex-direction:column; gap:10px; }
+.person { min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:12px; text-decoration:none; text-align:start; }

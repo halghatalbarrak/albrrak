@@ -58,7 +58,8 @@ for (const width of [390, 1280]) {
 
     const link = page.getByTestId("link-GUARDIAN");
     await expect(link).toContainText(URL_TEXT);
-    const wa = await link.getByRole("link").getAttribute("href");
+    const wa = await link.getByRole("link", { name: "أرسله بواتساب" }).getAttribute("href");
+    await expect(link.getByRole("link", { name: /^اتصال/ })).toHaveAttribute("href", "tel:+966500000001");
     expect(wa).toContain("https://wa.me/966500000001?text=");
     expect(decodeURIComponent(wa!)).toContain(URL_TEXT);
     expect(sent[0]).toMatchObject({ circleId: "c1", programId: "p1", reachedSurah: 97, nationalId: "1000000000", familyStatus: "يعيش مع والديه", entityType: "حلقة مسجد" });

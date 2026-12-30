@@ -7,6 +7,8 @@ import c from "@/components/ui/manage.module.css";
 import { useT } from "@/i18n/useT";
 import { guardianMessage, whatsappLink, type GuardianMessageFor } from "@/lib/guardian-message";
 import { fill } from "@/lib/ui-format";
+import type { GuardianToCall } from "@/lib/call-link";
+import { CallGuardian } from "./CallGuardian";
 import s from "./guardian-message.module.css";
 
 interface Props extends GuardianMessageFor {
@@ -14,10 +16,11 @@ interface Props extends GuardianMessageFor {
   /** رقمٌ صالحٌ لواتساب، أو null. */
   phone: string | null;
   hasGuardian: boolean;
+  call: readonly GuardianToCall[];
 }
 
 /** «راسل وليّه»: رسالةٌ جاهزة تُعدَّل ثم تُفتح في واتساب. لا تُرسل وحدها. وبلا رقمٍ يُقال ذلك مكان الزرّ. */
-export function GuardianMessage({ studentId, phone, hasGuardian, ...about }: Props) {
+export function GuardianMessage({ studentId, phone, hasGuardian, call, ...about }: Props) {
   const t = useT("guardianMessage");
   const [text, setText] = useState<string | null>(null);
 
@@ -29,8 +32,9 @@ export function GuardianMessage({ studentId, phone, hasGuardian, ...about }: Pro
   );
   const close = () => setText(null);
   return (
-    <>
+    <span className={s.pair}>
       <button type="button" className={`${c.btn} ${s.tap}`} onClick={() => setText(guardianMessage(about))}>{t(about.female ? "buttonF" : "button")}</button>
+      <CallGuardian guardians={call} />
       <Modal open={text !== null} onClose={close} title={fill(t("title"), { name: about.name })} footer={(
         <>
           <a className={`${c.btnPrimary} ${s.tap}`} aria-disabled={!text?.trim()} href={text?.trim() ? whatsappLink(phone, text.trim()) : undefined} target="_blank" rel="noreferrer" onClick={close}>{t("open")}</a>
@@ -42,6 +46,6 @@ export function GuardianMessage({ studentId, phone, hasGuardian, ...about }: Pro
         </label>
         <p className={c.sub}>{t("note")}</p>
       </Modal>
-    </>
+    </span>
   );
 }
