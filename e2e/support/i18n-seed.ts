@@ -135,6 +135,7 @@ export async function seedI18n(db: PrismaClient): Promise<Record<string, string>
     await db.muddakirDay.create({ data: { studentId: id("s-hafiz"), dayDate: ago(i + 1), status, newFromPage: 10, newToPage: 10, excuseReason: status === "EXCUSED" ? "ILLNESS" : null, completedAt: status === "COMPLETE" ? ago(i) : null } });
   await db.muddakirError.create({ data: { studentId: id("s-hafiz"), page: 3, lineNo: 4, source: "REVIEW", openedOn: ago(4) } });
   await db.muddakirAdminRequest.create({ data: { type: "SET_MODE", payload: { studentId: id("s-hafiz"), mode: "REVIEW_ONLY" }, studentId: id("s-hafiz"), requestedBy: id("madmin") } });
+  await db.muddakirPledge.create({ data: { id: id("pledge"), studentId: id("s-hafiz"), kind: "HASAD", ref: id("pledge"), name: "Demo Hafiz", text: "Demo pledge", locale: "en", strokes: [[100, 200, 400, 300, 800, 150]], signedBy: id("s-hafiz") } });
   const badges = await db.badgeDefinition.findMany({ take: 6 });
   for (const b of badges) await db.badgeGrant.create({ data: { studentId: id("s-hafiz"), badgeDefId: b.id, sourceEvent: "SEED" } });
 
@@ -155,6 +156,6 @@ async function found(db: PrismaClient): Promise<Record<string, string>> {
     "/admin/circles/[id]": id("circle"), "/admin/circles/[id]/edit": id("circle"), "/admin/circles/[id]/weakness": id("circle"),
     "/admin/economy/[id]/edit": item.id, "/admin/events/[id]/bus-list": trip.id, "/admin/market/[id]/edit": fruit.id, "/market/[id]": fruit.id,
     "/admin/programs/[key]/settings": "MARAQI", "/admin/students/[id]/placement": id("s-student"), "/admin/students/[id]/weakness": id("s-student"),
-    "/mushaf/[page]": "3", "/verify/[token]": `${id("cert")}-0`,
+    "/muddakir/pledge/[id]": id("pledge"), "/mushaf/[page]": "3", "/verify/[token]": `${id("cert")}-0`,
   };
 }

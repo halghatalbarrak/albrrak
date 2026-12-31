@@ -45,6 +45,7 @@ export { listsEn as lists } from "./lists";
 export { substitutesEn as substitutes } from "./substitutes";
 export { deputiesEn as deputies } from "./deputies";
 export { muddakirNoticesEn as muddakirNotices } from "./muddakir-notices";
+export { pledgeEn as pledge } from "./pledge";
 export { trialEn as trial } from "./trial";
 export { khatmEn as khatm } from "./khatm";
 export { holidaysEn as holidays } from "./holidays";

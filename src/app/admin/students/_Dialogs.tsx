@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import type { StudentEditData } from "@/server/students";
-import { Modal, Skeleton } from "@/components/ui";
+import { Modal, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -80,7 +80,7 @@ function ActionDialog({ kind, row, circles, onClose, onDone }: Props & { kind: "
       {(kind === "suspend" || kind === "expel") && (
         <label className={c.field}>{t("reason")}<textarea value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       )}
-      {kind === "suspend" && <label className={c.field}>{t("returnAt")}<input type="date" value={returnAt} onChange={(e) => setReturnAt(e.target.value)} /></label>}
+      {kind === "suspend" && <label className={c.field}>{t("returnAt")}<DateInput value={returnAt} onChange={(e) => setReturnAt(e.target.value)} /></label>}
       {kind === "expel" && <label className={c.check}><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />{t("expelConfirm")}</label>}
       {kind === "delete" && <p className={c.note}>{t("deleteText")}</p>}
     </Frame>

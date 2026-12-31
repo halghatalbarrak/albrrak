@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { FollowRow, MuddakirOverview, OverviewHafiz } from "@/server/muddakir-overview";
-import { AppShell, Modal, Skeleton } from "@/components/ui";
+import { AppShell, Modal, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -169,7 +169,7 @@ export default function MuddakirOverviewPage() {
       {data && sheet === "spread" && <SpreadSheet data={data} onClose={() => setSheet(null)} onDone={(text, bad) => { setSheet(null); setMsg({ text, bad }); retry(); }} />}
       {data && sheet === "date" && (
         <Modal open sheet onClose={() => setSheet(null)} title={t("qdTitle")} footer={<button type="button" className={`${c.btnPrimary} ${s.tap}`} disabled={busy || !date || date < data.today} onClick={() => void saveDate()}>{t("save")}</button>}>
-          <label className={c.field}>{t("qdDate")}<input type="date" min={data.today} value={date} onChange={(e) => setDate(e.target.value)} style={{ minHeight: 44 }} /></label>
+          <label className={c.field}>{t("qdDate")}<DateInput min={data.today} value={date} onChange={(e) => setDate(e.target.value)} style={{ minHeight: 44 }} /></label>
           {date >= data.today && <p className={c.sub}>{bothCalendars(date, locale)}</p>}
         </Modal>
       )}

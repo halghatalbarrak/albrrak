@@ -29,6 +29,7 @@ import {
 } from "./muddakir-day";
 import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { getWardView, raiseDegree as wardRaiseDegree, type RaiseResult } from "./muddakir-ward";
+import { meetingMarked } from "./muddakir-meeting-absence";
 import { deputyLinks, supervisedIds } from "./muddakir-scope";
 import { pendingTrackRequest } from "./muddakir-track-pending";
 import { muddakirCaps } from "./muddakir-staff";
@@ -117,7 +118,7 @@ export function meetingWeek(now: Date, meetingDay: string): { weekStart: string;
   return { weekStart: dayShift(weekEnd, -6), weekEnd };
 }
 
-async function meetingDayOf(db: Db, programId: string): Promise<string> {
+export async function meetingDayOf(db: Db, programId: string): Promise<string> {
   const v = await getProgramSetting(programId, "meetingDay", db as PrismaClient);
   return typeof v === "string" ? v : "WEDNESDAY";
 }
@@ -401,7 +402,7 @@ const meetingDoer = async (db: Db, a: { actorUserId: string; studentId: string }
 
 const MEETING_STATUS: readonly unknown[] = ["PRESENT", "ABSENT", "EXCUSED", "NONE"];
 
-/** حضور لقاء الأسبوع: المشرف لحفّاظه، والنائب لمن ينوب عنهم، والمدير لأيّ حافظ. لا أثر له على النقاط. */
+/** حضور لقاء الأسبوع: المشرف لحفّاظه، والنائب لمن ينوب عنهم، والمدير لأيّ حافظ. والغياب بلا عذرٍ له أثره (muddakir-meeting-absence). */
 export async function setMeetingAttendance(args: { actorUserId: string; studentId: string; status: unknown }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ status: MeetingStatus }> {
   const who = await meetingDoer(db, args, now, true);
   if (!MEETING_STATUS.includes(args.status)) throw verr("noChangeRequested");
@@ -415,7 +416,8 @@ export async function setMeetingAttendance(args: { actorUserId: string; studentI
     const set = { status, markedBy: args.actorUserId, markedAt: now };
     await tx.muddakirMeetingAttendance.upsert({ where: { studentId_weekStart: key }, create: { ...key, ...set }, update: set });
     await logMeeting(tx, who, status);
-  });
+    await meetingMarked(tx, { studentId: args.studentId, weekStart, status, actorId: args.actorUserId, now });
+  }, { timeout: 15_000 });
   return { status };
 }
 

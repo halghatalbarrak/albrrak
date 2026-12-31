@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { parseOptions, type Options } from "./options";
-import { Button, Card, Field, inputStyle, ui, sp } from "@/components/ui";
+import { Button, Card, Field, inputStyle, ui, sp, DateInput } from "@/components/ui";
 import { useT } from "@/i18n/useT";
 
 type Status = { kind: "idle" | "sending" } | { kind: "ok" } | { kind: "error"; message: string };
@@ -150,7 +150,7 @@ export default function ApplyPage() {
         <h1 style={{ fontSize: ui.text.xl, fontWeight: 700, marginTop: 0, marginBottom: sp(1) }}>{t("formTitle")}</h1>
         <p style={{ color: ui.color.muted, marginTop: 0 }}>{t("step1Lead")}</p>
         <Field label={t("fieldBirthDate")}>
-          <input style={inputStyle} type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required />
+          <DateInput style={inputStyle} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} required />
         </Field>
         <Button disabled={!birthDate} onClick={() => setStep(2)}>{t("next")}</Button>
       </Page>

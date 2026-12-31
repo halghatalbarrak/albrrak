@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Select, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Select, ui, sp, DateInput } from "@/components/ui";
 import type { HafizLogin } from "@/server/muddakir-add-hafiz";
 import { fill } from "@/lib/ui-format";
 import { useT } from "@/i18n/useT";
@@ -151,7 +151,7 @@ export default function AddHafizPage() {
 
           <div style={fieldStyle}>
             <label style={labelStyle}>{tMuddakir("addHafizBirthDate")}</label>
-            <input type="date" style={inputStyle} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} dir="ltr" />
+            <DateInput style={inputStyle} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
           </div>
 
           <div style={fieldStyle}>

@@ -21,6 +21,7 @@ import { gamiSummary, type GamiSummary } from "./gamification/journey";
 import { deriveWard, getWardView } from "./muddakir-ward";
 import { aerr } from "./errors";
 import { pendingTrackRequest } from "./muddakir-track-pending";
+import { pendingPledge } from "./muddakir-pledge";
 import { hafizStop } from "./quran-day-suspension";
 
 // عرض يوم الحافظ الكامل (المرحلة ٥): رأسٌ (المرحلة/الأجزاء/موضع الوجه/المسار/التقدّم) + تذكير اللقاء
@@ -189,6 +190,7 @@ export async function hafizHomeForUser(actorUserId: string, db: PrismaClient = p
   if (!profile) throw aerr("notEnrolledInMuddakir");
   const stopped = await hafizStop(db, student.id);
   if (stopped) throw aerr(stopped.error);
+  if (await pendingPledge(db, student.id)) throw aerr("hafizPledgeDue");
 
   if (profile.phase === "MEMORIZE") {
     return { ...(await getHafizTodayView(student.id, db, now)), phase: "MEMORIZE", ward: null };

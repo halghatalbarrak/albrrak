@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { DeputyPage, DeputyRow } from "@/server/muddakir-deputy";
-import { AppShell, Skeleton } from "@/components/ui";
+import { AppShell, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useDataText } from "@/i18n/useDataText";
 import { useFormat } from "@/i18n/useFormat";
@@ -90,8 +90,8 @@ export default function DeputiesPage() {
                 </select>
               </label>
               <div className={c.two}>
-                <label className={c.field}>{t("from")}<input type="date" required min={today} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></label>
-                <label className={c.field}>{t("to")}<input type="date" required min={startsOn || today} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} /></label>
+                <label className={c.field}>{t("from")}<DateInput required min={today} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} /></label>
+                <label className={c.field}>{t("to")}<DateInput required min={startsOn || today} value={endsOn} onChange={(e) => setEndsOn(e.target.value)} /></label>
               </div>
               {absent && <>
                 <label className={c.field}>{t("forAll")}

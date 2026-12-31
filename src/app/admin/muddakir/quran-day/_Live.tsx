@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Attendance, LiveBoard, LiveHafiz, LiveView } from "@/server/quran-day-live";
 import { Modal, Skeleton } from "@/components/ui";
+import type { HasadHistory } from "@/server/muddakir-pledge";
+import { HasadHistoryBadges } from "@/components/HasadHistory";
 import c from "@/components/ui/manage.module.css";
 import { useSegmentText } from "@/components/useSegmentText";
 import { useLocale, useT } from "@/i18n/useT";
@@ -25,6 +27,11 @@ export function LiveDay() {
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState<LiveHafiz | null>(null);
   const [now, setNow] = useState(0);
+  const [past, setPast] = useState<Record<string, HasadHistory>>({});
+  const wantsPast = !!view?.manage && !!view.day; // الحصاد الماضي والتعهّد: يُقرآن مرّة، لإدارة المنصّة ومدير مُدَّكِر.
+  useEffect(() => {
+    if (wantsPast) void apiFetch("/api/muddakir/quran-day/history").then(async (r) => { if (r.ok) setPast(((await r.json()) as { hafiz?: Record<string, HasadHistory> }).hafiz ?? {}); }).catch(() => {});
+  }, [wantsPast]);
 
   const load = useCallback(async () => {
     const res = await apiFetch(API).catch(() => null);
@@ -73,6 +80,7 @@ export function LiveDay() {
           {h.pinned !== null && <span className={`${c.badge} ${c.warn}`}>{fill(t("livePinned"), { n: n(h.pinned) })}</span>}
           {h.status === "LEFT" && <span className={c.badge}>{t("aLEFT")}</span>}
         </span>
+        {past[h.studentId] && <HasadHistoryBadges history={past[h.studentId]!} absentNow={h.status === "ABSENT"} />}
         <span className={c.sub}>{h.total ? fill(t("liveHizbs"), { a: n(h.done), b: n(h.total) }) : t("noPages")}{h.visited.length > 0 && ` · ${fill(t("liveVisited"), { list: h.visited.map(n).join(" · ") })}`}</span>
       </div>
       <div className={s.marks}>

@@ -14,8 +14,9 @@ import { useLoad } from "@/lib/useLoad";
 
 const API = "/api/muddakir/notices";
 const EVERY_MS = 60_000;
+const ABSENCE = "/admin/muddakir/absence";
 /** صفحة العمل المطلوب، لما يُنتظر فيه عمل. */
-const WORK: Partial<Record<NoticeKind, string>> = { TRACK_REQUESTED: "/admin/muddakir/requests", DEPUTY_SET: "/admin/muddakir/deputies" };
+const WORK: Partial<Record<NoticeKind, string>> = { TRACK_REQUESTED: "/admin/muddakir/requests", DEPUTY_SET: "/admin/muddakir/deputies", HASAD_RESTORED: ABSENCE, HASAD_MISSED: ABSENCE, PLEDGE_SIGNED: ABSENCE, MEETING_STOPPED: ABSENCE, MEETING_PLEDGED: ABSENCE, MEETING_DUE: ABSENCE };
 
 /** إشعارات مُدَّكِر في أيّ صفحة، إلى أن يضغط «علمت». لا يعطّل الصفحة إن تعذّر. */
 export function MuddakirNotices({ activeHref }: { activeHref?: string }) {

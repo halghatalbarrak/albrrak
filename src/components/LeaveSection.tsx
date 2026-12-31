@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { LeaveRow } from "@/server/leave";
 import { LeaveText, weekdayIso } from "@/components/LeaveText";
-import { Skeleton } from "@/components/ui";
+import { Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -73,11 +73,11 @@ export function LeaveSection({ studentId }: { studentId: string }) {
           )}
           <div className={kind === "Day" ? undefined : c.two}>
             <label className={c.field}>{t(kind === "Day" ? "date" : "from")}
-              <input type="date" required min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
+              <DateInput required min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
             {kind !== "Day" && (
               <label className={c.field}>{t("to")}
-                <input type="date" required min={from || today} max={from ? addMonths(from, LEAVE_MAX_MONTHS) : undefined} value={to} onChange={(e) => setTo(e.target.value)} />
+                <DateInput required min={from || today} max={from ? addMonths(from, LEAVE_MAX_MONTHS) : undefined} value={to} onChange={(e) => setTo(e.target.value)} />
               </label>
             )}
           </div>

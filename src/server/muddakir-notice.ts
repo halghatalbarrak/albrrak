@@ -10,7 +10,9 @@ import { managerIds, PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export const NOTICE_KINDS = ["TRACK_REQUESTED", "TRACK_APPROVED", "TRACK_REJECTED", "TRACK_CHANGED", "HAFIZ_MOVED", "DEPUTY_SET", "DEPUTY_ENDED"] as const;
+export const NOTICE_KINDS = ["TRACK_REQUESTED", "TRACK_APPROVED", "TRACK_REJECTED", "TRACK_CHANGED", "HAFIZ_MOVED", "DEPUTY_SET", "DEPUTY_ENDED",
+  "HASAD_RESTORED", "HASAD_SCHEDULED", "PLEDGE_SIGNED", "HASAD_CAME", "HASAD_MISSED", "HASAD_SOON",
+  "MEETING_WARNED", "MEETING_STOPPED", "MEETING_PLEDGED", "MEETING_RESTORED", "MEETING_DUE", "MEETING_SOON"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 /** الأيّام بمكّة. ومن ذُكر فيه يُحفظ بمعرّفه، ويُقرأ اسمه عند العرض. */
 export interface NoticeData { track?: number; day?: string; until?: string; count?: number; reason?: string; byId?: string; fromId?: string; toId?: string }

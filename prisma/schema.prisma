@@ -2602,6 +2602,37 @@ model MuddakirNotice {
   @@index([studentId])
 }
 
+// تعهّد الحافظ الموقَّع: مستندٌ لا يُعدَّل (يمنعه القادح في الترحيل). kind: HASAD | MEETING. ref: صفّ الإيقاف الذي
+// طُلب التعهّد له. strokes: خطوط التوقيع (src/lib/signature.ts).
+model MuddakirPledge {
+  id        String   @id @default(cuid())
+  studentId String
+  kind      String
+  ref       String   @unique
+  name      String
+  text      String
+  locale    String
+  strokes   Json
+  signedBy  String
+  signedAt  DateTime @default(now())
+
+  @@index([studentId])
+}
+
+// إيقاف الحافظ لغيابه الثاني عن اللقاء الأسبوعيّ، حتّى يوقّع تعهّداً وتوافق الإدارة. القائم واحدٌ (فهرسٌ جزئيّ في الترحيل).
+model MuddakirMeetingStop {
+  id        String    @id @default(cuid())
+  studentId String
+  weekStart DateTime  @db.Date
+  stoppedBy String
+  stoppedAt DateTime  @default(now())
+  decision  String? // RESTORED | EXPELLED | CANCELLED (صُحّح حضوره)
+  decidedBy String?
+  decidedAt DateTime?
+
+  @@index([studentId, decision])
+}
+
 model MuddakirDeputy {
   id           String    @id @default(cuid())
   batchId      String // ما أنشأه المدير دفعةً واحدة

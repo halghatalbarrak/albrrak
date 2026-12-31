@@ -12,11 +12,11 @@ type Tx = Prisma.TransactionClient;
 export const POINTS_ITEM_PREFIX = "system-points-";
 const ITEM_NAMES: Record<PointRule, string> = {
   WARD: "ورد اليوم", REVIEW: "المراجعة", STREAK: "المداومة", RECITATION: "سرد المرحلة",
-  QURAN_ABSENT: "الغياب عن برنامج الحصاد", QURAN_DAY: "برنامج الحصاد", LISTENER: "التسميع لحافظ", HASAD: "اختبارات الحصاد",
+  QURAN_ABSENT: "الغياب عن برنامج الحصاد", MEETING_ABSENT: "الغياب عن اللقاء الأسبوعيّ", QURAN_DAY: "برنامج الحصاد", LISTENER: "التسميع لحافظ", HASAD: "اختبارات الحصاد",
 };
 const itemId = (rule: PointRule) => `${POINTS_ITEM_PREFIX}${rule.toLowerCase().replace("_", "-")}`;
 /** ما ليس من نقاط الحلقات. */
-export const MUDDAKIR_ITEM_IDS: string[] = (["WARD", "REVIEW", "STREAK", "RECITATION", "QURAN_ABSENT", "QURAN_DAY", "LISTENER"] as const).map(itemId);
+export const MUDDAKIR_ITEM_IDS: string[] = (["WARD", "REVIEW", "STREAK", "RECITATION", "QURAN_ABSENT", "MEETING_ABSENT", "QURAN_DAY", "LISTENER"] as const).map(itemId);
 
 export const lockStudentRow = (tx: Tx, studentId: string) => tx.$queryRaw`SELECT 1 FROM "Student" WHERE "id" = ${studentId} FOR UPDATE`;
 const dateVal = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
