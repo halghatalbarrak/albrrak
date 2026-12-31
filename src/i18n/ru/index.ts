@@ -44,6 +44,7 @@ export { usersListRu as usersList } from "./users-list";
 export { listsRu as lists } from "./lists";
 export { substitutesRu as substitutes } from "./substitutes";
 export { deputiesRu as deputies } from "./deputies";
+export { muddakirNoticesRu as muddakirNotices } from "./muddakir-notices";
 export { trialRu as trial } from "./trial";
 export { khatmRu as khatm } from "./khatm";
 export { holidaysRu as holidays } from "./holidays";

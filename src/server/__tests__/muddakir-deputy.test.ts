@@ -7,8 +7,9 @@ import { listHafizForSupervisor, listSupervisorsWithLoad, assignSupervisor, enro
 import { cancelDeputies, countDeputies, createDeputies, deputyNotices, deputyPage, seeDeputyNotice } from "../muddakir-deputy";
 import { supervisedIds } from "../muddakir-scope";
 import {
-  approveTrackChange, confirmWeekRegularity, markHeard, meetingWeek, recordSupervisorError, reverseWeekGrants, setMeetingAttendance, setReviewCycleDays, supervisorDashboard, supervisorHafizDetail,
+  confirmWeekRegularity, markHeard, meetingWeek, recordSupervisorError, reverseWeekGrants, setMeetingAttendance, setReviewCycleDays, supervisorDashboard, supervisorHafizDetail,
 } from "../muddakir-supervisor";
+import { opineOnTrack } from "../muddakir-track";
 import { getHafizReport } from "../muddakir-report";
 import { assertReadsKhatm } from "../student-access";
 import { assertCanSeeMarks } from "../mushaf-marks";
@@ -83,7 +84,7 @@ describe("النائب في مدّته", () => {
     expect(d.deputy).toBeNull();
     expect((await supervisorHafizDetail(s.c.id, s.h2.id)).deputy).toEqual({ name: s.absent.nameAsInId, until: shift(3) });
 
-    for (const denied of [() => setReviewCycleDays({ ...a, days: 9 }), () => approveTrackChange({ ...a, track: 2 }), () => reverseWeekGrants(a)]) await expect(denied()).rejects.toMatchObject({ key: "deputyLimited" });
+    for (const denied of [() => setReviewCycleDays({ ...a, days: 9 }), () => opineOnTrack({ ...a, text: "رأي" }), () => reverseWeekGrants(a)]) await expect(denied()).rejects.toMatchObject({ key: "deputyLimited" });
     await expect(markHeard({ ...act(s.c.id, s.h1.id), page: 5 })).rejects.toMatchObject({ key: "notSupervisingThisHafiz" });
   });
 

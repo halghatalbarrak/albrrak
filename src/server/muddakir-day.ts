@@ -283,14 +283,14 @@ export async function markFaceHeard(db: Db, studentId: string, page: number, hea
 // ═══════════════ تغيير المسار (§٤٫١، المرحلة ٦) ═══════════════
 
 /** آخر طلب تغيير مسارٍ أرسله الحافظ من صفحته (حدث TRACK_CHANGE_REQUEST) — null إن لا طلب. */
-export async function latestTrackRequest(db: Db, studentId: string): Promise<{ track: number; at: Date } | null> {
+export async function latestTrackRequest(db: Db, studentId: string): Promise<{ eventId: string; track: number; at: Date } | null> {
   const ev = await db.muddakirEvent.findFirst({ where: { studentId, type: "TRACK_CHANGE_REQUEST" }, orderBy: { occurredAt: "desc" } });
   const t = (ev?.payload as { track?: unknown } | null)?.track;
-  return ev && typeof t === "number" ? { track: t, at: ev.occurredAt } : null;
+  return ev && typeof t === "number" ? { eventId: ev.id, track: t, at: ev.occurredAt } : null;
 }
 
 /**
- * يطبّق تغيير المسار المُقرَّ حين يحلّ موعده (§٤٫١): إن ضبط المشرف pendingTrack بـeffectiveFrom
+ * يطبّق تغيير المسار المُقرَّ حين يحلّ موعده (§٤٫١): إن ضبط المدير pendingTrack بـeffectiveFrom
  * (الغد بتوقيت مكّة)، وبلغ اليومُ ذلك التاريخ، نُرقّي track ونُفرّغ المعلّق. idempotent.
  */
 export async function applyDueTrackChange(db: Db, studentId: string, today: string): Promise<void> {

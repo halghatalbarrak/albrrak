@@ -189,7 +189,7 @@ export const muddakirAr = {
   // تغيير المسار — طرف الحافظ (§٤٫١، المرحلة ٦)
   trackChangeTitle: "تغيير المسار",
   requestTrackChange: "اطلب تغيير المسار",
-  trackRequestSent: "أُرسل الطلب — بانتظار إقرار المشرف",
+  trackRequestSent: "أُرسل الطلب، بانتظار مدير مُدَّكِر",
   trackPendingNote: "مسارٌ مُقرٌّ يُطبَّق من",
   facesPerDay: "أوجه/يوم",
 
@@ -214,8 +214,6 @@ export const muddakirAr = {
   confirmWeekBtn: "تأكيد انتظام الأسبوع",
   weekConfirmed: "الأسبوع مؤكّد ✓",
   reverseWeekBtn: "تراجع عن التأكيد",
-  approveTrackBtn: "إقرار تغيير المسار",
-  trackRequestPending: "طلبٌ من الحافظ: المسار",
   reviewCycleTitle: "دورة المراجعة (أيّامًا)",
   openTreatmentsTitle: "مواضع العلاج المفتوحة",
   heardCountLabel: "عدد المسموع",
@@ -300,6 +298,9 @@ export const muddakirAr = {
   typeSetSetting: "ضبط إعداد",
   typeSetLadder: "تعديل سلّم التثبيت",
   typeSetPointItem: "بند نقاط",
+  typeSetStaff: "تعيين في الطاقم",
+  typeSetStart: "ضبط موضع الحافظ",
+  requestsManagerOnly: "يعتمدها مدير مُدَّكِر وحده.",
 
   // شاشة الطاقم (تعيين مدير/إداريّ/مشرف/مختبِر)
   staffTitle: "طاقم مُدَّكِر",

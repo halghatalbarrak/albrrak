@@ -7,7 +7,6 @@ import {
   MuddakirMode,
   MuddakirPhase,
   MuddakirRecitationKind,
-  Role,
   type Prisma,
   type PrismaClient,
 } from "@prisma/client";
@@ -17,7 +16,7 @@ import { isWhole, makkahDayDate, remainingFaces, stageSequence, toRanges, type F
 
 import { emitEvent } from "./events";
 import { getWardView, recordTathbitFinal } from "./muddakir-ward";
-import { isExaminerCapable } from "./muddakir-staff";
+import { isExaminerCapable, muddakirCaps } from "./muddakir-staff";
 import { assertCanExamine, canExamine } from "./examiner-eligibility";
 import { examinerErrors, type RecitationErrorInput } from "./mushaf-mark-store";
 import { verr, aerr } from "./errors";
@@ -35,12 +34,7 @@ import { latestPositionChange, loadStages } from "./muddakir-order";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-const MANAGE_ROLES: readonly Role[] = [Role.SUPER_ADMIN, Role.CIRCLE_MANAGER];
 const LAST_STAGE = 6; // ستّ مراحل (§١) — حدٌّ أعلى للانتقال
-
-function isManager(roles: readonly Role[]): boolean {
-  return roles.some((r) => MANAGE_ROLES.includes(r));
-}
 
 // ── حالة ختام المرحلة لحافظ ──
 
@@ -212,8 +206,9 @@ export async function recordStageRecitation(args: RecordRecitationArgs, db: Pris
 export async function setStageMode(args: { actorUserId: string; studentId: string; mode: MuddakirMode }, db: PrismaClient = prisma): Promise<{ mode: MuddakirMode }> {
   const actor = await db.user.findUnique({ where: { id: args.actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
-  if (!isManager(actor.roles)) {
-    if (!actor.roles.includes(Role.ARIF)) throw aerr("notAuthorizedGeneric");
+  const caps = await muddakirCaps(db, { id: args.actorUserId, roles: actor.roles });
+  if (!caps.manage) {
+    if (!caps.supervise) throw aerr("notAuthorizedGeneric");
     const link = await db.muddakirSupervision.findFirst({ where: { supervisorId: args.actorUserId, studentId: args.studentId, endedAt: null }, select: { id: true } });
     if (!link) throw aerr("notSupervisingThisHafiz");
   }

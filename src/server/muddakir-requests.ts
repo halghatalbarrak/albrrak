@@ -3,7 +3,7 @@ import { MuddakirDeliveryMode, MuddakirRequestStatus, MuddakirRequestType, type 
 import { prisma } from "@/lib/prisma";
 import { emitEvent } from "./events";
 import { verr, aerr } from "./errors";
-import { muddakirCaps, assignStaff, endStaff, activeStaffRoles, assertMuddakirExclusivity, type MuddakirActor } from "./muddakir-staff";
+import { muddakirCaps, assignStaff, endStaff, activeStaffRoles, assertMuddakirExclusivity, managerIds, type MuddakirActor, type MuddakirCaps } from "./muddakir-staff";
 import { MuddakirStaffRole } from "@prisma/client";
 import { enrollInMuddakir, assignSupervisor } from "./muddakir-enrollment";
 import { setStageMode } from "./muddakir-stages";
@@ -39,7 +39,8 @@ async function executeRequest(db: PrismaClient, type: MuddakirRequestType, paylo
     case MuddakirRequestType.ENROLL: {
       if (typeof payload.studentId !== "string") throw verr("hafizRequired");
       const deliveryMode = payload.deliveryMode === MuddakirDeliveryMode.REMOTE ? MuddakirDeliveryMode.REMOTE : MuddakirDeliveryMode.IN_PERSON;
-      await enrollInMuddakir({ studentId: payload.studentId, actorId: executorId, deliveryMode }, db);
+      const track = typeof payload.track === "number" ? payload.track : undefined, supervisorId = typeof payload.supervisorId === "string" ? payload.supervisorId : undefined;
+      await enrollInMuddakir({ studentId: payload.studentId, actorId: executorId, deliveryMode, track, supervisorId }, db);
       return;
     }
     case MuddakirRequestType.ASSIGN_SUPERVISOR: {
@@ -86,6 +87,12 @@ async function executeRequest(db: PrismaClient, type: MuddakirRequestType, paylo
   }
 }
 
+/** طلبات الإداريّ يعتمدها مدير مُدَّكِر وحده. وإن لم يكن للبرنامج مدير فإدارة المنصّة، لئلّا تقف. */
+export async function decidesRequests(caps: MuddakirCaps, db: PrismaClient = prisma): Promise<boolean> {
+  if (caps.staffRoles.includes(MuddakirStaffRole.MANAGER)) return true;
+  return caps.manage && (await managerIds(db)).length === 0;
+}
+
 /**
  * يبتّ طلباً (مدير البرنامج): موافقةٌ (تنفيذٌ مرّةً واحدة بالدالّة المباشرة نفسها) أو رفضٌ بسبب.
  *
@@ -97,7 +104,7 @@ async function executeRequest(db: PrismaClient, type: MuddakirRequestType, paylo
 export async function decideRequest(args: { actorUserId: string; requestId: string; decision: "APPROVED" | "REJECTED"; reason?: string }, db: PrismaClient = prisma): Promise<{ status: MuddakirRequestStatus }> {
   const actor = await db.user.findUnique({ where: { id: args.actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
-  if (!(await muddakirCaps(db, { id: args.actorUserId, roles: actor.roles })).manage) throw aerr("decideManagerOnly");
+  if (!(await decidesRequests(await muddakirCaps(db, { id: args.actorUserId, roles: actor.roles }), db))) throw aerr("decideManagerOnly");
   if (args.decision === "REJECTED" && !args.reason?.trim()) throw verr("rejectReasonRequiredMuddakir");
 
   const now = new Date();
@@ -138,20 +145,30 @@ export async function cancelRequest(args: { actorUserId: string; requestId: stri
   return { cancelled: true };
 }
 
-export interface RequestRow { id: string; type: MuddakirRequestType; payload: unknown; studentId: string | null; requestedBy: string; requestedAt: Date; status: MuddakirRequestStatus; decisionReason: string | null }
+export interface RequestRow { id: string; /** الحافظ أو من يُعيَّن. */ about: string | null; requestedByName: string; type: MuddakirRequestType; payload: unknown; studentId: string | null; requestedBy: string; requestedAt: Date; status: MuddakirRequestStatus; decisionReason: string | null }
 
-const toRow = (r: { id: string; type: MuddakirRequestType; payload: Prisma.JsonValue; studentId: string | null; requestedBy: string; requestedAt: Date; status: MuddakirRequestStatus; decisionReason: string | null }): RequestRow => r;
+type RawRow = { id: string; type: MuddakirRequestType; payload: Prisma.JsonValue; studentId: string | null; requestedBy: string; requestedAt: Date; status: MuddakirRequestStatus; decisionReason: string | null };
+/** بالأسماء، ليعرف من يبتّ ما يعتمده. */
+async function withNames(rows: RawRow[], db: PrismaClient): Promise<RequestRow[]> {
+  const target = (r: RawRow) => (r.payload as { targetUserId?: string } | null)?.targetUserId;
+  const [students, users] = await Promise.all([
+    db.student.findMany({ where: { id: { in: rows.flatMap((r) => (r.studentId ? [r.studentId] : [])) } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
+    db.user.findMany({ where: { id: { in: rows.flatMap((r) => [r.requestedBy, target(r) ?? ""]) } }, select: { id: true, nameAsInId: true } }),
+  ]);
+  const name = new Map([...students.map((s) => [s.id, s.user.nameAsInId] as const), ...users.map((u) => [u.id, u.nameAsInId] as const)]);
+  return rows.map((r) => ({ ...r, about: name.get(r.studentId ?? target(r) ?? "") ?? null, requestedByName: name.get(r.requestedBy) ?? "—" }));
+}
 
 /** الطلبات المعلّقة (صندوق المدير). */
 export async function listPendingRequests(db: PrismaClient = prisma): Promise<RequestRow[]> {
   const rows = await db.muddakirAdminRequest.findMany({ where: { status: MuddakirRequestStatus.PENDING }, orderBy: { requestedAt: "desc" } });
-  return rows.map(toRow);
+  return withNames(rows, db);
 }
 
 /** طلبات الإداريّ نفسه (حالتها). */
 export async function listMyRequests(actorUserId: string, db: PrismaClient = prisma): Promise<RequestRow[]> {
   const rows = await db.muddakirAdminRequest.findMany({ where: { requestedBy: actorUserId }, orderBy: { requestedAt: "desc" }, take: 100 });
-  return rows.map(toRow);
+  return withNames(rows, db);
 }
 
 /**
@@ -191,6 +208,8 @@ export async function setMuddakirStaffRoles(
   if (!caps.manage && !caps.admin) {
     throw aerr("setStaffManagerOrApproved");
   }
+  // تعيين مدير البرنامج وإنهاؤه لإدارة المنصّة وحدها: لا يُنشأ به طلبٌ لا يستطيع المدير اعتماده.
+  if (!caps.manage && [...toAssign, ...toEnd].includes(MuddakirStaffRole.MANAGER)) throw aerr(toAssign.includes(MuddakirStaffRole.MANAGER) ? "assignManagerPlatformOnly" : "endManagerPlatformOnly");
   // الإداريّ: يُرفض الطلب المخالف للحصر عند الإنشاء أيضاً (لا طلبَ معلّقٌ فاسد). المدير المباشر
   // يتحقّق في assignStaff (بعد حارس MANAGER) فلا نُقدّم هذا عليه. (و١: وظيفةٌ واحدةٌ بلا دورٍ عامّ.)
   if (!caps.manage && caps.admin && desired.length > 0) {

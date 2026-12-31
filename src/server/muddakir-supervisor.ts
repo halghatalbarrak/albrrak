@@ -23,7 +23,6 @@ import {
   dateVal,
   dayShift,
   isoOf,
-  latestTrackRequest,
   loadDayEngineSettings,
   markFaceHeard,
   transitionReviewStates,
@@ -31,13 +30,14 @@ import {
 import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { getWardView, raiseDegree as wardRaiseDegree, type RaiseResult } from "./muddakir-ward";
 import { deputyLinks, supervisedIds } from "./muddakir-scope";
+import { pendingTrackRequest } from "./muddakir-track-pending";
 import { muddakirCaps } from "./muddakir-staff";
 
 // ═══════════════ مُدَّكِر — المشرف واللقاء الأسبوعيّ (المرحلة ٦) ═══════════════
 //
 // §٦: يفتح المشرف حافظاً فيرى أوجه أسبوعه، يعلّمها «سُمِع» (HEARD ثمّ IN_REVIEW إن تجاوزت نافذة
 // الربط)، يسجّل مواضع الأخطاء بمصدر SUPERVISOR، ثمّ يؤكّد انتظام الأسبوع فتُصدَر النقاط المعلّقة
-// (§٧) دفعةً واحدة عبر AutoGrant القائم (لا منح يوميّ). ويُقرّ تغيير المسار ويعدّل دورة المراجعة.
+// (§٧) دفعةً واحدة عبر AutoGrant القائم (لا منح يوميّ). ويبدي رأيه في طلب المسار (muddakir-track) ويعدّل دورة المراجعة.
 //
 // الصلاحيّة (§٢، §٦): المشرف يرى حفّاظه المُسندين فقط ويكتب لهم فقط؛ المدير يرى الجميع ويكتب لهم.
 
@@ -125,7 +125,7 @@ async function meetingDayOf(db: Db, programId: string): Promise<string> {
 /** أوّل أيّام أسبوع اللقاء الذي لم يفت تأكيده. */
 export const currentWeekStart = async (db: Db, now: Date): Promise<string> => meetingWeek(now, await meetingDayOf(db, await muddakirProgramId(db))).weekStart;
 
-async function allowedTracks(db: Db, programId: string): Promise<number[]> {
+export async function allowedTracks(db: Db, programId: string): Promise<number[]> {
   const v = await getProgramSetting(programId, "tracks", db as PrismaClient);
   return Array.isArray(v) ? (v.filter((x): x is number => typeof x === "number")) : [1, 2, 3];
 }
@@ -145,22 +145,21 @@ export interface HafizIndicators {
   repErrors: number;            // مجموع أخطاء التكرار (مؤشّر قوّة)
   weakFaces: number;            // عدد الأوجه الموسومة ضعيفة
   openTreatments: number;       // مواضع العلاج المفتوحة
-  trackRequestPending: boolean; // طلب الحافظ تغيير المسار معلّقٌ للإقرار
+  trackRequestPending: boolean; // طلب الحافظ تغيير المسار ينتظر المدير
 }
 
 async function indicatorsFor(db: Db, studentId: string, name: string, now: Date, excuseLimit: number | null): Promise<HafizIndicators> {
   const profile = await db.muddakirProfile.findUnique({ where: { studentId } });
   const today = makkahDayDate(now);
-  const [days, faceAgg, weakFaces, openTreatments, excuseRows, req] = await Promise.all([
+  const [days, faceAgg, weakFaces, openTreatments, excuseRows] = await Promise.all([
     db.muddakirDay.groupBy({ by: ["status"], where: { studentId }, _count: { _all: true } }),
     db.muddakirFace.aggregate({ where: { studentId }, _sum: { repErrors: true } }),
     db.muddakirFace.count({ where: { studentId, weak: true } }),
     db.muddakirError.count({ where: { studentId, resolvedAt: null } }),
     db.muddakirDay.count({ where: { studentId, excuseReason: { not: null }, dayDate: { gte: dateVal(monthStart(today)) } } }),
-    latestTrackRequest(db, studentId),
   ]);
   const countOf = (st: MuddakirDayStatus) => days.find((d) => d.status === st)?._count._all ?? 0;
-  const trackRequestPending = req != null && req.track !== profile?.track && req.track !== (profile?.pendingTrack ?? undefined);
+  const trackRequestPending = !!profile && !!(await pendingTrackRequest(db, studentId, profile));
   return {
     studentId,
     name,
@@ -235,7 +234,8 @@ export interface HafizDetail {
   facesToHear: { page: number; weak: boolean }[];   // أوجه الربط التي لم تُسمَع بعد (الضعيف أوّلاً)
   heardThisWeek: number[];                            // أوجهٌ سُمِعت في نافذة الأسبوع
   openTreatments: { page: number; lineNo: number; source: string }[];
-  trackRequest: { track: number } | null;            // طلبٌ معلّقٌ للإقرار
+  trackRequest: { track: number; opinion: string | null } | null; // طلبٌ ينتظر مدير البرنامج، ورأي المشرف فيه
+  decidesTrack: boolean;                             // المدير يبتّ، والمشرف يكتب رأيه وحده
   stageProgress: StageProgress | null;                // ختام المرحلة (§٧): جاهزيّة السرد والوضع (null إن لم تُبذر بيانات المصحف)
   tathbit: TathbitSupervisorView | null;              // التثبيت (§١٢): الدرجة والمواضع المفاجئة (للمشرف فقط، تعديل ٣)
   indicators: HafizIndicators;
@@ -287,7 +287,7 @@ export async function supervisorHafizDetail(actorUserId: string, studentId: stri
     db.muddakirFace.findMany({ where: { studentId, heardAt: { gte: startB, lt: endB } }, select: { page: true } }),
     db.muddakirError.findMany({ where: { studentId, resolvedAt: null }, select: { page: true, lineNo: true, source: true }, orderBy: [{ page: "asc" }, { lineNo: "asc" }] }),
     db.muddakirWeek.findUnique({ where: { studentId_weekStart: { studentId, weekStart: dateVal(weekStart) } } }),
-    latestTrackRequest(db, studentId),
+    pendingTrackRequest(db, studentId, profile),
     allowedTracks(db, programId),
     getProgramSetting(programId, "monthlyExcuseLimit", db),
   ]);
@@ -297,7 +297,7 @@ export async function supervisorHafizDetail(actorUserId: string, studentId: stri
   let stageProgress: StageProgress | null = null;
   try { stageProgress = await getStageProgress(studentId, db); } catch { /* بيانات المصحف/الأحزاب غير مبذورة */ }
   const tathbit = await tathbitSupervisorView(db, studentId, weekStart, now);
-  const pending = req != null && req.track !== profile.track && req.track !== (profile.pendingTrack ?? undefined);
+  const actor = await db.user.findUniqueOrThrow({ where: { id: actorUserId }, select: { roles: true } });
 
   return {
     studentId,
@@ -311,7 +311,8 @@ export async function supervisorHafizDetail(actorUserId: string, studentId: stri
     facesToHear: inRibat.sort((a, b) => Number(b.weak) - Number(a.weak) || a.page - b.page),
     heardThisWeek: heard.map((f) => f.page).sort((a, b) => a - b),
     openTreatments: treatments,
-    trackRequest: pending ? { track: req!.track } : null,
+    trackRequest: req && { track: req.track, opinion: req.opinion },
+    decidesTrack: (await muddakirCaps(db, { id: actorUserId, roles: actor.roles })).manage,
     stageProgress,
     tathbit,
     indicators,
@@ -439,24 +440,6 @@ export async function recordSupervisorError(args: { actorUserId: string; student
     await logMeeting(db, who, "ERROR", { page: args.page, line: args.lineNo });
   }
   return { recorded: true };
-}
-
-/**
- * يُقرّ المشرف تغيير المسار (§٤٫١/§٦): يضبط pendingTrack بالمسار المطلوب (الممرَّر أو آخر طلبٍ من
- * الحافظ) وeffectiveFrom = الغد بتوقيت مكّة، فيُطبَّق من يومه (applyDueTrackChange).
- */
-export async function approveTrackChange(args: { actorUserId: string; studentId: string; track?: number }, db: PrismaClient = prisma, now: Date = new Date()): Promise<{ pendingTrack: number; effectiveFrom: string }> {
-  const who = await meetingDoer(db, args, now, false);
-  const programId = await muddakirProgramId(db);
-  let track = args.track;
-  if (track == null) track = (await latestTrackRequest(db, args.studentId))?.track;
-  if (track == null) throw verr("noTrackChangeRequest");
-  const tracks = await allowedTracks(db, programId);
-  if (!tracks.includes(track)) throw verr("trackNotAllowed");
-  const effectiveFrom = dayShift(makkahDayDate(now), 1); // الغد بتوقيت مكّة
-  await db.muddakirProfile.update({ where: { studentId: args.studentId }, data: { pendingTrack: track, effectiveFrom: dateVal(effectiveFrom) } });
-  await logMeeting(db, who, "TRACK", { n: track });
-  return { pendingTrack: track, effectiveFrom };
 }
 
 /** يعدّل المشرف دورة المراجعة لحافظه (§٤٫٣/§٦) — عددٌ موجب. */

@@ -5,15 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useMe } from "@/lib/useMe";
 import { AppShell, Card, Button, Input, Badge, EmptyState, ui, sp } from "@/components/ui";
+import { useDataText } from "@/i18n/useDataText";
 import { useT } from "@/i18n/useT";
+import { TrackRequests } from "./_Tracks";
 
 // شاشة طلبات مُدَّكِر (و٤، §٢): المدير يبتّ المعلّقة (موافقةٌ تُنفَّذ، أو رفضٌ بسبب)، والإداريّ
 // يرى طلباته ويلغي المعلّق منها. الصلاحيّة مفروضةٌ في الخادم؛ النصّ من قاموس i18n.
 
-type ReqType = "ENROLL" | "ASSIGN_SUPERVISOR" | "SET_MODE" | "SET_SETTING" | "SET_TATHBIT_LADDER" | "SET_POINT_ITEM";
+type ReqType = "ENROLL" | "ASSIGN_SUPERVISOR" | "SET_MODE" | "SET_SETTING" | "SET_TATHBIT_LADDER" | "SET_POINT_ITEM" | "SET_STAFF" | "SET_START_POSITION";
 type ReqStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
-interface Req { id: string; type: ReqType; payload: unknown; studentId: string | null; requestedBy: string; requestedAt: string; status: ReqStatus; decisionReason: string | null }
-interface Payload { canManage: boolean; pending: Req[]; mine: Req[] }
+interface Req { id: string; type: ReqType; payload: unknown; studentId: string | null; requestedBy: string; requestedByName?: string; about?: string | null; requestedAt: string; status: ReqStatus; decisionReason: string | null }
+interface Payload { canManage: boolean; /** مدير مُدَّكِر وحده. */ canDecide?: boolean; pending: Req[]; mine: Req[] }
 
 async function token(): Promise<string | null> {
   const { data: { session } } = await supabaseBrowser().auth.getSession();
@@ -21,7 +23,7 @@ async function token(): Promise<string | null> {
 }
 
 const typeKey = (t: ReqType): string =>
-  t === "ENROLL" ? "typeEnroll" : t === "ASSIGN_SUPERVISOR" ? "typeAssignSupervisor" : t === "SET_MODE" ? "typeSetMode" : t === "SET_SETTING" ? "typeSetSetting" : t === "SET_TATHBIT_LADDER" ? "typeSetLadder" : "typeSetPointItem";
+  t === "ENROLL" ? "typeEnroll" : t === "ASSIGN_SUPERVISOR" ? "typeAssignSupervisor" : t === "SET_MODE" ? "typeSetMode" : t === "SET_SETTING" ? "typeSetSetting" : t === "SET_TATHBIT_LADDER" ? "typeSetLadder" : t === "SET_STAFF" ? "typeSetStaff" : t === "SET_START_POSITION" ? "typeSetStart" : "typeSetPointItem";
 
 function enrollPrefillHref(r: Req): string {
   const p = (r.payload ?? {}) as { track?: number; supervisorId?: string };
@@ -42,6 +44,7 @@ const sectionTitle: React.CSSProperties = { fontSize: ui.text.base, fontWeight: 
 
 export default function MuddakirRequestsPage() {
   const tMuddakir = useT("muddakir");
+  const td = useDataText();
   const { me } = useMe();
   const [data, setData] = useState<Payload | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error" | "unauth">("idle");
@@ -85,9 +88,9 @@ export default function MuddakirRequestsPage() {
     return (
       <Card style={{ padding: sp(3), marginBottom: sp(2), display: "flex", flexDirection: "column", gap: sp(2) }}>
         <div style={{ display: "flex", alignItems: "center", gap: sp(2), flexWrap: "wrap" }}>
-          <strong>{tMuddakir(typeKey(r.type))}</strong>
+          <strong>{tMuddakir(typeKey(r.type))}{r.about && ` · ${td(r.about)}`}</strong>
           <Badge tone={sv.tone}>{tMuddakir(sv.label)}</Badge>
-          {!mine && <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir("reqRequestedBy")}: {r.requestedBy.slice(0, 8)}</span>}
+          {!mine && <span style={{ color: ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir("reqRequestedBy")}: {r.requestedByName ? td(r.requestedByName) : r.requestedBy.slice(0, 8)}</span>}
           {r.type === "ENROLL" && (
             <a href={enrollPrefillHref(r)} style={{ color: ui.color.primary, fontSize: ui.text.xs }}>
               {tMuddakir("openEnrollForm")}
@@ -97,7 +100,7 @@ export default function MuddakirRequestsPage() {
         {r.decisionReason && <p style={{ margin: 0, fontSize: ui.text.xs, color: ui.color.muted }}>{tMuddakir("decisionReasonLabel")}: {r.decisionReason}</p>}
 
         {/* صندوق المدير: بتّ المعلّقة. */}
-        {!mine && r.status === "PENDING" && (
+        {!mine && data?.canDecide && r.status === "PENDING" && (
           <div style={{ display: "flex", gap: sp(2), alignItems: "center", flexWrap: "wrap" }}>
             <Button type="button" size="sm" onClick={() => void act({ action: "decide", requestId: r.id, decision: "APPROVED" }, tMuddakir("reqDecided"))}>{tMuddakir("approveBtn")}</Button>
             <Input value={reasons[r.id] ?? ""} onChange={(e) => setReasons((p) => ({ ...p, [r.id]: e.target.value }))} placeholder={tMuddakir("rejectReasonPlaceholder")} style={{ width: "auto", minWidth: 200 }} aria-label={tMuddakir("reqReason")} />
@@ -127,7 +130,9 @@ export default function MuddakirRequestsPage() {
         <>
           {data.canManage && (
             <>
+              <TrackRequests />
               <h2 style={sectionTitle}>{tMuddakir("pendingInbox")}</h2>
+              {!data.canDecide && data.pending.length > 0 && <p style={{ margin: `0 0 ${sp(2)}`, color: ui.color.muted, fontSize: ui.text.xs }}>{tMuddakir("requestsManagerOnly")}</p>}
               {data.pending.length === 0 ? <EmptyState title={tMuddakir("noPendingRequests")} /> : data.pending.map((r) => <RequestCard key={r.id} r={r} mine={false} />)}
             </>
           )}

@@ -10,6 +10,7 @@ import {
   type PrismaClient,
 } from "@prisma/client";
 
+import { makkahDayDate } from "@/lib/makkah-day";
 import { prisma } from "@/lib/prisma";
 import { computeAge } from "./age-policy";
 
@@ -230,6 +231,8 @@ export interface HafizRow {
   supervisorName: string | null;
   deliveryMode: MuddakirDeliveryMode;
   track: number; // ١ | ٢ | ٣ أوجه/يوم
+  /** المقرَّر له من الغد. */
+  pendingTrack: number | null;
   mode: MuddakirMode;
   tilawaEnabled: boolean;
   /** أوجه محفوظه من ٦٠٤. */
@@ -252,9 +255,10 @@ async function namesByUserId(db: PrismaClient, ids: string[]): Promise<Map<strin
 
 async function hafizRows(db: PrismaClient, ids: string[]): Promise<HafizRow[]> {
   if (!ids.length) return [];
+  const today = makkahDayDate(new Date());
   const mine = { studentId: { in: ids } };
   const [profiles, sups, names, faces, paused] = await Promise.all([
-    db.muddakirProfile.findMany({ where: mine, select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, mode: true, tilawaEnabled: true } }),
+    db.muddakirProfile.findMany({ where: mine, select: { studentId: true, currentStageId: true, deliveryMode: true, track: true, pendingTrack: true, effectiveFrom: true, mode: true, tilawaEnabled: true } }),
     db.muddakirSupervision.findMany({ where: { ...mine, endedAt: null }, select: { studentId: true, supervisorId: true } }),
     namesByStudentId(db, ids),
     db.muddakirFace.groupBy({ by: ["studentId"], where: { ...mine, state: { not: MuddakirFaceState.NEW } }, _count: { _all: true } }),
@@ -265,10 +269,11 @@ async function hafizRows(db: PrismaClient, ids: string[]): Promise<HafizRow[]> {
   const facesOf = new Map(faces.map((f) => [f.studentId, f._count._all]));
   const pausedOf = new Map(paused.map((e) => [e.studentId, { since: e.suspendedAt!.toISOString(), reason: e.suspendedReason || null }]));
   return profiles
-    .map(({ currentStageId, ...p }) => {
+    .map(({ currentStageId, effectiveFrom, ...p }) => {
+      const due = p.pendingTrack !== null && !!effectiveFrom && effectiveFrom.toISOString().slice(0, 10) <= today; // حلّ ولم يفتح الحافظ صفحته بعد
       const supervisorId = supervisorOf.get(p.studentId) ?? null;
       return {
-        ...p,
+        ...p, ...(due ? { track: p.pendingTrack!, pendingTrack: null } : {}),
         name: names.get(p.studentId) ?? "—",
         stage: Number(currentStageId ?? "1") || 1,
         supervisorId,

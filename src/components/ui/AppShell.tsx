@@ -18,6 +18,7 @@ import { dirFor } from "@/lib/locale";
 import { ui, sp } from "./tokens";
 import { navSections, findActiveItem } from "./nav";
 import { DECOR } from "@/lib/brand-assets";
+import { MuddakirNotices } from "@/components/MuddakirNotices";
 import { ReportLogos } from "@/components/ReportLogos";
 import { BaydarDoor } from "./BaydarDoor";
 import { SectionHero } from "./SectionHero";
@@ -382,6 +383,7 @@ export function AppShell({
           {atHome && <BaydarDoor label={tAppshell("baydar")} />}
           {!noHero && <SectionHero section={activeEntry?.section.key} />}
           {me && !me.impersonating && (me.isMuddakirHafiz || me.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER")) && <ChatAlert activeHref={activeHref} />}
+          {me && !me.impersonating && (me.isMuddakirHafiz || me.muddakirStaff?.length || me.roles.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER" || r === "ARIF")) && <MuddakirNotices activeHref={activeHref} />}
           {children}
         </div>
       </main>

@@ -26,7 +26,8 @@ import { countTrials } from "./muddakir-trial";
 import { listHafizForSupervisor } from "./muddakir-enrollment";
 import { countContacts } from "./needs";
 import { enrolledHafizIds } from "./muddakir-profile";
-import { listPendingRequests } from "./muddakir-requests";
+import { decidesRequests, listPendingRequests } from "./muddakir-requests";
+import { listTrackRequests } from "./muddakir-track";
 import { muddakirCaps, type MuddakirCaps } from "./muddakir-staff";
 import { listPendingApprovals } from "./pending";
 import { absencePending } from "./quran-day-absence";
@@ -108,8 +109,11 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/muddakir/trial": list(({ db }) => countTrials(db)),
   "/admin/muddakir/examiners": staffOf("EXAMINER"),
   "/admin/muddakir/staff": staffOf(),
-  // الإداريّ يرى طلباته وحدها.
-  "/admin/muddakir/requests": waiting(async ({ id, caps, db }) => (await listPendingRequests(db)).filter((r) => caps.manage || r.requestedBy === id).length),
+  // الإداريّ يرى طلباته وحدها، ويُعدّ لمن يبتّ ما ينتظره.
+  "/admin/muddakir/requests": waiting(async ({ id, caps, db }) => {
+    const [decides, rows, tracks] = await Promise.all([decidesRequests(caps, db), listPendingRequests(db), caps.manage ? listTrackRequests(db) : []]);
+    return rows.filter((r) => decides || r.requestedBy === id).length + tracks.length;
+  }),
 
   "/guardian": children,
   "/guardian/journey": list(({ id, db }) => db.guardianLink.count({ where: { guardianId: id, status: "ACTIVE", student: { deletedAt: null, NOT: studentIn("muddakir") } } })), // رحلة الحافظ لا تظهر لوليّه

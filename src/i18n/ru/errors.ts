@@ -146,7 +146,7 @@ export const errorsRu: Record<keyof typeof errorsAr, string> = {
   programNotSeeded: "Программа не настроена.",
   programNotFoundGeneric: "Программа не найдена.",
   noActiveEnrollmentForStudent: "У ученика нет действующего зачисления.",
-  decideManagerOnly: "Решает только руководитель программы или платформы.",
+  decideManagerOnly: "Просьбы администратора решает только руководитель программы.",
   actionManagerOrAdmin: "Это доступно руководителю программы или администратору.",
   setStaffManagerOrApproved: "Сотрудников Муддакир назначает руководитель платформы или программы; администратор отправляет запрос.",
   recitationByExaminer: "Чтение записывает экзаменатор.",
@@ -619,4 +619,7 @@ export const errorsRu: Record<keyof typeof errorsAr, string> = {
   trialAudioRequired: "Выберите аудиофайл.",
   trialAudioType: "Загрузите аудио в формате mp3 или m4a.",
   trialAudioSize: "Аудио больше 4 МБ.",
+  trackManagerOnly: "Дорожку меняет только руководитель программы.",
+  trackSame: "Эта дорожка уже выбрана или назначена.",
+  trackTextTooLong: "Текст длиннее 500 знаков.",
 };
