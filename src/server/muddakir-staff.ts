@@ -54,7 +54,9 @@ export async function managerIds(db: Db): Promise<string[]> {
 
 export interface MuddakirCaps {
   manage: boolean;   // مدير المنصّة أو مدير البرنامج — إدارةٌ كاملة
-  admin: boolean;    // الإداريّ — يطّلع، وإجراءاته بطلب
+  admin: boolean;    // الإداريّ — يطّلع، وإجراءاته بطلب، إلّا النقل والإنابة (§٢٢)
+  move: boolean;     // نقل الحفّاظ والإنابة بلا اعتماد: المدير والإداريّ
+  meet: boolean;     // يفتح شاشة اللقاء لحفّاظه: المشرف، والإداريّ لمن أُسند إليه
   supervise: boolean; // يملك سارّي المشرف (ARIF أو SUPERVISOR الخاصّ أو مدير)
   examine: boolean;  // يملك سارّي المختبِر (RECITER أو EXAMINER الخاصّ أو مدير)
   view: boolean;     // يرى إدارة مدّكر (أيٌّ ممّا سبق)
@@ -68,7 +70,7 @@ export async function muddakirCaps(db: Db, actor: { id: string; roles: Role[] })
   const admin = staff.includes(MuddakirStaffRole.ADMIN);
   const supervise = manage || actor.roles.includes(Role.ARIF) || staff.includes(MuddakirStaffRole.SUPERVISOR);
   const examine = manage || actor.roles.includes(Role.RECITER) || staff.includes(MuddakirStaffRole.EXAMINER);
-  return { manage, admin, supervise, examine, view: manage || admin || supervise || examine, staffRoles: staff };
+  return { manage, admin, move: manage || admin, meet: supervise || admin, supervise, examine, view: manage || admin || supervise || examine, staffRoles: staff };
 }
 
 const capsForUser = async (db: Db, userId: string): Promise<MuddakirCaps> => {
@@ -81,6 +83,15 @@ const capsForUser = async (db: Db, userId: string): Promise<MuddakirCaps> => {
 export async function isSupervisorCapable(db: Db, userId: string): Promise<boolean> {
   return (await capsForUser(db, userId)).supervise;
 }
+/** يعمل إداريّاً لا مديراً: ما يفعله بلا اعتمادٍ يُعلم به المدير. */
+export async function actsAsAdmin(db: Db, userId: string): Promise<boolean> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { roles: true } });
+  if (!user) return false;
+  const caps = await muddakirCaps(db, { id: userId, roles: user.roles });
+  return caps.admin && !caps.manage;
+}
+/** من يُسند إليه الحفّاظ وينوب عن المشرف: المشرف، والإداريّ بلا دور مشرف (§٢٢). */
+export const canFollowHuffaz = async (db: Db, userId: string): Promise<boolean> => (await capsForUser(db, userId)).meet;
 /** هل يملك المستخدم سارّي المختبِر في مدّكر (RECITER أو EXAMINER الخاصّ)؟ */
 export async function isExaminerCapable(db: Db, userId: string): Promise<boolean> {
   return (await capsForUser(db, userId)).examine;
@@ -186,7 +197,7 @@ export const isPlatformManagerRoles = (roles: readonly Role[]): boolean => isPla
 
 // ── حارس المسارات: يسمح لمدير المنصّة أو ذوي أدوار مدّكر بحسب الحاجة ──
 
-export type MuddakirNeed = "view" | "manage" | "supervise" | "examine";
+export type MuddakirNeed = "view" | "move" | "meet" | "manage" | "supervise" | "examine";
 export interface MuddakirActor extends Actor { caps: MuddakirCaps }
 
 /** يصادق الطلب ويتحقّق من صلاحيّة مدّكر المطلوبة؛ يرمي 403 إن لم تتوفّر. */

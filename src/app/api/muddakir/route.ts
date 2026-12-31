@@ -6,7 +6,8 @@ import {
   enrollTracks,
   listHafizForSupervisor,
   listMuddakirHafiz,
-  listSupervisorsWithLoad,
+  hasSupervisor,
+  listFollowers,
   pauseHafiz,
   returnHafiz,
   setHafizMode,
@@ -29,10 +30,10 @@ export async function GET(req: Request) {
     if (actor.caps.manage || actor.caps.admin) {
       const [hafiz, supervisors, tracks] = await Promise.all([
         listMuddakirHafiz(),
-        listSupervisorsWithLoad(),
+        listFollowers(),
         enrollTracks(),
       ]);
-      return Response.json({ canManage: actor.caps.manage, hafiz, supervisors, tracks });
+      return Response.json({ canManage: actor.caps.manage, canMove: actor.caps.move, hafiz, supervisors, tracks });
     }
     const hafiz = await listHafizForSupervisor(actor.id);
     return Response.json({ canManage: false, hafiz, supervisors: [], tracks: [] });
@@ -61,6 +62,8 @@ export async function POST(req: Request) {
     if (b.action === "assign") {
       if (typeof b.supervisorId !== "string") throw verr("supervisorRequired");
       const supervisorId = b.supervisorId;
+      // الإداريّ ينقل مباشرةً (§٢٢)، والإسناد الأوّل يبقى بطلب.
+      if (actor.caps.admin && !actor.caps.manage && (await hasSupervisor(studentId))) return Response.json({ executed: true, result: await assignSupervisor({ studentId, supervisorId, actorId: actor.id }) }, { status: 201 });
       const r = await performOrRequest(actor, { type: MuddakirRequestType.ASSIGN_SUPERVISOR, payload: { studentId, supervisorId }, studentId, direct: () => assignSupervisor({ studentId, supervisorId, actorId: actor.id }) });
       return Response.json(r, { status: r.executed ? 201 : 202 });
     }

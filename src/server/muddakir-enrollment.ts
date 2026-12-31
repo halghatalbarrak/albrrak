@@ -17,7 +17,8 @@ import { computeAge } from "./age-policy";
 import { resumeEnrollment, suspendEnrollment } from "./enrollment";
 import { emitEvent } from "./events";
 import { supervisedIds } from "./muddakir-scope";
-import { isSupervisorCapable } from "./muddakir-staff";
+import { hafizAndSupervisor, managersToTell, notify } from "./muddakir-notice";
+import { activeStaffRoles, actsAsAdmin, canFollowHuffaz } from "./muddakir-staff";
 import { verr, aerr } from "./errors";
 import { closeProgramHistory, recordProgramEntry } from "./program-placement";
 import { enrolledHafizIds, ensureMuddakirProfile, muddakirProgramId } from "./muddakir-profile";
@@ -155,6 +156,10 @@ async function maxHafizPerSupervisor(programId: string, db: PrismaClient | Prism
   return typeof v === "number" && v > 0 ? v : DEFAULT_MAX_HAFIZ;
 }
 
+/** الإداريّ ينقل بلا اعتماد من مشرفٍ إلى آخر. ومن لا مشرف له فإسناده الأوّل بطلب، كالإلحاق. */
+export const hasSupervisor = async (studentId: string, db: PrismaClient = prisma): Promise<boolean> =>
+  (await db.muddakirSupervision.count({ where: { studentId, endedAt: null } })) > 0;
+
 /**
  * يُسند حافظًا لمشرفٍ (ARIF) في MuddakirSupervision، بسقف maxHafizPerSupervisor مفروضٍ **في الخادم
  * داخل معاملة آمنة من التسابق**: قفلٌ متبادلٌ (pg_advisory_xact_lock) على المشرف يُسلسِل الطلبات
@@ -166,13 +171,16 @@ export async function assignSupervisor(
   db: PrismaClient = prisma,
 ): Promise<{ supervisionId: string }> {
   const supervisor = await db.user.findUnique({ where: { id: args.supervisorId }, select: { id: true } });
-  if (!supervisor || !(await isSupervisorCapable(db, args.supervisorId))) {
+  if (!supervisor || !(await canFollowHuffaz(db, args.supervisorId))) {
     throw verr("supervisorMustBeArifOrStaff");
   }
   const profile = await db.muddakirProfile.findUnique({ where: { studentId: args.studentId }, select: { studentId: true } });
   if (!profile) throw verr("hafizNotEnrolledInMuddakir");
+  if ((await hafizAndSupervisor(db, args.studentId)).hafiz.includes(args.supervisorId)) throw verr("depHimself"); // لا يسمّع الحافظ لنفسه
   const programId = await muddakirProgramId(db);
-  const max = await maxHafizPerSupervisor(programId, db);
+  // الإداريّ يتابع من أُسند إليه، ولا يُحسب عليه حدّ المشرف (§٢٢).
+  const [byAdmin, toAdmin, limit] = await Promise.all([actsAsAdmin(db, args.actorId), activeStaffRoles(db, args.supervisorId).then((r) => r.includes(MuddakirStaffRole.ADMIN)), maxHafizPerSupervisor(programId, db)]);
+  const max = toAdmin ? Infinity : limit;
 
   return db.$transaction(async (tx) => {
     // قفلٌ متبادلٌ على المشرف: يُسلسِل كلّ إسنادٍ له فيُفرَض السقف بلا تسابق.
@@ -216,6 +224,7 @@ export async function assignSupervisor(
           label: `${prevSup.supervisorId} → ${args.supervisorId}`,
         },
       });
+      if (byAdmin) await notify(tx, await managersToTell(tx), "HAFIZ_MOVED", args.studentId, { byId: args.actorId, fromId: prevSup.supervisorId, toId: args.supervisorId });
     }
     return { supervisionId: created.id };
   });
@@ -324,6 +333,20 @@ export interface SupervisorRow {
   load: number;
   max: number;
   full: boolean;
+  /** إداريٌّ يتابع حفّاظاً بلا حدّ. */
+  admin?: true;
+}
+
+/** من يُسند إليه أو ينوب: المشرفون، ثمّ الإداريّون بلا حدّ. */
+export async function listFollowers(db: PrismaClient = prisma): Promise<SupervisorRow[]> {
+  const supervisors = await listSupervisorsWithLoad(db);
+  const staff = await db.muddakirStaff.findMany({ where: { role: MuddakirStaffRole.ADMIN, endedAt: null }, select: { userId: true } });
+  const users = await db.user.findMany({ where: { id: { in: staff.map((x) => x.userId) }, isActive: true }, select: { id: true, nameAsInId: true }, orderBy: { nameAsInId: "asc" } });
+  const held = await db.muddakirSupervision.findMany({ where: { endedAt: null, supervisorId: { in: users.map((u) => u.id) } }, select: { supervisorId: true } });
+  return [
+    ...supervisors.filter((x) => !users.some((u) => u.id === x.id)),
+    ...users.map((u) => ({ id: u.id, name: u.nameAsInId, load: held.filter((h) => h.supervisorId === u.id).length, max: 0, full: false, admin: true as const })),
+  ];
 }
 
 /** المشرفون (ARIF أو مشرفو مدّكر المُسنَدون) مع حِمل كلٍّ والسقف — لاختيار المشرف في الشاشة. */

@@ -20,7 +20,7 @@ import { verr } from "@/server/errors";
 // GET /api/muddakir/supervisor — لوحة المشرف (حفّاظه ومؤشّراتهم). ?studentId=… ⟵ تفصيل حافظٍ للقاء.
 export async function GET(req: Request) {
   try {
-    const actor = await requireMuddakir(req, "supervise");
+    const actor = await requireMuddakir(req, "meet");
     const studentId = new URL(req.url).searchParams.get("studentId");
     if (studentId) return Response.json(await supervisorHafizDetail(actor.id, studentId));
     return Response.json(await supervisorDashboard(actor.id));
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
 // POST /api/muddakir/supervisor — أفعال المشرف. { action, studentId, … }.
 export async function POST(req: Request) {
   try {
-    const actor = await requireMuddakir(req, "supervise");
+    const actor = await requireMuddakir(req, "meet");
     const b = (await req.json()) as { action?: unknown; studentId?: unknown; page?: unknown; lineNo?: unknown; days?: unknown; mode?: unknown; status?: unknown };
     if (typeof b.studentId !== "string") throw verr("hafizRequired");
     const studentId = b.studentId;

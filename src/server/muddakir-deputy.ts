@@ -1,8 +1,8 @@
 /**
- * الإنابة المؤقّتة لمشرفي مُدَّكِر: مدير البرنامج يوزّع حفّاظ مشرفٍ غائب على نائبٍ أو أكثر، من يومٍ إلى يوم.
+ * الإنابة المؤقّتة لمشرفي مُدَّكِر: مدير البرنامج أو الإداريّ يوزّع حفّاظ مشرفٍ غائب على نائبٍ أو أكثر، من يومٍ إلى يوم.
  *
  * تُشتقّ عند كلّ طلب، فلا مهمّةٌ دوريّةٌ تُنهيها: لا بدّ أن يقع اليوم بمكّة داخل المدّة، وألّا تكون ملغاة، وأن
- * يبقى الحافظ عند المشرف الغائب نفسه، وأن يبقى النائب مشرفاً. ولا تمسّ MuddakirSupervision: المشرف الأصليّ
+ * يبقى الحافظ عند المشرف الغائب نفسه، وأن يبقى النائب مشرفاً أو إداريّاً. ولا تمسّ MuddakirSupervision: المشرف الأصليّ
  * باقٍ، ولا تُحسب على النائب في الحدّ الأقصى. وللنائب التسميع والأخطاء والحضور وتأكيد الأسبوع وحدها.
  */
 import { randomUUID } from "node:crypto";
@@ -12,8 +12,10 @@ import { makkahDayDate } from "@/lib/makkah-day";
 import { prisma } from "@/lib/prisma";
 import { verr } from "./errors";
 import { emitEvent } from "./events";
-import { listSupervisorsWithLoad } from "./muddakir-enrollment";
+import { listFollowers } from "./muddakir-enrollment";
+import { managersToTell, notify, type NoticeData } from "./muddakir-notice";
 import { enrolledHafizIds } from "./muddakir-profile";
+import { actsAsAdmin } from "./muddakir-staff";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -39,7 +41,7 @@ export async function createDeputies(actorId: string, input: DeputyInput, db: Pr
   for (const x of items) if (typeof x?.studentId === "string" && typeof x.deputyId === "string" && x.deputyId) pairs.set(x.studentId, x.deputyId);
   if (!pairs.size) throw verr("depPickOne");
   const deputies = [...new Set(pairs.values())], students = [...pairs.keys()];
-  const supervisors = await listSupervisorsWithLoad(db);
+  const supervisors = await listFollowers(db);
   if (deputies.some((id) => id === absentId || !supervisors.some((s) => s.id === id))) throw verr("depInvalid");
 
   const during = { cancelledAt: null, startsOn: { lte: day(endsOn) }, endsOn: { gte: day(startsOn) } };
@@ -58,6 +60,7 @@ export async function createDeputies(actorId: string, input: DeputyInput, db: Pr
     await tx.muddakirDeputy.createMany({ data: [...pairs].map(([studentId, deputyId]) => ({ batchId, absentId, deputyId, studentId, startsOn: day(startsOn), endsOn: day(endsOn), createdBy: actorId })) });
     for (const [studentId, deputyId] of pairs)
       await emitEvent(tx, { type: "MUDDAKIR_DEPUTY_SET", subjectType: "Student", subjectId: studentId, actorId, payload: { batchId, absentId, deputyId, startsOn, endsOn } });
+    await tellManager(tx, actorId, "DEPUTY_SET", { fromId: absentId, day: startsOn, until: endsOn, count: pairs.size });
     return { id: batchId };
   });
 }
@@ -72,7 +75,14 @@ export async function cancelDeputies(actorId: string, input: { id?: unknown; dep
     const rows = all.filter((r) => !r.cancelledAt && iso(r.endsOn) >= makkahDayDate(now)); // ما انتهى لا يُعاد كتابته
     await tx.muddakirDeputy.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { cancelledAt: now, cancelledBy: actorId, deputySeenAt: null, hafizSeenAt: null } });
     for (const r of rows) await emitEvent(tx, { type: "MUDDAKIR_DEPUTY_CANCELLED", subjectType: "Student", subjectId: r.studentId, actorId, payload: { batchId: r.batchId, deputyId: r.deputyId } });
+    if (rows.length) await tellManager(tx, actorId, "DEPUTY_ENDED", { fromId: rows[0]!.absentId, count: rows.length });
   });
+}
+
+/** ما يفعله الإداريّ يُعلم به مدير البرنامج (§٢٢). */
+async function tellManager(tx: Prisma.TransactionClient, actorId: string, kind: "DEPUTY_SET" | "DEPUTY_ENDED", data: NoticeData): Promise<void> {
+  if (!(await actsAsAdmin(tx, actorId))) return;
+  await notify(tx, await managersToTell(tx), kind, null, { byId: actorId, ...data });
 }
 
 export type DeputyState = "active" | "upcoming" | "ended" | "cancelled";
@@ -102,7 +112,7 @@ async function namesFor(db: Db, userIds: string[], studentIds: string[]) {
 export async function deputyPage(db: PrismaClient = prisma, now: Date = new Date()): Promise<DeputyPage> {
   const today = makkahDayDate(now);
   const [supervisors, links, enrolled, rows] = await Promise.all([
-    listSupervisorsWithLoad(db), db.muddakirSupervision.findMany({ where: { endedAt: null }, select: { studentId: true, supervisorId: true } }), enrolledHafizIds(db),
+    listFollowers(db), db.muddakirSupervision.findMany({ where: { endedAt: null }, select: { studentId: true, supervisorId: true } }), enrolledHafizIds(db),
     db.muddakirDeputy.findMany({ orderBy: [{ startsOn: "desc" }, { createdAt: "desc" }], take: RECENT }),
   ]);
   const held = links.filter((l) => enrolled.has(l.studentId));

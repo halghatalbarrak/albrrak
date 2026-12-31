@@ -116,7 +116,7 @@ describe("navSections — أدوار مُدَّكِر المُحصَّرة", () 
   });
 
   it("الإداريّ (ADMIN) ⟵ بلا طاقمٍ ولا لقاءٍ ولا سرد، وطلباته «طلباتي»", () => {
-    expect(hrefs([], ["ADMIN"])).toEqual(["/admin/muddakir/overview", "/admin/muddakir", "/admin/muddakir/requests", "/admin/muddakir/tathbit", "/bidder"]);
+    expect(hrefs([], ["ADMIN"])).toEqual(["/admin/muddakir/overview", "/admin/muddakir", "/admin/muddakir/deputies", "/admin/muddakir/requests", "/admin/muddakir/tathbit", "/muddakir/supervisor", "/bidder"]);
     expect(item(L.muddakirAdmin, [], ["ADMIN"])!.tabs!.find((t) => t.href === "/admin/muddakir/requests")!.label).toBe(L.muddakirMyRequests);
   });
 
