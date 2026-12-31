@@ -2,6 +2,7 @@
 .wrap { position:relative; display:block; width:100%; min-width:0; }
 .wrap .input { width:100%; box-sizing:border-box; text-align:start; -webkit-appearance:none; appearance:none; }
 .text { position:absolute; inset:0; display:flex; align-items:center; padding-inline:12px 40px; pointer-events:none; color:var(--color-text); font:15px var(--font-sans); white-space:nowrap; overflow:hidden; }
+.text > span::before { content:attr(data-date-text); }
 .empty { color:var(--color-muted); }
 .input::-webkit-datetime-edit, .input::-webkit-date-and-time-value { opacity:0; }
 /* زرّ التقويم في آخر الحقل كما في اتّجاه الصفحة. */

@@ -132,11 +132,11 @@ test.describe("في الجوال", () => {
       await open(page, "/admin/muddakir/absence", { muddakirStaff: ["MANAGER"] }, locale);
       await page.getByTestId("owed").locator("button").first().click();
       const dialog = page.getByRole("dialog"), field = dialog.locator("input[type=date]"), text = dialog.locator("[data-date-text]");
-      await expect(text).toHaveText(order);
+      await expect(text).toHaveAttribute("data-date-text", order);
       await shot(page, `date-empty-${locale}`);
       await field.fill("2099-01-25");
-      await expect(text).toHaveText("25/01/2099");
-      await expect(text.locator("bdi")).toHaveCSS("direction", "ltr");
+      await expect(text).toHaveAttribute("data-date-text", "25/01/2099");
+      await expect(text).toHaveCSS("direction", "ltr");
       expect(await field.evaluate((el) => { const a = el.getBoundingClientRect(), b = el.nextElementSibling!.getBoundingClientRect(); return Math.abs(a.height - b.height) + Math.abs(a.width - b.width); })).toBeLessThan(2);
       await shot(page, `date-full-${locale}`);
     });

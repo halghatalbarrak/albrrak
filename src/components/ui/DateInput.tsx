@@ -18,7 +18,8 @@ export function DateInput({ type = "date", value, className, style, ...rest }: P
   return (
     <span className={s.wrap} style={style?.width ? { width: style.width } : undefined}>
       <input {...rest} type={type} value={value} className={`${s.input} ${className ?? ""}`} style={style} />
-      <span className={s.text} aria-hidden="true" data-date-text>{d ? <bdi dir="ltr">{`${d}/${m}/${y}`}{time && ` ${time}`}</bdi> : <span className={s.empty}>{t("dateOrder")}</span>}</span>
+      {/* النصّ من التنسيق (attr) لا من الصفحة، فلا يدخل في اسم الحقل حين يلفّه label. */}
+      <span className={s.text} aria-hidden="true"><span className={d ? undefined : s.empty} dir={d ? "ltr" : undefined} data-date-text={d ? `${d}/${m}/${y}${time && ` ${time}`}` : t("dateOrder")} /></span>
     </span>
   );
 }
