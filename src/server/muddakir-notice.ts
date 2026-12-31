@@ -10,13 +10,13 @@ import { managerIds, PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
-export const NOTICE_KINDS = ["TRACK_REQUESTED", "TRACK_APPROVED", "TRACK_REJECTED", "TRACK_CHANGED"] as const;
+export const NOTICE_KINDS = ["TRACK_REQUESTED", "TRACK_APPROVED", "TRACK_REJECTED", "TRACK_CHANGED", "HAFIZ_MOVED", "DEPUTY_SET", "DEPUTY_ENDED"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
-/** `day` بمكّة. */
-export interface NoticeData { track?: number; day?: string; reason?: string }
-export interface Notice extends NoticeData { id: string; kind: NoticeKind; /** الحافظ، إن كان المستلم غيره. */ name: string | null; at: string }
+/** الأيّام بمكّة. ومن ذُكر فيه يُحفظ بمعرّفه، ويُقرأ اسمه عند العرض. */
+export interface NoticeData { track?: number; day?: string; until?: string; count?: number; reason?: string; byId?: string; fromId?: string; toId?: string }
+export interface Notice extends Omit<NoticeData, "byId" | "fromId" | "toId"> { by: string | null; from: string | null; to: string | null; id: string; kind: NoticeKind; /** الحافظ، إن كان المستلم غيره. */ name: string | null; at: string }
 
-export async function notify(db: Db, userIds: readonly string[], kind: NoticeKind, studentId: string, data: NoticeData = {}): Promise<void> {
+export async function notify(db: Db, userIds: readonly string[], kind: NoticeKind, studentId: string | null, data: NoticeData = {}): Promise<void> {
   const to = [...new Set(userIds)];
   if (to.length) await db.muddakirNotice.createMany({ data: to.map((userId) => ({ userId, studentId, kind, data: { ...data } })) });
 }
@@ -46,9 +46,11 @@ export async function myNotices(userId: string, db: PrismaClient = prisma): Prom
   const rows = await db.muddakirNotice.findMany({ where: { userId, seenAt: null, kind: { in: [...NOTICE_KINDS] } }, orderBy: { createdAt: "desc" }, take: SHOWN });
   const students = await db.student.findMany({ where: { id: { in: rows.flatMap((r) => (r.studentId ? [r.studentId] : [])) } }, select: { id: true, userId: true, user: { select: { nameAsInId: true } } } });
   const of = new Map(students.map((s) => [s.id, s]));
+  const named = await db.user.findMany({ where: { id: { in: rows.flatMap((r) => { const d = r.data as NoticeData; return [d.byId, d.fromId, d.toId].filter((x) => x !== undefined); }) } }, select: { id: true, nameAsInId: true } });
+  const nameOf = (id?: string) => (id ? named.find((u) => u.id === id)?.nameAsInId ?? "—" : null);
   return rows.map((r) => {
-    const s = r.studentId ? of.get(r.studentId) : undefined;
-    return { ...(r.data as NoticeData), id: r.id, kind: r.kind as NoticeKind, name: s && s.userId !== userId ? s.user.nameAsInId : null, at: r.createdAt.toISOString() };
+    const s = r.studentId ? of.get(r.studentId) : undefined, { byId, fromId, toId, ...data } = r.data as NoticeData;
+    return { ...data, by: nameOf(byId), from: nameOf(fromId), to: nameOf(toId), id: r.id, kind: r.kind as NoticeKind, name: s && s.userId !== userId ? s.user.nameAsInId : null, at: r.createdAt.toISOString() };
   });
 }
 

@@ -23,7 +23,7 @@ import s from "./huffaz.module.css";
 
 // صفحة الحفّاظ: المدير يُلحق ويُسند ويعلّق، والمشرف يرى حفّاظه للقراءة. الصلاحيّة مفروضةٌ في الخادم.
 
-interface Payload { canManage: boolean; hafiz: HafizRow[]; supervisors: SupervisorRow[]; tracks?: number[] }
+interface Payload { canManage: boolean; /** الإداريّ ينقل بلا اعتماد. */ canMove?: boolean; hafiz: HafizRow[]; supervisors: SupervisorRow[]; tracks?: number[] }
 
 const FILTERS = {
   all: { label: "fAll", of: () => true },
@@ -98,7 +98,7 @@ export default function MuddakirAdminPage() {
       </main>
     );
 
-  const canManage = data?.canManage ?? false;
+  const canManage = data?.canManage ?? false, moves = !canManage && !!data?.canMove;
   const expels = !!me?.roles?.some((r) => r === "SUPER_ADMIN" || r === "CIRCLE_MANAGER");
   const all = data?.hafiz ?? [];
   const q = normalizeArabic(search);
@@ -112,7 +112,7 @@ export default function MuddakirAdminPage() {
       {status === "error" && <p role="alert" className={c.error}>{t("loadFailed")} <button type="button" className={c.btn} onClick={() => void load()}>{t("retry")}</button></p>}
       {!data ? status === "loading" && <Skeleton height={320} /> : (
         <div className={canManage ? s.page : undefined}>
-          {!canManage && <p className={c.sub} style={{ marginTop: 0 }}>{t("readOnlyView")}</p>}
+          {!canManage && <p className={c.sub} style={{ marginTop: 0 }}>{moves ? tn("adminMoves") : t("readOnlyView")}</p>}
           <div className={`${c.head} ${s.search}`}>
             <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("hafizSearch")} aria-label={t("hafizSearch")} />
             {canManage && <Link className={`${c.link} ${s.link}`} href="/admin/muddakir/import">{t("importLink")} <Arrow /></Link>}
@@ -127,7 +127,7 @@ export default function MuddakirAdminPage() {
           {shown.length === 0 ? <p className={c.empty}>{t(all.length ? "hafizNoMatch" : "noHafizYet")}</p> : (
             <ul className={s.list}>
               {shown.map((h) => (
-                <HafizCard key={h.studentId} hafiz={h} open={openId === h.studentId} onToggle={() => setOpenId(openId === h.studentId ? null : h.studentId)} act={canManage ? act(h) : null} busy={busy} expels={expels} />
+                <HafizCard key={h.studentId} hafiz={h} open={openId === h.studentId} onToggle={() => setOpenId(openId === h.studentId ? null : h.studentId)} act={canManage || moves ? act(h) : null} moves={moves} busy={busy} expels={expels} />
               ))}
             </ul>
           )}
@@ -143,16 +143,17 @@ export default function MuddakirAdminPage() {
         <Modal open sheet onClose={() => setAsked(null)} title={`${t("supervisorSet")} · ${asked.hafiz.name}`}>
           <div className={s.pick}>
             {data!.supervisors.length === 0 && <p style={{ margin: 0 }}>{t("supervisorsNoneYet")}</p>}
+            {moves && !asked.hafiz.supervisorId && <p style={{ margin: 0, lineHeight: 1.8 }}>{tn("firstByRequest")}</p>}
             {data!.supervisors.map((x) => {
               const now = x.id === asked.hafiz.supervisorId;
               return (
                 <button key={x.id} type="button" className={now ? c.btnPrimary : c.btn} aria-pressed={now} disabled={busy || x.full || now}
-                  onClick={() => void send({ action: "assign", studentId: asked.hafiz.studentId, supervisorId: x.id }, t("supervisorAssigned"))}>
-                  <span>{x.name}</span><span>{x.full && !now ? t("supervisorFull") : supervisorLoadLabel(x.load, x.max)}</span>
+                  onClick={() => void send({ action: "assign", studentId: asked.hafiz.studentId, supervisorId: x.id }, t(moves && !asked.hafiz.supervisorId ? "savedAsRequest" : "supervisorAssigned"))}>
+                  <span>{x.name}</span><span>{x.full && !now ? t("supervisorFull") : x.admin ? fill(tn("adminLoad"), { n: num(x.load, locale) }) : supervisorLoadLabel(x.load, x.max)}</span>
                 </button>
               );
             })}
-            <Link className={`${c.link} ${s.link}`} href="/admin/muddakir/supervisors">{t("supervisorsAdd")} <Arrow /></Link>
+            {canManage && <Link className={`${c.link} ${s.link}`} href="/admin/muddakir/supervisors">{t("supervisorsAdd")} <Arrow /></Link>}
           </div>
         </Modal>
       )}

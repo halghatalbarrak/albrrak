@@ -5,7 +5,8 @@ import { useState } from "react";
 import type { SupervisorRow } from "@/server/muddakir-enrollment";
 import { Button, Modal, ui } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
-import { useT } from "@/i18n/useT";
+import { useLocale, useT } from "@/i18n/useT";
+import { fill, num } from "@/lib/ui-format";
 import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { EnrollSearch } from "./EnrollSearch";
 import { newDraft, PositionEditor, PositionSummary, resolveDraft, useMushafMap, type PositionDraft } from "./PositionEditor";
@@ -19,6 +20,7 @@ export type Post = (body: Record<string, unknown>, okMsg: string, url?: string) 
 export function EnrollSheet({ prefill, tracks, supervisors, post, onClose }: { prefill: EnrollPrefill | null; tracks: number[]; supervisors: SupervisorRow[]; post: Post; onClose: () => void }) {
   const t = useT("muddakir");
   const { supervisorLoadLabel } = useMuddakirText();
+  const tn = useT("muddakirNotices"), locale = useLocale();
   const [studentId, setStudentId] = useState(prefill?.studentId ?? "");
   const [track, setTrack] = useState(prefill?.track && tracks.includes(prefill.track) ? prefill.track : tracks[0]!);
   const [delivery, setDelivery] = useState<"IN_PERSON" | "REMOTE">("IN_PERSON");
@@ -57,7 +59,7 @@ export function EnrollSheet({ prefill, tracks, supervisors, post, onClose }: { p
         <label className={c.field}>{t("enrollSupervisor")}
           <select value={supervisorId} onChange={(e) => setSupervisorId(e.target.value)}>
             <option value="">{t("noSupervisor")}</option>
-            {supervisors.filter((x) => !x.full).map((x) => <option key={x.id} value={x.id}>{x.name} ({supervisorLoadLabel(x.load, x.max)})</option>)}
+            {supervisors.filter((x) => !x.full).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.admin ? fill(tn("adminLoad"), { n: num(x.load, locale) }) : supervisorLoadLabel(x.load, x.max)})</option>)}
           </select>
         </label>
         <label className={c.check} style={{ minHeight: 44 }}>

@@ -46,8 +46,8 @@ const list = (of: (c: Ctx) => Promise<number>): Counter => async (c) => ({ n: aw
 const waiting = (of: (c: Ctx) => Promise<number>): Counter => async (c) => ({ pending: await of(c) });
 
 /** حفّاظ من يرى الكلّ، أو حفّاظ المشرف وحدهم. */
-const huffaz = async ({ id, caps, db }: Ctx): Promise<number> =>
-  caps.manage || caps.admin
+const huffaz = async ({ id, caps, db }: Ctx, all = caps.manage || caps.admin): Promise<number> =>
+  all
     ? db.muddakirProfile.count({ where: { studentId: { in: [...(await enrolledHafizIds(db))] } } })
     : (await listHafizForSupervisor(id, db)).length;
 
@@ -97,10 +97,10 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/needs": waiting(({ db }) => countContacts(db)),
   "/sell": list(async ({ id, db }) => (await listSellableItems(id, db)).length),
 
-  [MUDDAKIR_HOME]: list(huffaz),
-  "/admin/muddakir": list(huffaz),
-  "/admin/muddakir/follow": list(huffaz),
-  "/muddakir/supervisor": list(huffaz),
+  [MUDDAKIR_HOME]: list((c) => huffaz(c)),
+  "/admin/muddakir": list((c) => huffaz(c)),
+  "/admin/muddakir/follow": list((c) => huffaz(c)),
+  "/muddakir/supervisor": list((c) => huffaz(c, c.caps.manage)),
   "/admin/muddakir/quran-day": list(({ db }) => db.quranDay.count()),
   "/admin/muddakir/absence": waiting(async ({ id, roles, db }) => (await absencePending(roles, db)) + (await freshChatMessages({ id, roles }, db))),
   "/admin/muddakir/listeners": list(async ({ db }) => db.user.count({ where: { deletedAt: null, id: { in: (await db.muddakirListener.findMany({ select: { userId: true } })).map((x) => x.userId) } } })),

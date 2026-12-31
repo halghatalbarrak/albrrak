@@ -15,7 +15,7 @@ const FACES = 604;
 export type HafizAct = "position" | "supervisor" | "track" | "mode" | "tilawa" | "pause" | "return";
 
 /** بطاقة الحافظ: مختصرةٌ، وتُفتح لختمته المتوقّعة وأزرار المدير. المشرف يراها بلا أزرار. */
-export function HafizCard({ hafiz: h, open, onToggle, act, busy, expels = false }: { hafiz: HafizRow; open: boolean; onToggle: () => void; act: ((what: HafizAct) => void) | null; busy: boolean; /** إدارة المنصّة وحدها تفصل. */ expels?: boolean }) {
+export function HafizCard({ hafiz: h, open, onToggle, act, moves = false, busy, expels = false }: { hafiz: HafizRow; open: boolean; onToggle: () => void; act: ((what: HafizAct) => void) | null; /** الإداريّ: النقل وحده. */ moves?: boolean; busy: boolean; /** إدارة المنصّة وحدها تفصل. */ expels?: boolean }) {
   const t = useT("muddakir"), te = useT("expel"), tn = useT("muddakirNotices");
   const locale = useLocale();
   const { stageLabel } = useMuddakirText();
@@ -41,7 +41,8 @@ export function HafizCard({ hafiz: h, open, onToggle, act, busy, expels = false 
         <div className={s.open} data-testid="hafiz-open">
           {h.paused && <p className={c.note}>{fill(t("pausedSince"), { date: bothCalendars(makkahDayDate(new Date(h.paused.since)), locale) })}{h.paused.reason && <><br />{h.paused.reason}</>}</p>}
           <KhatmLine studentId={h.studentId} />
-          {act && (
+          {act && moves && <div className={s.acts}>{button("supervisor", t("supervisorSet"))}</div>}
+          {act && !moves && (
             <div className={s.acts}>
               {button("position", t("positionEdit"))}
               {button("supervisor", t("supervisorSet"))}

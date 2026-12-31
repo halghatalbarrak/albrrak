@@ -33,4 +33,10 @@ export const muddakirNoticesRu: Record<MuddakirNoticesKey, string> = {
   of_TRACK_REJECTED: "Смена дорожки отклонена: {name}, {track}.",
   of_TRACK_CHANGED: "Руководитель программы сменил дорожку: {name}, {track}, начало {date}.",
   because: "Причина: {text}",
+  adminMoves: "Вы видите всех хафизов и сразу переводите их между кураторами. Остальное по заявке.",
+  firstByRequest: "У хафиза ещё нет куратора: первое назначение утверждает руководитель программы.",
+  adminLoad: "Администратор, у него {n}",
+  HAFIZ_MOVED: "{by}: хафиз {name} переведён. Был куратор {from}, теперь {to}.",
+  DEPUTY_SET: "{by}: назначена замена. Куратор {from}, с {date} по {until}. Хафизов: {n}.",
+  DEPUTY_ENDED: "{by}: замена куратора {from} завершена досрочно. Хафизов: {n}.",
 };

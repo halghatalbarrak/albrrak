@@ -42,7 +42,7 @@ interface Detail extends Shared {
   facesToHear: { page: number; weak: boolean }[];
   heardThisWeek: number[];
   openTreatments: { page: number; lineNo: number; source: string }[];
-  trackRequest: { track: number; opinion: string | null } | null; decidesTrack?: boolean;
+  trackRequest: { track: number; opinion: string | null } | null; decidesTrack?: boolean; limited?: boolean;
   stageProgress: { stage: number; memorized: number; total: number; ready: boolean; mode: "ACTIVE" | "REVIEW_ONLY"; awaitingFinal: boolean; graduated: boolean; left?: [number, number][] } | null;
   tathbit: { phase: "TATHBIT" | "PERMANENT"; degreeNo: number; dailyJuz: number; khatmaInDegree: number; cumulativeKhatmat: number; finishedLadder: boolean; awaitingApproval: boolean; surprisePositions: { juz: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }[] } | null;
   indicators: Indicators;
@@ -114,7 +114,7 @@ export default function MuddakirSupervisorPage() {
 
   const attend = (studentId: string, value: MeetingStatus) => void act({ action: "attend", studentId, status: value }, t("save"));
   const behalf = (key: "onBehalf" | "onBehalfNote", d: { name: string; until: string }) => fill(tDep(key), { name: td(d.name), to: bothCalendars(d.until, locale) });
-  const own = !detail?.deputy;
+  const own = !detail?.deputy && !detail?.limited;
 
   if (status === "unauth")
     return <Center><p>{t("supervisorTitle")} — {t("roleSupervisor")}</p><a href="/login" style={{ color: ui.color.primary, fontWeight: 600 }}>{t("login")}</a></Center>;

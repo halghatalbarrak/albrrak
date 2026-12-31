@@ -32,6 +32,12 @@ export const muddakirNoticesAr = {
   of_TRACK_REJECTED: "لم يُقبل طلب {name} تغيير المسار إلى: {track}.",
   of_TRACK_CHANGED: "غيّر مدير مُدَّكِر مسار {name} إلى: {track}، ويبدأ {date}.",
   because: "السبب: {text}",
+  adminMoves: "تطّلع على الحفّاظ كلهم، وتنقلهم من مشرف إلى آخر مباشرة. وبقية الإجراءات بطلب.",
+  firstByRequest: "لا مشرف له بعد، فإسناده الأول طلب يعتمده مدير مُدَّكِر.",
+  adminLoad: "إداري، عنده {n}",
+  HAFIZ_MOVED: "نقل {by} الحافظ {name} من {from} إلى {to}.",
+  DEPUTY_SET: "سجّل {by} إنابة عن {from} من {date} إلى {until}. عدد الحفّاظ: {n}.",
+  DEPUTY_ENDED: "أنهى {by} الإنابة عن {from} مبكراً. عدد الحفّاظ: {n}.",
 } as const;
 
 export type MuddakirNoticesKey = keyof typeof muddakirNoticesAr;

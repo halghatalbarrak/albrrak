@@ -62,18 +62,19 @@ export function canViewSupervisor(roles: readonly Role[]): boolean {
 
 /**
  * المدير يكتب للجميع؛ والمشرف (ARIF أو مشرف مُدَّكِر) لحفّاظه المُسندين؛ والنائب في مدّة إنابته لحفّاظ الغائب،
- * فيما يُسمح به للنائب وحده (`deputyMay`): التسميع والأخطاء والحضور وتأكيد الأسبوع.
+ * فيما يُسمح به للنائب وحده (`deputyMay`): التسميع والأخطاء والحضور وتأكيد الأسبوع. وللإداريّ لمن أُسند إليه ما للنائب (§٢٢).
  */
 export async function assertCanActOnHafiz(db: Db, actorUserId: string, studentId: string, { now = new Date(), deputyMay = false }: { now?: Date; deputyMay?: boolean } = {}): Promise<{ deputy: boolean }> {
   const actor = await db.user.findUnique({ where: { id: actorUserId }, select: { roles: true } });
   if (!actor) throw aerr("userNotFound");
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
   if (caps.manage) return { deputy: false };
-  if (!caps.supervise) throw aerr("screenForSupervisor");
+  if (!caps.meet) throw aerr("screenForSupervisor");
   const link = await db.muddakirSupervision.findFirst({
     where: { supervisorId: actorUserId, studentId, endedAt: null },
     select: { id: true },
   });
+  if (link && !caps.supervise && !deputyMay) throw aerr("adminLimited");
   if (link) return { deputy: false };
   if (!(await deputyLinks(db, actorUserId, now, studentId)).length) throw aerr("notSupervisingThisHafiz");
   if (!deputyMay) throw aerr("deputyLimited");
@@ -90,8 +91,7 @@ export const logMeeting = (db: Db, who: Doer, act: MeetingAct, detail: { page?: 
 
 /**
  * معرّفات حفّاظ الفاعل بصلاحيّات مُدَّكِر (تشمل الأدوار المُحصَّرة لا الأدوار العامّة وحدها، و١):
- * المدير/الإداريّ (manage/admin) ⟵ كلّ ملفّات مُدَّكِر؛ المشرف (supervise) ⟵ إسناداته النشطة ومن ينوب عنهم اليوم.
- * `manager` = صلاحيّةُ إدارةٍ كاملة (الإداريّ يرى الكلّ لكنه ليس manager — إجراؤه بطلب).
+ * المدير ⟵ كلّ ملفّات مُدَّكِر؛ المشرف والإداريّ ⟵ من أُسند إليه ومن ينوب عنهم اليوم.
  */
 async function hafizIdsFor(db: Db, actorUserId: string, now: Date): Promise<{ ids: string[]; manager: boolean }> {
   const actor = await db.user.findUnique({ where: { id: actorUserId }, select: { roles: true } });
@@ -99,9 +99,9 @@ async function hafizIdsFor(db: Db, actorUserId: string, now: Date): Promise<{ id
   const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
   if (!caps.view) throw aerr("notAuthorizedViewMuddakir");
   const enrolled = await activeHafizIds(db);
-  if (caps.manage || caps.admin) {
+  if (caps.manage) {
     const profiles = await db.muddakirProfile.findMany({ where: { studentId: { in: [...enrolled] } }, select: { studentId: true } });
-    return { ids: profiles.map((p) => p.studentId), manager: caps.manage };
+    return { ids: profiles.map((p) => p.studentId), manager: true };
   }
   return { ids: (await supervisedIds(db, actorUserId, now)).filter((id) => enrolled.has(id)), manager: false };
 }
@@ -235,6 +235,8 @@ export interface HafizDetail {
   heardThisWeek: number[];                            // أوجهٌ سُمِعت في نافذة الأسبوع
   openTreatments: { page: number; lineNo: number; source: string }[];
   trackRequest: { track: number; opinion: string | null } | null; // طلبٌ ينتظر مدير البرنامج، ورأي المشرف فيه
+  /** إداريٌّ أُسند إليه الحافظ: له ما للنائب. */
+  limited: boolean;
   decidesTrack: boolean;                             // المدير يبتّ، والمشرف يكتب رأيه وحده
   stageProgress: StageProgress | null;                // ختام المرحلة (§٧): جاهزيّة السرد والوضع (null إن لم تُبذر بيانات المصحف)
   tathbit: TathbitSupervisorView | null;              // التثبيت (§١٢): الدرجة والمواضع المفاجئة (للمشرف فقط، تعديل ٣)
@@ -298,6 +300,7 @@ export async function supervisorHafizDetail(actorUserId: string, studentId: stri
   try { stageProgress = await getStageProgress(studentId, db); } catch { /* بيانات المصحف/الأحزاب غير مبذورة */ }
   const tathbit = await tathbitSupervisorView(db, studentId, weekStart, now);
   const actor = await db.user.findUniqueOrThrow({ where: { id: actorUserId }, select: { roles: true } });
+  const caps = await muddakirCaps(db, { id: actorUserId, roles: actor.roles });
 
   return {
     studentId,
@@ -312,7 +315,8 @@ export async function supervisorHafizDetail(actorUserId: string, studentId: stri
     heardThisWeek: heard.map((f) => f.page).sort((a, b) => a - b),
     openTreatments: treatments,
     trackRequest: req && { track: req.track, opinion: req.opinion },
-    decidesTrack: (await muddakirCaps(db, { id: actorUserId, roles: actor.roles })).manage,
+    limited: !caps.supervise,
+    decidesTrack: caps.manage,
     stageProgress,
     tathbit,
     indicators,

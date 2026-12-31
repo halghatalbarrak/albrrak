@@ -33,4 +33,10 @@ export const muddakirNoticesEn: Record<MuddakirNoticesKey, string> = {
   of_TRACK_REJECTED: "The track change of {name} was declined: {track}.",
   of_TRACK_CHANGED: "The program director changed the track of {name} to: {track}, starting {date}.",
   because: "Reason: {text}",
+  adminMoves: "You can view all huffaz and move them between supervisors directly. Everything else is by request.",
+  firstByRequest: "This hafiz has no supervisor yet, so the first assignment is a request to the program director.",
+  adminLoad: "Administrator, has {n}",
+  HAFIZ_MOVED: "{by} moved {name} from {from} to {to}.",
+  DEPUTY_SET: "{by} set a deputy for {from} from {date} to {until}. Huffaz: {n}.",
+  DEPUTY_ENDED: "{by} ended the cover for {from} early. Huffaz: {n}.",
 };

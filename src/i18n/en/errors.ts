@@ -602,6 +602,7 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   circleHasEnrollments: "The circle has enrollment records and cannot be deleted permanently.",
   studentHasEnrollments: "The student has enrollment records and cannot be deleted permanently.",
   deputyLimited: "This is for the regular supervisor or the manager. A deputy can listen, record mistakes and attendance, and confirm the week.",
+  adminLimited: "This is for the supervisor or the manager. You can listen, record mistakes and attendance, and confirm the week.",
   depAbsentRequired: "Choose the absent supervisor.",
   depPickOne: "Choose a deputy for at least one hafiz.",
   depInvalid: "The deputy must be another supervisor in the program.",
