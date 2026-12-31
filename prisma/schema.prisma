@@ -2570,6 +2570,38 @@ model ContactMessage {
 // ═══════════════ مُدَّكِر: الإنابة المؤقّتة وحضور اللقاء الأسبوعيّ ═══════════════
 // صفٌّ لكلّ حافظ، فيتوزّع حفّاظ الغائب على أكثر من نائب. الأيّام بمكّة، شاملة الطرفين، وتنتهي وحدها.
 // لا يمسّ MuddakirSupervision: المشرف الأصليّ باقٍ، ولا يُعدّ على النائب في الحدّ الأقصى. الإلغاء بتاريخٍ لا بحذف.
+/// طلب الحافظ تغيير مساره: رأي المشرف، وقرار مدير البرنامج. يُنشأ مع حدث الطلب.
+model MuddakirTrackRequest {
+  id        String    @id @default(cuid())
+  eventId   String    @unique // حدث الطلب في MuddakirEvent
+  studentId String
+  track     Int
+  opinion   String?
+  opinionBy String?
+  opinionAt DateTime?
+  decision  String? // APPROVED | REJECTED | REPLACED (غيّره المدير مباشرةً)
+  reason    String?
+  decidedBy String?
+  decidedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([studentId])
+}
+
+/// إشعارٌ داخل المنصّة لصاحبه وحده، يبقى إلى أن يضغط «علمت».
+model MuddakirNotice {
+  id        String    @id @default(cuid())
+  userId    String
+  studentId String? // الحافظ الذي يخصّه الإشعار
+  kind      String
+  data      Json
+  createdAt DateTime  @default(now())
+  seenAt    DateTime?
+
+  @@index([userId, seenAt])
+  @@index([studentId])
+}
+
 model MuddakirDeputy {
   id           String    @id @default(cuid())
   batchId      String // ما أنشأه المدير دفعةً واحدة

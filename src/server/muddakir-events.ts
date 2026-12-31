@@ -5,6 +5,7 @@ import { makkahDayDate } from "@/lib/muddakir";
 
 import { verr, aerr } from "./errors";
 import { deriveDay, recomputeTreatmentAndWeak } from "./muddakir-day";
+import { noteTrackRequests } from "./muddakir-track-pending";
 import { deriveWard } from "./muddakir-ward";
 import { settleDaily } from "./points-daily";
 import { hafizStop } from "./quran-day-suspension";
@@ -25,7 +26,7 @@ export const MUDDAKIR_EVENT_TYPES = [
   "EXCUSE",                            // عذرٌ (§٥) — يوقف الجديد وحده
   "DAY_COMPLETE",                      // إتمام اليوم (§٥)
   "MAKEUP_COMPLETE",                   // قضاء يومٍ سابقٍ في غده (§٥)
-  "TRACK_CHANGE_REQUEST",              // طلب الحافظ تغيير مساره (§٤٫١) — يُقرّه المشرف (المرحلة ٦)
+  "TRACK_CHANGE_REQUEST",              // طلب الحافظ تغيير مساره (§٤٫١) — يبتّ فيه مدير البرنامج
   "WARD_COMPLETE",                     // إتمام وردٍ في التثبيت/الدائم (§١٢) — مؤشّر الورد
 ] as const;
 export type MuddakirEventType = (typeof MUDDAKIR_EVENT_TYPES)[number];
@@ -107,6 +108,7 @@ export async function ingestEvents(
   // إدراجٌ idempotent: المكرّر على clientEventId يُتجاهل بلا خطأ.
   const res = await db.muddakirEvent.createMany({ data: rows, skipDuplicates: true });
   const accepted = res.count;
+  await noteTrackRequests(db, studentId, args.events.filter((e) => e.type === "TRACK_CHANGE_REQUEST").map((e) => e.clientEventId));
 
   // فتح مواضع الأخطاء (§٤٫٤) — idempotent: لا يُكرَّر موضعٌ مفتوحٌ في نفس (الصفحة، السطر).
   for (const o of errorOpens) {

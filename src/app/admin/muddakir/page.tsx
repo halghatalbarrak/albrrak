@@ -13,6 +13,7 @@ import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { normalizeArabic } from "@/lib/normalize-arabic";
+import { trackKey } from "@/lib/muddakir-track-key";
 import { fill, num } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
 import { EnrollSheet, type EnrollPrefill, type Post } from "./_EnrollSheet";
@@ -32,7 +33,7 @@ const FILTERS = {
 type Filter = keyof typeof FILTERS;
 
 export default function MuddakirAdminPage() {
-  const t = useT("muddakir");
+  const t = useT("muddakir"), tn = useT("muddakirNotices");
   const locale = useLocale();
   const { supervisorLoadLabel } = useMuddakirText();
   const { me } = useMe();
@@ -45,7 +46,7 @@ export default function MuddakirAdminPage() {
   const [busy, setBusy] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [prefill, setPrefill] = useState<EnrollPrefill | null>(null);
-  const [asked, setAsked] = useState<{ what: "position" | "supervisor" | "pause"; hafiz: HafizRow } | null>(null);
+  const [asked, setAsked] = useState<{ what: "position" | "supervisor" | "track" | "pause"; hafiz: HafizRow } | null>(null);
   const [reason, setReason] = useState("");
 
   // من «فتح نموذج الإلحاق» في صفحة الطلبات، ومن «بلا مشرف» في النظرة العامّة.
@@ -74,9 +75,9 @@ export default function MuddakirAdminPage() {
     await load();
     return null;
   };
-  const send = async (body: Record<string, unknown>, okMsg: string) => {
+  const send = async (body: Record<string, unknown>, okMsg: string, url?: string) => {
     setBusy(true);
-    const problem = await post(body, okMsg);
+    const problem = await post(body, okMsg, url);
     setBusy(false);
     if (problem) setMsg({ text: problem, bad: true });
     setAsked(null);
@@ -152,6 +153,22 @@ export default function MuddakirAdminPage() {
               );
             })}
             <Link className={`${c.link} ${s.link}`} href="/admin/muddakir/supervisors">{t("supervisorsAdd")} <Arrow /></Link>
+          </div>
+        </Modal>
+      )}
+      {asked?.what === "track" && (
+        <Modal open sheet onClose={() => setAsked(null)} title={`${tn("change")} · ${asked.hafiz.name}`}>
+          <div className={s.pick}>
+            <p style={{ margin: 0, lineHeight: 1.8 }}>{tn("changeNote")}</p>
+            {(data!.tracks?.length ? data!.tracks : [1, 2, 3]).map((x) => {
+              const next = x === (asked.hafiz.pendingTrack ?? asked.hafiz.track);
+              return (
+                <button key={x} type="button" className={next ? c.btnPrimary : c.btn} aria-pressed={next} disabled={busy || next}
+                  onClick={() => void send({ action: "set", studentId: asked.hafiz.studentId, track: x }, fill(tn("changed"), { name: asked.hafiz.name }), "/api/muddakir/track")}>
+                  <span>{t(trackKey(x))}</span>{x === asked.hafiz.track && <span>{tn("now")}</span>}
+                </button>
+              );
+            })}
           </div>
         </Modal>
       )}

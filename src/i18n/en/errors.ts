@@ -146,7 +146,7 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   programNotSeeded: "The program is not set up.",
   programNotFoundGeneric: "The program was not found.",
   noActiveEnrollmentForStudent: "The student has no active enrollment.",
-  decideManagerOnly: "Only the program director or the platform director decides.",
+  decideManagerOnly: "Only the program director decides the administrator’s requests.",
   actionManagerOrAdmin: "This is for the program director or administrator.",
   setStaffManagerOrApproved: "Muddakir staff are appointed by the platform or program director; an administrator sends a request for approval.",
   recitationByExaminer: "The examiner records the recitation.",
@@ -619,4 +619,7 @@ export const errorsEn: Record<keyof typeof errorsAr, string> = {
   trialAudioRequired: "Choose the audio file.",
   trialAudioType: "Upload the audio as mp3 or m4a.",
   trialAudioSize: "The audio is larger than 4 MB.",
+  trackManagerOnly: "Only the program director changes the track.",
+  trackSame: "That is already the current or scheduled track.",
+  trackTextTooLong: "The text is longer than 500 characters.",
 };

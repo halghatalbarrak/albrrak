@@ -2,7 +2,6 @@ import { MuddakirMode } from "@prisma/client";
 
 import {
   approveTathbit,
-  approveTrackChange,
   confirmWeekRegularity,
   markHeard,
   raiseHafizDegree,
@@ -34,7 +33,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const actor = await requireMuddakir(req, "supervise");
-    const b = (await req.json()) as { action?: unknown; studentId?: unknown; page?: unknown; lineNo?: unknown; track?: unknown; days?: unknown; mode?: unknown; status?: unknown };
+    const b = (await req.json()) as { action?: unknown; studentId?: unknown; page?: unknown; lineNo?: unknown; days?: unknown; mode?: unknown; status?: unknown };
     if (typeof b.studentId !== "string") throw verr("hafizRequired");
     const studentId = b.studentId;
 
@@ -51,8 +50,6 @@ export async function POST(req: Request) {
         return Response.json(await confirmWeekRegularity({ actorUserId: actor.id, studentId }));
       case "reverseWeek":
         return Response.json(await reverseWeekGrants({ actorUserId: actor.id, studentId }));
-      case "approveTrack":
-        return Response.json(await approveTrackChange({ actorUserId: actor.id, studentId, track: typeof b.track === "number" ? b.track : undefined }));
       case "setReviewCycle":
         if (typeof b.days !== "number") throw verr("reviewCycleRequiredField");
         return Response.json(await setReviewCycleDays({ actorUserId: actor.id, studentId, days: b.days }));

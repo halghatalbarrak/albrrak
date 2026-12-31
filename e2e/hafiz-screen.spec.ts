@@ -181,7 +181,7 @@ test("قضاء الأمس والعذر وتغيير المسار وموضع ال
   await page.getByRole("button", { name: "تغيير المسار" }).click();
   await page.getByRole("dialog").getByLabel("تغيير المسار").last().selectOption("2");
   await page.getByRole("button", { name: "اطلب تغيير المسار" }).click();
-  await expect(page.getByRole("dialog")).toContainText("بانتظار إقرار المشرف");
+  await expect(page.getByRole("dialog")).toContainText("بانتظار مدير مُدَّكِر");
   await page.keyboard.press("Escape");
 
   await page.getByTestId("step-ribat").getByRole("button").first().click();

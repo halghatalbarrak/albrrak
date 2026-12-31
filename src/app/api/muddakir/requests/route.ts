@@ -1,5 +1,5 @@
 import { requireMuddakir } from "@/server/muddakir-staff";
-import { cancelRequest, decideRequest, listMyRequests, listPendingRequests } from "@/server/muddakir-requests";
+import { cancelRequest, decideRequest, decidesRequests, listMyRequests, listPendingRequests } from "@/server/muddakir-requests";
 import { errorResponse } from "@/server/http";
 import { verr } from "@/server/errors";
 
@@ -8,17 +8,18 @@ import { verr } from "@/server/errors";
 export async function GET(req: Request) {
   try {
     const actor = await requireMuddakir(req, "view");
-    const [pending, mine] = await Promise.all([
+    const [canDecide, pending, mine] = await Promise.all([
+      decidesRequests(actor.caps),
       actor.caps.manage ? listPendingRequests() : Promise.resolve([]),
       listMyRequests(actor.id),
     ]);
-    return Response.json({ canManage: actor.caps.manage, pending, mine });
+    return Response.json({ canManage: actor.caps.manage, canDecide, pending, mine });
   } catch (e) {
     return errorResponse(e);
   }
 }
 
-// POST /api/muddakir/requests — المدير يبتّ { action:"decide", requestId, decision, reason? }؛
+// POST /api/muddakir/requests — مدير مُدَّكِر يبتّ { action:"decide", requestId, decision, reason? }؛
 // الإداريّ يلغي { action:"cancel", requestId }.
 export async function POST(req: Request) {
   try {

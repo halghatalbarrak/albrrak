@@ -45,6 +45,13 @@ export async function activeStaffRoles(db: Db, userId: string): Promise<Muddakir
   return [...new Set(rows.map((r) => r.role))];
 }
 
+/** مديرو البرنامج النشطون. */
+export async function managerIds(db: Db): Promise<string[]> {
+  const rows = await db.muddakirStaff.findMany({ where: { role: MuddakirStaffRole.MANAGER, endedAt: null }, select: { userId: true } });
+  const live = await db.user.findMany({ where: { id: { in: rows.map((r) => r.userId) }, isActive: true, deletedAt: null }, select: { id: true } });
+  return live.map((u) => u.id);
+}
+
 export interface MuddakirCaps {
   manage: boolean;   // مدير المنصّة أو مدير البرنامج — إدارةٌ كاملة
   admin: boolean;    // الإداريّ — يطّلع، وإجراءاته بطلب

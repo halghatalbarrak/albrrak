@@ -21,6 +21,7 @@ import { bothCalendars, fill } from "@/lib/ui-format";
 import { useMe } from "@/lib/useMe";
 import type { MeetingLogRow, MeetingStatus } from "@/server/muddakir-supervisor";
 import { MeetingAttendance, MeetingLog } from "./_Meeting";
+import { TrackOpinion } from "./_Track";
 
 // شاشة المشرف واللقاء الأسبوعيّ (المرحلة ٦، §٦) — للجوّال أوّلاً. المشرف يرى حفّاظه المُسندين
 // فقط (المدير الجميع)؛ كل كتابةٍ محميّةٌ في الخادم. النصوص من القاموس، والأرقام إنجليزيّة.
@@ -41,7 +42,7 @@ interface Detail extends Shared {
   facesToHear: { page: number; weak: boolean }[];
   heardThisWeek: number[];
   openTreatments: { page: number; lineNo: number; source: string }[];
-  trackRequest: { track: number } | null;
+  trackRequest: { track: number; opinion: string | null } | null; decidesTrack?: boolean;
   stageProgress: { stage: number; memorized: number; total: number; ready: boolean; mode: "ACTIVE" | "REVIEW_ONLY"; awaitingFinal: boolean; graduated: boolean; left?: [number, number][] } | null;
   tathbit: { phase: "TATHBIT" | "PERMANENT"; degreeNo: number; dailyJuz: number; khatmaInDegree: number; cumulativeKhatmat: number; finishedLadder: boolean; awaitingApproval: boolean; surprisePositions: { juz: number; fromSurah: number; fromAyah: number; toSurah: number; toAyah: number }[] } | null;
   indicators: Indicators;
@@ -215,12 +216,7 @@ export default function MuddakirSupervisorPage() {
           )}
 
           {/* طلب تغيير المسار من الحافظ */}
-          {own && detail.trackRequest && detail.pendingTrack == null && (
-            <Card style={{ padding: sp(3), border: `1px solid ${ui.color.bronze}` }}>
-              <div style={{ fontSize: ui.text.xs }}>{t("trackRequestPending")} {arNum(detail.trackRequest.track)} {t("facesPerDay")}</div>
-              <Button size="sm" style={{ marginTop: sp(2) }} onClick={() => void act({ action: "approveTrack", studentId: detail.studentId, track: detail.trackRequest!.track }, t("approveTrackBtn"))}>{t("approveTrackBtn")}</Button>
-            </Card>
-          )}
+          {own && detail.trackRequest && <TrackOpinion key={`track-${detail.studentId}`} studentId={detail.studentId} request={detail.trackRequest} decides={!!detail.decidesTrack} />}
 
           {/* أوجه الأسبوع للتسميع (الضعيف أوّلاً) */}
           <Section title={t("facesToHearTitle")}>

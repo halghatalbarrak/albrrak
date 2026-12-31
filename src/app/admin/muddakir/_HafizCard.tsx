@@ -8,15 +8,15 @@ import { useMuddakirText } from "@/i18n/useMuddakirText";
 import { useLocale, useT } from "@/i18n/useT";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { bothCalendars, fill, num, percent } from "@/lib/ui-format";
-import { trackKey } from "./_EnrollSheet";
+import { trackKey } from "@/lib/muddakir-track-key";
 import s from "./huffaz.module.css";
 
 const FACES = 604;
-export type HafizAct = "position" | "supervisor" | "mode" | "tilawa" | "pause" | "return";
+export type HafizAct = "position" | "supervisor" | "track" | "mode" | "tilawa" | "pause" | "return";
 
 /** بطاقة الحافظ: مختصرةٌ، وتُفتح لختمته المتوقّعة وأزرار المدير. المشرف يراها بلا أزرار. */
 export function HafizCard({ hafiz: h, open, onToggle, act, busy, expels = false }: { hafiz: HafizRow; open: boolean; onToggle: () => void; act: ((what: HafizAct) => void) | null; busy: boolean; /** إدارة المنصّة وحدها تفصل. */ expels?: boolean }) {
-  const t = useT("muddakir"), te = useT("expel");
+  const t = useT("muddakir"), te = useT("expel"), tn = useT("muddakirNotices");
   const locale = useLocale();
   const { stageLabel } = useMuddakirText();
   const pct = Math.floor((h.memorized / FACES) * 100);
@@ -30,6 +30,7 @@ export function HafizCard({ hafiz: h, open, onToggle, act, busy, expels = false 
           <span className={c.badge}>{stageLabel(h.stage)}</span>
           <span className={c.badge}>{t(h.deliveryMode === "REMOTE" ? "deliveryRemote" : "deliveryInPerson")}</span>
           <span className={c.badge}>{t(trackKey(h.track))}</span>
+          {h.pendingTrack != null && <span className={`${c.badge} ${c.warn}`}>{fill(tn("next"), { track: t(trackKey(h.pendingTrack)) })}</span>}
           <span className={`${c.badge} ${h.supervisorId ? c.ok : c.warn}`}>{h.supervisorName ?? t("noSupervisor")}</span>
           {h.mode === "REVIEW_ONLY" && <span className={`${c.badge} ${c.warn}`}>{t("reviewOnlyBadge")}</span>}
         </span>
@@ -44,6 +45,7 @@ export function HafizCard({ hafiz: h, open, onToggle, act, busy, expels = false 
             <div className={s.acts}>
               {button("position", t("positionEdit"))}
               {button("supervisor", t("supervisorSet"))}
+              {button("track", tn("change"))}
               {button("mode", t(h.mode === "ACTIVE" ? "setReviewOnly" : "setActive"))}
               {button("tilawa", `${t("tilawaSwitchLabel")}: ${t(h.tilawaEnabled ? "tilawaOn" : "tilawaOff")}`, h.tilawaEnabled)}
               <Link className={c.btn} href={`/admin/muddakir/overview?hafiz=${h.studentId}`}>{t("hafizReportBtn")}</Link>

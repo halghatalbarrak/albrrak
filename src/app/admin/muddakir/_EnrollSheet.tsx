@@ -1,5 +1,6 @@
 "use client";
 
+import { trackKey } from "@/lib/muddakir-track-key";
 import { useState } from "react";
 import type { SupervisorRow } from "@/server/muddakir-enrollment";
 import { Button, Modal, ui } from "@/components/ui";
@@ -13,7 +14,6 @@ import s from "./huffaz.module.css";
 export interface EnrollPrefill { studentId: string; track: number | null; supervisorId: string }
 export type Post = (body: Record<string, unknown>, okMsg: string, url?: string) => Promise<string | null>;
 
-export const trackKey = (track: number) => (track === 1 ? "track1" : track === 2 ? "track2" : "track3");
 
 /** «إلحاق حافظ»: الطالب والمسار ونمط اللقاء والمشرف، وموضعه إن كان له محفوظٌ سابق. */
 export function EnrollSheet({ prefill, tracks, supervisors, post, onClose }: { prefill: EnrollPrefill | null; tracks: number[]; supervisors: SupervisorRow[]; post: Post; onClose: () => void }) {

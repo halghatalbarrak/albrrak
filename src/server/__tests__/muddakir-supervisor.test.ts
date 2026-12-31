@@ -5,7 +5,6 @@ import { ingestEvents, type DeviceEvent } from "../muddakir-events";
 import { enrollInMuddakir, assignSupervisor } from "../muddakir-enrollment";
 import { applyDueTrackChange, latestTrackRequest, recomputeTreatmentAndWeak } from "../muddakir-day";
 import {
-  approveTrackChange,
   confirmWeekRegularity,
   markHeard,
   meetingWeek,
@@ -15,6 +14,7 @@ import {
   supervisorDashboard,
   supervisorHafizDetail,
 } from "../muddakir-supervisor";
+import { changeTrack, decideTrack } from "../muddakir-track";
 import { getBalance } from "../economy";
 import { prisma, resetDb } from "../testing/helpers";
 import { createCircle, createProgram, createStudent, createUser } from "../testing/factories";
@@ -221,18 +221,19 @@ describe("وسم الأوجه الضعيفة (§4.4)", () => {
 });
 
 describe("تغيير المسار ودورة المراجعة (§4.1/§4.3/§6)", () => {
-  it("طلب الحافظ يظهر للمشرف، والإقرار يضبط pendingTrack + الغد، ويُطبَّق من يومه", async () => {
+  it("طلب الحافظ يظهر للمشرف، وقبول المدير يضبط pendingTrack + الغد، ويُطبَّق من يومه", async () => {
     const { student, supUser } = await scaffold();
     // الحافظ يطلب المسار ٢ من صفحته (حدثٌ).
     await ingestEvents({ actorUserId: student.userId, events: [ev("req", "TRACK_CHANGE_REQUEST", at(weekStart), { track: 2 })] }, prisma, NOW);
     expect((await latestTrackRequest(prisma, student.id))?.track).toBe(2);
     const detail = await supervisorHafizDetail(supUser.id, student.id, prisma, NOW);
-    expect(detail.trackRequest).toEqual({ track: 2 });
+    expect(detail.trackRequest).toEqual({ track: 2, opinion: null });
 
-    const res = await approveTrackChange({ actorUserId: supUser.id, studentId: student.id }, prisma, NOW);
+    const boss = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
+    await decideTrack({ actorUserId: boss.id, studentId: student.id, track: 2, decision: "APPROVED" }, prisma, NOW);
     const tomorrow = dayPlus("2026-05-13", 1);
-    expect(res).toMatchObject({ pendingTrack: 2, effectiveFrom: tomorrow });
     let p = await prisma.muddakirProfile.findUniqueOrThrow({ where: { studentId: student.id } });
+    expect(p).toMatchObject({ pendingTrack: 2, effectiveFrom: new Date(`${tomorrow}T00:00:00.000Z`) });
     expect(p.track).toBe(1); // لم يحن موعده بعد
 
     await applyDueTrackChange(prisma, student.id, "2026-05-13"); // اليوم قبل الموعد ⟵ لا تغيير
@@ -244,9 +245,10 @@ describe("تغيير المسار ودورة المراجعة (§4.1/§4.3/§6)"
     expect(p).toMatchObject({ track: 2, pendingTrack: null, effectiveFrom: null });
   });
 
-  it("إقرارٌ بمسارٍ غير مسموحٍ يُرفض", async () => {
-    const { student, supUser } = await scaffold({ tracks: [1, 2, 3] });
-    await expect(approveTrackChange({ actorUserId: supUser.id, studentId: student.id, track: 9 }, prisma, NOW)).rejects.toThrow();
+  it("مسارٌ غير مسموحٍ يُرفض", async () => {
+    const { student } = await scaffold({ tracks: [1, 2, 3] });
+    const boss = await createUser(prisma, { roles: [Role.CIRCLE_MANAGER] });
+    await expect(changeTrack({ actorUserId: boss.id, studentId: student.id, track: 9 }, prisma, NOW)).rejects.toMatchObject({ key: "trackNotAllowed" });
   });
 
   it("المشرف يعدّل دورة المراجعة لحافظه", async () => {

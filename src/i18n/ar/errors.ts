@@ -162,7 +162,7 @@ export const errorsAr = {
   noActiveEnrollmentForStudent: "لا قيدٌ نشطٌ للطالب.",
 
   // مُدَّكِر (muddakir-*.ts)
-  decideManagerOnly: "البتّ لمدير البرنامج (أو مدير المنصّة).",
+  decideManagerOnly: "البتّ في طلبات الإداريّ لمدير مُدَّكِر وحده.",
   actionManagerOrAdmin: "هذا الإجراء لمدير البرنامج أو الإداريّ.",
   setStaffManagerOrApproved: "تعيين طاقم مُدَّكِر لمدير المنصّة/البرنامج، وإجراء الإداريّ بطلبٍ يُعتمد.",
   recitationByExaminer: "السرد يسجّله المختبِر.",
@@ -656,6 +656,9 @@ export const errorsAr = {
   trialAudioRequired: "اختر ملف الصوت.",
   trialAudioType: "ارفع الصوت بصيغة mp3 أو m4a.",
   trialAudioSize: "حجم الصوت أكبر من 4 ميجابايت.",
+  trackManagerOnly: "تغيير المسار لمدير مُدَّكِر.",
+  trackSame: "هذا مساره الآن أو المقرَّر له.",
+  trackTextTooLong: "النص أطول من 500 حرف.",
 } as const;
 
 /** مفاتيح أخطاء الخادم المُرحَّلة (تنمو كلّما رُحِّل مجال). */

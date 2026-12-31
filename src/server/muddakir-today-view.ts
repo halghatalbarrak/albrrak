@@ -14,12 +14,13 @@ import {
 
 import { getProgramSetting } from "./settings";
 import { muddakirProgramId } from "./muddakir-profile";
-import { applyDueTrackChange, getDayStatus, latestTrackRequest, loadDayEngineSettings, todayPlan, type TodayPlan, recent } from "./muddakir-day";
+import { applyDueTrackChange, getDayStatus, loadDayEngineSettings, todayPlan, type TodayPlan, recent } from "./muddakir-day";
 import { latestPositionChange } from "./muddakir-order";
 import { getStageProgress, type StageProgress } from "./muddakir-stages";
 import { gamiSummary, type GamiSummary } from "./gamification/journey";
 import { deriveWard, getWardView } from "./muddakir-ward";
 import { aerr } from "./errors";
+import { pendingTrackRequest } from "./muddakir-track-pending";
 import { hafizStop } from "./quran-day-suspension";
 
 // عرض يوم الحافظ الكامل (المرحلة ٥): رأسٌ (المرحلة/الأجزاء/موضع الوجه/المسار/التقدّم) + تذكير اللقاء
@@ -99,8 +100,7 @@ export async function getHafizTodayView(studentId: string, db: PrismaClient = pr
   // تغيير المسار (§٤٫١): المسارات المتاحة، والمعلّق المُقرَّ، وآخر طلبٍ لم يُقرَّ بعد.
   const tracksSetting = await getProgramSetting(programId, "tracks", db);
   const tracks = Array.isArray(tracksSetting) ? tracksSetting.filter((x): x is number => typeof x === "number") : [1, 2, 3];
-  const req = await latestTrackRequest(db, studentId);
-  const requestedTrack = req && req.track !== profile.track && req.track !== (profile.pendingTrack ?? undefined) ? req.track : null;
+  const requestedTrack = (await pendingTrackRequest(db, studentId, profile))?.track ?? null;
   const trackChange = { tracks, pendingTrack: profile.pendingTrack, effectiveFrom: profile.effectiveFrom ? isoOf(profile.effectiveFrom) : null, requestedTrack };
   let stageProgress: StageProgress | null = null;
   try { stageProgress = await getStageProgress(studentId, db); } catch { /* بيانات المصحف/الأحزاب غير مبذورة */ }
