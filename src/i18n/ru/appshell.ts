@@ -13,6 +13,7 @@ export const appshellRu: Record<AppshellKey, string> = {
   close: "Закрыть",
   account: "Аккаунт",
   signOut: "Выйти",
+  dateOrder: "день / месяц / год",
   baydar: "Аль-Байдар",
   myRoles: "Страницы ваших ролей",
   home_admin: "Управление",

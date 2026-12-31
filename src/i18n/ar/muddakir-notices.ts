@@ -38,6 +38,18 @@ export const muddakirNoticesAr = {
   HAFIZ_MOVED: "نقل {by} الحافظ {name} من {from} إلى {to}.",
   DEPUTY_SET: "سجّل {by} إنابة عن {from} من {date} إلى {until}. عدد الحفّاظ: {n}.",
   DEPUTY_ENDED: "أنهى {by} الإنابة عن {from} مبكراً. عدد الحفّاظ: {n}.",
+  HASAD_RESTORED: "أعادت الإدارة {name} بعد غيابه عن برنامج الحصاد. حدّد المسمّع والموعد.",
+  HASAD_SCHEDULED: "موعد {name} التعويضي في برنامج الحصاد: {date}، والمسمّع {to}.",
+  PLEDGE_SIGNED: "وقّع {name} التعهد بعد غيابه عن برنامج الحصاد.",
+  HASAD_CAME: "حضر {name} موعده التعويضي في برنامج الحصاد، {date}.",
+  HASAD_MISSED: "غاب {name} عن موعده التعويضي في برنامج الحصاد، {date}.",
+  HASAD_SOON: "تذكير: موعدك في برنامج الحصاد {date}.",
+  MEETING_WARNED: "تنبيه: غبت عن لقاء {date} بلا عذر مقبول. خُصمت نقاط أسبوع، والغياب الثاني يوقفك.",
+  MEETING_STOPPED: "أُوقف {name} لغيابه عن اللقاء مرتين، آخرهما {date}. يوقّع تعهداً ثم توافق الإدارة.",
+  MEETING_PLEDGED: "وقّع {name} التعهد بعد غيابه عن اللقاء، وينتظر موافقة الإدارة.",
+  MEETING_RESTORED: "وافقت الإدارة على عودتك إلى البرنامج.",
+  MEETING_DUE: "غاب {name} عن اللقاء للمرة {n}، {date}: مستحق للاستبعاد، والقرار للإدارة.",
+  MEETING_SOON: "تذكير: لقاؤك مع المشرف غداً، {date}.",
 } as const;
 
 export type MuddakirNoticesKey = keyof typeof muddakirNoticesAr;

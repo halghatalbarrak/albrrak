@@ -1,0 +1,16 @@
+/* حقل التاريخ: نصّنا فوق نصّ المتصفّح. على الحاسوب يظهر الأصل حين يُكتب فيه. */
+.wrap { position:relative; display:block; width:100%; min-width:0; }
+.wrap .input { width:100%; box-sizing:border-box; text-align:start; -webkit-appearance:none; appearance:none; }
+.text { position:absolute; inset:0; display:flex; align-items:center; padding-inline:12px 40px; pointer-events:none; color:var(--color-text); font:15px var(--font-sans); white-space:nowrap; overflow:hidden; }
+.empty { color:var(--color-muted); }
+.input::-webkit-datetime-edit, .input::-webkit-date-and-time-value { opacity:0; }
+/* زرّ التقويم في آخر الحقل كما في اتّجاه الصفحة. */
+.input::-webkit-calendar-picker-indicator { position:absolute; inset-block:0; right:10px; margin-block:auto; }
+/* داخل الحقل يساريٌّ دائماً في المتصفّح، فتُعيَّن الجهة صراحةً. */
+:global([dir="rtl"]) .input::-webkit-calendar-picker-indicator { right:auto; left:10px; }
+:global([dir="rtl"]) .input::-webkit-datetime-edit { padding-left:28px; }
+.wrap .input { position:relative; }
+@media (pointer:fine) {
+  .wrap:focus-within .input::-webkit-datetime-edit { opacity:1; }
+  .wrap:focus-within .text { display:none; }
+}

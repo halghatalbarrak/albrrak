@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { AbsenceView } from "@/server/quran-day-absence";
+import type { AbsencePage } from "@/server/quran-day-absence";
 import type { ChatState, ChatStatus } from "@/server/suspension-chat";
 import type { RecordSummary } from "@/server/quran-day-record";
-import { AppShell, Modal, Skeleton } from "@/components/ui";
+import { AppShell, Modal, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { ChatDecision, ChatHead, SuspensionChat } from "@/components/SuspensionChat";
+import { HasadHistoryBadges } from "@/components/HasadHistory";
 import { QuranDayRecord } from "@/components/QuranDayRecord";
+import { MeetingAbsences } from "./_Meeting";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
 import { makkahDayDate } from "@/lib/makkah-day";
@@ -30,19 +32,18 @@ const TITLE = { restore: "restoreTitle", attended: "fixTitle" } as const;
 /** المعتذرون عن اليوم القرآنيّ والموقوفون: إدارة المنصّة تقرأ وتبتّ، ومدير البرنامج يطّلع ويحدّد اليوم التعويضيّ. */
 export default function QuranDayAbsencePage() {
   const { me } = useMe();
-  const t = useT("listeners");
+  const t = useT("listeners"), tp = useT("pledge");
   const locale = useLocale();
-  const { data, state, retry } = useLoad<AbsenceView>(API);
+  const { data, state, retry } = useLoad<AbsencePage>(API);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [asked, setAsked] = useState<{ action: "restore" | "attended" | "schedule" | "record"; id: string; studentId: string; name: string } | null>(null);
+  const [asked, setAsked] = useState<{ action: "restore" | "attended" | "schedule" | "record" | "exclude"; id: string; studentId: string; name: string } | null>(null);
   const [value, setValue] = useState("");
   const [listener, setListener] = useState("");
   const [chat, setChat] = useState<{ id: string; studentId: string; name: string; decision: string | null; at: string; summary?: RecordSummary } | null>(null);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [more, setMore] = useState<string | null>(null);
   const [turn, setTurn] = useState(0);
-  const [restored, setRestored] = useState<string | null>(null);
   const n = (x: number) => num(x, locale);
   const today = makkahDayDate(new Date());
   const date = (iso: string) => bothCalendars(iso.length > 10 ? makkahDayDate(new Date(iso)) : iso, locale);
@@ -54,19 +55,12 @@ export default function QuranDayAbsencePage() {
     setFailed(!res?.ok);
     if (res?.ok) {
       setAsked(null); setTurn((x) => x + 1);
-      if (body.action === "restore") setRestored(body.id ?? null); // موعده ومسمّعه يُطلبان فوراً
     }
     retry();
   };
-  const ask = (action: "restore" | "attended" | "schedule" | "record", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
+  const ask = (action: "restore" | "attended" | "schedule" | "record" | "exclude", x: { id: string; studentId: string; name: string }, day = "", by = "") => {
     setValue(day); setListener(by); setFailed(false); setAsked({ action, id: x.id, studentId: x.studentId, name: x.name });
   };
-  const back = restored ? data?.owed.find((x) => x.id === restored) : undefined;
-  useEffect(() => {
-    if (!back) return;
-    setRestored(null); setValue(back.makeupDate ?? ""); setListener(back.listenerId ?? ""); setFailed(false);
-    setAsked({ action: "schedule", id: back.id, studentId: back.studentId, name: back.name });
-  }, [back]);
   // الحال تتحدّث وحدها كلّ 30 ثانية، والقائمة باقيةٌ في مكانها، فلا يضيع موضع التمرير.
   useEffect(() => {
     if (chat || asked) return;
@@ -108,8 +102,11 @@ export default function QuranDayAbsencePage() {
             {x.makeupDate && x.makeupDate < today && <span className={`${c.badge} ${c.no}`}>{t("makeupPassed")}</span>}
           </div>
           {x.makeupDate && x.listener && <p className={c.sub}>{fill(t("withListener"), { name: x.listener })}</p>}
+          <HasadHistoryBadges history={x.history} />
+          {x.history && !x.history.pledge && <p className={c.sub}>{tp("unsigned")}</p>}
+          {!data.schedules && !x.makeupDate && <p className={c.sub}>{tp("managerSets")}</p>}
           <div className={c.acts}>
-            <button type="button" className={x.makeupDate ? c.btn : c.btnPrimary} disabled={busy} onClick={() => ask("schedule", x, x.makeupDate ?? "", x.listenerId ?? "")}>{t(x.makeupDate ? "changeMakeup" : "setMakeup")}</button>
+            {data.schedules && <button type="button" className={x.makeupDate ? c.btn : c.btnPrimary} disabled={busy} onClick={() => ask("schedule", x, x.makeupDate ?? "", x.listenerId ?? "")}>{t(x.makeupDate ? "changeMakeup" : "setMakeup")}</button>}
             {recordButton(x)}
           </div>
         </section>
@@ -132,6 +129,7 @@ export default function QuranDayAbsencePage() {
           <div className={s.top}><h3>{x.name}</h3><time dateTime={x.chat.last?.at}>{x.chat.last ? ago(x.chat.last.at, new Date(), locale) ?? t("timeNow") : "—"}</time></div>
           <p className={s.state}>{MARK[x.chat.state] && <i aria-hidden="true">{MARK[x.chat.state]}</i>}{t(`st${x.chat.state}`)}</p>
           <p className={s.last}>{said(x.chat, x.apology)}</p>
+          <HasadHistoryBadges history={x.history} />
           <div className={s.acts}>
             <button type="button" className={s.talk} data-chat={x.id} onClick={() => openChat(x, null)}>{t("chat")}{x.fresh > 0 && <span className={s.fresh} role="img" aria-label={fill(t("newCount"), { n: n(x.fresh) })}>{n(x.fresh)}</span>}</button>
             <button type="button" disabled={busy} onClick={() => ask("restore", x)}>{t("restore")}</button>
@@ -139,6 +137,7 @@ export default function QuranDayAbsencePage() {
             {more === x.id && (
               <div className={s.more}>
                 <button type="button" disabled={busy} onClick={() => ask("attended", x)}>{t("fixMark")}</button>
+                {x.history?.due && <button type="button" disabled={busy} onClick={() => ask("exclude", x)}>{tp("exclude")}</button>}
                 <Link href={`/admin/muddakir/expel?hafiz=${x.studentId}`}>{t("expel")}</Link>
                 <button type="button" onClick={() => ask("record", x)}>{t("record")}</button>
               </div>
@@ -153,6 +152,7 @@ export default function QuranDayAbsencePage() {
             <span className={`${c.badge} ${x.hasExcuse ? c.ok : ""}`}>{t(x.hasExcuse ? "excuseWritten" : "excuseMissing")}</span>
           </div>
           {summary(x.summary)}
+          <HasadHistoryBadges history={x.history} />
           <div className={c.acts}>
             {recordButton(x)}
           </div>
@@ -174,10 +174,11 @@ export default function QuranDayAbsencePage() {
       )}
       {!data ? state !== "failed" && <Skeleton height={320} /> : (
         <div className={`${c.form} ${s.page}`} inert={!!chat}>
-          {undated > 0 && <p role="status" className={`${c.note} ${s.alert}`}>{fill(t("owedAlert"), { n: n(undated) })}</p>}
+          {data.schedules && undated > 0 && <p role="status" className={`${c.note} ${s.alert}`}>{fill(t("owedAlert"), { n: n(undated) })}</p>}
           {!data.admin && <p className={c.note}>{t("absReadOnly")}</p>}
 
           {data.admin ? <>{suspended}{owed}</> : <>{owed}{suspended}</>}
+          {data.meeting && <MeetingAbsences meeting={data.meeting} admin={data.admin} busy={busy} send={send} onExclude={(x) => ask("exclude", x)} />}
 
           <h2>{fill(t("apologiesTitle"), { n: n(data.apologies.length) })}</h2>
           {data.apologies.length === 0 && <p className={c.sub}>{t("apologiesNone")}</p>}
@@ -218,11 +219,11 @@ export default function QuranDayAbsencePage() {
       )}
       {asked?.action === "record" && <Modal open onClose={() => setAsked(null)} title={fill(t("recordTitle"), { name: asked.name })}><QuranDayRecord studentId={asked.studentId} /></Modal>}
       {asked && asked.action !== "record" && (
-        <Modal open onClose={() => setAsked(null)} title={asked.action === "schedule" ? `${t("dayStateMakeup")}: ${asked.name}` : fill(t(TITLE[asked.action]), { name: asked.name })}>
-          <form className={`${c.form} ${s.page}`} onSubmit={(e) => { e.preventDefault(); void send({ action: asked.action, id: asked.id, ...(asked.action === "schedule" ? { date: value, listenerId: listener } : { reason: value }) }); }}>
+        <Modal open onClose={() => setAsked(null)} title={asked.action === "schedule" ? `${t("dayStateMakeup")}: ${asked.name}` : asked.action === "exclude" ? fill(tp("excludeTitle"), { name: asked.name }) : fill(t(TITLE[asked.action]), { name: asked.name })}>
+          <form className={`${c.form} ${s.page}`} onSubmit={(e) => { e.preventDefault(); void send(asked.action === "exclude" ? { action: "exclude", id: asked.studentId } : { action: asked.action, id: asked.id, ...(asked.action === "schedule" ? { date: value, listenerId: listener } : { reason: value }) }); }}>
             {asked.action === "schedule" ? (
               <>
-                <label className={c.field}>{t("makeupDate")}<input type="date" required min={today} value={value} onChange={(e) => setValue(e.target.value)} /></label>
+                <label className={c.field}>{t("makeupDate")}<DateInput required min={today} value={value} onChange={(e) => setValue(e.target.value)} /></label>
                 {value && <p className={c.sub}>{date(value)}</p>}
                 <label className={c.field}>{t("makeupListener")}
                   <select required value={listener} onChange={(e) => setListener(e.target.value)}>
@@ -231,7 +232,7 @@ export default function QuranDayAbsencePage() {
                   </select>
                 </label>
               </>
-            ) : asked.action === "attended" ? <p>{t("fixNote")}</p> : (
+            ) : asked.action === "exclude" ? <p>{tp("excludeNote")}</p> : asked.action === "attended" ? <p>{t("fixNote")}</p> : (
               <>
                 <QuranDayRecord studentId={asked.studentId} />
                 <p>{t("restoreNote")}</p>
@@ -240,7 +241,7 @@ export default function QuranDayAbsencePage() {
             )}
             {error}
             <div className={c.acts}>
-              <button type="submit" className={c.btnPrimary} disabled={busy || (asked.action === "schedule" && (!value.trim() || !listener))}>{asked.action === "schedule" ? t("makeupSave") : t(asked.action === "attended" ? "fixYes" : asked.action)}</button>
+              <button type="submit" className={c.btnPrimary} disabled={busy || (asked.action === "schedule" && (!value.trim() || !listener))}>{asked.action === "exclude" ? tp("excludeYes") : asked.action === "schedule" ? t("makeupSave") : t(asked.action === "attended" ? "fixYes" : asked.action)}</button>
               <button type="button" className={c.btn} disabled={busy} onClick={() => setAsked(null)}>{t("cancel")}</button>
             </div>
           </form>

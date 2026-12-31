@@ -13,6 +13,7 @@ export const appshellAr = {
   close: "إغلاق",
   account: "الحساب",
   signOut: "الخروج",
+  dateOrder: "يوم / شهر / سنة",
   baydar: "سوق البيدر",
   myRoles: "صفحات أدوارك",
   home_admin: "الإدارة",

@@ -26,7 +26,7 @@ const press = (page: Page, name: string) => page.getByRole("button", { name, exa
 
 const SUM = { attended: 3, apologised: 1, absent: 1, suspended: 1 };
 const VIEW = (admin: boolean) => ({
-  admin,
+  admin, schedules: !admin,
   apologies: [{ id: "a1", studentId: "h3", name: "حافظ تجريبي ثالث", status: "PENDING", at: "2026-12-24T08:00:00.000Z", reason: admin ? "سفرٌ مع الأهل" : null, summary: SUM }],
   suspended: [
     { id: "s1", studentId: "h1", name: "حافظ تجريبي أول", at: "2026-12-25T15:00:00.000Z", hasExcuse: true, excuse: admin ? "كنت مريضاً ذلك اليوم" : null, apology: null, messages: admin ? 2 : 0, fresh: admin ? 2 : 0, chat: admin ? { state: "WAITING", last: { at: "2026-12-25T18:00:00.000Z", kind: "EXCUSE", from: "HAFIZ", mine: false, by: null, body: "كنت مريضاً ذلك اليوم" } } : null, summary: SUM },
@@ -179,7 +179,7 @@ test("الموقوف يكتب عذره، ثمّ يردّ من الشاشة نف�
   expect(sent).toEqual([{ text: "كنت مريضاً" }, { text: "نعم أستطيع" }, { text: "ومعي تقرير" }]);
 });
 
-test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبقاؤه، ثمّ إعادته فاختيار الموعد والمسمّع فوراً", async ({ page }) => {
+test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبقاؤه، ثمّ إعادته بلا موعد", async ({ page }) => {
   await setup(page, { roles: ["SUPER_ADMIN"] });
   let restored = false;
   const actions: unknown[] = [];
@@ -196,7 +196,7 @@ test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبق
     return r.fulfill({ json: restored ? { ...v, suspended: v.suspended.slice(1), owed: [{ id: "s1", studentId: "h1", name: "حافظ تجريبي أول", makeupDate: null, listenerId: "l1", listener: "مسمّع تجريبي أول" }, ...v.owed] } : v });
   });
   await page.goto("/admin/muddakir/absence");
-  await expect(page.getByText("أُعيدوا ولم يُحدَّد لهم موعد تعويضي: 1.")).toBeVisible();
+  await expect(page.getByText("أُعيدوا ولم يُحدَّد لهم موعد تعويضي", { exact: false })).toHaveCount(0); // يصل مدير مُدَّكِر وحده
   const open = page.getByTestId("suspended").first().getByRole("button", { name: "محادثة" });
   await expect(open.getByRole("img", { name: "رسائل لم تقرأها: 2" })).toHaveText("2");
   await fits(page);
@@ -221,12 +221,8 @@ test("الإدارة: المحادثة والردّ الجاهز، ثمّ إبق
   await box.getByRole("button", { name: "إعادته" }).click();
   const modal = page.getByRole("dialog");
   await modal.getByRole("button", { name: "إعادته" }).click();
-  await expect(modal.getByLabel("المسمّع")).toHaveValue("l1");
-  await shot(page, "chat-date");
-  await modal.getByLabel("موعد اليوم التعويضيّ").fill("2099-01-02");
-  await modal.getByRole("button", { name: "حفظ الموعد" }).click();
   await expect(modal).toHaveCount(0);
-  expect(actions).toEqual([{ action: "restore", id: "s1", reason: "" }, { action: "schedule", id: "s1", date: "2099-01-02", listenerId: "l1" }]);
+  expect(actions).toEqual([{ action: "restore", id: "s1", reason: "" }]); // الموعد والمسمّع لمدير مُدَّكِر
   await expect(chat).toContainText("انتهت المحادثة بعد القرار، وهي للقراءة.");
   await expect(chat.getByRole("textbox")).toHaveCount(0);
   await expect(box).toHaveCount(0);

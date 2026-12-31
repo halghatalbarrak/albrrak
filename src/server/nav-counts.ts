@@ -102,7 +102,7 @@ const COUNTERS: Record<string, Counter> = {
   "/admin/muddakir/follow": list((c) => huffaz(c)),
   "/muddakir/supervisor": list((c) => huffaz(c, c.caps.manage)),
   "/admin/muddakir/quran-day": list(({ db }) => db.quranDay.count()),
-  "/admin/muddakir/absence": waiting(async ({ id, roles, db }) => (await absencePending(roles, db)) + (await freshChatMessages({ id, roles }, db))),
+  "/admin/muddakir/absence": waiting(async ({ id, roles, caps, db }) => (await absencePending(roles, await decidesRequests(caps, db), db)) + (await freshChatMessages({ id, roles }, db))),
   "/admin/muddakir/listeners": list(async ({ db }) => db.user.count({ where: { deletedAt: null, id: { in: (await db.muddakirListener.findMany({ select: { userId: true } })).map((x) => x.userId) } } })),
   "/admin/muddakir/supervisors": staffOf("SUPERVISOR"),
   "/admin/muddakir/deputies": list(({ db }) => countDeputies(db)),

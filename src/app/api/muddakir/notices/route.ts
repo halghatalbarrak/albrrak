@@ -1,11 +1,14 @@
 import { requireAuth } from "@/server/auth";
 import { errorResponse } from "@/server/http";
 import { myNotices, seeNotice } from "@/server/muddakir-notice";
+import { addReminders } from "@/server/muddakir-reminders";
 
 // /api/muddakir/notices — إشعارات صاحب الحساب وحده. PATCH { id }: «علمت».
 export async function GET(req: Request) {
   try {
-    return Response.json({ notices: await myNotices((await requireAuth(req)).id) }, { headers: { "Cache-Control": "private, no-store" } });
+    const { id, impersonating } = await requireAuth(req);
+    if (!impersonating) await addReminders(id);
+    return Response.json({ notices: await myNotices(id) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) {
     return errorResponse(e);
   }

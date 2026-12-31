@@ -8,7 +8,7 @@ import { useOpenedInView } from "@/lib/useListPlace";
 import Link from "next/link";
 import { useMe } from "@/lib/useMe";
 import { supabaseBrowser } from "@/lib/supabase-browser";
-import { AppShell, Button, Card, Badge, Field, Input, ui, sp } from "@/components/ui";
+import { AppShell, Button, Card, Badge, Field, Input, ui, sp, DateInput, inputStyle } from "@/components/ui";
 import { useT, useLocale } from "@/i18n/useT";
 import { InvitePanel } from "./_InvitePanel";
 import { upcomingFirst } from "@/lib/date-order";
@@ -250,10 +250,10 @@ export default function AdminEventsPage() {
               <Input value={form.place} onChange={(e) => setForm((p) => ({ ...p, place: e.target.value }))} placeholder={t("fieldPlacePlaceholder")} />
             </Field>
             <Field label={t("fieldDeparture")}>
-              <Input type="datetime-local" value={form.departureAt} onChange={(e) => setForm((p) => ({ ...p, departureAt: e.target.value }))} />
+              <DateInput style={inputStyle} type="datetime-local" value={form.departureAt} onChange={(e) => setForm((p) => ({ ...p, departureAt: e.target.value }))} />
             </Field>
             <Field label={t("fieldReturn")}>
-              <Input type="datetime-local" value={form.returnAt} onChange={(e) => setForm((p) => ({ ...p, returnAt: e.target.value }))} />
+              <DateInput style={inputStyle} type="datetime-local" value={form.returnAt} onChange={(e) => setForm((p) => ({ ...p, returnAt: e.target.value }))} />
             </Field>
             <Field label={t("fieldMeetingPoint")}>
               <Input value={form.meetingPoint} onChange={(e) => setForm((p) => ({ ...p, meetingPoint: e.target.value }))} placeholder={t("fieldMeetingPointPlaceholder")} />
@@ -262,7 +262,7 @@ export default function AdminEventsPage() {
               <Input value={form.whatToBring} onChange={(e) => setForm((p) => ({ ...p, whatToBring: e.target.value }))} placeholder={t("fieldWhatToBringPlaceholder")} />
             </Field>
             <Field label={t("fieldDeadline")}>
-              <Input type="datetime-local" value={form.consentDeadline} onChange={(e) => setForm((p) => ({ ...p, consentDeadline: e.target.value }))} />
+              <DateInput style={inputStyle} type="datetime-local" value={form.consentDeadline} onChange={(e) => setForm((p) => ({ ...p, consentDeadline: e.target.value }))} />
             </Field>
             <Field label={t("fieldPrice")}>
               <Input type="number" min={0} value={form.pricePoints} onChange={(e) => setForm((p) => ({ ...p, pricePoints: e.target.value }))} />

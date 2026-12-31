@@ -13,6 +13,7 @@ export const appshellEn: Record<AppshellKey, string> = {
   close: "Close",
   account: "Account",
   signOut: "Sign out",
+  dateOrder: "day / month / year",
   baydar: "Al-Baydar",
   myRoles: "Your role pages",
   home_admin: "Administration",

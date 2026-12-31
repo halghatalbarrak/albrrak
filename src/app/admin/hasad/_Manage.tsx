@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { BacklogRow, MaraqiStudent, SeasonStudent, SeasonView } from "@/server/hasad-open";
-import { Modal, Skeleton } from "@/components/ui";
+import { Modal, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useDataText } from "@/i18n/useDataText";
 import { useLocale, useT } from "@/i18n/useT";
@@ -112,8 +112,8 @@ function SeasonDialog({ open, circles, onClose, onOpened }: { open: boolean; cir
         {error && <p className={c.error} role="alert" style={{ margin: 0 }}>{error}</p>}
         <label className={c.field}>{t("seasonName")}<input value={name} maxLength={80} placeholder={t("seasonNamePh")} onChange={(e) => setName(e.target.value)} /></label>
         <div className={c.two}>
-          <label className={c.field}>{t("startsOn")}<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className={c.field}>{t("endsOn")}<input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
+          <label className={c.field}>{t("startsOn")}<DateInput value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className={c.field}>{t("endsOn")}<DateInput value={to} min={from} onChange={(e) => setTo(e.target.value)} /></label>
         </div>
         <div className={c.field}>{t("seasonWho")}
           <div className={c.chips} style={{ margin: 0 }}>

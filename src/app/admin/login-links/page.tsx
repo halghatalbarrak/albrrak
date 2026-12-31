@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { LoginLinkRow, LoginLinksTab, LoginStatus } from "@/server/login-links";
 import { CallGuardian } from "@/components/CallGuardian";
-import { AppShell, Skeleton } from "@/components/ui";
+import { AppShell, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -163,7 +163,7 @@ function Row({ row, tab, onChanged }: { row: LoginLinkRow; tab: LoginLinksTab; o
       {fixing && (
         <form className={c.form} onSubmit={(e) => void fix(e)}>
           <label className={c.field}>{t("phone")}<input type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-          {row.block === "NO_BIRTHDATE" && <label className={c.field}>{t("birthDate")}<input type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} /></label>}
+          {row.block === "NO_BIRTHDATE" && <label className={c.field}>{t("birthDate")}<DateInput value={birthDate} onChange={(e) => setBirthDate(e.target.value)} /></label>}
           <div className={c.acts}>
             <button type="submit" className={c.btnPrimary} disabled={busy}>{t("save")}</button>
             <button type="button" className={c.btn} onClick={() => { setFixing(false); setError(null); }}>{t("cancel")}</button>

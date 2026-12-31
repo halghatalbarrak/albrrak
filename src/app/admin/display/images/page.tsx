@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { AppShell, Badge, Button, Card, Input, Modal, SectionTitle, Select, Skeleton, sp, ui } from "@/components/ui";
+import { AppShell, Badge, Button, Card, Input, Modal, SectionTitle, Select, Skeleton, sp, ui, DateInput, inputStyle } from "@/components/ui";
 import { useLocale, useT } from "@/i18n/useT";
 import { useFormat } from "@/i18n/useFormat";
 import { apiFetch } from "@/lib/api-fetch";
@@ -188,16 +188,16 @@ function DateForm({ slot, year, date, post }: { slot: string; year: number; date
   return (
     <div className={s.row}>
       {isSpecial(slot) && <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t("occasionName")} aria-label={t("occasionName")} style={{ width: "auto", minWidth: 180 }} />}
-      <DateInput label={t("from")} value={from} onChange={(v) => { setFrom(v); if (!to || to < v) setTo(v); }} />
-      <DateInput label={t("to")} value={to} min={from} onChange={setTo} />
+      <DayField label={t("from")} value={from} onChange={(v) => { setFrom(v); if (!to || to < v) setTo(v); }} />
+      <DayField label={t("to")} value={to} min={from} onChange={setTo} />
       <Button variant="ghost" className={s.tap} disabled={!from || !to} onClick={() => save(from, to)}>{t("saveDates")}</Button>
       {date && <Button variant="ghost" className={s.tap} onClick={() => save("", "")}>{t("clearDates")}</Button>}
     </div>
   );
 }
 
-const DateInput = ({ label, value, min, onChange }: { label: string; value: string; min?: string; onChange: (v: string) => void }) => (
-  <label className={s.lbl}>{label}<Input type="date" value={value} min={min} onChange={(e) => onChange(e.target.value)} style={{ display: "block", minHeight: 44 }} /></label>
+const DayField = ({ label, value, min, onChange }: { label: string; value: string; min?: string; onChange: (v: string) => void }) => (
+  <label className={s.lbl}>{label}<DateInput value={value} min={min} onChange={(e) => onChange(e.target.value)} style={{ ...inputStyle, display: "block", minHeight: 44 }} /></label>
 );
 
 function AdForm({ year, post, busy, onFiles }: { year: number; post: Post; busy: string | null; onFiles: (files: File[]) => void }) {
@@ -269,8 +269,8 @@ function AdControls({ img, set }: { img: Img; set: (patch: Record<string, unknow
   return (
     <>
       <div className={s.row}>
-        <DateInput label={t("from")} value={from} onChange={(v) => { setFrom(v); if (to < v) setTo(v); }} />
-        <DateInput label={t("to")} value={to} min={from} onChange={setTo} />
+        <DayField label={t("from")} value={from} onChange={(v) => { setFrom(v); if (to < v) setTo(v); }} />
+        <DayField label={t("to")} value={to} min={from} onChange={setTo} />
         {(from !== img.startsOn || to !== img.endsOn) && <Button className={s.tap} disabled={!from || !to} onClick={() => set({ startsOn: from, endsOn: to })}>{t("saveDates")}</Button>}
       </div>
       <label className={s.lbl}>{t("everyLabel")}

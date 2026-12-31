@@ -4,7 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { liveMarks, type QuranDayType } from "@/lib/muddakir";
 import { aerr, verr } from "./errors";
+import type { meetingAbsences } from "./muddakir-meeting-absence";
 import { moveToListener } from "./muddakir-listeners";
+import { managersToTell, notify, platformIds } from "./muddakir-notice";
+import { hasadHistory, type HasadHistory } from "./muddakir-pledge";
 import { activeHafizIds, enrolledHafizIds } from "./muddakir-profile";
 import { PLATFORM_MANAGE_ROLES } from "./muddakir-staff";
 import { chargeAbsent, refundAbsent } from "./points-quran-day";
@@ -102,6 +105,12 @@ export async function suspendAbsent(tx: Prisma.TransactionClient, day: QuranDay,
   await tx.quranDaySuspension.createMany({ data: absent.map((studentId) => ({ studentId, dayId: day.id, suspendedBy: actorId, suspendedAt: now })) });
   await tx.auditLog.createMany({ data: absent.map((id) => ({ action: "SUSPEND" as const, entity: "MuddakirProfile", entityId: id, actorId, label: "QURAN DAY ABSENT" })) });
   await chargeAbsent(tx, day, absent, actorId);
+  // نتيجة من كان له موعدٌ تعويضيّ، لإدارة المنصّة.
+  const admins = await platformIds(tx);
+  for (const o of owed) {
+    if (heard.has(o.studentId)) await notify(tx, admins, "HASAD_CAME", o.studentId, { day: date });
+    else if (absent.includes(o.studentId)) await notify(tx, admins, "HASAD_MISSED", o.studentId, { day: date });
+  }
   return absent.length;
 }
 
@@ -113,6 +122,9 @@ export async function liftIfHeard(tx: Prisma.TransactionClient, dayIds: string[]
     await tx.quranDaySuspension.update({ where: { id: x.id }, data: { decision: "ATTENDED", decidedBy: actorId, decidedAt: new Date() } });
     await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: x.studentId, actorId, label: "QURAN DAY ATTENDED" } });
     await refundAbsent(tx, x.dayId, x.studentId, actorId);
+    // كان موعده التعويضيّ وأُبلغت الإدارة بغيابه.
+    const makeup = await tx.quranDaySuspension.findFirst({ where: { studentId: x.studentId, makeupDayId: x.dayId }, select: { id: true } });
+    if (makeup) await notify(tx, await platformIds(tx), "HASAD_CAME", x.studentId, { day: makkahDayDate(x.suspendedAt) });
   }
 }
 
@@ -181,13 +193,16 @@ export interface AbsenceView {
   /** إدارة المنصّة: تقرأ الأعذار وتبتّ. وإلّا فالنصوص null. */
   admin: boolean;
   apologies: (Row & { status: string; at: string; reason: string | null; summary: RecordSummary })[];
-  suspended: (Row & { at: string; hasExcuse: boolean; excuse: string | null; /** اعتذاره قبل اليوم ولم يُقبل. */ apology: string | null; /** رسائل محادثته، وما لم يقرأه هذا الإداريّ منها. صفرٌ لغير إدارة المنصّة. */ messages: number; fresh: number; /** حال محادثته وآخر ما فيها. null لغير إدارة المنصّة. */ chat: ChatStatus | null; summary: RecordSummary })[];
+  suspended: (Row & { at: string; hasExcuse: boolean; excuse: string | null; /** اعتذاره قبل اليوم ولم يُقبل. */ apology: string | null; /** رسائل محادثته، وما لم يقرأه هذا الإداريّ منها. صفرٌ لغير إدارة المنصّة. */ messages: number; fresh: number; /** حال محادثته وآخر ما فيها. null لغير إدارة المنصّة. */ chat: ChatStatus | null; summary: RecordSummary; history: HasadHistory })[];
   /** بانتظار يومٍ تعويضيّ: `makeupDate` فارغٌ حتّى يحدّده المدير. */
-  owed: (Row & { makeupDate: string | null; listenerId: string | null; listener: string | null })[];
+  owed: (Row & { makeupDate: string | null; listenerId: string | null; listener: string | null; history: HasadHistory })[];
   decided: (Row & { decision: string; at: string; by: string | null; reason: string | null; /** في محادثته ما يُقرأ. */ chat: boolean })[];
   /** المسمّعون العاملون، لاختيار مسمّع اليوم التعويضيّ. */
   listeners: { id: string; name: string }[];
 }
+
+/** الصفحة كلّها: الغياب عن الحصاد، والغياب عن اللقاء، ومن يحدّد الموعد التعويضيّ. */
+export interface AbsencePage extends AbsenceView { meeting: Awaited<ReturnType<typeof meetingAbsences>>; schedules: boolean }
 
 export async function absenceView(reader: { id: string; roles: readonly Role[]; impersonating?: boolean }, db: PrismaClient = prisma): Promise<AbsenceView> {
   const admin = isPlatformAdmin(reader.roles);
@@ -201,10 +216,11 @@ export async function absenceView(reader: { id: string; roles: readonly Role[]; 
   const stopped = suspensions.filter((x) => !x.decision && enrolled.has(x.studentId));
   const decided = suspensions.filter((x) => x.decision).sort((a, b) => b.decidedAt!.getTime() - a.decidedAt!.getTime()).slice(0, 50);
   const chats = admin ? await chatStatuses(db, [...stopped, ...decided], reader) : null;
-  const [students, users, records] = await Promise.all([
+  const [students, users, records, history] = await Promise.all([
     db.student.findMany({ where: { id: { in: [...apologies, ...suspensions].map((x) => x.studentId) } }, select: { id: true, user: { select: { nameAsInId: true } } } }),
     db.user.findMany({ where: { id: { in: [...active.map((l) => l.userId), ...decided.map((x) => x.decidedBy!)] } }, select: { id: true, nameAsInId: true } }),
     quranDayRecords([...new Set([...apologies, ...stopped].map((x) => x.studentId))], admin, db),
+    hasadHistory(suspensions.filter((x) => enrolled.has(x.studentId)).map((x) => x.studentId), db),
   ]);
   const nameOf = new Map(students.map((s) => [s.id, s.user.nameAsInId])), userName = new Map(users.map((u) => [u.id, u.nameAsInId]));
   const working = new Set(active.map((l) => l.userId));
@@ -217,29 +233,30 @@ export async function absenceView(reader: { id: string; roles: readonly Role[]; 
       return {
         ...row(x), at: x.suspendedAt.toISOString(), hasExcuse: !!x.excuseAt, excuse: admin ? x.excuse : null,
         apology: admin ? all.find((a) => a.studentId === x.studentId && a.dayId === x.dayId)?.reason ?? null : null,
-        messages: chat?.total ?? 0, fresh: chat?.fresh ?? 0, chat: chat ? { state: chat.state, last: chat.last } : null, summary: records.get(x.studentId)!.summary,
+        messages: chat?.total ?? 0, fresh: chat?.fresh ?? 0, chat: chat ? { state: chat.state, last: chat.last } : null, summary: records.get(x.studentId)!.summary, history: history.get(x.studentId)!,
       };
     })),
     owed: suspensions.filter((x) => x.decision === "RESTORED" && !x.makeupDayId && enrolled.has(x.studentId)).map((x) => {
       const by = assigned.find((a) => a.studentId === x.studentId)?.listenerUserId;
       const listenerId = by && working.has(by) ? by : null;
-      return { ...row(x), makeupDate: x.makeupDate && isoOf(x.makeupDate), listenerId, listener: listenerId && (userName.get(listenerId) ?? null) };
+      return { ...row(x), makeupDate: x.makeupDate && isoOf(x.makeupDate), listenerId, listener: listenerId && (userName.get(listenerId) ?? null), history: history.get(x.studentId)! };
     }).sort((a, b) => Number(!!a.makeupDate) - Number(!!b.makeupDate)),
     decided: decided.map((x) => ({ ...row(x), decision: x.decision!, at: x.decidedAt!.toISOString(), by: x.decision === "ATTENDED" ? null : userName.get(x.decidedBy!) ?? null, reason: x.reason, chat: !!chats?.get(x.id)?.total })),
     listeners: active.map((l) => ({ id: l.userId, name: userName.get(l.userId) ?? "" })).sort((a, b) => a.name.localeCompare(b.name, "ar")),
   };
 }
 
-/** ما ينتظر قراراً في صفحة الغياب: اعتذاراتٌ وموقوفون (بتّها لإدارة المنصّة وحدها)، ومن لم يُحدَّد يومه التعويضيّ. */
-export async function absencePending(roles: readonly Role[], db: PrismaClient = prisma): Promise<number> {
+/** ما ينتظر قراراً في صفحة الغياب: اعتذاراتٌ وموقوفون (بتّها لإدارة المنصّة وحدها)، ومن لم يُحدَّد يومه التعويضيّ لمن يحدّده. */
+export async function absencePending(roles: readonly Role[], schedules: boolean, db: PrismaClient = prisma): Promise<number> {
   const studentId = { in: [...(await enrolledHafizIds(db))] };
   const decides = isPlatformAdmin(roles);
-  const [apologies, suspended, owed] = await Promise.all([
+  const [apologies, suspended, stopped, owed] = await Promise.all([
     decides ? db.quranDayApology.count({ where: { studentId, dayId: null, status: "PENDING" } }) : 0,
     decides ? db.quranDaySuspension.count({ where: { studentId, decision: null } }) : 0,
-    db.quranDaySuspension.count({ where: { studentId, decision: "RESTORED", makeupDayId: null, makeupDate: null } }),
+    decides ? db.muddakirMeetingStop.count({ where: { studentId, decision: null } }) : 0,
+    schedules ? db.quranDaySuspension.count({ where: { studentId, decision: "RESTORED", makeupDayId: null, makeupDate: null } }) : 0,
   ]);
-  return apologies + suspended + owed;
+  return apologies + suspended + stopped + owed;
 }
 
 export async function decideApology(actor: { id: string; roles: Role[] }, id: string, accept: boolean, db: PrismaClient = prisma): Promise<void> {
@@ -252,7 +269,7 @@ export async function decideApology(actor: { id: string; roles: Role[] }, id: st
   });
 }
 
-/** «إعادته»، والسبب اختياريّ: يُرفع إيقافه، ويبقى بانتظار أن يحدّد المدير يومه التعويضيّ. */
+/** «إعادة»: يُرفع إيقافه ويُطلب تعهّده (muddakir-pledge)، ويُبلَّغ مدير مُدَّكِر ليحدّد يومه التعويضيّ ومسمّعه. */
 export async function restoreHafiz(actor: { id: string; roles: Role[] }, id: string, reason: unknown, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
   assertPlatform(actor.roles);
   const text = typeof reason === "string" && reason.trim() ? textOf(reason) : null;
@@ -261,6 +278,7 @@ export async function restoreHafiz(actor: { id: string; roles: Role[] }, id: str
     if (!r.count) throw verr("quranDayDecided");
     const { studentId } = await tx.quranDaySuspension.findUniqueOrThrow({ where: { id } });
     await tx.auditLog.create({ data: { action: "RESUME", entity: "MuddakirProfile", entityId: studentId, actorId: actor.id, label: "QURAN DAY RESTORED" } });
+    await notify(tx, await managersToTell(tx), "HASAD_RESTORED", studentId);
   });
 }
 
@@ -282,7 +300,7 @@ export async function fixAttendanceError(actor: { id: string; roles: Role[] }, i
   });
 }
 
-/** موعد اليوم التعويضيّ ومسمّعه، لمدير البرنامج وإدارة المنصّة. يُغيَّر ما لم يُوفَّ. */
+/** موعد اليوم التعويضيّ ومسمّعه، يحدّدهما مدير مُدَّكِر (الصلاحيّة على المسار)، وتُبلَّغ بهما الإدارة. يُغيَّر ما لم يُوفَّ. */
 export async function scheduleMakeup(actorId: string, id: string, date: unknown, listenerId: unknown, db: PrismaClient = prisma, now: Date = new Date()): Promise<void> {
   if (!isDay(date) || date < makkahDayDate(now)) throw verr("quranDayMakeupDate");
   if (typeof listenerId !== "string" || !listenerId) throw verr("listenerNotFound");
@@ -294,4 +312,5 @@ export async function scheduleMakeup(actorId: string, id: string, date: unknown,
   const r = await db.quranDaySuspension.updateMany({ where: { id, makeupDayId: null }, data: { makeupDate: dateVal(date) } });
   if (!r.count) throw verr("quranDayDecided");
   await db.auditLog.create({ data: { action: "UPDATE", entity: "QuranDaySuspension", entityId: id, actorId, label: `QURAN DAY MAKEUP ${date}` } });
+  await notify(db, (await platformIds(db)).filter((u) => u !== actorId), "HASAD_SCHEDULED", x.studentId, { day: date, toId: listenerId });
 }

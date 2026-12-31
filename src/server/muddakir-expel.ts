@@ -95,7 +95,7 @@ async function planOf(tx: Tx, studentId: string) {
   await find("MuddakirProfile", "enrolment");
   await find("MuddakirDay", "days");
   await find("MuddakirDayFace", "days", { dayId: { in: idsOf("MuddakirDay") } });
-  for (const m of ["MuddakirWardDay", "MuddakirWeek", "MuddakirMeetingAttendance", "MuddakirEvent", "MuddakirDegreeRaise", "MuddakirTrackRequest"]) await find(m, "days");
+  for (const m of ["MuddakirWardDay", "MuddakirWeek", "MuddakirMeetingAttendance", "MuddakirMeetingStop", "MuddakirPledge", "MuddakirEvent", "MuddakirDegreeRaise", "MuddakirTrackRequest"]) await find(m, "days");
   take("Attendance", "days", attendance.filter((a) => a.ours));
   await find("MuddakirFace", "pages");
   await find("MuddakirError", "errors");
@@ -106,6 +106,7 @@ async function planOf(tx: Tx, studentId: string) {
   await find("MuddakirRecitation", "tests");
   take("Certificate", "tests", (await tx.certificate.findMany({ where: mine, select: { id: true, template: true } })).filter((x) => x.template.startsWith("MUDDAKIR")));
   for (const m of ["MuddakirSupervision", "MuddakirDeputy", "MuddakirListening", "MuddakirAdminRequest", "MuddakirNotice"]) await find(m, "people");
+  await find("MuddakirNotice", "people", { userId, kind: { in: ["MEETING_SOON", "HASAD_SOON"] } }); // تذكيراته
   // فترته التجريبية ومحادثته مع رفيقها.
   for (const m of ["MuddakirTrial", "MuddakirTrialAnswer"]) await find(m, "days");
   for (const id of idsOf("MuddakirTrial")) {

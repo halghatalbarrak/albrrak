@@ -3,7 +3,7 @@
 import { useFormat } from "@/i18n/useFormat";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SubstitutePage, SubstituteRow } from "@/server/circle-substitute";
-import { AppShell, Skeleton } from "@/components/ui";
+import { AppShell, Skeleton, DateInput } from "@/components/ui";
 import c from "@/components/ui/manage.module.css";
 import { useLocale, useT } from "@/i18n/useT";
 import { apiFetch } from "@/lib/api-fetch";
@@ -89,8 +89,8 @@ export default function SubstitutesPage() {
                 </select>
               </label>
               <div className={c.two}>
-                <label className={c.field}>{t("from")}<input type="date" required min={today} value={form.startsOn} onChange={set("startsOn")} /></label>
-                <label className={c.field}>{t("to")}<input type="date" required min={form.startsOn || today} value={form.endsOn} onChange={set("endsOn")} /></label>
+                <label className={c.field}>{t("from")}<DateInput required min={today} value={form.startsOn} onChange={set("startsOn")} /></label>
+                <label className={c.field}>{t("to")}<DateInput required min={form.startsOn || today} value={form.endsOn} onChange={set("endsOn")} /></label>
               </div>
               {error && <p className={c.error} role="alert" style={{ margin: 0 }}>{error}</p>}
               <div className={c.acts}><button type="submit" className={c.btnPrimary} disabled={busy}>{t("submit")}</button></div>

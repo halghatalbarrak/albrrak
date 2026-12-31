@@ -23,12 +23,15 @@ export type PointGroup = keyof typeof POINT_GROUPS;
 export const pointBounds = (k: PointsKey): [number, number] =>
   k === "returnPercent" ? [0, 100] : k === "streakDays" ? [2, 60] : k === "minJuz" || k === "excellentPerJuz" || k === "passPerJuz" ? [1, 100] : [0, 100_000];
 
-export const POINT_RULES = ["WARD", "REVIEW", "STREAK", "RECITATION", "QURAN_ABSENT", "QURAN_DAY", "LISTENER", "HASAD"] as const;
+export const POINT_RULES = ["WARD", "REVIEW", "STREAK", "RECITATION", "QURAN_ABSENT", "MEETING_ABSENT", "QURAN_DAY", "LISTENER", "HASAD"] as const;
 export type PointRule = (typeof POINT_RULES)[number];
 
 export type Facts = Record<string, string | number>;
 /** ما تستحقّه حالةٌ واحدة. `code` سببه، والصفر: لم يأخذ، ولماذا. */
 export interface PointEntryDraft { rule: PointRule; ref: string; day: string; code: string; amount: number; facts?: Facts }
+
+/** ما يأخذه من أتمّ أسبوعه: ورد كلّ يومٍ ومراجعته، وما فيه من مداومة. يُخصم على غياب اللقاء. */
+export const weekTotal = (v: PointsValues): number => (v.ward + v.review) * 7 + v.streakBonus * Math.floor(7 / v.streakDays);
 
 // ── الالتزام اليوميّ ──
 

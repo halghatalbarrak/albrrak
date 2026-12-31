@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { makkahDayDate } from "@/lib/makkah-day";
 import { useMe } from "@/lib/useMe";
-import { AppShell, Card, Button, Badge, Input, EmptyState, Skeleton, ui, sp } from "@/components/ui";
+import { AppShell, Card, Button, Badge, EmptyState, Skeleton, ui, sp, DateInput, inputStyle } from "@/components/ui";
 import { AbsenceReviewBanner } from "@/components/AbsenceReviewBanner";
 import { useT, useLocale } from "@/i18n/useT";
 import { fill, num } from "@/lib/ui-format";
@@ -226,7 +226,7 @@ export default function AttendancePage() {
 
       {/* شريط التحكّم: التاريخ + مزامنة المؤجَّل */}
       <div style={{ display: "flex", gap: sp(3), flexWrap: "wrap", alignItems: "center", marginBottom: sp(4) }}>
-        <Input type="date" aria-label={t("date")} value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
+        <DateInput aria-label={t("date")} value={date} onChange={(e) => setDate(e.target.value)} style={{ ...inputStyle, width: "auto" }} />
         {pending > 0 && (
           <Button variant="bronze" size="sm" type="button" onClick={() => void flush()}>
             {fill(t("syncPending"), { n: n(pending) })}

@@ -6,6 +6,7 @@ export { Container } from "./Container";
 export { Table, type Column } from "./Table";
 export { Field, inputStyle } from "./Field";
 export { Input } from "./Input";
+export { DateInput } from "./DateInput";
 export { PasswordInput, type PasswordInputProps } from "./PasswordInput";
 export { Tabs, type TabItem } from "./Tabs";
 export { Select } from "./Select";

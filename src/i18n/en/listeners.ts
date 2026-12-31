@@ -152,7 +152,7 @@ export const listenersEn: Record<ListenersKey, string> = {
   restore: "Restore",
   expel: "Dismiss",
   restoreTitle: "Restore {name}",
-  restoreNote: "His suspension is lifted now; the director then sets his makeup day and listener. Restoring does not give back the points taken off.",
+  restoreNote: "He signs a pledge before he continues, and the program director is notified to set the listener and the date. Restoring does not give back the points taken off.",
   fixMark: "Attendance mistake",
   fixTitle: "Was {name} present?",
   fixNote: "He is marked present, his suspension is lifted with no makeup day, and the points taken off are given back.",
