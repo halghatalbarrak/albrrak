@@ -85,8 +85,10 @@ export async function isSupervisorCapable(db: Db, userId: string): Promise<boole
 }
 /** يعمل إداريّاً لا مديراً: ما يفعله بلا اعتمادٍ يُعلم به المدير. */
 export async function actsAsAdmin(db: Db, userId: string): Promise<boolean> {
-  const c = await capsForUser(db, userId);
-  return c.admin && !c.manage;
+  const user = await db.user.findUnique({ where: { id: userId }, select: { roles: true } });
+  if (!user) return false;
+  const caps = await muddakirCaps(db, { id: userId, roles: user.roles });
+  return caps.admin && !caps.manage;
 }
 /** من يُسند إليه الحفّاظ وينوب عن المشرف: المشرف، والإداريّ بلا دور مشرف (§٢٢). */
 export const canFollowHuffaz = async (db: Db, userId: string): Promise<boolean> => (await capsForUser(db, userId)).meet;

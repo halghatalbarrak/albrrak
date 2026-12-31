@@ -20,7 +20,7 @@ const today = makkahDayDate(new Date());
 
 async function scaffold() {
   const mud = await createProgram(prisma, ProgramKey.MUDDAKIR);
-  await prisma.setting.createMany({ data: Object.entries({ tracks: [1, 2, 3], ribatWindowDays: { "1": 20, "2": 15, "3": 10 }, meetingDay: "WEDNESDAY", maxHafizPerSupervisor: 1, reviewCycleDays: 7 }).map(([key, value]) => ({ scope: "PROGRAM" as const, scopeId: mud.id, key, value })) });
+  await prisma.setting.createMany({ data: Object.entries({ tracks: [1, 2, 3], ribatWindowDays: { "1": 20, "2": 15, "3": 10 }, meetingDay: "WEDNESDAY", maxHafizPerSupervisor: 1, reviewCycleDays: 7 }).map(([key, value]) => ({ programId: mud.id, key, value })) });
   const person = async (authId: string, roles: Role[], staff?: MuddakirStaffRole) => {
     const u = await createUser(prisma, { roles, authId });
     if (staff) await prisma.muddakirStaff.create({ data: { userId: u.id, role: staff, assignedBy: "x" } });
